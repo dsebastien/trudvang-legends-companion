@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { MemoryRouter, Route, Routes } from "react-router"
 import { describe, expect, it, vi } from "vitest"
 import { CharacterName, RuneType } from "../enums"
-import { AppContext } from "../store/context"
+import { AppContext } from "../store/app-context"
 import { Character } from "../types"
 import Draw from "./draw"
 

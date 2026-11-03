@@ -1,7 +1,7 @@
 import { Link } from "react-router"
 import { Character } from "../types"
 import RuneCount from "./rune-count"
-import { AppContext } from "../store/context"
+import { AppContext } from "../store/app-context"
 import { useContext } from "react"
 
 const CharacterItem = ({ item }: { item: Character }) => {

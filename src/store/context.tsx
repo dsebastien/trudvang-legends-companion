@@ -1,17 +1,8 @@
-import { useReducer, createContext, Dispatch, PropsWithChildren, useEffect } from "react"
-import getInitialData from "./local-storage"
+import { useReducer, PropsWithChildren, useEffect } from "react"
 import { Action, State } from "../types"
 import { ActionType } from "../enums"
 import { charMap, LS_KEY } from "../k"
-
-const initialState: State = {
-    characters: getInitialData()
-}
-
-export const AppContext = createContext<[State, Dispatch<Action>]>([
-    initialState,
-    () => initialState,
-])
+import { AppContext, initialState } from "./app-context"
 
 const reducer = (state: State, action: Action): State => {
 	const charIndexToUpdate = state.characters.findIndex((char) => char.name === action.payload.target)

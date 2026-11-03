@@ -4,7 +4,8 @@ import { useContext } from "react"
 import { describe, expect, it, vi } from "vitest"
 import { ActionType, CharacterName, RuneType } from "../enums"
 import { Character } from "../types"
-import { AppContext, AppContextProvider } from "./context"
+import { AppContext } from "./app-context"
+import { AppContextProvider } from "./context"
 import { LS_KEY } from "../k"
 
 const RuneCounter = () => {

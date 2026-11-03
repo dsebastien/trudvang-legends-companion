@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
 import { describe, expect, it, vi } from "vitest"
 import { RuneType, CharacterName } from "../enums"
-import { AppContext } from "../store/context"
+import { AppContext } from "../store/app-context"
 import { Character } from "../types"
 import Home from "./home"
 

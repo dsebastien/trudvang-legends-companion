@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router"
 import RuneCount from "./rune-count"
 import { ActionType, RuneType } from "../enums"
 import { useContext } from "react"
-import { AppContext } from "../store/context"
+import { AppContext } from "../store/app-context"
 import { errorChar } from "../k"
 
 const Edit = () => {
