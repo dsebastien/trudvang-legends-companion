@@ -1,13 +1,13 @@
 import { Link, useParams } from "react-router"
-import { useContext, useRef, useState } from "react"
-import { CharacterRunes, Rune } from "../types"
+import { useContext, useState } from "react"
+import { CharacterRunes } from "../types"
 import { RuneType } from "../enums"
 import { AppContext } from "../store/context"
 import { errorChar } from "../k"
 import RenderDraw from "./render-draw"
 import RuneList from "./rune-list"
 
-const getRandomIndex = (max: number) => ~~(Math.random() * max)
+const getRandomIndex = (max: number) => Math.floor(Math.random() * max)
 
 enum DrawType {
 	Draw,
@@ -18,42 +18,37 @@ const Draw = () => {
 	const { char: slug } = useParams()
 	const [state] = useContext(AppContext)
 	const char = state.characters.find((item) => item.slug === slug) || errorChar
-	const runePool: Rune[] = JSON.parse(JSON.stringify(char.runes || []))
 	const startingBag: CharacterRunes = {
 		drawn: [],
 		inBag: []
 	}
-	runePool.forEach((rune) => {
+	char.runes.forEach((rune) => {
 		for (let i = 0; i < rune.count; i++) {
 			startingBag.inBag.push(rune.type)
 		}
 	})
 	const [bag, setBag] = useState<CharacterRunes>(startingBag)
-	const drawType = useRef<DrawType | null>(null)
-	const drawnRunes = useRef<RuneType[]>([])
+	const [drawType, setDrawType] = useState<DrawType | null>(null)
 
-	const draw = (drawn: number = 0, pool: RuneType[] = bag.inBag) => {
-		const amountToDraw = drawType.current === DrawType.Draw ? 3 : 7
-		const randomIndex = getRandomIndex(pool.length)
-		const r = pool[randomIndex]
-		drawnRunes.current = drawnRunes.current.concat(r)
-		const newPool = pool
-			.slice(0, randomIndex)
-			.concat(pool.slice(randomIndex + 1))
-		if (drawn < amountToDraw - 1) {
-			draw(drawn + 1, newPool)
-			return
+	const draw = (amountToDraw: number) => {
+		const amount = Math.min(amountToDraw, bag.inBag.length, 7 - bag.drawn.length)
+		if (amount === 0) return
+
+		const newPool = [...bag.inBag]
+		const newDrawn: RuneType[] = []
+		for (let i = 0; i < amount; i++) {
+			const randomIndex = getRandomIndex(newPool.length)
+			newDrawn.push(newPool[randomIndex])
+			newPool.splice(randomIndex, 1)
 		}
-		const newDrawn = bag.drawn.concat(drawnRunes.current)
-		drawnRunes.current = []
 		setBag({
-			drawn: newDrawn,
+			drawn: bag.drawn.concat(newDrawn),
 			inBag: newPool,
 		})
 	}
 
 	const reset = () => {
-		setBag(startingBag)
+		setBag({ drawn: [], inBag: [...startingBag.inBag] })
 	}
 
 	const exhaust = () => {
@@ -67,9 +62,10 @@ const Draw = () => {
 		})
 	}
 
-	const drawDisabled = bag.inBag.length < 3 || bag.drawn.length === 7
-	const testDisabled = bag.drawn.length > 0
-	const exhaustDisabled = bag.drawn.length < 3 || bag.drawn.length === 7
+	const drawAmount = Math.min(3, 7 - bag.drawn.length)
+	const drawDisabled = drawAmount === 0 || bag.inBag.length < drawAmount
+	const testDisabled = bag.drawn.length > 0 || bag.inBag.length < 7
+	const exhaustDisabled = bag.drawn.length < 3 || bag.drawn.length >= 7
 
 	return (
 		<>
@@ -83,8 +79,8 @@ const Draw = () => {
 						type="button"
 						className="btn btn-primary"
 						onClick={() => {
-							drawType.current = DrawType.Draw
-							draw()
+							setDrawType(DrawType.Draw)
+							draw(3)
 						}}
 					>
 						Draw
@@ -96,8 +92,8 @@ const Draw = () => {
 						type="button"
 						className="btn btn-primary"
 						onClick={() => {
-							drawType.current = DrawType.Test
-							draw()
+							setDrawType(DrawType.Test)
+							draw(7)
 						}}
 					>
 						Test
@@ -128,8 +124,8 @@ const Draw = () => {
 					<h2>Drawn Runes</h2>
 				</div>
 			</div>
-			{drawType.current === DrawType.Test && <RuneList runes={bag.drawn} size={40} />}
-			{drawType.current === DrawType.Draw && <RenderDraw runes={bag.drawn} />}
+			{drawType === DrawType.Test && <RuneList runes={bag.drawn} size={40} />}
+			{drawType === DrawType.Draw && <RenderDraw runes={bag.drawn} />}
 			<div className="row text-white text-center m-2 mt-4">
 				<div className="col-12">
 					<h2>In the Bag</h2>
