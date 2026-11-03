@@ -59,6 +59,7 @@ const Edit = () => {
 						<button
 							type="button"
 							className="btn btn-primary text-center"
+							aria-label={`Add ${rune.type} rune`}
 							onClick={() => onAdd(rune.type)}
 						>
 							<i className="bi bi-plus-circle"></i>
@@ -71,6 +72,7 @@ const Edit = () => {
 						<button
 							type="button"
 							className="btn btn-danger text-center"
+							aria-label={`Remove ${rune.type} rune`}
 							onClick={() => onRemove(rune.type)}
 						>
 							<i className="bi bi-dash-circle"></i>
