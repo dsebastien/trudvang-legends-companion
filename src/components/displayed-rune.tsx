@@ -13,6 +13,7 @@ const DisplayedRune = ({ type, size = 143 }: Props) => {
 		case RuneType.Dark:
 			return (
 				<img
+					className="rune-image"
 					width={size}
 					height={size}
 					src={dark}
@@ -23,6 +24,7 @@ const DisplayedRune = ({ type, size = 143 }: Props) => {
 		case RuneType.Earth:
 			return (
 				<img
+					className="rune-image"
 					width={size}
 					height={size}
 					src={earth}
@@ -33,6 +35,7 @@ const DisplayedRune = ({ type, size = 143 }: Props) => {
 		case RuneType.Fire:
 			return (
 				<img
+					className="rune-image"
 					width={size}
 					height={size}
 					src={fire}
@@ -43,6 +46,7 @@ const DisplayedRune = ({ type, size = 143 }: Props) => {
 		case RuneType.Water:
 			return (
 				<img
+					className="rune-image"
 					width={size}
 					height={size}
 					src={water}
@@ -53,6 +57,7 @@ const DisplayedRune = ({ type, size = 143 }: Props) => {
 		case RuneType.Wind:
 			return (
 				<img
+					className="rune-image"
 					width={size}
 					height={size}
 					src={wind}
@@ -63,6 +68,7 @@ const DisplayedRune = ({ type, size = 143 }: Props) => {
 		case RuneType.Wild:
 			return (
 				<img
+					className="rune-image"
 					width={size}
 					height={size}
 					src={wild}

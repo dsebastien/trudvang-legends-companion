@@ -68,89 +68,104 @@ const Draw = () => {
 	const exhaustDisabled = bag.drawn.length < 3 || bag.drawn.length >= 7
 
 	return (
-		<>
-			<div className="row text-white text-center">
-				<h1 className="">{char.name}</h1>
-			</div>
-			<div className="row text-white text-center mb-4">
-				<div className="col-3">
+		<main className="page-content draw-page">
+			<nav className="page-nav" aria-label="Page navigation">
+				<Link className="text-link" to="/">← All characters</Link>
+				<Link className="text-link" to={`/edit/${slug}`}>Edit rune bag <span aria-hidden="true">↗</span></Link>
+			</nav>
+			<header className="draw-header">
+				<div>
+					<p className="eyebrow">Your adventure begins</p>
+					<h1>{char.name}</h1>
+					<p className="page-description">Draw from your rune bag and see where fate leads.</p>
+				</div>
+				<div className="draw-summary" aria-label="Rune bag status">
+					<div><span>In bag</span><strong>{bag.inBag.length}</strong></div>
+					<div><span>Drawn</span><strong>{bag.drawn.length}<small> / 7</small></strong></div>
+				</div>
+			</header>
+			<section className="draw-controls" aria-label="Rune actions">
+				<div className="action-copy">
+					<span className="section-kicker">Take your turn</span>
+					<strong>What will fate reveal?</strong>
+				</div>
+				<div className="action-buttons">
 					<button
 						disabled={drawDisabled}
 						type="button"
-						className="btn btn-primary"
+						className="button button-primary"
 						onClick={() => {
 							setDrawType(DrawType.Draw)
 							draw(3)
 						}}
 					>
-						Draw
+						<span aria-hidden="true">✦</span> Draw 3
 					</button>
-				</div>
-				<div className="col-3">
 					<button
 						disabled={testDisabled}
 						type="button"
-						className="btn btn-primary"
+						className="button button-secondary"
 						onClick={() => {
 							setDrawType(DrawType.Test)
 							draw(7)
 						}}
 					>
-						Test
+						Test 7
 					</button>
-				</div>
-				<div className="col-3">
 					<button
 						disabled={exhaustDisabled}
 						type="button"
-						className="btn btn-info"
-						onClick={() => exhaust()}
+						className="button button-quiet"
+						onClick={exhaust}
 					>
-						Exhaust
+						<span aria-hidden="true">↶</span> Exhaust 3
 					</button>
-				</div>
-				<div className="col-3">
 					<button
 						type="button"
-						className="btn btn-secondary"
-						onClick={() => reset()}
+						className="button button-quiet"
+						onClick={reset}
 					>
 						Reset
 					</button>
 				</div>
+			</section>
+			<div className="draw-board">
+				<section className="rune-panel drawn-panel" aria-labelledby="drawn-heading" aria-label="Drawn runes">
+					<div className="panel-heading">
+						<div>
+							<span className="section-kicker">Your turn</span>
+							<h2 id="drawn-heading">Drawn runes</h2>
+						</div>
+						<span className="panel-count">{bag.drawn.length} / 7</span>
+					</div>
+					{drawType === DrawType.Test && bag.drawn.length > 0
+						? <RuneList runes={bag.drawn} size={48} />
+						: drawType === DrawType.Draw && bag.drawn.length > 0
+							? <RenderDraw runes={bag.drawn} />
+							: <div className="empty-runes">
+								<span className="empty-runes-mark" aria-hidden="true">✧</span>
+								<p>Your runes will appear here</p>
+								<span>Choose Draw 3 or Test 7 to begin</span>
+							</div>}
+				</section>
+				<section className="rune-panel bag-panel" aria-labelledby="bag-heading">
+					<div className="panel-heading">
+						<div>
+							<span className="section-kicker">Ready when you are</span>
+							<h2 id="bag-heading">In the bag</h2>
+						</div>
+						<span className="panel-count">{bag.inBag.length} runes</span>
+					</div>
+					{bag.inBag.length > 0
+						? <RuneList runes={bag.inBag} size={34} />
+						: <p className="bag-empty">The bag is empty. Reset to start again.</p>}
+				</section>
 			</div>
-			<div className="row text-white text-center m-2">
-				<div className="col-12">
-					<h2>Drawn Runes</h2>
-				</div>
+			<div className="draw-footer">
+				<span>Every draw is a new beginning.</span>
+				<Link className="text-link" to={`/edit/${slug}`}>Adjust this rune bag</Link>
 			</div>
-			{drawType === DrawType.Test && <RuneList runes={bag.drawn} size={40} />}
-			{drawType === DrawType.Draw && <RenderDraw runes={bag.drawn} />}
-			<div className="row text-white text-center m-2 mt-4">
-				<div className="col-12">
-					<h2>In the Bag</h2>
-				</div>
-			</div>
-			<div className="row text-white text-center m-2">
-				<RuneList runes={bag.inBag} size={25} />
-			</div>
-			<div className="row text-center m-4">
-				<Link
-					className="text-white link-underline link-underline-opacity-0"
-					to={`/edit/${slug}`}
-				>
-					Edit
-				</Link>
-			</div>
-			<div className="row text-center m-4">
-				<Link
-					className="text-white link-underline link-underline-opacity-0"
-					to="/"
-				>
-					Back
-				</Link>
-			</div>
-		</>
+		</main>
 	)
 }
 

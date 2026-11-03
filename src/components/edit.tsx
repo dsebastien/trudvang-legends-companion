@@ -1,4 +1,3 @@
-// import { useRef, useState } from "react"
 import { Link, useParams } from "react-router"
 import RuneCount from "./rune-count"
 import { ActionType, RuneType } from "../enums"
@@ -41,63 +40,62 @@ const Edit = () => {
 	}
 
 	return (
-		<>
-			<div className="row text-white text-center">
-				<h1 className="">{char.name}</h1>
-			</div>
-			<div className="row text-white text-center m-2">
-				<div className="col-12">
-					<h2>Edit Rune Bag</h2>
+		<main className="page-content edit-page">
+			<nav className="page-nav" aria-label="Page navigation">
+				<Link className="text-link" to={`/draw/${slug}`}>← Back to draw</Link>
+				<Link className="text-link" to="/">All characters</Link>
+			</nav>
+			<header className="page-intro edit-intro">
+				<p className="eyebrow">Make it your own</p>
+				<h1>{char.name}</h1>
+				<p className="page-description">Adjust the runes in this character's bag.</p>
+			</header>
+			<section className="edit-panel" aria-labelledby="edit-heading">
+				<div className="panel-heading">
+					<div>
+						<span className="section-kicker">Rune inventory</span>
+						<h2 id="edit-heading">Rune bag</h2>
+					</div>
+					<button
+						type="button"
+						className="button button-quiet reset-button"
+						onClick={onReset}
+					>
+						Reset to default
+					</button>
 				</div>
-			</div>
-			{char.runes.map((rune, index) => (
-				<div
-					key={`edit_rune_${index}`}
-					className="row text-white text-center m-2"
-				>
-					<div className="col-4">
-						<button
-							type="button"
-							className="btn btn-primary text-center"
-							aria-label={`Add ${rune.type} rune`}
-							onClick={() => onAdd(rune.type)}
-						>
-							<i className="bi bi-plus-circle"></i>
-						</button>
-					</div>
-					<div className="col-4 text-center">
-						<RuneCount rune={rune} size={40} />
-					</div>
-					<div className="col-4">
-						<button
-							type="button"
-							className="btn btn-danger text-center"
-							aria-label={`Remove ${rune.type} rune`}
-							onClick={() => onRemove(rune.type)}
-						>
-							<i className="bi bi-dash-circle"></i>
-						</button>
-					</div>
+				<div className="edit-rune-grid">
+					{char.runes.map((rune) => (
+						<div key={rune.type} className="edit-rune-card">
+							<button
+								type="button"
+								className="rune-adjust-button"
+								aria-label={`Remove ${rune.type} rune`}
+								onClick={() => onRemove(rune.type)}
+							>
+								<span aria-hidden="true">−</span>
+							</button>
+							<div className="edit-rune-count">
+								<RuneCount rune={rune} size={48} />
+								<span className="edit-rune-name">{rune.type}</span>
+							</div>
+							<button
+								type="button"
+								className="rune-adjust-button"
+								aria-label={`Add ${rune.type} rune`}
+								onClick={() => onAdd(rune.type)}
+							>
+								<span aria-hidden="true">+</span>
+							</button>
+						</div>
+					))}
 				</div>
-			))}
-			<div className="row text-center m-4">
-				<button
-					type="button"
-					className="btn btn-secondary text-center"
-					onClick={() => onReset()}
-				>
-					Reset
-				</button>
+				<p className="edit-hint">Changes are saved automatically on this device.</p>
+			</section>
+			<div className="edit-footer">
+				<Link className="button button-primary" to={`/draw/${slug}`}>Return to your draw <span aria-hidden="true">→</span></Link>
 			</div>
-			<div className="row text-center m-4">
-				<Link
-					className="text-white link-underline link-underline-opacity-0"
-					to={`/draw/${slug}`}
-				>
-					Back
-				</Link>
-			</div>
-		</>
+		</main>
 	)
 }
 

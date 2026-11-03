@@ -5,12 +5,10 @@ type Props = { rune: Rune, size?: number }
 
 const RuneCount = ({ rune, size = 25 }: Props) => {
 	return (
-		<>
-			<div>
-				<DisplayedRune type={rune.type} size={size} />
-			</div>
-			<p className="text-white">{rune.count}</p>
-		</>
+		<div className="rune-count">
+			<DisplayedRune type={rune.type} size={size} />
+			<span className="rune-count-value">{rune.count}</span>
+		</div>
 	)
 }
 

@@ -26,16 +26,15 @@ const renderDraw = (runeCount: number) => {
 }
 
 const drawnRunes = () => {
-	const heading = screen.getByRole("heading", { name: "Drawn Runes" })
-	const runeList = heading.closest(".row")?.nextElementSibling
-	return within(runeList as HTMLElement).getAllByRole("img", { name: "dark rune" })
+	const runeSection = screen.getByRole("region", { name: "Drawn runes" })
+	return within(runeSection).getAllByRole("img", { name: "dark rune" })
 }
 
 describe("Draw", () => {
 	it("disables Test when fewer than seven runes are available", () => {
 		renderDraw(6)
 
-		expect(screen.getByRole("button", { name: "Test" })).toBeDisabled()
+		expect(screen.getByRole("button", { name: "Test 7" })).toBeDisabled()
 	})
 
 	it("draws exactly seven runes for a test", async () => {
@@ -43,10 +42,10 @@ describe("Draw", () => {
 		renderDraw(7)
 		vi.spyOn(Math, "random").mockReturnValue(0)
 
-		await user.click(screen.getByRole("button", { name: "Test" }))
+		await user.click(screen.getByRole("button", { name: "Test 7" }))
 
 		expect(drawnRunes()).toHaveLength(7)
-		expect(screen.getByRole("button", { name: "Test" })).toBeDisabled()
+		expect(screen.getByRole("button", { name: "Test 7" })).toBeDisabled()
 	})
 
 	it("caps regular draws at seven runes", async () => {
@@ -54,13 +53,13 @@ describe("Draw", () => {
 		const { container } = renderDraw(20)
 		vi.spyOn(Math, "random").mockReturnValue(0)
 
-		const drawButton = screen.getByRole("button", { name: "Draw" })
+		const drawButton = screen.getByRole("button", { name: "Draw 3" })
 		await user.click(drawButton)
 		await user.click(drawButton)
 		await user.click(drawButton)
 
 		expect(drawnRunes()).toHaveLength(7)
 		expect(drawButton).toBeDisabled()
-		expect(container.querySelectorAll(".opacity-25")).toHaveLength(4)
+		expect(container.querySelectorAll(".is-muted")).toHaveLength(4)
 	})
 })
