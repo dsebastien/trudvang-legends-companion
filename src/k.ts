@@ -285,26 +285,9 @@ export const DEFAULT_CHARACTERS: Character[] = [
 	tolgjar,
 ]
 
-export const charMap = new Map<CharacterName, Character>()
-charMap.set(CharacterName.Volgr, volgr)
-charMap.set(CharacterName.Maelling, maelling)
-charMap.set(CharacterName.Lydana, lydana)
-charMap.set(CharacterName.Kattly, kattly)
-charMap.set(CharacterName.Briya, briya)
-charMap.set(CharacterName.Felerion, felerion)
-charMap.set(CharacterName.Ketil, ketil)
-charMap.set(CharacterName.Valvoja, valvoja)
-charMap.set(CharacterName.Mordhan, mordhan)
-charMap.set(CharacterName.Dora, dora)
-charMap.set(CharacterName.Snorri, snorri)
-charMap.set(CharacterName.Agnarbork, agnarbork)
-charMap.set(CharacterName.Mell, mell)
-charMap.set(CharacterName.Hjalamr, hjalamr)
-charMap.set(CharacterName.Waldkarl, waldkarl)
-charMap.set(CharacterName.Ivor, ivor)
-charMap.set(CharacterName.Yrvvi, yrvvi)
-charMap.set(CharacterName.Iona, iona)
-charMap.set(CharacterName.Tolgjar, tolgjar)
+export const charMap = new Map(
+	DEFAULT_CHARACTERS.map((character) => [character.name, character] as const),
+)
 
 export const runeOrder = [
 	RuneType.Wild,
