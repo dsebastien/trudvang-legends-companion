@@ -1,4 +1,4 @@
-import { useReducer, createContext, Dispatch, PropsWithChildren } from "react"
+import { useReducer, createContext, Dispatch, PropsWithChildren, useEffect } from "react"
 import getInitialData from "./local-storage"
 import { Action, State } from "../types"
 import { ActionType } from "../enums"
@@ -41,8 +41,6 @@ const reducer = (state: State, action: Action): State => {
 					.concat(state.characters.slice(charIndexToUpdate + 1)),
 			}
 
-			localStorage.setItem(LS_KEY, JSON.stringify(newState.characters))
-
 			return newState
 		}
 		case ActionType.RemoveRune: {
@@ -63,8 +61,6 @@ const reducer = (state: State, action: Action): State => {
 					.concat(state.characters.slice(charIndexToUpdate + 1)),
 			}
 
-			localStorage.setItem(LS_KEY, JSON.stringify(newState.characters))
-
 			return newState
 		}
 		case ActionType.ResetCharacter: {
@@ -80,8 +76,6 @@ const reducer = (state: State, action: Action): State => {
 					.concat(state.characters.slice(charIndexToUpdate + 1)),
 			}
 
-			localStorage.setItem(LS_KEY, JSON.stringify(newState.characters))
-
 			return newState
 		}
 
@@ -92,6 +86,14 @@ const reducer = (state: State, action: Action): State => {
 
 export const AppContextProvider = (props: PropsWithChildren<unknown>) => {
     const [state, dispatch] = useReducer(reducer, initialState)
+
+	useEffect(() => {
+		try {
+			localStorage.setItem(LS_KEY, JSON.stringify(state.characters))
+		} catch (error) {
+			console.error("Could not save rune data.", error)
+		}
+	}, [state.characters])
 
     return (
         <AppContext.Provider value={[state, dispatch]}>
