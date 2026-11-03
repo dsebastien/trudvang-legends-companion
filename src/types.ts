@@ -30,7 +30,11 @@ export type AddOrRemoveActionPayload = {
 	type: RuneType
 }
 
+export type ResetCharacterActionPayload = {
+	target: CharacterName
+}
+
 export type Action =
 	| { type: ActionType.AddRune, payload: AddOrRemoveActionPayload }
 	| { type: ActionType.RemoveRune, payload: AddOrRemoveActionPayload }
-	| { type: ActionType.ResetCharacter, payload: AddOrRemoveActionPayload }
+	| { type: ActionType.ResetCharacter, payload: ResetCharacterActionPayload }

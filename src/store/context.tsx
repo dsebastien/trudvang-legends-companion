@@ -19,6 +19,20 @@ const reducer = (state: State, action: Action): State => {
 
 	const charToUpdate = state.characters[charIndexToUpdate]
 
+	if (action.type === ActionType.ResetCharacter) {
+		const defaultChar = charMap.get(charToUpdate.name)
+		if (!defaultChar) return state
+		const newChar = { ...charToUpdate, runes: defaultChar.runes }
+
+		return {
+			...state,
+			characters: state.characters
+				.slice(0, charIndexToUpdate)
+				.concat(newChar)
+				.concat(state.characters.slice(charIndexToUpdate + 1)),
+		}
+	}
+
 	const runeIndexToUpdate = charToUpdate.runes.findIndex((rune) => rune.type === action.payload.type)
 	if (runeIndexToUpdate === -1) return state
 
@@ -63,22 +77,6 @@ const reducer = (state: State, action: Action): State => {
 
 			return newState
 		}
-		case ActionType.ResetCharacter: {
-			const defaultChar = charMap.get(charToUpdate.name)
-			if (!defaultChar) return state
-			const newChar = { ...charToUpdate, runes: defaultChar.runes }
-
-			const newState = {
-				...state,
-				characters: state.characters
-					.slice(0, charIndexToUpdate)
-					.concat(newChar)
-					.concat(state.characters.slice(charIndexToUpdate + 1)),
-			}
-
-			return newState
-		}
-
         default:
             throw new Error(`Unhandled action`)
     }

@@ -25,6 +25,15 @@ const RuneCounter = () => {
 			>
 				Add rune
 			</button>
+			<button
+				type="button"
+				onClick={() => dispatch({
+					type: ActionType.ResetCharacter,
+					payload: { target: CharacterName.Lydana },
+				})}
+			>
+				Reset character
+			</button>
 		</>
 	)
 }
@@ -75,5 +84,22 @@ describe("AppContextProvider persistence", () => {
 			expect(error).toHaveBeenCalledWith("Could not save rune data.", failure)
 		})
 		expect(write).toHaveBeenCalled()
+	})
+
+	it("resets a character without requiring a rune type", async () => {
+		const user = userEvent.setup()
+		render(
+			<AppContextProvider>
+				<RuneCounter />
+			</AppContextProvider>,
+		)
+		const initialCount = Number(screen.getByTestId("rune-count").textContent)
+
+		await user.click(screen.getByRole("button", { name: "Add rune" }))
+		expect(screen.getByTestId("rune-count")).toHaveTextContent(String(initialCount + 1))
+
+		await user.click(screen.getByRole("button", { name: "Reset character" }))
+
+		expect(screen.getByTestId("rune-count")).toHaveTextContent(String(initialCount))
 	})
 })

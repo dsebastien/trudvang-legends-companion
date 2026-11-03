@@ -36,7 +36,6 @@ const Edit = () => {
 			type: ActionType.ResetCharacter,
 			payload: {
 				target: char.name,
-				type: RuneType.Fire, // This is a dummy value
 			},
 		})
 	}
