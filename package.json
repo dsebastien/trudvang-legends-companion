@@ -2,7 +2,7 @@
   "name": "trudvang-legends-rune-draw",
   "homepage": "https://paoloiulita.github.io/trudvang-legends-rune-draw/",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
