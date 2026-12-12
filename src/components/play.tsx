@@ -5,6 +5,9 @@ import { downloadJson, exportFile, exportFileName } from '../store/storage'
 import type { Campaign } from '../types'
 import CharacterBoard from './character-board'
 import DisplayedRune from './displayed-rune'
+import { isTyping } from './keyboard'
+import UndoButton from './undo-button'
+import { useWakeLock } from './use-wake-lock'
 
 export const CampaignNotFound = () => (
     <main className='page-content'>
@@ -22,10 +25,6 @@ export const CampaignNotFound = () => (
         </div>
     </main>
 )
-
-const isTyping = (target: EventTarget | null) =>
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
 
 const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
     const [, dispatch] = useContext(AppContext)
@@ -100,6 +99,7 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
 const Play = () => {
     const { campaignId } = useParams()
     const [state] = useContext(AppContext)
+    const wakeLock = useWakeLock()
     const campaign = state.campaigns.find((item) => item.id === campaignId)
     if (!campaign) return <CampaignNotFound />
 
@@ -123,14 +123,34 @@ const Play = () => {
                     >
                         Export JSON
                     </button>
+                    <Link className='text-link' to={`/c/${campaign.id}/journal`}>
+                        Journal
+                    </Link>
                     <Link className='text-link' to={`/c/${campaign.id}/manage`}>
-                        Manage campaign
+                        Manage
                     </Link>
                 </div>
             </nav>
-            <p className='campaign-title'>
-                <span className='section-kicker'>Campaign</span> {campaign.name}
-            </p>
+            <div className='campaign-bar'>
+                <p className='campaign-title'>
+                    <span className='section-kicker'>Campaign</span> {campaign.name}
+                </p>
+                <div className='campaign-bar-actions'>
+                    {wakeLock.supported && (
+                        <button
+                            type='button'
+                            className={`button button-quiet button-small ${wakeLock.enabled ? 'is-on' : ''}`}
+                            aria-pressed={wakeLock.enabled}
+                            onClick={() => {
+                                void wakeLock.toggle()
+                            }}
+                        >
+                            {wakeLock.enabled ? '☀ Screen stays on' : '☾ Keep screen on'}
+                        </button>
+                    )}
+                    <UndoButton campaign={campaign} />
+                </div>
+            </div>
             {active ? (
                 <>
                     <CharacterSwitcher campaign={campaign} />
@@ -138,7 +158,7 @@ const Play = () => {
                     <p className='shortcut-hint'>
                         Keys: <kbd>1</kbd>–<kbd>9</kbd> or <kbd>←</kbd> <kbd>→</kbd> switch hero,{' '}
                         <kbd>D</kbd> draw, <kbd>S</kbd> draw 1, <kbd>T</kbd> test, <kbd>E</kbd>{' '}
-                        exhaust, <kbd>R</kbd> put all back.
+                        exhaust, <kbd>R</kbd> put all back, <kbd>U</kbd> undo.
                     </p>
                 </>
             ) : (

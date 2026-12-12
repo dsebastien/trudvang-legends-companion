@@ -2,6 +2,7 @@ import { Link, Navigate, Route, Routes } from 'react-router'
 import './App.css'
 import logo from './assets/logo.jpg'
 import Campaigns from './components/campaigns'
+import Journal from './components/journal'
 import Manage from './components/manage'
 import NewCampaign from './components/new-campaign'
 import Play from './components/play'
@@ -22,6 +23,7 @@ const App = ({ initialData }: { initialData?: AppData | undefined }) => (
                 <Route path='/new' element={<NewCampaign />} />
                 <Route path='/c/:campaignId' element={<Play />} />
                 <Route path='/c/:campaignId/manage' element={<Manage />} />
+                <Route path='/c/:campaignId/journal' element={<Journal />} />
                 <Route path='*' element={<Navigate to='/' replace />} />
             </Routes>
             <footer className='site-footer'>Keep your runes close. Trust your fate.</footer>

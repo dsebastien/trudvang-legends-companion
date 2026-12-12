@@ -18,6 +18,8 @@ import OddsPanel from './odds-panel'
 import RenderDraw from './render-draw'
 import RuneCount from './rune-count'
 import RuneList from './rune-list'
+import { isTyping } from './keyboard'
+import LuckPanel from './luck-panel'
 import { formatTime } from './utils'
 
 const LOG_LABELS: Record<LogKind, string> = {
@@ -27,10 +29,6 @@ const LOG_LABELS: Record<LogKind, string> = {
     return: 'Put back',
     reset: 'Put all back'
 }
-
-const isTyping = (target: EventTarget | null) =>
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
 
 type Props = { campaignId: string; character: CampaignCharacter }
 
@@ -226,6 +224,12 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
                 </section>
             </div>
             <OddsPanel key={character.id} inBag={bag.inBag} defaultDraws={drawSize} />
+            <LuckPanel
+                luck={character.luck}
+                kicker='Fate so far'
+                title='Luck'
+                headingId='luck-heading'
+            />
             <details className='rune-panel details-panel'>
                 <summary>
                     <span className='section-kicker'>Rune inventory</span>

@@ -1,0 +1,110 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import App from './App'
+import { loadAppData } from './store/storage'
+
+const start = async (heroes: string[]) => {
+    const user = userEvent.setup()
+    render(
+        <MemoryRouter initialEntries={['/new']}>
+            <App />
+        </MemoryRouter>
+    )
+    await user.type(screen.getByLabelText('Campaign name'), 'Winter')
+    for (const hero of heroes)
+        await user.click(screen.getByRole('button', { name: new RegExp(hero) }))
+    await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
+    return user
+}
+
+const drawnCount = () =>
+    within(screen.getByRole('region', { name: 'Drawn runes' })).queryAllByRole('img').length
+
+describe('play tools', () => {
+    beforeEach(() => {
+        localStorage.clear()
+        vi.spyOn(Math, 'random').mockReturnValue(0)
+    })
+
+    it('undoes the last action with the button and with the U key', async () => {
+        const user = await start(['Lydana', 'Volgr'])
+        const undo = screen.getByRole('button', { name: /Undo/ })
+        expect(undo).toBeDisabled()
+
+        await user.keyboard('d')
+        await user.keyboard('s')
+        expect(drawnCount()).toBe(4)
+        expect(screen.getByRole('button', { name: 'Undo Lydana: draw' })).toBeEnabled()
+
+        await user.click(screen.getByRole('button', { name: 'Undo Lydana: draw' }))
+        expect(drawnCount()).toBe(3)
+        await user.keyboard('u')
+        expect(drawnCount()).toBe(0)
+        expect(screen.getByRole('button', { name: /Undo/ })).toBeDisabled()
+    })
+
+    it('goes back to the hero of the undone action', async () => {
+        const user = await start(['Lydana', 'Volgr'])
+        await user.keyboard('d')
+        await user.keyboard('2')
+        expect(screen.getByRole('heading', { level: 1, name: 'Volgr' })).toBeInTheDocument()
+        await user.keyboard('{Control>}z{/Control}')
+        expect(screen.getByRole('heading', { level: 1, name: 'Lydana' })).toBeInTheDocument()
+        expect(drawnCount()).toBe(0)
+    })
+
+    it('gives the chance to get a set of runes', async () => {
+        const user = await start(['Lydana'])
+        const odds = screen.getByRole('region', { name: 'Odds' })
+        expect(within(odds).getByText('Pick the runes you need.')).toBeInTheDocument()
+        await user.click(within(odds).getByRole('button', { name: 'Need one Dark rune more' }))
+        // Lydana: 5 dark runes of 15. No dark in 3 draws: C(10,3) / C(15,3) = 120 / 455.
+        expect(within(odds).getByText('74%', { selector: 'strong' })).toBeInTheDocument()
+        await user.click(within(odds).getByRole('button', { name: '1' }))
+        expect(within(odds).getByText('33%', { selector: 'strong' })).toBeInTheDocument()
+        await user.click(within(odds).getByRole('button', { name: 'Need one Dark rune more' }))
+        expect(
+            within(odds).getByText(/You need 2 runes, but the draw takes only 1/)
+        ).toBeInTheDocument()
+    })
+
+    it('tracks the luck of a hero', async () => {
+        const user = await start(['Lydana'])
+        const luck = screen.getByRole('region', { name: 'Luck' })
+        expect(within(luck).getByText(/No draw yet/)).toBeInTheDocument()
+        await user.keyboard('d')
+        expect(within(luck).getByText('3 drawn')).toBeInTheDocument()
+        expect(within(luck).getByRole('row', { name: /Dark/ })).toBeInTheDocument()
+    })
+
+    it('keeps sessions, quests and keywords in the journal', async () => {
+        const user = await start(['Lydana'])
+        await user.click(screen.getByRole('link', { name: 'Journal' }))
+        expect(screen.getByRole('heading', { level: 1, name: 'Winter' })).toBeInTheDocument()
+
+        await user.click(screen.getByRole('button', { name: '+ New session' }))
+        await user.click(screen.getByRole('button', { name: /Session 1/ }))
+        await user.type(screen.getByLabelText('What happened'), 'Wolves at the gate')
+
+        await user.type(screen.getByLabelText('New quest or chapter'), 'Find the giant')
+        await user.click(
+            within(screen.getByRole('region', { name: 'Quests and chapters' })).getByRole(
+                'button',
+                { name: 'Add' }
+            )
+        )
+        await user.click(screen.getByRole('checkbox', { name: 'Find the giant' }))
+
+        await user.type(screen.getByLabelText('New keyword'), 'oath{Enter}')
+
+        const [campaign] = loadAppData().campaigns
+        expect(campaign?.journal.sessions[0]?.notes).toBe('Wolves at the gate')
+        expect(campaign?.journal.quests).toEqual([
+            expect.objectContaining({ title: 'Find the giant', done: true })
+        ])
+        expect(campaign?.journal.keywords).toEqual(['oath'])
+        expect(screen.getByRole('region', { name: 'Party luck' })).toBeInTheDocument()
+    })
+})
