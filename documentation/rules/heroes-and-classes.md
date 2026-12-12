@@ -6,9 +6,9 @@ A hero card shows the class, the starting health, the starting runes, an exhaust
 
 ## Draw power
 
-The draw power is printed on the hero dashboard, not on the hero card (R p.7). It is the standard number of feat cards and runes that a hero draws: in a combat, 4 feat cards once and 3 runes at a time; in a test, 7 runes once (R p.7, p.21, p.25). Every hero dashboard prints the same numbers, so the draw power does not change from one hero to another.
+The draw power is printed on the hero dashboard, not on the hero card (R p.7). It is the standard number of feat cards and runes that a hero draws: in a combat, 4 feat cards once and 3 runes at a time; in a test, 7 runes once (R p.7, p.21, p.25). The dashboard prints these numbers as a general rule, not as a value of each hero, so the draw power is the same for every hero (R p.7).
 
-Card effects can add to these numbers. For example, an item with the "play a Feat" instant effect draws more feat cards in planning, in addition to the 4 (FAQ p.1).
+Card effects can add feat cards. For example, an item with the "play a Feat" instant effect draws more feat cards in planning, in addition to the 4 (FAQ p.1).
 
 ## Classes
 
