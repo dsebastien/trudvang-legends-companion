@@ -26,6 +26,21 @@ const inBag = () =>
     within(screen.getByRole('region', { name: 'In the bag' })).queryAllByRole('img').length
 const odds = (label: string) =>
     within(planning()).getByText(label).closest('div')?.querySelector('strong')?.textContent
+const resolution = () => within(planning()).getByRole('region', { name: 'Resolution' })
+const xpShown = () =>
+    within(screen.getByLabelText('Rune bag status'))
+        .getByText('XP')
+        .closest('div')
+        ?.querySelector('strong')?.textContent
+/** Ends the combat with one of the 2 ends, through the confirmation. */
+const endCombat = async (
+    user: ReturnType<typeof userEvent.setup>,
+    end: 'Enemies defeated' | 'Combat over'
+) => {
+    await user.click(within(planning()).getByRole('button', { name: end }))
+    const confirm = within(planning()).getByRole('group', { name: 'End the combat' })
+    await user.click(within(confirm).getByRole('button', { name: `Confirm ${end.toLowerCase()}` }))
+}
 
 describe('combat planning', () => {
     // Lydana's bag, in the order of the bag: 2 Earth, 2 Fire, 3 Water, 3 Wind, 5 Dark.
@@ -119,10 +134,17 @@ describe('combat planning', () => {
         expect(within(planning()).getByText(/You stopped drawing/)).toBeInTheDocument()
         expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toBeDisabled()
 
-        // Combat over: every rune back in the bag, no more combat.
+        // Combat over asks first; Keep fighting changes nothing.
         await user.click(within(planning()).getByRole('button', { name: 'Combat over' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Keep fighting' }))
+        expect(runesIn(onFeats())).toBe(3)
+        expect(loadAppData().campaigns[0]?.combat).not.toBeNull()
+
+        // Combat over: every rune back in the bag, no more combat, no XP.
+        await endCombat(user, 'Combat over')
         expect(screen.queryByRole('region', { name: 'Combat planning' })).not.toBeInTheDocument()
         expect(inBag()).toBe(15)
+        expect(xpShown()).toBe('0 / 3')
         expect(loadAppData().campaigns[0]?.combat).toBeNull()
         await user.click(screen.getByRole('button', { name: 'Undo combat over' }))
         expect(runesIn(onFeats())).toBe(3)
@@ -148,8 +170,11 @@ describe('combat planning', () => {
         expect(screen.getByRole('button', { name: 'Remove Earth rune' })).toBeDisabled()
         expect(screen.getByRole('button', { name: 'Remove Fire rune' })).toBeEnabled()
         expect(screen.getByText(/In a combat, only a rune in the bag/)).toBeInTheDocument()
+        // The free draw sentence does not apply in a combat.
+        expect(screen.queryByText(/Gain puts a gained rune/)).not.toBeInTheDocument()
 
-        await user.click(within(planning()).getByRole('button', { name: 'Combat over' }))
+        await endCombat(user, 'Combat over')
+        expect(screen.getByText(/Gain puts a gained rune/)).toBeInTheDocument()
         // No rune on the table and no gained rune: End adventure has nothing to do, but no lock.
         expect(screen.queryByText('End the combat first')).not.toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Remove Earth rune' })).toBeEnabled()
@@ -215,7 +240,7 @@ describe('hero card', () => {
         )
         expect(within(switcher()).getByText('Exhausted')).toBeInTheDocument()
         expect(exhaustButton()).toBeDisabled()
-        await user.click(within(planning()).getByRole('button', { name: 'Combat over' }))
+        await endCombat(user, 'Combat over')
         expect(within(heroCard()).getByText('Exhausted')).toBeInTheDocument()
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
@@ -267,5 +292,91 @@ describe('hero card', () => {
         ).not.toBeInTheDocument()
         await user.click(screen.getByRole('button', { name: 'Undo Lydana: forced exhaust' }))
         expect(within(heroCard()).getByText('Ready')).toBeInTheDocument()
+    })
+})
+
+describe('resolution and end of combat', () => {
+    // Lydana's bag, in the order of the bag: 2 Earth, 2 Fire, 3 Water, 3 Wind, 5 Dark.
+    let random: MockInstance<() => number>
+
+    beforeEach(() => {
+        localStorage.clear()
+        random = vi.spyOn(Math, 'random').mockReturnValue(0)
+    })
+
+    it('shows the Miss track effect once planning is over and gives 1 XP for enemies defeated', async () => {
+        const user = await start()
+        // 2 XP before the combat: the XP of the victory forces a level up.
+        await user.keyboard('x')
+        await user.keyboard('x')
+        expect(xpShown()).toBe('2 / 3')
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        // Earth, Earth, Fire on the feats, then 3 Dark runes on the Miss track.
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        random.mockReturnValue(0.99)
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        expect(within(planning()).queryByRole('region', { name: 'Resolution' })).toBeNull()
+
+        await user.click(within(planning()).getByRole('button', { name: 'Stop drawing' }))
+        expect(
+            within(resolution()).getByText('Positive statuses trigger, the permanent one included')
+        ).toBeInTheDocument()
+        expect(within(resolution()).queryByText(/Miss effect of the hero card/)).toBeNull()
+
+        await endCombat(user, 'Enemies defeated')
+        expect(screen.queryByRole('region', { name: 'Combat planning' })).not.toBeInTheDocument()
+        expect(inBag()).toBe(15)
+        expect(xpShown()).toBe('3 / 3')
+        const progress = screen.getByRole('region', { name: 'Experience and feats' })
+        expect(within(progress).getByText(/Level up! Draw 3 cards/)).toBeInTheDocument()
+
+        // One undo step puts the XP, the runes and the combat back.
+        await user.click(screen.getByRole('button', { name: 'Undo enemies defeated' }))
+        expect(xpShown()).toBe('2 / 3')
+        expect(within(missTrack()).getByText('3 / 5')).toBeInTheDocument()
+        expect(runesIn(onFeats())).toBe(3)
+        expect(inBag()).toBe(9)
+        expect(within(progress).queryByText(/Level up! Draw 3 cards/)).toBeNull()
+
+        // The combat and its undo step survive a reload.
+        const id = loadAppData().campaigns[0]?.id ?? ''
+        await endCombat(user, 'Enemies defeated')
+        cleanup()
+        render(
+            <MemoryRouter initialEntries={[`/c/${id}`]}>
+                <App />
+            </MemoryRouter>
+        )
+        expect(xpShown()).toBe('3 / 3')
+        await user.click(screen.getByRole('button', { name: 'Undo enemies defeated' }))
+        expect(xpShown()).toBe('2 / 3')
+        expect(within(resolution()).getByText(/Positive statuses trigger/)).toBeInTheDocument()
+    })
+
+    it('adds the Miss effect of an exhausted hero card to a full Miss track', async () => {
+        const user = await start()
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        // 3 Dark runes, then an exhaust puts them back and the planning goes on.
+        random.mockReturnValue(0.99)
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Exhaust hero card' }))
+        // Dark, Dark, Dark, then Dark, Dark, Wind: the Miss track is full.
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        expect(within(missTrack()).getByText('5 / 5')).toBeInTheDocument()
+        expect(
+            within(resolution()).getByText('Negative statuses trigger, the permanent one included')
+        ).toBeInTheDocument()
+        expect(
+            within(resolution()).getByText('The Miss effect of the hero card triggers')
+        ).toBeInTheDocument()
+
+        // The tap hint shows only while a rune of the last draw can go back to the bag.
+        expect(within(planning()).getByText(/Tap a rune of the last draw/)).toBeInTheDocument()
+        await user.click(
+            within(onFeats()).getByRole('button', { name: 'Put the wind rune back in the bag' })
+        )
+        expect(within(planning()).getByText(/The Miss track is full/)).toBeInTheDocument()
+        expect(within(planning()).queryByText(/Tap a rune of the last draw/)).toBeNull()
     })
 })

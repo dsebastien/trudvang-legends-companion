@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { DRAW_SIZE } from '../domain/bag'
 import {
     canDrawGroup,
@@ -7,6 +8,7 @@ import {
     isPlanningOver,
     MISS_TRACK_SIZE,
     missCount,
+    missTrackEffect,
     missZone,
     type MissZone,
     type RunePlace
@@ -20,6 +22,27 @@ const ZONE_TEXT: Record<MissZone, string> = {
     positive: 'Positive statuses trigger',
     neutral: 'Nothing happens',
     negative: 'Negative statuses trigger'
+}
+
+/** The statuses that trigger at resolution, for each zone of the Miss track (R p.20). */
+const RESOLUTION_TEXT: Record<MissZone, string> = {
+    positive: 'Positive statuses trigger, the permanent one included',
+    neutral: 'Nothing happens',
+    negative: 'Negative statuses trigger, the permanent one included'
+}
+
+type CombatEnd = 'victory' | 'over'
+
+const END_TEXT: Record<CombatEnd, { button: string; question: string }> = {
+    victory: {
+        button: 'Enemies defeated',
+        question:
+            'Enemies defeated? Each hero in the combat gains 1 XP, and every rune goes back in the bag.'
+    },
+    over: {
+        button: 'Combat over',
+        question: 'Combat over with enemies left? No XP, and every rune goes back in the bag.'
+    }
 }
 
 /** The zone of each slot of the Miss track, as printed on the hero dashboard. */
@@ -39,8 +62,11 @@ type Props = {
     onSendBack: (index: number) => void
     /** "Exhaust hero card": the card flips and the last group drawn goes back to the bag. */
     onExhaust: () => void
-    /** Ends the combat with no XP: every rune goes back in the bag. */
-    onEnd: () => void
+    /**
+     * Ends the combat: every rune goes back in the bag. With the enemies defeated, each hero in
+     * the combat gains 1 XP; "Combat over" gives none.
+     */
+    onEnd: (enemiesDefeated: boolean) => void
 }
 
 type RuneProps = {
@@ -82,9 +108,13 @@ const CombatPanel = ({
     onExhaust,
     onEnd
 }: Props) => {
+    const [confirming, setConfirming] = useState<CombatEnd | null>(null)
     const over = isPlanningOver(planning)
     const misses = missCount(planning)
     const zone = missZone(misses)
+    const effect = missTrackEffect(planning, exhausted)
+    const canExhaust = canExhaustInPlanning(planning, exhausted)
+    const canPutBack = planning.onFeats.some((rune) => canSendBack(planning, rune))
     const odds = combatOdds(bag.inBag, planning)
     const recent = (rune: PlacedRune) => rune.group === planning.groups
     const canMove = (rune: PlacedRune) => !over && rune.type !== RuneType.Dark
@@ -125,26 +155,20 @@ const CombatPanel = ({
                 <button
                     type='button'
                     className='button button-quiet'
-                    disabled={!canExhaustInPlanning(planning, exhausted)}
+                    disabled={!canExhaust}
                     onClick={onExhaust}
                     title='Shortcut: E. The hero card flips and the last runes drawn go back to the bag'
                 >
                     <span aria-hidden='true'>↶</span> Exhaust hero card
-                </button>
-                <button
-                    type='button'
-                    className='button button-quiet'
-                    title='End the combat with no XP: every rune goes back in the bag'
-                    onClick={onEnd}
-                >
-                    Combat over
                 </button>
             </div>
             <p className='combat-status' role='status'>
                 {planning.stopped
                     ? 'You stopped drawing. Planning is over.'
                     : misses >= MISS_TRACK_SIZE
-                      ? 'The Miss track is full. Planning is over. Tap a rune of the last draw that fits no feat to put it back in the bag.'
+                      ? canPutBack
+                          ? 'The Miss track is full. Planning is over. Tap a rune of the last draw that fits no feat to put it back in the bag.'
+                          : 'The Miss track is full. Planning is over.'
                       : bag.inBag.length === 0
                         ? 'The bag is empty. Stop drawing to end planning.'
                         : 'A Dark rune goes to the Miss track by itself. Tap any other rune to move it to the Miss track and back.'}
@@ -169,6 +193,25 @@ const CombatPanel = ({
                         <strong>{formatPercent(odds.fillsMissTrack)}</strong>
                     </div>
                 </div>
+            )}
+            {over && (
+                <section className={`combat-resolution is-${zone}`} aria-label='Resolution'>
+                    <h3>Resolution</h3>
+                    <ul className='resolution-effects'>
+                        <li className='resolution-statuses'>{RESOLUTION_TEXT[effect.zone]}</li>
+                        {effect.heroCardMiss && (
+                            <li className='resolution-card'>
+                                The Miss effect of the hero card triggers
+                            </li>
+                        )}
+                    </ul>
+                    <p className='resolution-hint'>
+                        Use your feats and items, and let the enemies attack, at the table. Then end
+                        the combat.
+                        {canExhaust &&
+                            ' Exhaust hero card still takes the last runes back and opens planning again.'}
+                    </p>
+                </section>
             )}
             <div className='combat-areas'>
                 <section className='combat-area' aria-label='On feats'>
@@ -236,6 +279,55 @@ const CombatPanel = ({
                     </p>
                 </section>
             </div>
+            {confirming ? (
+                <div className='combat-end-confirm' role='group' aria-label='End the combat'>
+                    <p>{END_TEXT[confirming].question}</p>
+                    <div className='toolbar'>
+                        <button
+                            type='button'
+                            className={`button button-small ${confirming === 'victory' ? 'button-primary' : 'button-danger'}`}
+                            onClick={() => {
+                                setConfirming(null)
+                                onEnd(confirming === 'victory')
+                            }}
+                        >
+                            Confirm {END_TEXT[confirming].button.toLowerCase()}
+                        </button>
+                        <button
+                            type='button'
+                            className='button button-quiet button-small'
+                            onClick={() => {
+                                setConfirming(null)
+                            }}
+                        >
+                            Keep fighting
+                        </button>
+                    </div>
+                </div>
+            ) : (
+                <div className='combat-end' role='group' aria-label='End of the combat'>
+                    <button
+                        type='button'
+                        className={`button ${over ? 'button-primary' : 'button-secondary'}`}
+                        title='The region is free of enemies: each hero in the combat gains 1 XP'
+                        onClick={() => {
+                            setConfirming('victory')
+                        }}
+                    >
+                        Enemies defeated
+                    </button>
+                    <button
+                        type='button'
+                        className='button button-quiet'
+                        title='End the combat with no XP: every rune goes back in the bag'
+                        onClick={() => {
+                            setConfirming('over')
+                        }}
+                    >
+                        Combat over
+                    </button>
+                </div>
+            )}
         </section>
     )
 }

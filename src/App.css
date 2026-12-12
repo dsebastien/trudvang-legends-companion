@@ -1628,7 +1628,8 @@ kbd {
     gap: 6px;
 }
 
-.end-adventure-confirm {
+.end-adventure-confirm,
+.combat-end-confirm {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1640,13 +1641,15 @@ kbd {
     background: var(--color-surface-raised);
 }
 
-.end-adventure-confirm p {
+.end-adventure-confirm p,
+.combat-end-confirm p {
     margin: 0;
     color: var(--color-text);
     font-size: 0.8rem;
 }
 
-.end-adventure-confirm .toolbar {
+.end-adventure-confirm .toolbar,
+.combat-end-confirm .toolbar {
     margin: 0;
     justify-content: flex-start;
 }
@@ -2260,6 +2263,67 @@ kbd {
 
 .miss-track.is-negative .miss-zone strong {
     color: var(--color-miss-negative);
+}
+
+.combat-resolution {
+    margin-top: 14px;
+    padding: 11px 13px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 12px;
+    background: rgb(0 0 0 / 13%);
+}
+
+.combat-resolution.is-positive {
+    border-color: var(--color-miss-positive-border);
+    background: var(--color-miss-positive-fill);
+}
+
+.combat-resolution.is-negative {
+    border-color: var(--color-miss-negative-border);
+    background: var(--color-miss-negative-fill);
+}
+
+.combat-resolution h3 {
+    margin: 0 0 6px;
+    font-size: 0.95rem;
+}
+
+.resolution-effects {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.combat-resolution.is-positive .resolution-statuses {
+    color: var(--color-miss-positive);
+}
+
+.combat-resolution.is-negative .resolution-effects {
+    color: var(--color-miss-negative);
+}
+
+.resolution-hint {
+    margin: 8px 0 0;
+    color: var(--color-muted);
+    font-size: 0.78rem;
+    line-height: 1.5;
+}
+
+.combat-end {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 13px;
+    border-top: 1px solid var(--color-border);
+}
+
+.combat-end-confirm {
+    max-width: none;
+    margin-top: 14px;
 }
 
 .drawn-rune-card.combat-rune.is-muted {

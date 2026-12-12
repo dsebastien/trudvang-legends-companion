@@ -117,8 +117,8 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
         dispatch({ type: 'character/refresh', ...ids })
     }
 
-    const combatOver = () => {
-        dispatch({ type: 'combat/end', campaignId })
+    const endCombat = (enemiesDefeated: boolean) => {
+        dispatch({ type: 'combat/end', campaignId, enemiesDefeated })
     }
 
     // Shortcuts for the table: D draws, S draws one, T tests, E exhausts, R puts all back.
@@ -276,7 +276,7 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
                         onMove={combatMove}
                         onSendBack={combatSendBack}
                         onExhaust={combatExhaust}
-                        onEnd={combatOver}
+                        onEnd={endCombat}
                     />
                 ) : (
                     <section className='rune-panel drawn-panel' aria-label='Drawn runes'>
