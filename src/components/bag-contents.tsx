@@ -7,10 +7,15 @@ import { AppContext } from '../store/app-context'
 import type { CampaignCharacter } from '../types'
 import RuneCount from './rune-count'
 
-type Props = { campaignId: string; character: CampaignCharacter }
+type Props = {
+    campaignId: string
+    character: CampaignCharacter
+    /** In a combat, the runes on the table belong to the planning: they cannot be removed. */
+    inCombat?: boolean | undefined
+}
 
 /** The starting runes and the gained runes of a hero, per rune type, with Gain and Remove. */
-const BagContents = ({ campaignId, character }: Props) => {
+const BagContents = ({ campaignId, character, inCombat = false }: Props) => {
     const [, dispatch] = useContext(AppContext)
     const [editStarting, setEditStarting] = useState(false)
     const ids = { campaignId, characterId: character.id }
@@ -32,6 +37,8 @@ const BagContents = ({ campaignId, character }: Props) => {
                 </span>
             </summary>
             <p className='edit-hint'>
+                {inCombat &&
+                    'In a combat, only a rune in the bag can be removed: the runes on the table belong to the planning. '}
                 {editStarting
                     ? 'You edit the starting runes of the hero card. They stay in the bag from one adventure to the next.'
                     : 'Gain puts a gained rune in the bag. Remove takes a gained rune first, then a starting rune, out of the bag first, then off the table. Gained runes leave the bag at the end of the adventure.'}
@@ -40,6 +47,7 @@ const BagContents = ({ campaignId, character }: Props) => {
                 {runeOrder.map((type) => {
                     const starting = countOf(character.runes, type)
                     const gained = countOf(character.gained, type)
+                    const onTableOnly = inCombat && !character.bag.inBag.includes(type)
                     return (
                         <div
                             key={type}
@@ -55,7 +63,10 @@ const BagContents = ({ campaignId, character }: Props) => {
                                         ? `Remove starting ${type} rune`
                                         : `Remove ${type} rune`
                                 }
-                                disabled={editStarting ? starting === 0 : starting + gained === 0}
+                                disabled={
+                                    onTableOnly ||
+                                    (editStarting ? starting === 0 : starting + gained === 0)
+                                }
                                 onClick={() => {
                                     change(type, -1)
                                 }}
@@ -103,7 +114,12 @@ const BagContents = ({ campaignId, character }: Props) => {
                     <button
                         type='button'
                         className='button button-quiet button-small'
-                        title='Sets the starting runes back to the hero card. Gained runes stay.'
+                        disabled={inCombat}
+                        title={
+                            inCombat
+                                ? 'End the combat first: the runes on the table belong to the planning.'
+                                : 'Sets the starting runes back to the hero card. Gained runes stay.'
+                        }
                         onClick={() => {
                             dispatch({ type: 'character/reset-runes', ...ids })
                         }}
