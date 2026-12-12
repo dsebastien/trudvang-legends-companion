@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { RuneType } from "../enums"
-import { BagState, Rune } from "../types"
+import type { BagState, Rune } from "../types"
 import {
 	applyRuneChange,
 	canDraw,

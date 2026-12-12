@@ -1,6 +1,6 @@
-import { RuneType } from "../enums"
+import type { RuneType } from "../enums"
 import { runeOrder } from "../k"
-import { BagState, DrawMode, Rune } from "../types"
+import type { BagState, DrawMode, Rune } from "../types"
 
 export const MAX_DRAWN = 7
 export const DRAW_SIZE = 3
@@ -48,7 +48,8 @@ export const drawRunes = (
 	const drawn: RuneType[] = []
 	for (let i = 0; i < count; i++) {
 		const index = Math.min(pool.length - 1, Math.floor(rng() * pool.length))
-		drawn.push(pool.splice(index, 1)[0])
+		const [rune] = pool.splice(index, 1)
+		if (rune !== undefined) drawn.push(rune)
 	}
 	return {
 		bag: { inBag: pool, drawn: [...bag.drawn, ...drawn], mode: count > 0 ? mode : bag.mode },
@@ -68,11 +69,12 @@ export const exhaust = (bag: BagState): { bag: BagState, returned: RuneType[] } 
 
 /** Puts one drawn rune back in the bag. */
 export const returnRune = (bag: BagState, index: number): { bag: BagState, returned: RuneType[] } => {
-	if (index < 0 || index >= bag.drawn.length) return { bag, returned: [] }
+	const rune = bag.drawn[index]
+	if (rune === undefined) return { bag, returned: [] }
 	const drawn = bag.drawn.filter((_, i) => i !== index)
 	return {
-		bag: { inBag: [...bag.inBag, bag.drawn[index]], drawn, mode: drawn.length > 0 ? bag.mode : null },
-		returned: [bag.drawn[index]],
+		bag: { inBag: [...bag.inBag, rune], drawn, mode: drawn.length > 0 ? bag.mode : null },
+		returned: [rune],
 	}
 }
 

@@ -1,0 +1,16 @@
+# Repository Git configuration with config-based hooks (Git 2.54 or newer).
+#
+# Activate once per clone:
+#
+#   npm run setup
+#
+# The include path is relative to .git/, so ../.gitconfig is the repository root.
+
+[hook "format-staged"]
+    event = pre-commit
+    command = scripts/git-hooks/format-staged.sh
+
+[hook "commitlint"]
+    event = commit-msg
+    # Git appends the path of the commit message file, which becomes the value of --edit.
+    command = npx --no-install commitlint --edit

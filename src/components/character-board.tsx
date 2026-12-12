@@ -12,7 +12,7 @@ import {
 } from "../domain/bag"
 import { defaultRunesFor, logEntry } from "../domain/campaign"
 import { AppContext } from "../store/app-context"
-import { BagState, CampaignCharacter, LogEntry, LogKind } from "../types"
+import type { BagState, CampaignCharacter, LogEntry, LogKind } from "../types"
 import DisplayedRune from "./displayed-rune"
 import OddsPanel from "./odds-panel"
 import RenderDraw from "./render-draw"
@@ -40,7 +40,7 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
 	const ids = { campaignId, characterId: character.id }
 	const drawSize = regularDrawSize(bag)
 
-	const commit = (next: BagState, entry?: LogEntry) => dispatch({ type: "bag/set", ...ids, bag: next, entry })
+	const commit = (next: BagState, entry?: LogEntry) => { dispatch({ type: "bag/set", ...ids, bag: next, entry }); }
 
 	const draw = (amount: number) => {
 		if (!canDraw(bag, amount)) return
@@ -76,8 +76,8 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
 		const onKey = (event: KeyboardEvent) => {
 			if (event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return
 			const actions: Record<string, () => void> = {
-				d: () => draw(drawSize),
-				s: () => draw(1),
+				d: () => { draw(drawSize); },
+				s: () => { draw(1); },
 				t: test,
 				e: onExhaust,
 				r: onReturnAll,
@@ -89,7 +89,7 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
 			}
 		}
 		window.addEventListener("keydown", onKey)
-		return () => window.removeEventListener("keydown", onKey)
+		return () => { window.removeEventListener("keydown", onKey); }
 	})
 
 	const hasDefaults = defaultRunesFor(character) !== null
@@ -116,7 +116,7 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
 						type="button"
 						className="button button-primary"
 						disabled={!canDraw(bag, drawSize)}
-						onClick={() => draw(drawSize)}
+						onClick={() => { draw(drawSize); }}
 						title="Shortcut: D"
 					>
 						<span aria-hidden="true">✦</span> Draw {drawSize === 0 ? 3 : drawSize}
@@ -125,7 +125,7 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
 						type="button"
 						className="button button-secondary"
 						disabled={!canDraw(bag, 1)}
-						onClick={() => draw(1)}
+						onClick={() => { draw(1); }}
 						title="Shortcut: S"
 					>
 						Draw 1
@@ -215,7 +215,7 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
 								className="rune-adjust-button"
 								aria-label={`Remove ${rune.type} rune`}
 								disabled={rune.count === 0}
-								onClick={() => dispatch({ type: "character/rune", ...ids, rune: rune.type, delta: -1 })}
+								onClick={() => { dispatch({ type: "character/rune", ...ids, rune: rune.type, delta: -1 }); }}
 							>
 								<span aria-hidden="true">−</span>
 							</button>
@@ -227,7 +227,7 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
 								type="button"
 								className="rune-adjust-button"
 								aria-label={`Add ${rune.type} rune`}
-								onClick={() => dispatch({ type: "character/rune", ...ids, rune: rune.type, delta: 1 })}
+								onClick={() => { dispatch({ type: "character/rune", ...ids, rune: rune.type, delta: 1 }); }}
 							>
 								<span aria-hidden="true">+</span>
 							</button>
@@ -239,7 +239,7 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
 						<button
 							type="button"
 							className="button button-quiet button-small"
-							onClick={() => dispatch({ type: "character/reset-runes", ...ids })}
+							onClick={() => { dispatch({ type: "character/reset-runes", ...ids }); }}
 						>
 							Reset to the default bag
 						</button>
@@ -284,7 +284,7 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
 						aria-label={`Notes for ${character.name}`}
 						placeholder="Wounds, items, quests, anything to remember"
 						value={character.notes}
-						onChange={(event) => dispatch({ type: "character/update", ...ids, changes: { notes: event.target.value } })}
+						onChange={(event) => { dispatch({ type: "character/update", ...ids, changes: { notes: event.target.value } }); }}
 					/>
 				</section>
 			</div>
