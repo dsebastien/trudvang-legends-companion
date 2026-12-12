@@ -23,6 +23,7 @@ import type {
 import { freshBag, isBagConsistent } from '../domain/bag'
 import { emptyJournal, MAX_LOG_ENTRIES, MAX_UNDO_ENTRIES, newId } from '../domain/campaign'
 import { emptyLuck } from '../domain/luck'
+import { CLASSES } from '../data/feats'
 import { emptyProgress, FEAT_SLOTS } from '../domain/progress'
 
 export const STORAGE_KEY = 'trudvang-legends-companion:data'
@@ -92,7 +93,7 @@ const isCharacterName = (value: unknown): value is CharacterName =>
     typeof value === 'string' && (Object.values(CharacterName) as string[]).includes(value)
 
 const LOG_KINDS: LogKind[] = ['draw', 'test', 'exhaust', 'return', 'reset']
-const UNDO_KINDS: UndoKind[] = [...LOG_KINDS, 'edit', 'reset-runes']
+const UNDO_KINDS: UndoKind[] = [...LOG_KINDS, 'edit', 'reset-runes', 'xp', 'level-up', 'ultimate']
 
 const text = (value: unknown, fallback = ''): string =>
     typeof value === 'string' ? value : fallback
@@ -231,12 +232,12 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                         bag: parseBag(item.bag, runes),
                         log: parseLog(item.log),
                         luck: parseLuck(item.luck),
-                        // An undo step saved before XP tracking keeps the progress the character has now.
-                        progress:
-                            item.progress === undefined
-                                ? (characters.find((character) => character.id === item.characterId)
-                                      ?.progress ?? emptyProgress())
-                                : parseProgress(item.progress)
+                        // An undo step saved before XP tracking, or with unreadable progress,
+                        // keeps the progress the character has now.
+                        progress: isRecord(item.progress)
+                            ? parseProgress(item.progress)
+                            : (characters.find((character) => character.id === item.characterId)
+                                  ?.progress ?? emptyProgress())
                     }
                 ]
             } catch {
@@ -291,7 +292,10 @@ const parseProgress = (value: unknown): Progress => {
         xp,
         totalXp: Math.max(xp, count(value.totalXp)),
         heroClass:
-            typeof value.heroClass === 'string' && value.heroClass !== '' ? value.heroClass : null,
+            typeof value.heroClass === 'string' &&
+            (CLASSES as readonly string[]).includes(value.heroClass)
+                ? value.heroClass
+                : null,
         feats,
         ultimate:
             typeof value.ultimate === 'string' && value.ultimate !== '' ? value.ultimate : null,

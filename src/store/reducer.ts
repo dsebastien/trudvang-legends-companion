@@ -286,7 +286,17 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     bag: entry.bag,
                     log: entry.log,
                     luck: entry.luck,
-                    progress: entry.progress
+                    // Names and the class are not undo steps: keep the ones typed since the snapshot.
+                    progress: {
+                        ...entry.progress,
+                        heroClass: current.progress.heroClass,
+                        feats: entry.progress.feats.map((feat) => ({
+                            ...feat,
+                            customName:
+                                current.progress.feats.find((item) => item.slot === feat.slot)
+                                    ?.customName ?? null
+                        }))
+                    }
                 }
                 return { ...campaign, characters, undo, activeCharacterId: current.id }
             })

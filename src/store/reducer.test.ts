@@ -10,6 +10,7 @@ import {
     MAX_UNDO_ENTRIES
 } from '../domain/campaign'
 import { totalDrawn } from '../domain/luck'
+import { changeXp, levelUp, renameFeat } from '../domain/progress'
 import type { AppData } from '../types'
 import { reducer } from './reducer'
 
@@ -204,5 +205,53 @@ describe('reducer undo, luck and journal', () => {
         }
         const next = reducer(state, { type: 'campaign/journal', campaignId: campaign.id, journal })
         expect(next.campaigns[0]?.journal).toEqual(journal)
+    })
+})
+
+describe('reducer progress', () => {
+    it('keeps feat names and the class typed after the undone step', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        const result = drawRunes(hero.bag, 3, 'draw', () => 0)
+        let next = reducer(state, {
+            type: 'bag/set',
+            ...ids,
+            bag: result.bag,
+            entry: logEntry('draw', result.drawn)
+        })
+        const current = next.campaigns[0]?.characters[0]?.progress
+        if (!current) throw new Error('No progress')
+        next = reducer(next, {
+            type: 'character/progress',
+            ...ids,
+            progress: { ...renameFeat(current, 'hero-0', 'Longbow'), heroClass: 'Rogue' }
+        })
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        const progress = next.campaigns[0]?.characters[0]?.progress
+        expect(next.campaigns[0]?.characters[0]?.bag.drawn).toEqual([])
+        expect(progress?.feats[0]?.customName).toBe('Longbow')
+        expect(progress?.heroClass).toBe('Rogue')
+    })
+
+    it('undoes a level up but keeps the XP gained before it', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        const withXp = changeXp(hero.progress, 3)
+        let next = reducer(state, {
+            type: 'character/progress',
+            ...ids,
+            progress: withXp,
+            undoKind: 'xp'
+        })
+        next = reducer(next, {
+            type: 'character/progress',
+            ...ids,
+            progress: levelUp(withXp, 'class-1', { id: 'l', at: 'now' }, 'Bash'),
+            undoKind: 'level-up'
+        })
+        expect(next.campaigns[0]?.characters[0]?.progress.feats[5]?.level).toBe('II')
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(next.campaigns[0]?.characters[0]?.progress.feats[5]?.level).toBe('I')
+        expect(next.campaigns[0]?.characters[0]?.progress.xp).toBe(3)
     })
 })

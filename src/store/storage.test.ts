@@ -147,4 +147,49 @@ describe('storage', () => {
         expect(imported?.journal.quests).toEqual(campaign.journal.quests)
         expect(imported?.journal.keywords).toEqual(['oath', 'raven'])
     })
+
+    it('keeps undo steps of XP, level ups and the Ultimate feat through a reload', () => {
+        const campaign = sample()
+        const hero = campaign.characters[0]
+        if (!hero) throw new Error('No hero')
+        const step = (kind: 'xp' | 'level-up' | 'ultimate', id: string) => ({
+            id,
+            characterId: hero.id,
+            kind,
+            runes: hero.runes,
+            bag: hero.bag,
+            log: [],
+            luck: emptyLuck(),
+            progress: emptyProgress()
+        })
+        saveAppData({
+            campaigns: [
+                {
+                    ...campaign,
+                    undo: [step('xp', 'a'), step('level-up', 'b'), step('ultimate', 'c')]
+                }
+            ]
+        })
+        expect(loadAppData().campaigns[0]?.undo.map((entry) => entry.kind)).toEqual([
+            'xp',
+            'level-up',
+            'ultimate'
+        ])
+    })
+
+    it('drops a class that the app does not know', () => {
+        const campaign = sample()
+        const [first, ...rest] = campaign.characters
+        if (!first) throw new Error('No hero')
+        const odd = {
+            ...campaign,
+            characters: [
+                { ...first, progress: { ...first.progress, heroClass: 'Pirate' } },
+                ...rest
+            ]
+        }
+        expect(
+            parseImport(JSON.stringify(odd), [])[0]?.characters[0]?.progress.heroClass
+        ).toBeNull()
+    })
 })
