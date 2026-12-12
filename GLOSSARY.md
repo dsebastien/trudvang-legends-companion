@@ -43,6 +43,9 @@ _Avoid_: Miss pile, fail track
 **Exhaust**:
 To flip the hero card to its exhausted side. A player may exhaust the hero card in a combat or a test to return the last runes drawn to the rune bag.
 
+**Forced exhaust**:
+An exhaust that an effect causes. The hero card flips, but no rune returns to the rune bag.
+
 **Refresh**:
 To flip an exhausted hero card back. Only an effect with the refresh keyword refreshes a hero card.
 
