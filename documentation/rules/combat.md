@@ -1,0 +1,56 @@
+# Combat
+
+A combat happens in the Engage phase when a hero is in a region with enemies. The heroes of that region fight all the enemies there (R p.24). A combat has 2 steps: planning, then resolution (R p.25).
+
+## Planning
+
+All heroes in the combat do these steps at the same time (R p.25):
+
+1. Use items and companions with the Instant keyword, if they want to.
+2. Draw 4 feat cards from the feat deck. When the deck is empty, shuffle the feat discard pile to make a new deck.
+3. Draw 3 runes from the rune bag and place each one:
+    - on a matching slot of one of the 4 feats drawn (a Wild rune fits any slot), or
+    - on the first free slot of the Miss track, from left to right, when no slot matches or when the rune is a Dark rune.
+4. After the 3 runes are placed, choose to draw 3 more or to stop.
+
+A feat with the Instant keyword triggers as soon as all its slots hold runes (R p.25). A rune on a slot stays there until the end of the combat, unless an effect says otherwise (R p.19).
+
+Planning ends for a hero when the hero stops, or when all 5 slots of the Miss track hold runes. When the Miss track is full and some drawn runes fit nowhere, those runes go back to the bag and the hero stops drawing (R p.25, note). Resolution starts when every hero in the combat has stopped or has a full Miss track (R p.25).
+
+There is no limit of 7 runes in a combat. The number of runes drawn depends on the stops and on the Miss track. The 7-rune count belongs to tests only.
+
+## The Miss track and statuses
+
+The Miss track has 5 slots (R p.20). At the start of resolution, it decides which statuses of the hero trigger (R p.20, FAQ p.1):
+
+| Runes on the Miss track | Effect                                                                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 3 or fewer (blue area)  | All positive statuses of the hero trigger, including the permanent one of the dashboard.                                                |
+| 4 (neutral area)        | Nothing happens.                                                                                                                        |
+| 5 (red area)            | All negative statuses of the hero trigger, including the permanent one. When the hero card is exhausted, its Miss effect also triggers. |
+
+Statuses affect 4 things: health, Chronicle points, defense and attack strength (R p.20). The dashboard has 1 permanent positive status, 1 permanent negative status and 3 slots for status tokens. A new status token goes in the leftmost slot and pushes the others to the right. A token pushed out of the track is discarded (R p.20).
+
+## Exhaust and refresh
+
+In a combat or a test, a player may exhaust the hero card: flip it to its exhausted side and return the last runes drawn to the bag (R p.19). This return happens only when the player chooses to exhaust. When an effect forces the exhaust, the card flips but the runes do not return (R p.19). An exhausted card flips back only through an effect with the refresh keyword (R p.19).
+
+## Resolution
+
+The steps of resolution are (R p.27, FAQ p.1):
+
+1. Each hero resolves the effect of the Miss track (see the table above).
+2. Heroes use Skills and Fast attacks, in the order they choose. For each attack, the damage dealt is the attack total minus the defense of the target.
+3. Each enemy attacks. The players choose which hero defends. The enemy attack card adds a modifier and can trigger an enemy ability. The defending hero can use Skills and Blocks. The hero loses 1 health for each point of the enemy attack above the hero's defense. A hero with no health left is defeated.
+4. Heroes use their unused Attacks and Skills.
+5. Heroes use their active items.
+
+An enemy is defeated as soon as the damage on it reaches its health. A combat ends at once when no enemy is left (R p.27).
+
+## End of a combat
+
+When the combat is over, the heroes return their runes to the bag and discard the feat cards they drew (R p.27). When the region is free of enemies, each hero in the combat gains 1 XP (R p.27). Enemies that survive stay in the region until the next Engage phase (R p.27).
+
+## Solo game
+
+In a solo game, a hired hand (a second hero) supports the hero. The hired hand's feats get runes from the token pool, not from a bag, and its feats are upgraded once per adventure played (R p.33). The app does not model the hired hand yet.
