@@ -32,7 +32,7 @@ import { emptyJournal, emptyRunes, MAX_LOG_ENTRIES, newId, trimUndo } from '../d
 import { emptyLuck } from '../domain/luck'
 import { CLASSES } from '../data/feats'
 import { emptyProgress, FEAT_SLOTS } from '../domain/progress'
-import { isPlanningOver, MISS_TRACK_SIZE, startResolution } from '../domain/combat'
+import { isPlanningOver, MISS_TRACK_SIZE } from '../domain/combat'
 import { isValidTest } from '../domain/hero-test'
 
 export const STORAGE_KEY = 'trudvang-legends-companion:data'
@@ -132,6 +132,7 @@ const UNDO_KINDS: UndoKind[] = [
     'combat-return',
     'combat-end',
     'combat-victory',
+    'combat-resolve',
     'exhaust-card',
     'forced-exhaust',
     'refresh',
@@ -560,19 +561,12 @@ export const parseCampaign = (value: unknown): Campaign => {
         characters,
         journal: parseJournal(value.journal),
         undo: parseUndo(value.undo, characters),
-        // A combat whose heroes are all done planning is in resolution, also in an old save.
-        combats: (
+        combats:
             parseCombats(
                 value,
                 ids,
                 (id) => characters.find((character) => character.id === id)?.bag ?? null
             ) ?? []
-        ).map((combat) =>
-            startResolution(
-                combat,
-                (id) => characters.find((character) => character.id === id)?.exhausted ?? false
-            )
-        )
     }
 }
 

@@ -22,6 +22,7 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'combat-return': 'rune back to the bag',
     'combat-end': 'combat over',
     'combat-victory': 'enemies defeated',
+    'combat-resolve': 'start of resolution',
     'exhaust-card': 'exhaust hero card',
     'forced-exhaust': 'forced exhaust',
     'refresh': 'refresh',

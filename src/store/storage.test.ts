@@ -373,7 +373,7 @@ describe('storage', () => {
             expect(imported?.combats[0]?.heroes).toEqual(campaign.combats[0]?.heroes)
         })
 
-        it('starts resolution on load for an old combat whose heroes are all done', () => {
+        it('loads an old combat whose heroes are all done ready for resolution, not in it', () => {
             const campaign = inCombat()
             const hero = campaign.characters[0]
             if (!hero) throw new Error('No hero')
@@ -384,9 +384,8 @@ describe('storage', () => {
             if (!stopped) throw new Error('No campaign')
             const old = singleCombatSave(stopped)
             const [imported] = parseImport(JSON.stringify(old), [])
-            expect(imported?.combats[0]?.resolution).toEqual([
-                { characterId: hero.id, zone: 'positive', heroCardMiss: false }
-            ])
+            expect(imported?.combats[0]?.resolution).toBeUndefined()
+            expect(imported?.combats[0]?.heroes[0]?.stopped).toBe(true)
         })
 
         it('keeps two combats and the resolution of one through a reload and an export', () => {
@@ -402,6 +401,11 @@ describe('storage', () => {
             })
             state = reducer(state, { type: 'combat/stop', ...ids(second.id) })
             state = reducer(state, { type: 'combat/stop', ...ids(third.id) })
+            state = reducer(state, {
+                type: 'combat/resolve',
+                campaignId: campaign.id,
+                combatId: state.campaigns[0]?.combats[1]?.id ?? ''
+            })
             const [both] = state.campaigns
             if (!both) throw new Error('No campaign')
             expect(both.combats).toHaveLength(2)
@@ -411,6 +415,7 @@ describe('storage', () => {
             const [loaded] = loadAppData().campaigns
             expect(loaded?.combats).toEqual(both.combats)
             expect(loaded?.undo).toEqual(both.undo)
+            expect(loaded?.undo.at(-1)?.kind).toBe('combat-resolve')
             const [imported] = parseImport(JSON.stringify(exportFile([both])), [])
             expect(imported?.combats).toEqual(both.combats)
         })

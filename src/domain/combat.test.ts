@@ -19,6 +19,8 @@ import {
     moveRune,
     placeGroup,
     sendBackToBag,
+    canStartResolution,
+    combatPhase,
     resolutionOf,
     startPlanning,
     startResolution,
@@ -433,6 +435,25 @@ describe('party combat', () => {
         const started = startResolution(combat, (id) => id === 'ulf')
         expect(resolutionOf(started, 'lydana')).toEqual({ zone: 'positive', heroCardMiss: false })
         expect(resolutionOf(started, 'ulf')).toEqual({ zone: 'negative', heroCardMiss: true })
+    })
+
+    it('gives the phase of each hero: planning, waiting for the others, ready, resolution', () => {
+        const combat: Combat = {
+            id: 'region',
+            heroes: [planningWith('lydana', 2, true), planningWith('ulf', 1, false)]
+        }
+        expect(combatPhase(combat, 'lydana')).toBe('waiting')
+        expect(combatPhase(combat, 'ulf')).toBe('planning')
+        expect(canStartResolution(combat)).toBe(false)
+        const done: Combat = {
+            ...combat,
+            heroes: [planningWith('lydana', 2, true), planningWith('ulf', 1, true)]
+        }
+        expect(combatPhase(done, 'ulf')).toBe('ready')
+        expect(canStartResolution(done)).toBe(true)
+        const started = startResolution(done, ready)
+        expect(combatPhase(started, 'lydana')).toBe('resolution')
+        expect(canStartResolution(started)).toBe(false)
     })
 
     it('keeps the effect frozen once resolution has started', () => {

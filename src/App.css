@@ -2206,6 +2206,17 @@ kbd {
     color: var(--color-gold-bright);
 }
 
+.combat-ready {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+}
+
+.combat-ready .combat-waiting {
+    flex: 1 1 260px;
+}
+
 .combat-start {
     margin-bottom: 14px;
     padding: 12px 14px;

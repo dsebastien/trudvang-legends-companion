@@ -92,16 +92,21 @@ export const stillPlanning = (combat: Combat): string[] =>
         .map((planning) => planning.characterId)
 
 /**
- * Starts resolution once every hero in the combat has stopped or has a full Miss track (R p.25).
- * The effect of each hero's Miss track is kept from then on: a later exhaust or refresh does not
- * change it. The same combat when a hero still plans, or when resolution has already started.
+ * True when the players may start resolution: every hero in the combat has stopped or has a full
+ * Miss track (R p.25), and resolution has not started yet.
+ */
+export const canStartResolution = (combat: Combat): boolean =>
+    !combat.resolution && combat.heroes.length > 0 && stillPlanning(combat).length === 0
+
+/**
+ * "Start resolution": the effect of each hero's Miss track is kept from then on, so a later
+ * exhaust or refresh does not change it. The same combat when resolution cannot start.
  */
 export const startResolution = (
     combat: Combat,
     isExhausted: (characterId: string) => boolean
 ): Combat => {
-    if (combat.resolution || combat.heroes.length === 0 || stillPlanning(combat).length > 0)
-        return combat
+    if (!canStartResolution(combat)) return combat
     return {
         ...combat,
         resolution: combat.heroes.map((planning) => ({
@@ -117,6 +122,19 @@ export const resolutionOf = (combat: Combat, characterId: string): MissTrackEffe
     return effect ? { zone: effect.zone, heroCardMiss: effect.heroCardMiss } : undefined
 }
 
+/**
+ * Where a hero stands in a combat: still planning, done and waiting for the others, every hero
+ * done and resolution ready to start, or resolution started.
+ */
+export type CombatPhase = 'planning' | 'waiting' | 'ready' | 'resolution'
+
+export const combatPhase = (combat: Combat, characterId: string): CombatPhase => {
+    if (combat.resolution) return 'resolution'
+    const planning = combat.heroes.find((item) => item.characterId === characterId)
+    if (!planning || !isPlanningOver(planning)) return 'planning'
+    return canStartResolution(combat) ? 'ready' : 'waiting'
+}
+
 /** What a hero's combat panel shows about the combat the hero is in. */
 export type CombatParty = {
     combatId: string
@@ -126,6 +144,7 @@ export type CombatParty = {
     heroes: string[]
     /** The names of the heroes of the combat who still plan. */
     stillPlanning: string[]
+    phase: CombatPhase
     /** The effect of the hero's Miss track, kept at the start of resolution. Undefined before. */
     resolution: MissTrackEffect | undefined
 }
@@ -141,6 +160,7 @@ export const combatParty = (campaign: Campaign, characterId: string): CombatPart
         number: campaign.combats.indexOf(combat) + 1,
         heroes: combat.heroes.map((planning) => nameOf(planning.characterId)),
         stillPlanning: stillPlanning(combat).map(nameOf),
+        phase: combatPhase(combat, characterId),
         resolution: resolutionOf(combat, characterId)
     }
 }
