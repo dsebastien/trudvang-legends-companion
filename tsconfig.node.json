@@ -5,5 +5,5 @@
         "lib": ["ES2023"],
         "types": ["node"]
     },
-    "include": ["vite.config.ts", "eslint.config.ts", "commitlint.config.ts"]
+    "include": ["vite.config.ts", "eslint.config.ts", "commitlint.config.ts", "pwa/vite-plugin.ts"]
 }

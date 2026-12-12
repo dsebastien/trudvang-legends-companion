@@ -1,9 +1,10 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { serviceWorker } from './pwa/vite-plugin'
 
 // https://vite.dev/config/
 export default defineConfig({
-    plugins: [react()],
+    plugins: [react(), serviceWorker()],
     base: '/trudvang-legends-companion/',
     test: {
         environment: 'jsdom',
