@@ -18,6 +18,7 @@ Trudvang Legends Companion is a browser app for the Trudvang Legends board game.
 - `npm run dev`: development server.
 - `npm run validate`: type check, lint, format check and tests.
 - `npm run build`: type check and production build.
+- `npm run snapshot -- --scenario <name> [--region <accessible name>] [--widths 390,1440] [--out <folder>]`: dev tool for visual checks (`tools/ui-snapshot/`). It builds a campaign from a scenario through the domain and the reducer, starts a dev server of this checkout (or takes `--url`), puts the campaign in the local storage of headless Chrome or Edge (`CHROME_PATH` sets another browser), and saves a screenshot of the page or of one region at each width, outside the repository, with a report of horizontal overflow. `--list` shows the scenarios, `--help` the options. Example: `npm run snapshot -- --scenario combat-full --region "Combat planning" --out /tmp/shots`. A new scenario goes in `tools/ui-snapshot/scenarios.ts`, with a test.
 
 ## Conventions
 

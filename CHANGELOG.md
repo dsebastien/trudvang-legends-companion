@@ -20,6 +20,10 @@ Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0
 - The official class icon of each hero shows in the hero switcher, the hero header, the class picker and the class feats, the roster, the party list of the Manage page, the luck per hero table of the journal, and the campaign list. A hero with no class, or an expansion class, shows no icon.
 - Tests: "Test" asks for the test type (Charisma, Agility, Intelligence or Strength, each with its rune) and the difficulty, and shows the exact chance of success. "Draw 7" draws 7 runes (or every rune when the bag holds fewer), marks the successes (runes of the type and Wild runes, never Dark runes) and shows success or failure. "Exhaust and draw again" flips a ready hero card, returns the runes drawn and draws 7 again. "End test" puts every rune back in the bag. A test survives a reload, waits for the end of a combat, and each step is undoable.
 
+### Changes
+
+- Dev tool for visual checks: `npm run snapshot` seeds a campaign from a named scenario, opens the app in headless Chrome and saves a screenshot of the page or of one region at each width, with a report of horizontal overflow.
+
 ## [2.0.0] - 2026-12-12
 
 ### Features
