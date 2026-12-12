@@ -51,5 +51,11 @@ export default defineConfig([
         files: ['*.config.ts'],
         languageOptions: { globals: { ...globals.node } }
     },
+    {
+        // Dev tools run in Node and print their results.
+        files: ['tools/**/*.ts'],
+        languageOptions: { globals: { ...globals.node } },
+        rules: { 'no-console': 'off' }
+    },
     eslintConfigPrettier
 ])
