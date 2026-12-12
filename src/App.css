@@ -1670,7 +1670,8 @@ kbd {
 }
 
 .end-adventure-confirm,
-.combat-end-confirm {
+.combat-end-confirm,
+.feat-deck-confirm {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1683,14 +1684,16 @@ kbd {
 }
 
 .end-adventure-confirm p,
-.combat-end-confirm p {
+.combat-end-confirm p,
+.feat-deck-confirm p {
     margin: 0;
     color: var(--color-text);
     font-size: 0.8rem;
 }
 
 .end-adventure-confirm .toolbar,
-.combat-end-confirm .toolbar {
+.combat-end-confirm .toolbar,
+.feat-deck-confirm .toolbar {
     margin: 0;
     justify-content: flex-start;
 }
@@ -2104,6 +2107,26 @@ kbd {
     height: 18px;
 }
 
+.feat-level.level-ultimate {
+    border-color: var(--color-gold-bright);
+    color: var(--color-gold-bright);
+}
+
+.feat-deck-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    margin-top: 14px;
+}
+
+.feat-deck-line {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
 .ultimate-line {
     margin: 14px 0 0;
 }
@@ -2278,6 +2301,89 @@ kbd {
 .combat-start .toolbar {
     justify-content: flex-start;
     margin: 0;
+}
+
+.combat-start-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+}
+
+.combat-start-hero .check-field {
+    margin-top: 0;
+    min-height: 44px;
+}
+
+.feat-mode-select {
+    width: auto;
+    min-height: 40px;
+    padding: 6px 10px;
+    font-size: 0.85rem;
+}
+
+.feat-hand {
+    margin-top: 14px;
+}
+
+.feat-hand-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+}
+
+.feat-hand h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+.feat-hand .feat-list {
+    margin-top: 8px;
+}
+
+.feat-hand .bag-empty {
+    margin: 8px 0 0;
+}
+
+.feat-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.feat-choice {
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 99px;
+    background: rgb(0 0 0 / 15%);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.feat-choice.is-on {
+    border-color: var(--color-gold);
+    background: rgb(215 183 123 / 16%);
+    color: var(--color-gold-bright);
+}
+
+.feat-choice:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+.feat-choice:focus-visible {
+    outline: 2px solid var(--color-gold-bright);
+    outline-offset: 1px;
 }
 
 .switch-combat {

@@ -134,6 +134,7 @@ describe('tests', () => {
     it('keeps a test through a reload, and waits for the end of a combat', async () => {
         const user = await start()
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
         const locked = screen.getByRole('button', { name: 'Test' })
         expect(locked).toBeDisabled()
         expect(locked).toHaveAccessibleDescription('No test during a combat')

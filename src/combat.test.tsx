@@ -59,6 +59,7 @@ describe('combat planning', () => {
     it('plans a combat until the Miss track is full', async () => {
         const user = await start()
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
         expect(within(missTrack()).getByText('0 / 5')).toBeInTheDocument()
         expect(within(missTrack()).getByText(/Positive statuses trigger/)).toBeInTheDocument()
         // 5 Dark runes of 15: 1 - C(10,3) / C(15,3) = 74%. 5 free slots: 3 runes cannot fill them.
@@ -124,6 +125,7 @@ describe('combat planning', () => {
         await user.keyboard('fff')
         expect(inBag()).toBe(12)
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
         expect(inBag()).toBe(15)
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
         const id = loadAppData().campaigns[0]?.id ?? ''
@@ -166,6 +168,7 @@ describe('combat planning', () => {
         const reset = screen.getByRole('button', { name: 'Reset to the default bag' })
         expect(reset).toBeEnabled()
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
         // Earth, Earth, Fire: no Earth rune is left in the bag, 1 Fire rune is.
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
 
@@ -205,6 +208,7 @@ describe('hero card', () => {
         expect(within(heroCard()).getByText('Ready')).toBeInTheDocument()
         expect(within(switcher()).queryByText('Exhausted')).not.toBeInTheDocument()
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
         // No rune drawn yet: nothing to return.
         expect(exhaustButton()).toBeDisabled()
         // Earth, Earth, Fire on the feats, then 3 Dark runes on the Miss track.
@@ -248,6 +252,7 @@ describe('hero card', () => {
         await endCombat(user, 'Combat over')
         expect(within(heroCard()).getByText('Exhausted')).toBeInTheDocument()
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
         expect(exhaustButton()).toBeDisabled()
 
@@ -263,6 +268,7 @@ describe('hero card', () => {
     it('keeps the exhaust after a stop until Start resolution, then locks it', async () => {
         const user = await start()
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
         // 3 Dark runes, then Earth, Earth, Fire.
         random.mockReturnValue(0.99)
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
@@ -322,6 +328,7 @@ describe('resolution and end of combat', () => {
         await user.keyboard('x')
         expect(xpShown()).toBe('2 / 3')
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
         // Earth, Earth, Fire on the feats, then 3 Dark runes on the Miss track.
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
         random.mockReturnValue(0.99)
@@ -357,6 +364,7 @@ describe('resolution and end of combat', () => {
     it('keeps the end of a combat and its undo step through a reload', async () => {
         const user = await start()
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
         await user.click(within(planning()).getByRole('button', { name: 'Stop drawing' }))
         await startResolution(user)
@@ -379,6 +387,7 @@ describe('resolution and end of combat', () => {
     it('adds the Miss effect of an exhausted hero card to a full Miss track', async () => {
         const user = await start()
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
         // 3 Dark runes, then an exhaust puts them back and the planning goes on.
         random.mockReturnValue(0.99)
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))

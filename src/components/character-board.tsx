@@ -10,7 +10,14 @@ import {
 import { testDrawSize } from '../domain/hero-test'
 import { newId } from '../domain/campaign'
 import { AppContext } from '../store/app-context'
-import type { CampaignCharacter, HeroPlanning, LogKind } from '../types'
+import type { CampaignCharacter, FeatCardId, FeatMode, HeroPlanning, LogKind } from '../types'
+import {
+    chooseFeats,
+    FEAT_HAND_SIZE,
+    featCardView,
+    heroFeatCards,
+    pickLimit
+} from '../domain/feat-deck'
 import CombatPanel from './combat-panel'
 import TestPanel, { type TestChoice } from './test-panel'
 import CombatStart from './combat-start'
@@ -23,7 +30,7 @@ import RuneList from './rune-list'
 import { isTyping } from './keyboard'
 import LuckPanel from './luck-panel'
 import ProgressPanel from './progress-panel'
-import { changeXp, heroLevel } from '../domain/progress'
+import { changeXp, classOf, heroLevel } from '../domain/progress'
 import { HeroClassIcon } from './class-icon'
 import { formatTime } from './utils'
 
@@ -85,23 +92,45 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
         dispatch({ type: 'free/return-all', ...ids })
     }
 
-    // With other heroes free to fight, the player picks the heroes of the region first.
+    // The player picks the heroes of the region and the feat mode of each first.
     const startCombat = () => {
-        if (available.some((item) => item.id !== character.id)) setPicking(true)
-        else dispatch({ type: 'combat/start', ...ids, combatId: newId() })
+        setPicking(true)
     }
 
-    const startCombatWith = (characterIds: string[]) => {
+    // The draws of feat cards are random, so they happen here; the reducer takes the cards drawn.
+    const startCombatWith = (characterIds: string[], featModes: Record<string, FeatMode>) => {
         const [first, ...others] = characterIds
         setPicking(false)
-        if (first)
-            dispatch({
-                type: 'combat/start',
-                campaignId,
-                combatId: newId(),
-                characterId: first,
-                others
-            })
+        if (!first) return
+        const drawnFeats: Record<string, FeatCardId[]> = {}
+        for (const hero of available) {
+            if (characterIds.includes(hero.id) && featModes[hero.id] === 'draw')
+                drawnFeats[hero.id] = chooseFeats(hero.featDeck, FEAT_HAND_SIZE)
+        }
+        dispatch({
+            type: 'combat/start',
+            campaignId,
+            combatId: newId(),
+            characterId: first,
+            others,
+            featModes,
+            drawnFeats
+        })
+    }
+
+    const pickFeat = (card: FeatCardId) => {
+        dispatch({ type: 'combat/pick-feat', ...ids, card })
+    }
+
+    // In draw mode, the extra card comes from the deck at random, here.
+    const moreFeat = () => {
+        if (!planning) return
+        if (planning.featMode === 'pick') {
+            dispatch({ type: 'combat/more-feat', ...ids })
+            return
+        }
+        const [card] = chooseFeats(character.featDeck, 1)
+        if (card) dispatch({ type: 'combat/more-feat', ...ids, card })
     }
 
     // The draw is random, so it happens here; the reducer places the runes it receives.
@@ -188,6 +217,22 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     onExhaust={combatExhaust}
                     onResolve={startResolution}
                     onEnd={endCombat}
+                    feats={{
+                        mode: planning.featMode,
+                        hand: planning.featCards.map((card) =>
+                            featCardView(card, character.progress, character.template)
+                        ),
+                        choices: heroFeatCards(character.progress).map((card) =>
+                            featCardView(card, character.progress, character.template)
+                        ),
+                        limit: pickLimit(planning),
+                        heroClass: classOf(character.progress, character.template),
+                        canDrawMore:
+                            planning.featMode === 'pick' ||
+                            character.featDeck.deck.length + character.featDeck.discard.length > 0
+                    }}
+                    onPickFeat={pickFeat}
+                    onMoreFeat={moreFeat}
                 />
             )
         if (mode === 'test')
@@ -393,7 +438,11 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                 title='Luck'
                 headingId='luck-heading'
             />
-            <ProgressPanel campaignId={campaignId} character={character} />
+            <ProgressPanel
+                campaignId={campaignId}
+                character={character}
+                inCombat={planning !== undefined}
+            />
             <BagContents
                 campaignId={campaignId}
                 character={character}

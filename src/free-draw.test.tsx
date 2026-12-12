@@ -156,6 +156,7 @@ describe('free draw', () => {
         const user = await start()
         await user.click(freeButton('Draw 1'))
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
         expect(screen.queryByRole('region', { name: 'Free draw' })).not.toBeInTheDocument()
         await user.keyboard('f')
         expect(inBag()).toBe(15)
