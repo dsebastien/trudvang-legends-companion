@@ -10,7 +10,10 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'return': 'put back',
     'reset': 'put all back',
     'edit': 'bag change',
-    'reset-runes': 'bag reset'
+    'reset-runes': 'bag reset',
+    'xp': 'XP',
+    'level-up': 'level up',
+    'ultimate': 'Ultimate feat'
 }
 
 /** Undoes the last rune action of the campaign. Shortcut: U, or Ctrl+Z (Cmd+Z on a Mac). */

@@ -11,6 +11,7 @@ import type {
 } from '../types'
 import { freshBag } from './bag'
 import { emptyLuck } from './luck'
+import { emptyProgress } from './progress'
 
 export const MAX_LOG_ENTRIES = 30
 export const MAX_UNDO_ENTRIES = 20
@@ -39,7 +40,8 @@ export const characterFromTemplate = (template: Character): CampaignCharacter =>
         bag: freshBag(runes),
         notes: '',
         log: [],
-        luck: emptyLuck()
+        luck: emptyLuck(),
+        progress: emptyProgress()
     }
 }
 
@@ -53,7 +55,8 @@ export const customCharacter = (name: string, runes: Rune[] = emptyRunes()): Cam
         bag: freshBag(copied),
         notes: '',
         log: [],
-        luck: emptyLuck()
+        luck: emptyLuck(),
+        progress: emptyProgress()
     }
 }
 

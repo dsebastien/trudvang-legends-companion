@@ -20,6 +20,8 @@ import RuneCount from './rune-count'
 import RuneList from './rune-list'
 import { isTyping } from './keyboard'
 import LuckPanel from './luck-panel'
+import ProgressPanel from './progress-panel'
+import { changeXp, heroLevel } from '../domain/progress'
 import { formatTime } from './utils'
 
 const LOG_LABELS: Record<LogKind, string> = {
@@ -84,7 +86,15 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
                 },
                 t: test,
                 e: onExhaust,
-                r: onReturnAll
+                r: onReturnAll,
+                x: () => {
+                    dispatch({
+                        type: 'character/progress',
+                        ...ids,
+                        progress: changeXp(character.progress, 1),
+                        undoKind: 'xp'
+                    })
+                }
             }
             const action = actions[event.key.toLowerCase()]
             if (action) {
@@ -119,6 +129,17 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
                         <strong>
                             {bag.drawn.length}
                             <small> / 7</small>
+                        </strong>
+                    </div>
+                    <div>
+                        <span>Level</span>
+                        <strong>{heroLevel(character.progress)}</strong>
+                    </div>
+                    <div>
+                        <span>XP</span>
+                        <strong>
+                            {character.progress.xp}
+                            <small> / 3</small>
                         </strong>
                     </div>
                 </div>
@@ -230,6 +251,7 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
                 title='Luck'
                 headingId='luck-heading'
             />
+            <ProgressPanel campaignId={campaignId} character={character} />
             <details className='rune-panel details-panel'>
                 <summary>
                     <span className='section-kicker'>Rune inventory</span>

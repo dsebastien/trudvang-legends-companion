@@ -9,7 +9,12 @@ import type {
     JournalSession,
     LogEntry,
     LogKind,
+    Feat,
+    FeatLevel,
+    FeatSlot,
+    LevelUp,
     LuckStats,
+    Progress,
     Quest,
     Rune,
     UndoEntry,
@@ -18,6 +23,7 @@ import type {
 import { freshBag, isBagConsistent } from '../domain/bag'
 import { emptyJournal, MAX_LOG_ENTRIES, MAX_UNDO_ENTRIES, newId } from '../domain/campaign'
 import { emptyLuck } from '../domain/luck'
+import { emptyProgress, FEAT_SLOTS } from '../domain/progress'
 
 export const STORAGE_KEY = 'trudvang-legends-companion:data'
 export const EXPORT_APP = 'trudvang-legends-companion'
@@ -61,6 +67,17 @@ type FieldName =
     | 'done'
     | 'undo'
     | 'characterId'
+    | 'progress'
+    | 'xp'
+    | 'totalXp'
+    | 'heroClass'
+    | 'feats'
+    | 'ultimate'
+    | 'levelUps'
+    | 'slot'
+    | 'customName'
+    | 'level'
+    | 'to'
 
 /** An object read from JSON, with the fields this file knows about, each of unknown type. */
 type Json = Partial<Record<FieldName, unknown>>
@@ -213,7 +230,13 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                         runes,
                         bag: parseBag(item.bag, runes),
                         log: parseLog(item.log),
-                        luck: parseLuck(item.luck)
+                        luck: parseLuck(item.luck),
+                        // An undo step saved before XP tracking keeps the progress the character has now.
+                        progress:
+                            item.progress === undefined
+                                ? (characters.find((character) => character.id === item.characterId)
+                                      ?.progress ?? emptyProgress())
+                                : parseProgress(item.progress)
                     }
                 ]
             } catch {
@@ -221,6 +244,59 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
             }
         })
         .slice(-MAX_UNDO_ENTRIES)
+}
+
+const FEAT_LEVELS: FeatLevel[] = ['I', 'II', 'Legendary']
+
+const isFeatSlot = (value: unknown): value is FeatSlot =>
+    typeof value === 'string' && (FEAT_SLOTS as string[]).includes(value)
+
+const count = (value: unknown): number =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : 0
+
+const parseProgress = (value: unknown): Progress => {
+    const empty = emptyProgress()
+    if (!isRecord(value)) return empty
+    const saved = new Map<FeatSlot, Json>()
+    if (Array.isArray(value.feats)) {
+        for (const item of value.feats) {
+            if (isRecord(item) && isFeatSlot(item.slot)) saved.set(item.slot, item)
+        }
+    }
+    const feats = empty.feats.map((feat): Feat => {
+        const item = saved.get(feat.slot)
+        if (!item) return feat
+        const level = FEAT_LEVELS.includes(item.level as FeatLevel)
+            ? (item.level as FeatLevel)
+            : 'I'
+        const customName =
+            typeof item.customName === 'string' && item.customName.trim() !== ''
+                ? item.customName
+                : null
+        return { slot: feat.slot, customName, level }
+    })
+    const levelUps = Array.isArray(value.levelUps)
+        ? value.levelUps.flatMap((item): LevelUp[] => {
+              if (!isRecord(item) || typeof item.at !== 'string') return []
+              const to = item.to === 'Ultimate' ? 'Ultimate' : (item.to as FeatLevel)
+              if (to !== 'Ultimate' && !FEAT_LEVELS.includes(to)) return []
+              const slot = isFeatSlot(item.slot) ? item.slot : null
+              return [
+                  { id: text(item.id) || newId(), at: item.at, slot, to, name: text(item.name) }
+              ]
+          })
+        : []
+    const xp = count(value.xp)
+    return {
+        xp,
+        totalXp: Math.max(xp, count(value.totalXp)),
+        heroClass:
+            typeof value.heroClass === 'string' && value.heroClass !== '' ? value.heroClass : null,
+        feats,
+        ultimate:
+            typeof value.ultimate === 'string' && value.ultimate !== '' ? value.ultimate : null,
+        levelUps
+    }
 }
 
 const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
@@ -235,7 +311,8 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
         bag: parseBag(value.bag, runes),
         notes: text(value.notes),
         log: parseLog(value.log),
-        luck: parseLuck(value.luck)
+        luck: parseLuck(value.luck),
+        progress: parseProgress(value.progress)
     }
 }
 
