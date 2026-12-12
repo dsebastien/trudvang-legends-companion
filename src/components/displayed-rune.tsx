@@ -15,9 +15,10 @@ const images: Record<RuneType, string> = {
     [RuneType.Wild]: wild
 }
 
-type Props = { type: RuneType; size?: number }
+/** Decorative: the image has no text, as an element around it carries the label. */
+type Props = { type: RuneType; size?: number; decorative?: boolean }
 
-const DisplayedRune = ({ type, size = 143 }: Props) => {
+const DisplayedRune = ({ type, size = 143, decorative = false }: Props) => {
     const label = `${type.toLowerCase()} rune`
     return (
         <img
@@ -25,8 +26,8 @@ const DisplayedRune = ({ type, size = 143 }: Props) => {
             width={size}
             height={size}
             src={images[type]}
-            alt={label}
-            title={label}
+            alt={decorative ? '' : label}
+            title={decorative ? undefined : label}
         />
     )
 }

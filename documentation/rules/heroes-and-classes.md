@@ -48,9 +48,28 @@ No source gives the class of Yrvvi, Agnarbork, Hjalamr (spelled "Hjalmar" in the
 
 ## Feat names
 
-No source gives the final names of the feats of each hero:
+The owner's Level I feat cards of Volgr and Maelling, photographed on 2026-12-12, give the final names, types and rune slots of their feats and of the Warrior and Ranger class feats. The class feats are 2 different cards in 2 copies each. The app keeps the name, the type and the rune slots of each card, never its text. A dual slot takes either rune.
+
+| Feat            | Owner    | Type   | Slot 1        | Slot 2         |
+| --------------- | -------- | ------ | ------------- | -------------- |
+| Shield Bash     | Volgr    | Attack | Fire or Water | Fire or Water  |
+| Sacrifice       | Volgr    | Attack | Water         | Earth or Water |
+| Parry           | Volgr    | Block  | Wind          | Earth          |
+| Shieldwall      | Volgr    | Skill  | Earth or Fire | Earth or Fire  |
+| Crush (x2)      | Warrior  | Attack | Fire          | Fire or Wind   |
+| Defense (x2)    | Warrior  | Block  | Earth         | Earth or Fire  |
+| Mighty Shot     | Maelling | Skill  | Earth         | Earth or Wind  |
+| Tracking        | Maelling | Skill  | Fire or Water | Fire or Water  |
+| Crippling Shot  | Maelling | Attack | Wind          | Wind or Earth  |
+| Focus           | Maelling | Skill  | Water         | Earth          |
+| Quick Shot (x2) | Ranger   | Attack | Earth         | Fire           |
+| Dodge (x2)      | Ranger   | Block  | Earth         | Earth or Wind  |
+
+These names match the rulebook examples for Maelling (R p.25, p.32, p.33).
+
+For the other heroes and classes, no source gives the final names of the feats:
 
 - The 2019 Kickstarter class spotlights show prototype hands of 2 hero cards and 2 class cards per hero, for example Maelling's Longbow, Forsaken Sword, Hunter Traps and Concentration.
 - The rulebook examples use other names. Maelling has Tracking, Dodge, Focus, Quick Shot, Mighty Shot and Crippling Shot, and Lydana has Soul Shatter, Lindwurm's Blood, Troll's Strength and Silence (R p.25, p.32, p.33).
-- So the 2019 names are not the final card names. The app keeps no feat names in its catalog: players type the names from their cards.
-- The naming of the Legendary versions is not confirmed.
+- So the 2019 names are not the final card names. The app keeps no feat names for these heroes and classes: players type the names from their cards.
+- The Level II and Legendary cards, and the Ultimate feats, are not in the catalog yet. The naming of the Legendary versions is not confirmed.

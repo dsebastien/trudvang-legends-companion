@@ -2022,6 +2022,33 @@ kbd {
     text-transform: uppercase;
 }
 
+.feat-slots {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+}
+
+.feat-slot {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    padding: 2px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 999px;
+    background: rgb(0 0 0 / 22%);
+}
+
+.feat-slot.is-dual {
+    padding: 2px 3px;
+    border-color: var(--color-gold);
+}
+
+.feat-slot .rune-image {
+    width: 18px;
+    height: 18px;
+}
+
 .ultimate-line {
     margin: 14px 0 0;
 }

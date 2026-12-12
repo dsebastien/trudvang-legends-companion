@@ -51,4 +51,4 @@ A defeated hero adds a Wyrd card to the feat deck. A Wyrd card has 3 rune slots.
 
 - The app tracks XP, the level of each of the 8 feats, the Ultimate feat and the history of level ups. The level of a hero is 1 plus the number of feat upgrades.
 - The app does not draw feat cards. Players use their physical feat and upgrade decks, then record the upgrade in the app.
-- Feat names are typed by the players. See [Heroes and classes](heroes-and-classes.md).
+- The feat list shows the name, the type and the rune slots of the Level I feats the catalog knows: today the feats of Volgr and Maelling, and the class feats of the Warrior and the Ranger, for any hero of these classes. The catalog holds Level I cards only, so an upgraded feat shows its name only. For the other feats, players type the names from their cards, and a typed name always wins over the catalog. See [Heroes and classes](heroes-and-classes.md).

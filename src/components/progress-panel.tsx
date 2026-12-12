@@ -1,5 +1,5 @@
 import { useContext, useState, type SubmitEvent } from 'react'
-import { CLASSES } from '../data/feats'
+import { CLASSES, type RuneSlot } from '../data/feats'
 import { newId, nowIso } from '../domain/campaign'
 import {
     canChooseUltimate,
@@ -7,6 +7,7 @@ import {
     changeXp,
     chooseUltimate,
     classOf,
+    featCard,
     featName,
     heroLevel,
     isHeroSlot,
@@ -18,11 +19,29 @@ import {
 } from '../domain/progress'
 import { AppContext } from '../store/app-context'
 import type { CampaignCharacter, FeatSlot, Progress, UndoKind } from '../types'
+import DisplayedRune from './displayed-rune'
 import { formatDate } from './utils'
 
 type Props = { campaignId: string; character: CampaignCharacter }
 
 const NEXT_LABEL = { I: 'II', II: 'Legendary', Legendary: '' } as const
+
+/** A rune slot of a feat card. A dual slot shows both runes in one frame. */
+const FeatSlotIcon = ({ slot }: { slot: RuneSlot }) => {
+    const label = slot.join(' or ')
+    return (
+        <span
+            className={`feat-slot${slot.length > 1 ? ' is-dual' : ''}`}
+            role='img'
+            aria-label={label}
+            title={label}
+        >
+            {slot.map((type) => (
+                <DisplayedRune key={type} type={type} size={18} decorative />
+            ))}
+        </span>
+    )
+}
 
 /** XP, feat levels, level ups and the Ultimate feat of one hero. */
 const ProgressPanel = ({ campaignId, character }: Props) => {
@@ -134,7 +153,7 @@ const ProgressPanel = ({ campaignId, character }: Props) => {
             )}
 
             <div className='feat-toolbar'>
-                <h3>Feats</h3>
+                <h3 id='feats-heading'>Feats</h3>
                 <button
                     type='button'
                     className='text-link link-button'
@@ -146,9 +165,10 @@ const ProgressPanel = ({ campaignId, character }: Props) => {
                     {editing ? 'Done' : 'Edit names'}
                 </button>
             </div>
-            <ul className='feat-list'>
+            <ul className='feat-list' aria-labelledby='feats-heading'>
                 {progress.feats.map((feat) => {
                     const name = featName(feat, progress, template)
+                    const card = featCard(feat, progress, template)
                     const canUpgrade = upgradeable.some((item) => item.slot === feat.slot)
                     return (
                         <li key={feat.slot} className='feat-item'>
@@ -175,8 +195,16 @@ const ProgressPanel = ({ campaignId, character }: Props) => {
                                 )}
                                 <span className='feat-source'>
                                     {isHeroSlot(feat.slot) ? 'Hero' : (heroClass ?? 'Class')}
+                                    {card && ` · ${card.type}`}
                                 </span>
                             </span>
+                            {card && (
+                                <span className='feat-slots'>
+                                    {card.slots.map((slot, index) => (
+                                        <FeatSlotIcon key={index} slot={slot} />
+                                    ))}
+                                </span>
+                            )}
                             {canUpgrade && (
                                 <button
                                     type='button'
