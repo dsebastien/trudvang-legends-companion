@@ -1,4 +1,4 @@
-import type { RuneType } from '../enums'
+import { RuneType } from '../enums'
 import { runeOrder } from '../k'
 
 export const choose = (n: number, k: number): number => {
@@ -63,4 +63,55 @@ export const formatPercent = (value: number): string => {
     if (percent < 1) return '<1%'
     if (percent > 99) return '>99%'
     return `${Math.round(percent)}%`
+}
+
+export type RuneTarget = Partial<Record<RuneType, number>>
+
+/**
+ * Probability to get at least the target count of each rune type when you draw `draws` runes
+ * without replacement (multivariate hypergeometric, exact).
+ * With `wildAsAny`, each Wild rune drawn beyond the Wild target can stand in for one missing rune.
+ */
+export const targetChance = (
+    inBag: RuneType[],
+    draws: number,
+    target: RuneTarget,
+    wildAsAny = false
+): number => {
+    const total = inBag.length
+    const size = Math.min(draws, total)
+    const all = choose(total, size)
+    if (all === 0) return 0
+    const counts = runeOrder.map((type) => inBag.filter((rune) => rune === type).length)
+    const picked: number[] = []
+    let success = 0
+
+    const succeeds = (): boolean => {
+        let missing = 0
+        let spareWild = 0
+        runeOrder.forEach((type, index) => {
+            const got = picked[index] ?? 0
+            const need = target[type] ?? 0
+            if (type === RuneType.Wild) spareWild = got - need
+            else missing += Math.max(0, need - got)
+        })
+        if (spareWild < 0) return false
+        return wildAsAny ? missing <= spareWild : missing === 0
+    }
+
+    const walk = (index: number, left: number, weight: number) => {
+        if (index === runeOrder.length) {
+            if (left === 0 && succeeds()) success += weight
+            return
+        }
+        const available = counts[index] ?? 0
+        for (let take = 0; take <= Math.min(available, left); take++) {
+            picked[index] = take
+            walk(index + 1, left - take, weight * choose(available, take))
+        }
+        picked[index] = 0
+    }
+
+    walk(0, size, 1)
+    return Math.min(1, Math.max(0, success / all))
 }

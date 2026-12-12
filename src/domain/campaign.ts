@@ -1,9 +1,19 @@
 import type { RuneType } from '../enums'
 import { charMap, runeOrder } from '../k'
-import type { Campaign, CampaignCharacter, Character, LogEntry, LogKind, Rune } from '../types'
+import type {
+    Campaign,
+    CampaignCharacter,
+    Character,
+    Journal,
+    LogEntry,
+    LogKind,
+    Rune
+} from '../types'
 import { freshBag } from './bag'
+import { emptyLuck } from './luck'
 
 export const MAX_LOG_ENTRIES = 30
+export const MAX_UNDO_ENTRIES = 20
 
 export const newId = (): string => {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -28,7 +38,8 @@ export const characterFromTemplate = (template: Character): CampaignCharacter =>
         runes,
         bag: freshBag(runes),
         notes: '',
-        log: []
+        log: [],
+        luck: emptyLuck()
     }
 }
 
@@ -41,7 +52,8 @@ export const customCharacter = (name: string, runes: Rune[] = emptyRunes()): Cam
         runes: copied,
         bag: freshBag(copied),
         notes: '',
-        log: []
+        log: [],
+        luck: emptyLuck()
     }
 }
 
@@ -49,6 +61,15 @@ export const defaultRunesFor = (character: CampaignCharacter): Rune[] | null => 
     if (!character.template) return null
     const template = charMap.get(character.template)
     return template ? copyRunes(template.runes) : null
+}
+
+export const emptyJournal = (): Journal => ({ sessions: [], quests: [], keywords: [] })
+
+/** Today as YYYY-MM-DD in the local time zone. */
+export const today = (at = new Date()): string => {
+    const month = String(at.getMonth() + 1).padStart(2, '0')
+    const day = String(at.getDate()).padStart(2, '0')
+    return `${at.getFullYear()}-${month}-${day}`
 }
 
 export const createCampaign = (name: string, characters: CampaignCharacter[]): Campaign => {
@@ -60,7 +81,9 @@ export const createCampaign = (name: string, characters: CampaignCharacter[]): C
         updatedAt: at,
         activeCharacterId: characters[0]?.id ?? null,
         notes: '',
-        characters
+        characters,
+        journal: emptyJournal(),
+        undo: []
     }
 }
 

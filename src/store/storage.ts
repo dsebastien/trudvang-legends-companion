@@ -5,12 +5,19 @@ import type {
     BagState,
     Campaign,
     CampaignCharacter,
+    Journal,
+    JournalSession,
     LogEntry,
     LogKind,
-    Rune
+    LuckStats,
+    Quest,
+    Rune,
+    UndoEntry,
+    UndoKind
 } from '../types'
 import { freshBag, isBagConsistent } from '../domain/bag'
-import { MAX_LOG_ENTRIES, newId } from '../domain/campaign'
+import { emptyJournal, MAX_LOG_ENTRIES, MAX_UNDO_ENTRIES, newId } from '../domain/campaign'
+import { emptyLuck } from '../domain/luck'
 
 export const STORAGE_KEY = 'trudvang-legends-companion:data'
 export const EXPORT_APP = 'trudvang-legends-companion'
@@ -43,6 +50,17 @@ type FieldName =
     | 'createdAt'
     | 'updatedAt'
     | 'campaigns'
+    | 'luck'
+    | 'expected'
+    | 'journal'
+    | 'sessions'
+    | 'quests'
+    | 'keywords'
+    | 'date'
+    | 'title'
+    | 'done'
+    | 'undo'
+    | 'characterId'
 
 /** An object read from JSON, with the fields this file knows about, each of unknown type. */
 type Json = Partial<Record<FieldName, unknown>>
@@ -57,6 +75,7 @@ const isCharacterName = (value: unknown): value is CharacterName =>
     typeof value === 'string' && (Object.values(CharacterName) as string[]).includes(value)
 
 const LOG_KINDS: LogKind[] = ['draw', 'test', 'exhaust', 'return', 'reset']
+const UNDO_KINDS: UndoKind[] = [...LOG_KINDS, 'edit', 'reset-runes']
 
 const text = (value: unknown, fallback = ''): string =>
     typeof value === 'string' ? value : fallback
@@ -118,6 +137,92 @@ const parseLog = (value: unknown): LogEntry[] => {
         .slice(0, MAX_LOG_ENTRIES)
 }
 
+const parseTally = (value: unknown): LuckStats['drawn'] | null => {
+    if (!isRecord(value)) return null
+    const tally = emptyLuck().drawn
+    for (const type of runeOrder) {
+        const count = (value as Partial<Record<RuneType, unknown>>)[type]
+        if (count === undefined) continue
+        if (typeof count !== 'number' || !Number.isFinite(count) || count < 0) return null
+        tally[type] = count
+    }
+    return tally
+}
+
+const parseLuck = (value: unknown): LuckStats => {
+    if (!isRecord(value)) return emptyLuck()
+    const drawn = parseTally(value.drawn)
+    const expected = parseTally(value.expected)
+    return drawn && expected ? { drawn, expected } : emptyLuck()
+}
+
+const parseJournal = (value: unknown): Journal => {
+    if (!isRecord(value)) return emptyJournal()
+    const sessions = Array.isArray(value.sessions)
+        ? value.sessions.flatMap((item): JournalSession[] =>
+              isRecord(item) && typeof item.date === 'string'
+                  ? [
+                        {
+                            id: text(item.id) || newId(),
+                            date: item.date,
+                            title: text(item.title),
+                            notes: text(item.notes)
+                        }
+                    ]
+                  : []
+          )
+        : []
+    const quests = Array.isArray(value.quests)
+        ? value.quests.flatMap((item): Quest[] =>
+              isRecord(item) && typeof item.title === 'string'
+                  ? [{ id: text(item.id) || newId(), title: item.title, done: item.done === true }]
+                  : []
+          )
+        : []
+    const keywords = Array.isArray(value.keywords)
+        ? [
+              ...new Set(
+                  value.keywords.filter(
+                      (item): item is string => typeof item === 'string' && item.trim() !== ''
+                  )
+              )
+          ]
+        : []
+    return { sessions, quests, keywords }
+}
+
+const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[] => {
+    if (!Array.isArray(value)) return []
+    const ids = new Set(characters.map((character) => character.id))
+    return value
+        .flatMap((item): UndoEntry[] => {
+            if (
+                !isRecord(item) ||
+                typeof item.characterId !== 'string' ||
+                !ids.has(item.characterId) ||
+                !UNDO_KINDS.includes(item.kind as UndoKind)
+            )
+                return []
+            try {
+                const runes = parseRunes(item.runes, 'an undo step')
+                return [
+                    {
+                        id: text(item.id) || newId(),
+                        characterId: item.characterId,
+                        kind: item.kind as UndoKind,
+                        runes,
+                        bag: parseBag(item.bag, runes),
+                        log: parseLog(item.log),
+                        luck: parseLuck(item.luck)
+                    }
+                ]
+            } catch {
+                return []
+            }
+        })
+        .slice(-MAX_UNDO_ENTRIES)
+}
+
 const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
     if (!isRecord(value)) throw new Error(`Character ${index + 1} is not valid.`)
     const name = requireText(value.name, `The name of character ${index + 1}`)
@@ -129,7 +234,8 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
         runes,
         bag: parseBag(value.bag, runes),
         notes: text(value.notes),
-        log: parseLog(value.log)
+        log: parseLog(value.log),
+        luck: parseLuck(value.luck)
     }
 }
 
@@ -156,7 +262,9 @@ export const parseCampaign = (value: unknown): Campaign => {
         updatedAt: text(value.updatedAt) || createdAt,
         activeCharacterId,
         notes: text(value.notes),
-        characters
+        characters,
+        journal: parseJournal(value.journal),
+        undo: parseUndo(value.undo, characters)
     }
 }
 
@@ -170,7 +278,8 @@ export const exportFile = (campaigns: Campaign[], at = new Date()): ExportFile =
     app: EXPORT_APP,
     version: EXPORT_VERSION,
     exportedAt: at.toISOString(),
-    campaigns
+    // The undo steps belong to this device and this session of play: they stay out of the file.
+    campaigns: campaigns.map((campaign) => ({ ...campaign, undo: [] }))
 })
 
 /**
@@ -192,7 +301,7 @@ export const parseImport = (raw: string, existingIds: string[]): Campaign[] => {
     if (list.length === 0) throw new Error('The file holds no campaign.')
     const used = new Set(existingIds)
     return list.map((item) => {
-        const campaign = parseCampaign(item)
+        const campaign = { ...parseCampaign(item), undo: [] }
         if (used.has(campaign.id)) {
             campaign.id = newId()
             campaign.name = `${campaign.name} (imported)`
