@@ -27,11 +27,4 @@ export enum CharacterName {
 	Yrvvi = 'Yrvvi',
 	Iona = 'Iona',
 	Tolgjar = 'Tolgjar',
-	Error = 'Error',
-}
-
-export enum ActionType {
-	AddRune = 'add-rune',
-	RemoveRune = 'remove-rune',
-	ResetCharacter = 'reset-character',
 }

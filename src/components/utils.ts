@@ -1,8 +1,7 @@
 import { RuneType } from "../enums"
 
 export const groupRunes = (runes: RuneType[]): Record<RuneType, number> => {
-
-	const start: Record<RuneType, number> = {
+	const counts: Record<RuneType, number> = {
 		[RuneType.Wild]: 0,
 		[RuneType.Earth]: 0,
 		[RuneType.Fire]: 0,
@@ -10,8 +9,20 @@ export const groupRunes = (runes: RuneType[]): Record<RuneType, number> => {
 		[RuneType.Wind]: 0,
 		[RuneType.Dark]: 0,
 	}
+	for (const rune of runes) {
+		counts[rune] += 1
+	}
+	return counts
+}
 
-	return runes.reduce<Record<RuneType, number>>((acc, curr) => (
-		acc[curr] ? ++acc[curr] : acc[curr] = 1, acc
-	), start);
+export const formatDate = (iso: string): string => {
+	const date = new Date(iso)
+	if (Number.isNaN(date.getTime())) return ""
+	return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+}
+
+export const formatTime = (iso: string): string => {
+	const date = new Date(iso)
+	if (Number.isNaN(date.getTime())) return ""
+	return date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
 }

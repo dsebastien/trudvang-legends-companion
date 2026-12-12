@@ -1,92 +1,21 @@
-import { useReducer, PropsWithChildren, useEffect } from "react"
-import { Action, State } from "../types"
-import { ActionType } from "../enums"
-import { charMap, LS_KEY } from "../k"
-import { AppContext, initialState } from "./app-context"
+import { PropsWithChildren, useEffect, useReducer } from "react"
+import { AppData } from "../types"
+import { AppContext } from "./app-context"
+import { reducer } from "./reducer"
+import { loadAppData, saveAppData } from "./storage"
 
-const reducer = (state: State, action: Action): State => {
-	const charIndexToUpdate = state.characters.findIndex((char) => char.name === action.payload.target)
-	if (charIndexToUpdate === -1) return state
+type Props = PropsWithChildren<{ initialData?: AppData }>
 
-	const charToUpdate = state.characters[charIndexToUpdate]
-
-	if (action.type === ActionType.ResetCharacter) {
-		const defaultChar = charMap.get(charToUpdate.name)
-		if (!defaultChar) return state
-		const newChar = { ...charToUpdate, runes: defaultChar.runes }
-
-		return {
-			...state,
-			characters: state.characters
-				.slice(0, charIndexToUpdate)
-				.concat(newChar)
-				.concat(state.characters.slice(charIndexToUpdate + 1)),
-		}
-	}
-
-	const runeIndexToUpdate = charToUpdate.runes.findIndex((rune) => rune.type === action.payload.type)
-	if (runeIndexToUpdate === -1) return state
-
-	const runeToUpdate = charToUpdate.runes[runeIndexToUpdate]
-
-	switch (action.type) {
-		case ActionType.AddRune: {
-			const newRuneList = charToUpdate.runes
-				.slice(0, runeIndexToUpdate)
-				.concat({ ...runeToUpdate, count: runeToUpdate.count + 1 })
-				.concat(charToUpdate.runes.slice(runeIndexToUpdate + 1))
-
-			const newChar = { ...charToUpdate, runes: newRuneList }
-
-			const newState = {
-				...state,
-				characters: state.characters
-					.slice(0, charIndexToUpdate)
-					.concat(newChar)
-					.concat(state.characters.slice(charIndexToUpdate + 1)),
-			}
-
-			return newState
-		}
-		case ActionType.RemoveRune: {
-			if (runeToUpdate.count === 0) return state
-
-			const newRuneList = charToUpdate.runes
-				.slice(0, runeIndexToUpdate)
-				.concat({ ...runeToUpdate, count: runeToUpdate.count - 1 })
-				.concat(charToUpdate.runes.slice(runeIndexToUpdate + 1))
-
-			const newChar = { ...charToUpdate, runes: newRuneList }
-
-			const newState = {
-				...state,
-				characters: state.characters
-					.slice(0, charIndexToUpdate)
-					.concat(newChar)
-					.concat(state.characters.slice(charIndexToUpdate + 1)),
-			}
-
-			return newState
-		}
-        default:
-            throw new Error(`Unhandled action`)
-    }
-}
-
-export const AppContextProvider = (props: PropsWithChildren<unknown>) => {
-    const [state, dispatch] = useReducer(reducer, initialState)
+export const AppContextProvider = ({ children, initialData }: Props) => {
+	const [state, dispatch] = useReducer(reducer, initialData, (data) => data ?? loadAppData())
 
 	useEffect(() => {
-		try {
-			localStorage.setItem(LS_KEY, JSON.stringify(state.characters))
-		} catch (error) {
-			console.error("Could not save rune data.", error)
-		}
-	}, [state.characters])
+		saveAppData(state)
+	}, [state])
 
-    return (
-        <AppContext.Provider value={[state, dispatch]}>
-            {props.children}
-        </AppContext.Provider>
-    )
+	return (
+		<AppContext.Provider value={[state, dispatch]}>
+			{children}
+		</AppContext.Provider>
+	)
 }

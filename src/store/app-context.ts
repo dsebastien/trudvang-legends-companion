@@ -1,12 +1,7 @@
 import { createContext, Dispatch } from "react"
-import { Action, State } from "../types"
-import getInitialData from "./local-storage"
+import { AppData } from "../types"
+import { Action } from "./reducer"
 
-export const initialState: State = {
-	characters: getInitialData(),
-}
+export type AppContextValue = [AppData, Dispatch<Action>]
 
-export const AppContext = createContext<[State, Dispatch<Action>]>([
-	initialState,
-	() => initialState,
-])
+export const AppContext = createContext<AppContextValue>([{ campaigns: [] }, () => undefined])

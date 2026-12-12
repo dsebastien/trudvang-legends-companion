@@ -6,77 +6,29 @@ import wind from "../assets/wind.png"
 import wild from "../assets/wild.png"
 import { RuneType } from "../enums"
 
+const images: Record<RuneType, string> = {
+	[RuneType.Dark]: dark,
+	[RuneType.Earth]: earth,
+	[RuneType.Fire]: fire,
+	[RuneType.Water]: water,
+	[RuneType.Wind]: wind,
+	[RuneType.Wild]: wild,
+}
+
 type Props = { type: RuneType, size?: number }
 
 const DisplayedRune = ({ type, size = 143 }: Props) => {
-	switch (type) {
-		case RuneType.Dark:
-			return (
-				<img
-					className="rune-image"
-					width={size}
-					height={size}
-					src={dark}
-					alt="dark rune"
-					title="dark rune"
-				/>
-			)
-		case RuneType.Earth:
-			return (
-				<img
-					className="rune-image"
-					width={size}
-					height={size}
-					src={earth}
-					alt="earth rune"
-					title="earth rune"
-				/>
-			)
-		case RuneType.Fire:
-			return (
-				<img
-					className="rune-image"
-					width={size}
-					height={size}
-					src={fire}
-					alt="fire rune"
-					title="fire rune"
-				/>
-			)
-		case RuneType.Water:
-			return (
-				<img
-					className="rune-image"
-					width={size}
-					height={size}
-					src={water}
-					alt="water rune"
-					title="water rune"
-				/>
-			)
-		case RuneType.Wind:
-			return (
-				<img
-					className="rune-image"
-					width={size}
-					height={size}
-					src={wind}
-					alt="wind rune"
-					title="wind rune"
-				/>
-			)
-		case RuneType.Wild:
-			return (
-				<img
-					className="rune-image"
-					width={size}
-					height={size}
-					src={wild}
-					alt="wild rune"
-					title="wild rune"
-				/>
-			)
-	}
+	const label = `${type.toLowerCase()} rune`
+	return (
+		<img
+			className="rune-image"
+			width={size}
+			height={size}
+			src={images[type]}
+			alt={label}
+			title={label}
+		/>
+	)
 }
 
 export default DisplayedRune

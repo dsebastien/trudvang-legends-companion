@@ -1,0 +1,130 @@
+import { useContext, useEffect } from "react"
+import { Link, useParams } from "react-router"
+import { AppContext } from "../store/app-context"
+import { downloadJson, exportFile, exportFileName } from "../store/storage"
+import { Campaign } from "../types"
+import CharacterBoard from "./character-board"
+import DisplayedRune from "./displayed-rune"
+
+export const CampaignNotFound = () => (
+	<main className="page-content">
+		<section className="page-intro">
+			<p className="eyebrow">Lost in the mist</p>
+			<h1>Campaign not found</h1>
+			<p className="page-description">It is not saved on this device. Import its JSON export to bring it back.</p>
+		</section>
+		<div className="form-footer">
+			<Link className="button button-primary" to="/">All campaigns</Link>
+		</div>
+	</main>
+)
+
+const isTyping = (target: EventTarget | null) =>
+	target instanceof HTMLElement
+	&& (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+
+const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
+	const [, dispatch] = useContext(AppContext)
+	const select = (characterId: string) => dispatch({ type: "character/select", campaignId: campaign.id, characterId })
+	const activeIndex = Math.max(0, campaign.characters.findIndex((character) => character.id === campaign.activeCharacterId))
+
+	// Shortcuts: 1 to 9 pick a character, the left and right arrows go to the previous and next one.
+	useEffect(() => {
+		const onKey = (event: KeyboardEvent) => {
+			if (event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return
+			const count = campaign.characters.length
+			if (count === 0) return
+			let target: number | null = null
+			if (/^[1-9]$/.test(event.key)) target = Number(event.key) - 1
+			else if (event.key === "ArrowRight") target = (activeIndex + 1) % count
+			else if (event.key === "ArrowLeft") target = (activeIndex - 1 + count) % count
+			const character = target === null ? undefined : campaign.characters[target]
+			if (character) {
+				event.preventDefault()
+				select(character.id)
+			}
+		}
+		window.addEventListener("keydown", onKey)
+		return () => window.removeEventListener("keydown", onKey)
+	})
+
+	return (
+		<nav className="character-switcher" aria-label="Characters">
+			{campaign.characters.map((character, index) => {
+				const isActive = index === activeIndex
+				return (
+					<button
+						key={character.id}
+						type="button"
+						className={`switch-chip ${isActive ? "is-active" : ""}`}
+						aria-pressed={isActive}
+						onClick={() => select(character.id)}
+						title={index < 9 ? `Shortcut: ${index + 1}` : undefined}
+					>
+						<span className="switch-name">
+							{index < 9 && <kbd aria-hidden="true">{index + 1}</kbd>}
+							{character.name}
+						</span>
+						<span className="switch-status">
+							{character.bag.inBag.length} in bag · {character.bag.drawn.length} drawn
+						</span>
+						<span className="switch-runes" aria-hidden="true">
+							{character.bag.drawn.map((rune, runeIndex) => (
+								<DisplayedRune key={`${character.id}-${runeIndex}`} type={rune} size={16} />
+							))}
+						</span>
+					</button>
+				)
+			})}
+		</nav>
+	)
+}
+
+const Play = () => {
+	const { campaignId } = useParams()
+	const [state] = useContext(AppContext)
+	const campaign = state.campaigns.find((item) => item.id === campaignId)
+	if (!campaign) return <CampaignNotFound />
+
+	const active = campaign.characters.find((character) => character.id === campaign.activeCharacterId)
+		?? campaign.characters[0]
+
+	return (
+		<main className="page-content play-page">
+			<nav className="page-nav" aria-label="Page navigation">
+				<Link className="text-link" to="/">← All campaigns</Link>
+				<div className="page-nav-actions">
+					<button
+						type="button"
+						className="text-link link-button"
+						onClick={() => downloadJson(exportFileName(campaign.name), exportFile([campaign]))}
+					>
+						Export JSON
+					</button>
+					<Link className="text-link" to={`/c/${campaign.id}/manage`}>Manage campaign</Link>
+				</div>
+			</nav>
+			<p className="campaign-title"><span className="section-kicker">Campaign</span> {campaign.name}</p>
+			{active
+				? (
+					<>
+						<CharacterSwitcher campaign={campaign} />
+						<CharacterBoard key={active.id} campaignId={campaign.id} character={active} />
+						<p className="shortcut-hint">
+							Keys: <kbd>1</kbd>–<kbd>9</kbd> or <kbd>←</kbd> <kbd>→</kbd> switch hero, <kbd>D</kbd> draw,
+							{" "}<kbd>S</kbd> draw 1, <kbd>T</kbd> test, <kbd>E</kbd> exhaust, <kbd>R</kbd> put all back.
+						</p>
+					</>
+				)
+				: (
+					<div className="empty-runes">
+						<span className="empty-runes-mark" aria-hidden="true">✧</span>
+						<p>This campaign has no character</p>
+						<Link className="text-link" to={`/c/${campaign.id}/manage`}>Add characters</Link>
+					</div>
+				)}
+		</main>
+	)
+}
+
+export default Play
