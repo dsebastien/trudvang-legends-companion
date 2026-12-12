@@ -2386,3 +2386,125 @@ kbd {
     color: var(--color-muted);
     font-size: 0.7rem;
 }
+
+.test-lock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.test-types {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding-top: 13px;
+}
+
+.test-type {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: rgb(0 0 0 / 13%);
+    color: var(--color-text);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.9rem;
+}
+
+.test-type:hover {
+    border-color: var(--color-border-strong);
+}
+
+.test-type.is-on {
+    border-color: rgb(215 183 123 / 55%);
+    background: rgb(215 183 123 / 10%);
+    color: var(--color-gold-bright);
+    font-weight: 600;
+}
+
+.test-difficulty {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 6px 8px 6px 12px;
+    border: 1px solid rgb(255 255 255 / 5%);
+    border-radius: 12px;
+    background: rgb(0 0 0 / 13%);
+    font-size: 0.9rem;
+}
+
+.test-chance-detail {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.75rem;
+}
+
+.test-runes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 13px;
+}
+
+.drawn-rune-card.test-rune {
+    position: relative;
+    width: 56px;
+    min-height: 56px;
+}
+
+.drawn-rune-card.test-rune.is-muted {
+    opacity: 0.45;
+}
+
+.drawn-rune-card.test-rune.is-success {
+    border-color: rgb(215 183 123 / 60%);
+}
+
+.drawn-rune-card.test-rune.is-success::after {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    display: grid;
+    width: 18px;
+    height: 18px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--color-gold);
+    color: var(--color-canvas);
+    content: '✓';
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.test-result {
+    margin: 12px 0 0;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+.test-result strong {
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.test-result.is-success strong {
+    color: var(--color-gold-bright);
+}
+
+.test-result.is-failure strong {
+    color: var(--color-miss-negative);
+}
+
+.test-chance-again {
+    margin: 10px 0 0;
+    color: var(--color-muted);
+    font-size: 0.78rem;
+}

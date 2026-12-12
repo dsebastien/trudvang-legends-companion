@@ -10,12 +10,21 @@ import RuneCount from './rune-count'
 type Props = {
     campaignId: string
     character: CampaignCharacter
-    /** In a combat, the runes on the table belong to the planning: they cannot be removed. */
-    inCombat?: boolean | undefined
+    /**
+     * Set in a combat or a test: the runes on the table belong to it and cannot be removed.
+     * A test ends with a bag reset; a combat must end first.
+     */
+    lockedBy?: 'combat' | 'test' | undefined
 }
 
+const LOCK_HINTS = {
+    combat: 'In a combat, only a rune in the bag can be removed: the runes on the table belong to the planning.',
+    test: 'In a test, only a rune in the bag can be removed: the runes on the table belong to the test.'
+} as const
+
 /** The starting runes and the gained runes of a hero, per rune type, with Gain and Remove. */
-const BagContents = ({ campaignId, character, inCombat = false }: Props) => {
+const BagContents = ({ campaignId, character, lockedBy }: Props) => {
+    const inCombat = lockedBy === 'combat'
     const [, dispatch] = useContext(AppContext)
     const [editStarting, setEditStarting] = useState(false)
     const ids = { campaignId, characterId: character.id }
@@ -37,19 +46,19 @@ const BagContents = ({ campaignId, character, inCombat = false }: Props) => {
                 </span>
             </summary>
             <p className='edit-hint'>
-                {inCombat &&
-                    'In a combat, only a rune in the bag can be removed: the runes on the table belong to the planning.'}
-                {inCombat && editStarting && ' '}
+                {lockedBy && LOCK_HINTS[lockedBy]}
+                {lockedBy && editStarting && ' '}
                 {editStarting
                     ? 'You edit the starting runes of the hero card. They stay in the bag from one adventure to the next.'
-                    : !inCombat &&
+                    : !lockedBy &&
                       'Gain puts a gained rune in the bag. Remove takes a gained rune first, then a starting rune, out of the bag first, then off the table. Gained runes leave the bag at the end of the adventure.'}
             </p>
             <div className='edit-rune-grid'>
                 {runeOrder.map((type) => {
                     const starting = countOf(character.runes, type)
                     const gained = countOf(character.gained, type)
-                    const onTableOnly = inCombat && !character.bag.inBag.includes(type)
+                    const onTableOnly =
+                        lockedBy !== undefined && !character.bag.inBag.includes(type)
                     return (
                         <div
                             key={type}

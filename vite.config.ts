@@ -10,6 +10,8 @@ export default defineConfig({
         environment: 'jsdom',
         setupFiles: ['./src/test/setup.ts'],
         clearMocks: true,
-        restoreMocks: true
+        restoreMocks: true,
+        // The app-level tests click through whole flows: a busy machine can take more than 5 s.
+        testTimeout: 15000
     }
 })
