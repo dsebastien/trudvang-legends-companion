@@ -105,6 +105,11 @@ const updateCharacterWithUndo = (
         if (next === current) return campaign
         const characters = [...campaign.characters]
         characters[index] = next
+        // A series of bag changes on one character is one undo step: it keeps the state before the series.
+        const last = campaign.undo.at(-1)
+        if (kind === 'edit' && last?.kind === 'edit' && last.characterId === characterId) {
+            return { ...campaign, characters }
+        }
         const entry = {
             id: newId(),
             characterId,

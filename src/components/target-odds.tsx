@@ -54,7 +54,10 @@ const TargetOdds = ({ inBag, draws }: Props) => {
                                 >
                                     −
                                 </button>
-                                <span aria-label={`${type} runes needed`}>{count}</span>
+                                <span>
+                                    <span className='visually-hidden'>{type} runes needed: </span>
+                                    {count}
+                                </span>
                                 <button
                                     type='button'
                                     aria-label={`Need one ${type} rune more`}
