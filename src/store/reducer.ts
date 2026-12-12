@@ -15,6 +15,7 @@ import {
     nowIso,
     trimUndo
 } from '../domain/campaign'
+import { freeDraw, returnAll, returnRune } from '../domain/bag'
 import { addDraw } from '../domain/luck'
 import { exhaustHeroCard, refreshHeroCard } from '../domain/hero-card'
 import { drawForTest, endTest, isValidTest, redrawForTest } from '../domain/hero-test'
@@ -46,6 +47,7 @@ import type {
     HeroTest,
     Journal,
     LogEntry,
+    LogKind,
     Progress,
     UndoEntry,
     UndoKind
@@ -92,6 +94,18 @@ export type Action =
           undoKind?: UndoKind | undefined
       }
     | { type: 'campaign/undo'; campaignId: string }
+    | {
+          /** A free draw for a card effect. Not in a combat, nor during a test. */
+          type: 'free/draw'
+          campaignId: string
+          characterId: string
+          /** The runes drawn at random from the bag, outside the reducer. */
+          runes: RuneType[]
+      }
+    /** Puts one rune of a free draw back in the bag: `index` in the runes on the table. */
+    | { type: 'free/return'; campaignId: string; characterId: string; index: number }
+    /** Puts every rune of a free draw back in the bag. */
+    | { type: 'free/return-all'; campaignId: string; characterId: string }
     | {
           type: 'bag/set'
           campaignId: string
@@ -172,6 +186,16 @@ const END_UNDO_KINDS: Record<CombatEnd, UndoKind> = {
     victory: 'combat-victory',
     over: 'combat-end'
 }
+
+/** The free draw actions. */
+type FreeAction = Extract<Action, { type: 'free/draw' | 'free/return' | 'free/return-all' }>
+
+/** The single source of the undo step and the log entry of each free draw action. */
+const FREE_KINDS = {
+    'free/draw': 'free',
+    'free/return': 'return',
+    'free/return-all': 'reset'
+} as const satisfies Record<FreeAction['type'], LogKind & UndoKind>
 
 /** The change of a character/rune action: a gain or a removal, of any rune or of a starting rune. */
 const RUNE_CHANGES = {
@@ -361,6 +385,52 @@ const isInTest = (state: AppData, campaignId: string, characterId: string): bool
 const withoutTest = (character: CampaignCharacter): CampaignCharacter =>
     character.test === null ? character : { ...character, test: null }
 
+/** The runes of a free draw leave the bag for the table, with a log entry and the luck stats. */
+const drawFree = (character: CampaignCharacter, runes: RuneType[]): CampaignCharacter => {
+    const bag = freeDraw(character.bag, runes)
+    if (!bag) return character
+    return {
+        ...character,
+        bag,
+        log: withLog(character, logEntry(FREE_KINDS['free/draw'], runes)),
+        luck: addDraw(character.luck, character.bag.inBag, runes)
+    }
+}
+
+/** Puts runes of a free draw back in the bag, with a log entry. Nothing returned: no change. */
+const putBackFree = (
+    character: CampaignCharacter,
+    type: 'free/return' | 'free/return-all',
+    result: { bag: BagState; returned: RuneType[] }
+): CampaignCharacter =>
+    result.returned.length === 0
+        ? character
+        : {
+              ...character,
+              bag: result.bag,
+              log: withLog(character, logEntry(FREE_KINDS[type], result.returned))
+          }
+
+/**
+ * Applies a free draw action to its hero, with its undo step. A hero in a combat or a test keeps
+ * its runes: the free draw waits for the end.
+ */
+const updateFreeDraw = (
+    state: AppData,
+    action: FreeAction,
+    update: (character: CampaignCharacter) => CampaignCharacter
+): AppData =>
+    isInCombat(state, action.campaignId, action.characterId) ||
+    isInTest(state, action.campaignId, action.characterId)
+        ? state
+        : updateCharacterWithUndo(
+              state,
+              action.campaignId,
+              action.characterId,
+              FREE_KINDS[action.type],
+              update
+          )
+
 export const reducer = (state: AppData, action: Action): AppData => {
     switch (action.type) {
         case 'campaign/create':
@@ -479,6 +549,16 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     undo: trimUndo([...campaign.undo, ...entries])
                 }
             })
+        case 'free/draw':
+            return updateFreeDraw(state, action, (character) => drawFree(character, action.runes))
+        case 'free/return':
+            return updateFreeDraw(state, action, (character) =>
+                putBackFree(character, action.type, returnRune(character.bag, action.index))
+            )
+        case 'free/return-all':
+            return updateFreeDraw(state, action, (character) =>
+                putBackFree(character, action.type, returnAll(character.bag))
+            )
         case 'bag/set': {
             // The free draw mode does not apply to a hero in a combat or a test.
             if (

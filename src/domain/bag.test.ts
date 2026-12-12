@@ -3,14 +3,12 @@ import { RuneType } from '../enums'
 import type { BagState, Rune } from '../types'
 import {
     applyRuneChange,
-    canDraw,
-    canExhaust,
-    canTest,
-    drawRunes,
-    exhaust,
+    canFreeDraw,
+    freeDraw,
+    freeDrawSize,
     freshBag,
     isBagConsistent,
-    regularDrawSize,
+    pickRunes,
     returnAll,
     returnRune
 } from './bag'
@@ -30,51 +28,50 @@ describe('bag', () => {
         expect(isBagConsistent(bag, runes)).toBe(true)
     })
 
-    it('draws runes out of the bag', () => {
-        const { bag, drawn } = drawRunes(freshBag(runes), 3, 'draw', first)
-        expect(drawn).toHaveLength(3)
-        expect(bag.drawn).toEqual(drawn)
-        expect(bag.inBag).toHaveLength(7)
-        expect(bag.mode).toBe('draw')
-        expect(isBagConsistent(bag, runes)).toBe(true)
-    })
-
-    it('never draws more than seven runes', () => {
-        let bag = freshBag(runes)
-        for (let i = 0; i < 3; i++) bag = drawRunes(bag, 3, 'draw', first).bag
-        expect(bag.drawn).toHaveLength(7)
-        expect(regularDrawSize(bag)).toBe(0)
-        expect(canDraw(bag, 1)).toBe(false)
-    })
-
-    it('draws only what remains when six runes are out', () => {
-        const bag: BagState = {
-            ...freshBag(runes),
-            drawn: Array<RuneType>(6).fill(RuneType.Dark),
-            mode: 'draw'
-        }
-        expect(regularDrawSize(bag)).toBe(1)
-    })
-
-    it('allows a test of seven only on a full table', () => {
+    it('draws any number of runes in a free draw, with no 7-rune limit', () => {
         const bag = freshBag(runes)
-        expect(canTest(bag)).toBe(true)
-        const tested = drawRunes(bag, 7, 'test', first).bag
-        expect(tested.mode).toBe('test')
-        expect(canTest(tested)).toBe(false)
-        expect(canDraw(tested, 1)).toBe(false)
-        expect(canExhaust(tested)).toBe(false)
-        expect(canTest(freshBag([{ type: RuneType.Dark, count: 6 }]))).toBe(false)
+        const picked = pickRunes(bag.inBag, 9, first).picked
+        const next = freeDraw(bag, picked)
+        if (!next) throw new Error('No free draw')
+        expect(next.drawn).toEqual(picked)
+        expect(next.drawn).toHaveLength(9)
+        expect(next.inBag).toHaveLength(1)
+        expect(next.mode).toBe('free')
+        expect(isBagConsistent(next, runes)).toBe(true)
     })
 
-    it('exhausts the last three drawn runes', () => {
-        const drawn = [RuneType.Fire, RuneType.Dark, RuneType.Water, RuneType.Fire]
-        const bag: BagState = { inBag: [], drawn, mode: 'draw' }
-        expect(canExhaust(bag)).toBe(true)
-        const result = exhaust(bag)
-        expect(result.returned).toEqual([RuneType.Dark, RuneType.Water, RuneType.Fire])
-        expect(result.bag.drawn).toEqual([RuneType.Fire])
-        expect(result.bag.inBag).toHaveLength(3)
+    it('adds a second free draw to the runes already on the table', () => {
+        const once = freeDraw(freshBag(runes), [RuneType.Dark, RuneType.Fire])
+        const twice = once && freeDraw(once, [RuneType.Water])
+        expect(twice?.drawn).toEqual([RuneType.Dark, RuneType.Fire, RuneType.Water])
+        expect(twice?.inBag).toHaveLength(7)
+    })
+
+    it('refuses an empty free draw and a rune that is not in the bag', () => {
+        const bag = freshBag(runes)
+        expect(freeDraw(bag, [])).toBeNull()
+        expect(freeDraw(bag, [RuneType.Wild])).toBeNull()
+        expect(freeDraw(bag, Array<RuneType>(3).fill(RuneType.Water))).toBeNull()
+    })
+
+    it('keeps the number of runes of a free draw within 1 and the runes in the bag', () => {
+        const bag = freshBag(runes)
+        expect(freeDrawSize(bag, 4)).toBe(4)
+        expect(freeDrawSize(bag, 0)).toBe(1)
+        expect(freeDrawSize(bag, -3)).toBe(1)
+        expect(freeDrawSize(bag, 12)).toBe(10)
+        expect(freeDrawSize(bag, 2.6)).toBe(2)
+        expect(freeDrawSize(bag, Number.NaN)).toBe(1)
+        // An empty bag: 1, and the draw is not possible.
+        expect(freeDrawSize({ inBag: [], drawn: [], mode: null }, 3)).toBe(1)
+    })
+
+    it('allows a free draw of 1 rune up to every rune of the bag', () => {
+        const bag = freshBag(runes)
+        expect(canFreeDraw(bag, 0)).toBe(false)
+        expect(canFreeDraw(bag, 1)).toBe(true)
+        expect(canFreeDraw(bag, 10)).toBe(true)
+        expect(canFreeDraw(bag, 11)).toBe(false)
     })
 
     it('puts one rune or all runes back', () => {

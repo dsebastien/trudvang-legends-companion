@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { RuneType } from '../enums'
 import type { BagState } from '../types'
-import { drawRunes, freshBag } from './bag'
+import { freshBag, pickRunes } from './bag'
 import { exhaustHeroCard, refreshHeroCard, voluntaryExhaust } from './hero-card'
+import { drawForTest } from './hero-test'
 
 const { Dark, Fire, Water, Wild } = RuneType
 
@@ -43,7 +44,8 @@ describe('hero card', () => {
             { type: Wild, count: 1 },
             { type: Dark, count: 2 }
         ])
-        const tested = drawRunes(runes, 7, 'test', () => 0)
+        const tested = drawForTest(runes, pickRunes(runes.inBag, 7, () => 0).picked)
+        if (!tested) throw new Error('No test draw')
         expect(tested.bag.drawn).toHaveLength(7)
         const result = voluntaryExhaust(hero(tested.bag), tested.bag.drawn)
         if (!result) throw new Error('No exhaust')
@@ -52,9 +54,12 @@ describe('hero card', () => {
         expect(result.hero.bag.mode).toBeNull()
         expect(result.hero.bag.inBag).toHaveLength(10)
         expect([...result.hero.bag.inBag].sort()).toEqual([...runes.inBag].sort())
-        const again = drawRunes(result.hero.bag, 7, 'test', () => 0.99)
-        expect(again.drawn).toHaveLength(7)
-        expect(again.bag.inBag).toHaveLength(3)
+        const again = drawForTest(
+            result.hero.bag,
+            pickRunes(result.hero.bag.inBag, 7, () => 0.99).picked
+        )
+        expect(again?.bag.drawn).toHaveLength(7)
+        expect(again?.bag.inBag).toHaveLength(3)
     })
 
     it('empties the table when every drawn rune returns', () => {

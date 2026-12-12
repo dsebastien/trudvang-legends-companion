@@ -17,7 +17,12 @@ export type RenderRuneProps = {
     size: number
 }
 
-export type DrawMode = 'draw' | 'test'
+/**
+ * What the runes on the table belong to: a combat ('draw'), a test ('test') or a free draw
+ * ('free'). A save from before the free draw has 'draw' or 'test' with no combat or test: those
+ * runes go back in the bag on load.
+ */
+export type DrawMode = 'draw' | 'test' | 'free'
 
 /** The live state of a rune bag: what is still inside and what is on the table. */
 export type BagState = {
@@ -26,7 +31,8 @@ export type BagState = {
     mode: DrawMode | null
 }
 
-export type LogKind = 'draw' | 'test' | 'exhaust' | 'return' | 'reset'
+/** 'free' is a free draw; 'draw' a combat draw (or a draw of the old free mode, in old saves). */
+export type LogKind = 'draw' | 'test' | 'exhaust' | 'return' | 'reset' | 'free'
 
 export type LogEntry = {
     id: string
