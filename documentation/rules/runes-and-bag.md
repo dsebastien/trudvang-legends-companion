@@ -29,3 +29,4 @@ At the end of an adventure, the players remove every rune that is not a starting
 - "Remove rune" takes a gained rune of the type first, then a starting rune. The rune comes out of the bag first, then off the table.
 - "End adventure" also puts every rune on the table back in the bag. "Reset to the default bag" sets the starting runes back to the hero card and keeps the gained runes.
 - Old saves read their bag contents as starting runes, with no gained rune.
+- Outside a combat and a test, a free draw takes the number of runes a card effect asks for, with no 7-rune limit. The player puts them back with a tap, one by one, or all at once. Combats and tests replace the old free draw mode (Draw 3, Test 7, Exhaust 3, see ADR 0001). Old saves load with the runes of that mode back in the bag. The runes of a saved combat or a saved test stay on the table.

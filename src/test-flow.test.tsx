@@ -84,8 +84,8 @@ describe('tests', () => {
         expect(within(log).getAllByText('Tested')).toHaveLength(1)
         const luck = screen.getByRole('region', { name: 'Luck' })
         expect(within(luck).getByText('7 drawn')).toBeInTheDocument()
-        // The free draw mode waits for the end of the test.
-        expect(screen.queryByRole('button', { name: 'Test 7' })).not.toBeInTheDocument()
+        // The free draw waits for the end of the test.
+        expect(screen.queryByRole('region', { name: 'Free draw' })).not.toBeInTheDocument()
         // The runes on the table belong to the test: only a rune in the bag can be removed.
         expect(screen.getByText(/In a test, only a rune in the bag/)).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Remove Earth rune' })).toBeDisabled()
@@ -114,7 +114,7 @@ describe('tests', () => {
         await user.click(button('End test'))
         expect(screen.queryByRole('region', { name: 'Test' })).not.toBeInTheDocument()
         expect(inBag()).toBe(15)
-        expect(screen.getByRole('button', { name: 'Test 7' })).toBeInTheDocument()
+        expect(screen.getByRole('region', { name: 'Free draw' })).toBeInTheDocument()
         expect(screen.queryByText(/In a test, only a rune in the bag/)).not.toBeInTheDocument()
 
         // Undo each step.

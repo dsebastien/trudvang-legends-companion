@@ -24,7 +24,7 @@ const campaignNotes = () =>
     })
 
 const drawnCount = () =>
-    within(screen.getByRole('region', { name: 'Drawn runes' })).queryAllByRole('img').length
+    within(screen.getByRole('region', { name: 'Free draw' })).queryAllByRole('img').length
 
 describe('campaign notes on the play page', () => {
     beforeEach(() => {
@@ -37,16 +37,20 @@ describe('campaign notes on the play page', () => {
         expect(screen.getByRole('heading', { name: 'Notes on Lydana' })).toBeInTheDocument()
         expect(screen.getByRole('textbox', { name: 'Notes for Lydana' })).toHaveValue('')
 
-        // The letters of the shortcuts (D, S, T, E, R, U) go to the text, not to the app.
-        await user.type(campaignNotes(), 'Defeat the troll at dusk')
-        expect(campaignNotes()).toHaveValue('Defeat the troll at dusk')
+        // The letters of the shortcuts (C, D, S, T, E, F, R, X, U) go to the text, not to the app.
+        await user.type(campaignNotes(), 'Defeat the cruel troll at dusk, fix the axe')
+        expect(campaignNotes()).toHaveValue('Defeat the cruel troll at dusk, fix the axe')
+        expect(screen.queryByRole('region', { name: 'Combat planning' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('region', { name: 'Test' })).not.toBeInTheDocument()
         expect(screen.getByRole('textbox', { name: 'Notes for Lydana' })).toHaveValue('')
         expect(drawnCount()).toBe(0)
         expect(screen.getByRole('button', { name: /Undo/ })).toBeDisabled()
 
         // The Manage page edits the same text.
         await user.click(screen.getByRole('link', { name: 'Manage' }))
-        expect(screen.getByLabelText('Campaign notes')).toHaveValue('Defeat the troll at dusk')
+        expect(screen.getByLabelText('Campaign notes')).toHaveValue(
+            'Defeat the cruel troll at dusk, fix the axe'
+        )
 
         // A reload keeps it.
         const id = loadAppData().campaigns[0]?.id ?? ''
@@ -56,6 +60,6 @@ describe('campaign notes on the play page', () => {
                 <App />
             </MemoryRouter>
         )
-        expect(campaignNotes()).toHaveValue('Defeat the troll at dusk')
+        expect(campaignNotes()).toHaveValue('Defeat the cruel troll at dusk, fix the axe')
     })
 })

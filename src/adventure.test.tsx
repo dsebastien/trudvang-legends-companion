@@ -25,7 +25,7 @@ const inBag = () =>
     within(screen.getByRole('region', { name: 'In the bag' })).queryAllByRole('img').length
 
 const drawn = () =>
-    within(screen.getByRole('region', { name: 'Drawn runes' })).queryAllByRole('img').length
+    within(screen.getByRole('region', { name: 'Free draw' })).queryAllByRole('img').length
 
 describe('starting runes, gained runes and the end of an adventure', () => {
     beforeEach(() => {
@@ -70,7 +70,8 @@ describe('starting runes, gained runes and the end of an adventure', () => {
     it('ends the adventure after a confirmation and undoes it in one step', async () => {
         const user = await start(['Lydana', 'Volgr'])
         await user.click(screen.getByRole('button', { name: 'Gain Wild rune' }))
-        await user.keyboard('d')
+        // A free draw of 3 runes.
+        await user.keyboard('fff')
         expect(drawn()).toBe(3)
         await user.keyboard('2')
         await user.click(screen.getByRole('button', { name: 'Gain Fire rune' }))

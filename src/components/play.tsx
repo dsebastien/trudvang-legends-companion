@@ -201,8 +201,10 @@ const Play = () => {
                     <CampaignNotes campaign={campaign} />
                     <p className='shortcut-hint'>
                         Keys: <kbd>1</kbd>–<kbd>9</kbd> or <kbd>←</kbd> <kbd>→</kbd> switch hero,{' '}
-                        <kbd>D</kbd> draw, <kbd>S</kbd> draw 1, <kbd>T</kbd> test, <kbd>E</kbd>{' '}
-                        exhaust, <kbd>R</kbd> put all back, <kbd>X</kbd> add XP, <kbd>U</kbd> undo.
+                        <kbd>C</kbd> start combat, <kbd>Esc</kbd> close the picker, <kbd>D</kbd>{' '}
+                        draw, <kbd>S</kbd> stop drawing, <kbd>E</kbd> exhaust hero card,{' '}
+                        <kbd>V</kbd> start resolution, <kbd>T</kbd> test, <kbd>F</kbd> free draw,{' '}
+                        <kbd>R</kbd> put it back, <kbd>X</kbd> add XP, <kbd>U</kbd> undo.
                     </p>
                 </>
             ) : (

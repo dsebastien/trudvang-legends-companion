@@ -14,6 +14,12 @@ const Bar = ({ value }: { value: number }) => (
 
 const OddsPanel = ({ inBag, defaultDraws }: { inBag: RuneType[]; defaultDraws: number }) => {
     const [draws, setDraws] = useState(defaultDraws > 0 ? defaultDraws : 3)
+    // A new default (the number of runes of the free draw) replaces the choice made before it.
+    const [shownDefault, setShownDefault] = useState(defaultDraws)
+    if (defaultDraws !== shownDefault) {
+        setShownDefault(defaultDraws)
+        if (defaultDraws > 0) setDraws(defaultDraws)
+    }
     const size = Math.min(draws, inBag.length)
     const odds = runeOdds(inBag, draws)
 

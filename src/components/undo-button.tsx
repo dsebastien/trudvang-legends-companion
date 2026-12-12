@@ -49,7 +49,8 @@ const UndoButton = ({ campaign }: { campaign: Campaign }) => {
 
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
-            if (isTyping(event.target) || event.altKey) return
+            // A held key repeats its keydown: a held U or Ctrl+Z undoes once.
+            if (event.repeat || isTyping(event.target) || event.altKey) return
             const key = event.key.toLowerCase()
             const isUndo =
                 (key === 'z' && (event.ctrlKey || event.metaKey) && !event.shiftKey) ||

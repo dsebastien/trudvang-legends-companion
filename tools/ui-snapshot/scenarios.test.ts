@@ -45,6 +45,17 @@ describe('UI snapshot scenarios', () => {
         expect(campaign.characters.every((character) => character.log.length === 0)).toBe(true)
     })
 
+    it('free-draw: Lydana has 9 runes of a free draw on the table, out of a combat and a test', () => {
+        const campaign = onlyCampaign('free-draw')
+        const hero = campaign.characters.find((item) => item.id === campaign.activeCharacterId)
+        expect(hero?.name).toBe('Lydana')
+        expect(hero?.bag.drawn).toHaveLength(9)
+        expect(hero?.bag.mode).toBe('free')
+        expect(hero?.test).toBeNull()
+        expect(campaign.combats).toEqual([])
+        expect(hero?.log.map((entry) => entry.kind)).toEqual(['free'])
+    })
+
     it('combat-planning: the active hero is in the middle of planning, two groups drawn', () => {
         const campaign = onlyCampaign('combat-planning')
         const hero = campaign.characters.find((item) => item.id === campaign.activeCharacterId)

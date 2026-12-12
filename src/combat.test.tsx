@@ -121,7 +121,7 @@ describe('combat planning', () => {
     it('keeps the combat through a reload and stops drawing on demand', async () => {
         const user = await start()
         // A free draw first: the combat puts these runes back in the bag.
-        await user.keyboard('d')
+        await user.keyboard('fff')
         expect(inBag()).toBe(12)
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
         expect(inBag()).toBe(15)
@@ -292,7 +292,7 @@ describe('hero card', () => {
 
     it('flips the hero card on a forced exhaust, with no rune back to the bag', async () => {
         const user = await start()
-        await user.keyboard('d')
+        await user.keyboard('fff')
         expect(inBag()).toBe(12)
         await user.click(within(heroCard()).getByRole('button', { name: 'Forced exhaust' }))
         expect(within(heroCard()).getByText('Exhausted')).toBeInTheDocument()
