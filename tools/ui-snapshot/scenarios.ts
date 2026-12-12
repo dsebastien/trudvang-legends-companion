@@ -8,6 +8,7 @@ import { charMap } from '../../src/k'
 import type { Rng } from '../../src/domain/bag'
 import { characterFromTemplate, createCampaign, newId, nowIso } from '../../src/domain/campaign'
 import { drawGroup, planningOf } from '../../src/domain/combat'
+import { chooseFeats, FEAT_HAND_SIZE } from '../../src/domain/feat-deck'
 import { changeXp, featName, levelUp } from '../../src/domain/progress'
 import { reducer, type Action } from '../../src/store/reducer'
 import type { AppData, Campaign, CampaignCharacter } from '../../src/types'
@@ -129,6 +130,34 @@ const partyReady = (): Table => {
         .placeGroup(Maelling, [Earth, Wind, Dark])
 }
 
+/**
+ * Maelling and Volgr in one combat. Maelling has the app draw her feat cards, then 1 more for an
+ * effect, and draws a group of runes; Volgr picks 2 of his physical cards.
+ */
+const featsCombat = (): Table => {
+    const rng = seededRandom(7)
+    const table = new Table('Winter of Giants', [hero(Maelling), hero(Volgr)])
+    const maelling = table.character(Maelling)
+    const volgr = table.character(Volgr).id
+    return table
+        .act(Maelling, (ids) => ({
+            type: 'combat/start',
+            combatId: newId(),
+            ...ids,
+            others: [volgr],
+            featModes: { [maelling.id]: 'draw', [volgr]: 'pick' },
+            drawnFeats: { [maelling.id]: chooseFeats(maelling.featDeck, FEAT_HAND_SIZE, rng) }
+        }))
+        .act(Maelling, (ids) => ({
+            type: 'combat/more-feat',
+            ...ids,
+            card: chooseFeats(table.character(Maelling).featDeck, 1, rng)[0]
+        }))
+        .placeGroup(Maelling, [Earth, Wind, Dark])
+        .act(Volgr, (ids) => ({ type: 'combat/pick-feat', ...ids, card: 'hero-0' }))
+        .act(Volgr, (ids) => ({ type: 'combat/pick-feat', ...ids, card: 'class-2' }))
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
     'two-heroes': {
         description: 'A new campaign with Lydana and Volgr, nothing played yet.',
@@ -190,6 +219,18 @@ export const SCENARIOS: Record<string, Scenario> = {
                 .act(Lydana, (ids) => ({ type: 'character/exhaust', ...ids }))
                 .state()
         }
+    },
+    'combat-feats': {
+        description:
+            'Maelling with 5 feat cards drawn in the app (4, then 1 more), in a combat with Volgr.',
+        build: () => featsCombat().state()
+    },
+    'combat-feats-pick': {
+        description: 'combat-feats with Volgr active: he picks his physical cards, 2 picked.',
+        build: () =>
+            featsCombat()
+                .act(Volgr, (ids) => ({ type: 'character/select', ...ids }))
+                .state()
     },
     'level-up': {
         description:
