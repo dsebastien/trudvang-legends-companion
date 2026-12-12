@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest'
+import { isPlanningOver, MISS_TRACK_SIZE, planningOf } from '../../src/domain/combat'
+import { canLevelUp, classOf } from '../../src/domain/progress'
+import { parseAppData } from '../../src/store/storage'
+import type { Campaign } from '../../src/types'
+import { SCENARIOS, scenarioNames } from './scenarios'
+
+const build = (name: string) => {
+    const scenario = SCENARIOS[name]
+    if (!scenario) throw new Error(`No scenario ${name}`)
+    return scenario.build()
+}
+
+const onlyCampaign = (name: string): Campaign => {
+    const [campaign, ...others] = build(name).data.campaigns
+    if (!campaign || others.length > 0) throw new Error(`${name} must hold one campaign`)
+    return campaign
+}
+
+describe('UI snapshot scenarios', () => {
+    it('has the four scenarios of the ticket', () => {
+        expect(scenarioNames()).toEqual(
+            expect.arrayContaining(['two-heroes', 'combat-planning', 'combat-full', 'level-up'])
+        )
+    })
+
+    it.each(scenarioNames())('%s survives a save and a load unchanged', (name) => {
+        const { data } = build(name)
+        const loaded = parseAppData(JSON.parse(JSON.stringify(data)))
+        expect(loaded).toEqual(data)
+    })
+
+    it.each(scenarioNames())('%s opens the play page of its campaign', (name) => {
+        const { data, route } = build(name)
+        expect(route).toBe(`/c/${data.campaigns[0]?.id ?? ''}`)
+    })
+
+    it('two-heroes: a campaign with two heroes and nothing played yet', () => {
+        const campaign = onlyCampaign('two-heroes')
+        expect(campaign.characters.map((character) => character.name)).toEqual(['Lydana', 'Volgr'])
+        expect(campaign.combat).toBeNull()
+        expect(campaign.characters.every((character) => character.log.length === 0)).toBe(true)
+    })
+
+    it('combat-planning: the active hero is in the middle of planning, two groups drawn', () => {
+        const campaign = onlyCampaign('combat-planning')
+        const hero = campaign.characters.find((item) => item.id === campaign.activeCharacterId)
+        const planning = hero && planningOf(campaign, hero.id)
+        expect(planning?.groups).toBe(2)
+        expect(planning && isPlanningOver(planning)).toBe(false)
+        expect(hero?.bag.drawn).toHaveLength(6)
+    })
+
+    it('combat-planning: the same draws on every run', () => {
+        const table = () =>
+            build('combat-planning').data.campaigns[0]?.combat?.heroes.map((planning) => [
+                planning.onFeats,
+                planning.missTrack
+            ])
+        expect(table()).toEqual(table())
+    })
+
+    it('combat-full: a full Miss track and an exhausted hero card', () => {
+        const campaign = onlyCampaign('combat-full')
+        const hero = campaign.characters.find((item) => item.id === campaign.activeCharacterId)
+        const planning = hero && planningOf(campaign, hero.id)
+        expect(planning?.missTrack).toHaveLength(MISS_TRACK_SIZE)
+        expect(hero?.exhausted).toBe(true)
+        expect(campaign.undo.length).toBeGreaterThan(0)
+    })
+
+    it('level-up: the hero can level up and has a class from the feat catalog', () => {
+        const campaign = onlyCampaign('level-up')
+        const hero = campaign.characters.find((item) => item.id === campaign.activeCharacterId)
+        expect(hero && canLevelUp(hero.progress)).toBe(true)
+        expect(hero && classOf(hero.progress, hero.template)).toBe('Dimwalker')
+        expect(hero?.progress.levelUps).toHaveLength(1)
+    })
+})
