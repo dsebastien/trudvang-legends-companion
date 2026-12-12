@@ -225,6 +225,20 @@ describe('progress', () => {
             expect(featCard(second, progress, CharacterName.Maelling)).toBeNull()
         })
 
+        it('finds the card of a typed name that carries the printed level', () => {
+            const focus = { name: 'Focus', type: 'Skill', slots: [[Water], [Earth]] }
+            for (const typed of ['Focus I', 'focus ii', 'Focus Legendary ']) {
+                const progress = renameFeat(emptyProgress(), 'hero-2', typed)
+                const feat = progress.feats[2]
+                if (!feat) throw new Error('No feat')
+                expect(featCard(feat, progress, CharacterName.Maelling)).toEqual(focus)
+            }
+            const progress = renameFeat(emptyProgress(), 'hero-2', 'Focusi')
+            const feat = progress.feats[2]
+            if (!feat) throw new Error('No feat')
+            expect(featCard(feat, progress, CharacterName.Maelling)).toBeNull()
+        })
+
         it('keeps the name of an upgraded feat but gives no Level I slots for it', () => {
             const progress = levelUp(withXp(3), 'hero-0', entry, 'Shield Bash')
             const [feat] = progress.feats

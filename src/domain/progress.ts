@@ -67,8 +67,14 @@ export const featName = (
     return isHeroSlot(feat.slot) ? `Hero feat ${index + 1}` : `Class feat ${index + 1}`
 }
 
-const sameName = (a: string, b: string): boolean =>
-    a.trim().toLowerCase() === b.trim().toLowerCase()
+/** A feat name as printed, without case and without a trailing level ("Focus II" is "focus"). */
+const baseName = (name: string): string =>
+    name
+        .trim()
+        .toLowerCase()
+        .replace(/\s+(i|ii|legendary)$/, '')
+
+const sameName = (a: string, b: string): boolean => baseName(a) === baseName(b)
 
 /**
  * The type and rune slots to show for a feat. The catalog holds Level I cards only, so an upgraded
