@@ -119,6 +119,27 @@ describe('class icons', () => {
         expect(within(astrid).queryByRole('img', { name: CLASS_ICON })).not.toBeInTheDocument()
     })
 
+    it('shows the class icon in the luck per hero table of the journal', async () => {
+        const user = await start()
+        await user.keyboard('d')
+        await user.click(screen.getByRole('link', { name: 'Journal' }))
+        const table = screen.getByRole('region', { name: 'Luck per hero' })
+        const [volgr, astrid] = within(table).getAllByRole('rowheader')
+        if (!volgr || !astrid) throw new Error('Missing hero rows')
+        expect(within(volgr).getByRole('img', { name: 'Warrior class' })).toBeInTheDocument()
+        expect(within(astrid).queryByRole('img', { name: CLASS_ICON })).not.toBeInTheDocument()
+    })
+
+    it('shows the class icon of each hero in the campaign list', async () => {
+        const user = await start()
+        await user.click(screen.getByRole('link', { name: /All campaigns/ }))
+        const card = screen.getByRole('link', { name: /Winter/ })
+        expect(card).toHaveTextContent('Volgr, Astrid')
+        expect(within(card).getAllByRole('img', { name: CLASS_ICON })).toEqual([
+            within(card).getByRole('img', { name: 'Warrior class' })
+        ])
+    })
+
     it('shows no class icon for a custom hero with no class, until a class is chosen', async () => {
         const user = await start()
         expect(

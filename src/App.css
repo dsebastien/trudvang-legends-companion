@@ -335,6 +335,15 @@ h2 {
     overflow-wrap: anywhere;
 }
 
+.campaign-hero {
+    white-space: nowrap;
+}
+
+.campaign-hero .class-icon {
+    margin-right: 4px;
+    vertical-align: -2px;
+}
+
 .hero-with-class {
     display: inline-flex;
     min-width: 0;
