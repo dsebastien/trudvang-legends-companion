@@ -8,3 +8,10 @@ describe('app favicon', () => {
         expect(favicon).toContain('<svg')
     })
 })
+
+describe('installable app', () => {
+    it('links the web manifest and the touch icon with the base path', () => {
+        expect(html).toContain('href="%BASE_URL%manifest.webmanifest"')
+        expect(html).toContain('href="%BASE_URL%apple-touch-icon.png"')
+    })
+})
