@@ -102,10 +102,32 @@ export class Table {
     }
 }
 
-const { Lydana, Volgr } = CharacterName
+const { Lydana, Maelling, Volgr } = CharacterName
 const { Dark, Earth, Fire, Water, Wind } = RuneType
 
 const party = () => new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
+
+/**
+ * Two combats: Lydana and Volgr in one region, Lydana stopped and Volgr with a full Miss track,
+ * so their combat is ready for resolution; Maelling alone in another region, still planning.
+ */
+const partyReady = (): Table => {
+    const table = new Table('Winter of Giants', [hero(Lydana), hero(Volgr), hero(Maelling)])
+    const volgr = table.character(Volgr).id
+    return table
+        .act(Lydana, (ids) => ({
+            type: 'combat/start',
+            combatId: newId(),
+            ...ids,
+            others: [volgr]
+        }))
+        .act(Maelling, (ids) => ({ type: 'combat/start', combatId: newId(), ...ids }))
+        .placeGroup(Lydana, [Earth, Dark, Fire])
+        .act(Lydana, (ids) => ({ type: 'combat/stop', ...ids }))
+        .placeGroup(Volgr, [Dark, Dark, Dark])
+        .placeGroup(Volgr, [Dark, Dark, Water])
+        .placeGroup(Maelling, [Earth, Wind, Dark])
+}
 
 export const SCENARIOS: Record<string, Scenario> = {
     'two-heroes': {
@@ -135,6 +157,28 @@ export const SCENARIOS: Record<string, Scenario> = {
                 .placeGroup(Lydana, [Dark, Dark, Earth])
                 .placeGroup(Lydana, [Dark, Fire, Wind])
                 .state()
+    },
+    'party-ready': {
+        description:
+            'Two combats: Lydana and Volgr done planning, ready for resolution; Maelling alone, still planning.',
+        build: () => partyReady().state()
+    },
+    'party-resolution': {
+        description:
+            'party-ready after Start resolution, then a forced exhaust of Lydana: the effects stay.',
+        build: () => {
+            const table = partyReady()
+            const [region] = table.campaign.combats
+            if (!region) throw new Error('No combat.')
+            return table
+                .dispatch({
+                    type: 'combat/resolve',
+                    campaignId: table.campaignId,
+                    combatId: region.id
+                })
+                .act(Lydana, (ids) => ({ type: 'character/exhaust', ...ids }))
+                .state()
+        }
     },
     'level-up': {
         description:
