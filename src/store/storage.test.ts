@@ -3,7 +3,10 @@ import { RuneType } from '../enums'
 import { DEFAULT_CHARACTERS } from '../k'
 import { characterFromTemplate, createCampaign, customCharacter } from '../domain/campaign'
 import { drawRunes, freshBag } from '../domain/bag'
+import { gainRune } from '../domain/bag-contents'
 import { emptyLuck } from '../domain/luck'
+import { MAX_UNDO_ENTRIES } from '../domain/campaign'
+import { reducer } from './reducer'
 import { emptyProgress } from '../domain/progress'
 import {
     exportFile,
@@ -107,6 +110,7 @@ describe('storage', () => {
                     characterId: hero.id,
                     kind: 'draw' as const,
                     runes: hero.runes,
+                    gained: hero.gained,
                     bag: freshBag(hero.runes),
                     log: [],
                     luck: emptyLuck(),
@@ -157,6 +161,7 @@ describe('storage', () => {
             characterId: hero.id,
             kind,
             runes: hero.runes,
+            gained: hero.gained,
             bag: hero.bag,
             log: [],
             luck: emptyLuck(),
@@ -175,6 +180,120 @@ describe('storage', () => {
             'level-up',
             'ultimate'
         ])
+    })
+
+    it('reads an old save: the bag contents become the starting runes, with no gained rune', () => {
+        const campaign = sample()
+        const old = {
+            ...campaign,
+            characters: campaign.characters.map(({ gained: _gained, ...character }) => character),
+            undo: campaign.characters.map((character) => ({
+                id: `u-${character.id}`,
+                characterId: character.id,
+                kind: 'edit',
+                runes: character.runes,
+                bag: character.bag,
+                log: [],
+                luck: emptyLuck(),
+                progress: emptyProgress()
+            }))
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+        const [loaded] = loadAppData().campaigns
+        const hero = loaded?.characters[0]
+        expect(hero?.runes).toEqual(campaign.characters[0]?.runes)
+        expect(hero?.gained.every((rune) => rune.count === 0)).toBe(true)
+        // The live bag of the old save, with 3 runes on the table, is kept.
+        expect(hero?.bag).toEqual(campaign.characters[0]?.bag)
+        expect(loaded?.undo).toHaveLength(3)
+        expect(loaded?.undo[0]?.gained.every((rune) => rune.count === 0)).toBe(true)
+
+        const [imported] = parseImport(JSON.stringify({ campaigns: [old] }), [])
+        expect(imported?.characters[0]?.runes).toEqual(campaign.characters[0]?.runes)
+        expect(imported?.characters[0]?.gained.every((rune) => rune.count === 0)).toBe(true)
+    })
+
+    it('keeps the gained runes through an export, an import and a reload, with their undo', () => {
+        const campaign = sample()
+        const [hero, second] = campaign.characters
+        if (!hero || !second) throw new Error('No hero')
+        const gained = [
+            gainRune(gainRune(hero, RuneType.Wild), RuneType.Fire),
+            gainRune(second, RuneType.Dark)
+        ]
+        // An End adventure undo group whose snapshots hold the heroes with no gained rune.
+        const step = (before: typeof hero) => ({
+            id: `u-${before.id}`,
+            characterId: before.id,
+            kind: 'end-adventure' as const,
+            group: 'g',
+            runes: before.runes,
+            gained: before.gained,
+            bag: before.bag,
+            log: [],
+            luck: emptyLuck(),
+            progress: emptyProgress()
+        })
+        const withGained = {
+            ...campaign,
+            characters: [...gained, ...campaign.characters.slice(2)],
+            undo: [step(hero), step(second)]
+        }
+        const [imported] = parseImport(JSON.stringify(exportFile([withGained])), [])
+        expect(imported?.characters[0]?.gained).toEqual(gained[0]?.gained)
+        expect(imported?.characters[0]?.bag).toEqual(gained[0]?.bag)
+
+        saveAppData({ campaigns: [withGained] })
+        const [loaded] = loadAppData().campaigns
+        if (!loaded) throw new Error('Nothing loaded')
+        expect(loaded.characters[0]?.gained).toEqual(gained[0]?.gained)
+        expect(loaded.undo.map((entry) => [entry.kind, entry.group])).toEqual([
+            ['end-adventure', 'g'],
+            ['end-adventure', 'g']
+        ])
+        const undone = reducer(
+            { campaigns: [loaded] },
+            {
+                type: 'campaign/undo',
+                campaignId: loaded.id
+            }
+        )
+        const [first, other] = undone.campaigns[0]?.characters ?? []
+        expect(first?.gained).toEqual(hero.gained)
+        expect(first?.bag).toEqual(hero.bag)
+        expect(other?.gained).toEqual(second.gained)
+        expect(other?.bag).toEqual(second.bag)
+        expect(undone.campaigns[0]?.undo).toEqual([])
+    })
+
+    it('drops a whole undo group that the undo limit would cut', () => {
+        const campaign = sample()
+        const ids = campaign.characters.map((character) => character.id)
+        const [hero] = campaign.characters
+        if (!hero) throw new Error('No hero')
+        const step = (id: string, characterId: string, group?: string) => ({
+            id,
+            characterId,
+            kind: group ? ('end-adventure' as const) : ('draw' as const),
+            ...(group ? { group } : {}),
+            runes: hero.runes,
+            gained: hero.gained,
+            bag: freshBag(hero.runes),
+            log: [],
+            luck: emptyLuck(),
+            progress: emptyProgress()
+        })
+        const undo = [
+            ...ids.map((characterId, index) => step(`g${index}`, characterId, 'g')),
+            ...Array.from({ length: MAX_UNDO_ENTRIES - 1 }, (_, index) =>
+                step(`s${index}`, hero.id)
+            )
+        ]
+        saveAppData({ campaigns: [{ ...campaign, undo }] })
+        const loaded = loadAppData().campaigns[0]?.undo ?? []
+        expect(loaded.map((entry) => entry.id)).toEqual(
+            undo.slice(ids.length).map((entry) => entry.id)
+        )
     })
 
     it('drops a class that the app does not know', () => {

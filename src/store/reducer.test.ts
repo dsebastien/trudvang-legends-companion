@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { RuneType } from '../enums'
 import { DEFAULT_CHARACTERS } from '../k'
-import { drawRunes, isBagConsistent } from '../domain/bag'
+import { countOf, drawRunes, isBagConsistent } from '../domain/bag'
+import { allRunes } from '../domain/bag-contents'
 import {
     characterFromTemplate,
     createCampaign,
@@ -48,29 +49,49 @@ describe('reducer', () => {
         ).toBe(next)
     })
 
-    it('changes the bag contents and keeps the live bag consistent', () => {
+    it('gains and removes runes and keeps the live bag consistent', () => {
         const { state, campaign, other } = setup()
         const ids = { campaignId: campaign.id, characterId: other.id }
         let next = reducer(state, { type: 'character/rune', ...ids, rune: RuneType.Fire, delta: 1 })
         next = reducer(next, { type: 'character/rune', ...ids, rune: RuneType.Fire, delta: 1 })
         next = reducer(next, { type: 'character/rune', ...ids, rune: RuneType.Dark, delta: -1 })
+        next = reducer(next, {
+            type: 'character/rune',
+            ...ids,
+            rune: RuneType.Earth,
+            delta: 1,
+            starting: true
+        })
         const ulf = next.campaigns[0]?.characters[1]
-        expect(ulf?.runes.find((rune) => rune.type === RuneType.Fire)?.count).toBe(2)
-        expect(ulf?.runes.find((rune) => rune.type === RuneType.Dark)?.count).toBe(0)
-        expect(ulf && isBagConsistent(ulf.bag, ulf.runes)).toBe(true)
+        expect(countOf(ulf?.gained ?? [], RuneType.Fire)).toBe(2)
+        expect(countOf(ulf?.runes ?? [], RuneType.Fire)).toBe(0)
+        expect(countOf(ulf?.runes ?? [], RuneType.Earth)).toBe(1)
+        expect(countOf(ulf?.gained ?? [], RuneType.Dark)).toBe(0)
+        expect(ulf?.bag.inBag).toHaveLength(3)
+        expect(ulf && isBagConsistent(ulf.bag, allRunes(ulf.runes, ulf.gained))).toBe(true)
     })
 
-    it('resets a roster character to its default bag', () => {
+    it('resets a roster character to its starting runes and keeps the gained runes', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }
-        const changed = reducer(state, {
+        let changed = reducer(state, {
             type: 'character/rune',
             ...ids,
             rune: RuneType.Wild,
             delta: 1
         })
+        changed = reducer(changed, {
+            type: 'character/rune',
+            ...ids,
+            rune: RuneType.Water,
+            delta: 1,
+            starting: true
+        })
         const reset = reducer(changed, { type: 'character/reset-runes', ...ids })
-        expect(reset.campaigns[0]?.characters[0]?.runes).toEqual(hero.runes)
+        const after = reset.campaigns[0]?.characters[0]
+        expect(after?.runes).toEqual(hero.runes)
+        expect(countOf(after?.gained ?? [], RuneType.Wild)).toBe(1)
+        expect(after && isBagConsistent(after.bag, allRunes(after.runes, after.gained))).toBe(true)
     })
 
     it('removes the active character and picks another', () => {
@@ -142,9 +163,82 @@ describe('reducer undo, luck and journal', () => {
             rune: RuneType.Wild,
             delta: 1
         })
+        expect(countOf(edited.campaigns[0]?.characters[0]?.gained ?? [], RuneType.Wild)).toBe(1)
         const undone = reducer(edited, { type: 'campaign/undo', campaignId: campaign.id })
         expect(undone.campaigns[0]?.characters[0]?.runes).toEqual(hero.runes)
+        expect(undone.campaigns[0]?.characters[0]?.gained).toEqual(hero.gained)
+        expect(undone.campaigns[0]?.characters[0]?.bag).toEqual(hero.bag)
         expect(undone.campaigns[0]?.activeCharacterId).toBe(hero.id)
+    })
+
+    it('ends the adventure for every hero and undoes it in one step', () => {
+        const { state, campaign, hero, other } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        let next = reducer(state, { type: 'character/rune', ...ids, rune: RuneType.Wild, delta: 1 })
+        next = reducer(next, {
+            type: 'character/rune',
+            campaignId: campaign.id,
+            characterId: other.id,
+            rune: RuneType.Fire,
+            delta: 1
+        })
+        const before = next.campaigns[0]
+        const result = drawRunes(before?.characters[0]?.bag ?? hero.bag, 3, 'draw', () => 0)
+        next = reducer(next, {
+            type: 'bag/set',
+            ...ids,
+            bag: result.bag,
+            entry: logEntry('draw', result.drawn)
+        })
+        const played = next.campaigns[0]
+        const undoSteps = played?.undo.length ?? 0
+
+        next = reducer(next, { type: 'campaign/end-adventure', campaignId: campaign.id })
+        const [first, second] = next.campaigns[0]?.characters ?? []
+        expect(first?.gained.every((rune) => rune.count === 0)).toBe(true)
+        expect(second?.gained.every((rune) => rune.count === 0)).toBe(true)
+        expect(first?.runes).toEqual(hero.runes)
+        expect(first?.bag.drawn).toEqual([])
+        expect(first?.bag.inBag).toHaveLength(hero.bag.inBag.length)
+        expect(second?.bag.inBag).toEqual([])
+        expect(first?.log).toEqual(played?.characters[0]?.log)
+
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(next.campaigns[0]?.characters).toEqual(played?.characters)
+        expect(next.campaigns[0]?.undo).toHaveLength(undoSteps)
+    })
+
+    it('does nothing at the end of an adventure with no gained rune and no rune on the table', () => {
+        const { state, campaign } = setup()
+        expect(reducer(state, { type: 'campaign/end-adventure', campaignId: campaign.id })).toBe(
+            state
+        )
+    })
+
+    it('keeps the end of an adventure undoable for the heroes left in the party', () => {
+        const { state, campaign, hero, other } = setup()
+        let next = reducer(state, {
+            type: 'character/rune',
+            campaignId: campaign.id,
+            characterId: hero.id,
+            rune: RuneType.Wild,
+            delta: 1
+        })
+        next = reducer(next, {
+            type: 'character/rune',
+            campaignId: campaign.id,
+            characterId: other.id,
+            rune: RuneType.Fire,
+            delta: 1
+        })
+        next = reducer(next, { type: 'campaign/end-adventure', campaignId: campaign.id })
+        next = reducer(next, {
+            type: 'character/remove',
+            campaignId: campaign.id,
+            characterId: other.id
+        })
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(countOf(next.campaigns[0]?.characters[0]?.gained ?? [], RuneType.Wild)).toBe(1)
     })
 
     it('makes one undo step of a series of bag changes on one character', () => {
@@ -194,6 +288,54 @@ describe('reducer undo, luck and journal', () => {
         })
         expect(next.campaigns[0]?.undo).toEqual([])
         expect(reducer(next, { type: 'campaign/undo', campaignId: campaign.id })).toBe(next)
+    })
+
+    it('drops a whole End adventure group at the undo limit, never a part of it', () => {
+        const heroes = DEFAULT_CHARACTERS.slice(0, 4).map(characterFromTemplate)
+        const campaign = createCampaign('Winter', heroes)
+        const play = (stepsAfter: number) => {
+            let next = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+            for (const hero of heroes)
+                next = reducer(next, {
+                    type: 'character/rune',
+                    campaignId: campaign.id,
+                    characterId: hero.id,
+                    rune: RuneType.Wild,
+                    delta: 1
+                })
+            next = reducer(next, { type: 'campaign/end-adventure', campaignId: campaign.id })
+            const [first] = heroes
+            if (!first) throw new Error('No hero')
+            for (let i = 0; i < stepsAfter; i++)
+                next = reducer(next, {
+                    type: 'bag/set',
+                    campaignId: campaign.id,
+                    characterId: first.id,
+                    bag: first.bag,
+                    entry: logEntry('reset', [])
+                })
+            return next
+        }
+        const undoAll = (state: AppData, times: number) => {
+            let next = state
+            for (let i = 0; i < times; i++)
+                next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+            return next
+        }
+        const gainedWild = (state: AppData) =>
+            state.campaigns[0]?.characters.map((hero) => countOf(hero.gained, RuneType.Wild))
+
+        // 4 steps of the group and 16 more: all fit, and one undo of the group restores 4 heroes.
+        const fits = play(MAX_UNDO_ENTRIES - 4)
+        expect(fits.campaigns[0]?.undo).toHaveLength(MAX_UNDO_ENTRIES)
+        expect(gainedWild(undoAll(fits, MAX_UNDO_ENTRIES - 3))).toEqual([1, 1, 1, 1])
+
+        // 17 more steps: the oldest group step falls out, so the whole group goes.
+        const over = play(MAX_UNDO_ENTRIES - 3)
+        const undo = over.campaigns[0]?.undo ?? []
+        expect(undo.filter((entry) => entry.kind === 'end-adventure')).toEqual([])
+        expect(undo).toHaveLength(MAX_UNDO_ENTRIES - 3)
+        expect(gainedWild(undoAll(over, MAX_UNDO_ENTRIES))).toEqual([0, 0, 0, 0])
     })
 
     it('saves the journal of a campaign', () => {

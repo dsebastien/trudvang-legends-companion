@@ -1,6 +1,6 @@
 import { useContext, useEffect } from 'react'
 import { AppContext } from '../store/app-context'
-import type { Campaign, UndoKind } from '../types'
+import type { Campaign, CampaignCharacter, UndoEntry, UndoKind } from '../types'
 import { isTyping } from './keyboard'
 
 const UNDO_LABELS: Record<UndoKind, string> = {
@@ -13,7 +13,15 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'reset-runes': 'bag reset',
     'xp': 'XP',
     'level-up': 'level up',
-    'ultimate': 'Ultimate feat'
+    'ultimate': 'Ultimate feat',
+    'end-adventure': 'end adventure'
+}
+
+/** The text of the button: a party step names the action, a single step also names its hero. */
+const undoLabel = (last: UndoEntry | undefined, owner: CampaignCharacter | undefined): string => {
+    if (!last) return 'Undo'
+    if (last.group !== undefined) return `Undo ${UNDO_LABELS[last.kind]}`
+    return owner ? `Undo ${owner.name}: ${UNDO_LABELS[last.kind]}` : 'Undo'
 }
 
 /** Undoes the last rune action of the campaign. Shortcut: U, or Ctrl+Z (Cmd+Z on a Mac). */
@@ -51,8 +59,7 @@ const UndoButton = ({ campaign }: { campaign: Campaign }) => {
                 dispatch({ type: 'campaign/undo', campaignId: campaign.id })
             }}
         >
-            <span aria-hidden='true'>↺</span>{' '}
-            {last && owner ? `Undo ${owner.name}: ${UNDO_LABELS[last.kind]}` : 'Undo'}
+            <span aria-hidden='true'>↺</span> {undoLabel(last, owner)}
         </button>
     )
 }
