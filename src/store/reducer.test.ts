@@ -146,14 +146,35 @@ describe('reducer undo, luck and journal', () => {
         expect(undone.campaigns[0]?.activeCharacterId).toBe(hero.id)
     })
 
+    it('makes one undo step of a series of bag changes on one character', () => {
+        const { state, campaign, hero, other } = setup()
+        const change = (characterId: string) =>
+            ({
+                type: 'character/rune',
+                campaignId: campaign.id,
+                characterId,
+                rune: RuneType.Fire,
+                delta: 1
+            }) as const
+        let next = reducer(state, change(hero.id))
+        next = reducer(next, change(hero.id))
+        next = reducer(next, change(hero.id))
+        expect(next.campaigns[0]?.undo).toHaveLength(1)
+        next = reducer(next, change(other.id))
+        expect(next.campaigns[0]?.undo).toHaveLength(2)
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(next.campaigns[0]?.characters[0]?.runes).toEqual(hero.runes)
+    })
+
     it('keeps no more undo steps than the limit and drops those of a removed character', () => {
-        const { state, campaign, other } = setup()
+        const { state, campaign, hero, other } = setup()
         let next = state
         for (let i = 0; i < MAX_UNDO_ENTRIES + 5; i++) {
             next = reducer(next, {
                 type: 'character/rune',
                 campaignId: campaign.id,
-                characterId: other.id,
+                characterId: i % 2 === 0 ? other.id : hero.id,
                 rune: RuneType.Fire,
                 delta: 1
             })
@@ -163,6 +184,12 @@ describe('reducer undo, luck and journal', () => {
             type: 'character/remove',
             campaignId: campaign.id,
             characterId: other.id
+        })
+        expect(next.campaigns[0]?.undo.every((entry) => entry.characterId === hero.id)).toBe(true)
+        next = reducer(next, {
+            type: 'character/remove',
+            campaignId: campaign.id,
+            characterId: hero.id
         })
         expect(next.campaigns[0]?.undo).toEqual([])
         expect(reducer(next, { type: 'campaign/undo', campaignId: campaign.id })).toBe(next)
