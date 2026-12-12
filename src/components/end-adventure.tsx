@@ -11,24 +11,36 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
     const [, dispatch] = useContext(AppContext)
     const [confirming, setConfirming] = useState(false)
     const hasWork = campaign.characters.some(canEndAdventure)
+    // The end of an adventure would break the planning of a combat.
+    const inCombat = campaign.combat !== null
 
-    if (!confirming)
+    if (!confirming || inCombat)
         return (
-            <button
-                type='button'
-                className='button button-quiet button-small'
-                disabled={!hasWork}
-                title={
-                    hasWork
-                        ? 'Remove every gained rune and put every rune back in the bag'
-                        : 'No gained rune and no rune on the table'
-                }
-                onClick={() => {
-                    setConfirming(true)
-                }}
-            >
-                End adventure
-            </button>
+            <>
+                <button
+                    type='button'
+                    className='button button-quiet button-small'
+                    disabled={!hasWork || inCombat}
+                    aria-describedby={inCombat ? 'end-adventure-lock' : undefined}
+                    title={
+                        inCombat
+                            ? 'End the combat first'
+                            : hasWork
+                              ? 'Remove every gained rune and put every rune back in the bag'
+                              : 'No gained rune and no rune on the table'
+                    }
+                    onClick={() => {
+                        setConfirming(true)
+                    }}
+                >
+                    End adventure
+                </button>
+                {inCombat && (
+                    <span id='end-adventure-lock' className='lock-note'>
+                        End the combat first
+                    </span>
+                )}
+            </>
         )
 
     return (

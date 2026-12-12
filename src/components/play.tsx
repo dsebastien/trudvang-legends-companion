@@ -9,6 +9,7 @@ import { isTyping } from './keyboard'
 import UndoButton from './undo-button'
 import EndAdventure from './end-adventure'
 import { canLevelUp, heroLevel } from '../domain/progress'
+import { planningOf } from '../domain/combat'
 import { useWakeLock } from './use-wake-lock'
 
 export const CampaignNotFound = () => (
@@ -164,7 +165,12 @@ const Play = () => {
             {active ? (
                 <>
                     <CharacterSwitcher campaign={campaign} />
-                    <CharacterBoard key={active.id} campaignId={campaign.id} character={active} />
+                    <CharacterBoard
+                        key={active.id}
+                        campaignId={campaign.id}
+                        character={active}
+                        planning={planningOf(campaign, active.id)}
+                    />
                     <p className='shortcut-hint'>
                         Keys: <kbd>1</kbd>–<kbd>9</kbd> or <kbd>←</kbd> <kbd>→</kbd> switch hero,{' '}
                         <kbd>D</kbd> draw, <kbd>S</kbd> draw 1, <kbd>T</kbd> test, <kbd>E</kbd>{' '}

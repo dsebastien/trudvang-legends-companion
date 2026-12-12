@@ -3,16 +3,20 @@ import {
     canDraw,
     canExhaust,
     canTest,
+    DRAW_SIZE,
     drawRunes,
     exhaust,
+    pickRunes,
     regularDrawSize,
     returnAll,
     returnRune,
     TEST_SIZE
 } from '../domain/bag'
+import { canDrawGroup, type RunePlace } from '../domain/combat'
 import { logEntry } from '../domain/campaign'
 import { AppContext } from '../store/app-context'
-import type { BagState, CampaignCharacter, LogEntry, LogKind } from '../types'
+import type { BagState, CampaignCharacter, HeroPlanning, LogEntry, LogKind } from '../types'
+import CombatPanel from './combat-panel'
 import DisplayedRune from './displayed-rune'
 import OddsPanel from './odds-panel'
 import RenderDraw from './render-draw'
@@ -32,9 +36,14 @@ const LOG_LABELS: Record<LogKind, string> = {
     reset: 'Put all back'
 }
 
-type Props = { campaignId: string; character: CampaignCharacter }
+type Props = {
+    campaignId: string
+    character: CampaignCharacter
+    /** The planning of this hero when the hero is in a combat. */
+    planning?: HeroPlanning | undefined
+}
 
-const CharacterBoard = ({ campaignId, character }: Props) => {
+const CharacterBoard = ({ campaignId, character, planning }: Props) => {
     const [, dispatch] = useContext(AppContext)
     const { bag } = character
     const ids = { campaignId, characterId: character.id }
@@ -73,29 +82,59 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
         if (result.returned.length > 0) commit(result.bag, logEntry('return', result.returned))
     }
 
+    const startCombat = () => {
+        dispatch({ type: 'combat/start', ...ids })
+    }
+
+    // The draw is random, so it happens here; the reducer places the runes it receives.
+    const combatDraw = () => {
+        if (!planning || !canDrawGroup(bag, planning)) return
+        dispatch({ type: 'combat/draw', ...ids, runes: pickRunes(bag.inBag, DRAW_SIZE).picked })
+    }
+
+    const combatMove = (from: RunePlace, index: number) => {
+        dispatch({ type: 'combat/move', ...ids, from, index })
+    }
+
+    const combatStop = () => {
+        dispatch({ type: 'combat/stop', ...ids })
+    }
+
+    const combatSendBack = (index: number) => {
+        dispatch({ type: 'combat/send-back', ...ids, index })
+    }
+
+    const combatOver = () => {
+        dispatch({ type: 'combat/end', campaignId })
+    }
+
     // Shortcuts for the table: D draws, S draws one, T tests, E exhausts, R puts all back.
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
             if (event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return
-            const actions: Record<string, () => void> = {
-                d: () => {
-                    draw(drawSize)
-                },
-                s: () => {
-                    draw(1)
-                },
-                t: test,
-                e: onExhaust,
-                r: onReturnAll,
-                x: () => {
-                    dispatch({
-                        type: 'character/progress',
-                        ...ids,
-                        progress: changeXp(character.progress, 1),
-                        undoKind: 'xp'
-                    })
-                }
+            const addXp = () => {
+                dispatch({
+                    type: 'character/progress',
+                    ...ids,
+                    progress: changeXp(character.progress, 1),
+                    undoKind: 'xp'
+                })
             }
+            // In a combat, D draws the next group of 3 and the free draw keys do nothing.
+            const actions: Record<string, () => void> = planning
+                ? { d: combatDraw, x: addXp }
+                : {
+                      d: () => {
+                          draw(drawSize)
+                      },
+                      s: () => {
+                          draw(1)
+                      },
+                      t: test,
+                      e: onExhaust,
+                      r: onReturnAll,
+                      x: addXp
+                  }
             const action = actions[event.key.toLowerCase()]
             if (action) {
                 event.preventDefault()
@@ -126,7 +165,7 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
                         <span>Drawn</span>
                         <strong>
                             {bag.drawn.length}
-                            <small> / 7</small>
+                            {!planning && <small> / 7</small>}
                         </strong>
                     </div>
                     <div>
@@ -142,91 +181,112 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
                     </div>
                 </div>
             </header>
-            <section className='draw-controls' aria-label='Rune actions'>
-                <div className='action-copy'>
-                    <span className='section-kicker'>Take your turn</span>
-                    <strong>What will fate reveal?</strong>
-                </div>
-                <div className='action-buttons'>
-                    <button
-                        type='button'
-                        className='button button-primary'
-                        disabled={!canDraw(bag, drawSize)}
-                        onClick={() => {
-                            draw(drawSize)
-                        }}
-                        title='Shortcut: D'
-                    >
-                        <span aria-hidden='true'>✦</span> Draw {drawSize === 0 ? 3 : drawSize}
-                    </button>
-                    <button
-                        type='button'
-                        className='button button-secondary'
-                        disabled={!canDraw(bag, 1)}
-                        onClick={() => {
-                            draw(1)
-                        }}
-                        title='Shortcut: S'
-                    >
-                        Draw 1
-                    </button>
-                    <button
-                        type='button'
-                        className='button button-secondary'
-                        disabled={!canTest(bag)}
-                        onClick={test}
-                        title='Shortcut: T'
-                    >
-                        Test 7
-                    </button>
-                    <button
-                        type='button'
-                        className='button button-quiet'
-                        disabled={!canExhaust(bag)}
-                        onClick={onExhaust}
-                        title='Shortcut: E'
-                    >
-                        <span aria-hidden='true'>↶</span> Exhaust 3
-                    </button>
-                    <button
-                        type='button'
-                        className='button button-quiet'
-                        disabled={bag.drawn.length === 0}
-                        onClick={onReturnAll}
-                        title='Shortcut: R'
-                    >
-                        Put all back
-                    </button>
-                </div>
-            </section>
-            <div className='draw-board'>
-                <section className='rune-panel drawn-panel' aria-label='Drawn runes'>
-                    <div className='panel-heading'>
-                        <div>
-                            <span className='section-kicker'>
-                                {bag.mode === 'test' ? 'Test' : 'Your turn'}
-                            </span>
-                            <h2>Drawn runes</h2>
-                        </div>
-                        <span className='panel-count'>{bag.drawn.length} / 7</span>
+            {!planning && (
+                <section className='draw-controls' aria-label='Rune actions'>
+                    <div className='action-copy'>
+                        <span className='section-kicker'>Take your turn</span>
+                        <strong>What will fate reveal?</strong>
                     </div>
-                    {bag.drawn.length === 0 ? (
-                        <div className='empty-runes'>
-                            <span className='empty-runes-mark' aria-hidden='true'>
-                                ✧
-                            </span>
-                            <p>Your runes will appear here</p>
-                            <span>Choose Draw or Test to begin</span>
-                        </div>
-                    ) : bag.mode === 'test' ? (
-                        <RuneList runes={bag.drawn} size={48} />
-                    ) : (
-                        <>
-                            <RenderDraw runes={bag.drawn} onReturn={onReturnOne} />
-                            <p className='edit-hint'>Tap a rune to put it back in the bag.</p>
-                        </>
-                    )}
+                    <div className='action-buttons'>
+                        <button
+                            type='button'
+                            className='button button-secondary'
+                            onClick={startCombat}
+                        >
+                            <span aria-hidden='true'>⚔</span> Start combat
+                        </button>
+                        <button
+                            type='button'
+                            className='button button-primary'
+                            disabled={!canDraw(bag, drawSize)}
+                            onClick={() => {
+                                draw(drawSize)
+                            }}
+                            title='Shortcut: D'
+                        >
+                            <span aria-hidden='true'>✦</span> Draw {drawSize === 0 ? 3 : drawSize}
+                        </button>
+                        <button
+                            type='button'
+                            className='button button-secondary'
+                            disabled={!canDraw(bag, 1)}
+                            onClick={() => {
+                                draw(1)
+                            }}
+                            title='Shortcut: S'
+                        >
+                            Draw 1
+                        </button>
+                        <button
+                            type='button'
+                            className='button button-secondary'
+                            disabled={!canTest(bag)}
+                            onClick={test}
+                            title='Shortcut: T'
+                        >
+                            Test 7
+                        </button>
+                        <button
+                            type='button'
+                            className='button button-quiet'
+                            disabled={!canExhaust(bag)}
+                            onClick={onExhaust}
+                            title='Shortcut: E'
+                        >
+                            <span aria-hidden='true'>↶</span> Exhaust 3
+                        </button>
+                        <button
+                            type='button'
+                            className='button button-quiet'
+                            disabled={bag.drawn.length === 0}
+                            onClick={onReturnAll}
+                            title='Shortcut: R'
+                        >
+                            Put all back
+                        </button>
+                    </div>
                 </section>
+            )}
+            <div className='draw-board'>
+                {planning ? (
+                    <CombatPanel
+                        bag={bag}
+                        planning={planning}
+                        onDraw={combatDraw}
+                        onStop={combatStop}
+                        onMove={combatMove}
+                        onSendBack={combatSendBack}
+                        onEnd={combatOver}
+                    />
+                ) : (
+                    <section className='rune-panel drawn-panel' aria-label='Drawn runes'>
+                        <div className='panel-heading'>
+                            <div>
+                                <span className='section-kicker'>
+                                    {bag.mode === 'test' ? 'Test' : 'Your turn'}
+                                </span>
+                                <h2>Drawn runes</h2>
+                            </div>
+                            <span className='panel-count'>{bag.drawn.length} / 7</span>
+                        </div>
+                        {bag.drawn.length === 0 ? (
+                            <div className='empty-runes'>
+                                <span className='empty-runes-mark' aria-hidden='true'>
+                                    ✧
+                                </span>
+                                <p>Your runes will appear here</p>
+                                <span>Choose Draw or Test to begin</span>
+                            </div>
+                        ) : bag.mode === 'test' ? (
+                            <RuneList runes={bag.drawn} size={48} />
+                        ) : (
+                            <>
+                                <RenderDraw runes={bag.drawn} onReturn={onReturnOne} />
+                                <p className='edit-hint'>Tap a rune to put it back in the bag.</p>
+                            </>
+                        )}
+                    </section>
+                )}
                 <section className='rune-panel bag-panel' aria-label='In the bag'>
                     <div className='panel-heading'>
                         <div>
@@ -242,7 +302,11 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
                     )}
                 </section>
             </div>
-            <OddsPanel key={character.id} inBag={bag.inBag} defaultDraws={drawSize} />
+            <OddsPanel
+                key={`${character.id}-${planning ? 'combat' : 'free'}`}
+                inBag={bag.inBag}
+                defaultDraws={planning ? DRAW_SIZE : drawSize}
+            />
             <LuckPanel
                 luck={character.luck}
                 kicker='Fate so far'
@@ -250,7 +314,11 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
                 headingId='luck-heading'
             />
             <ProgressPanel campaignId={campaignId} character={character} />
-            <BagContents campaignId={campaignId} character={character} />
+            <BagContents
+                campaignId={campaignId}
+                character={character}
+                inCombat={planning !== undefined}
+            />
             <div className='board-columns'>
                 <section className='rune-panel' aria-labelledby='log-heading'>
                     <div className='panel-heading'>
