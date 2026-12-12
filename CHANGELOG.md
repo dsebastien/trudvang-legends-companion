@@ -1,6 +1,24 @@
 # Changelog
 
-Notable changes to Trudvang Legends Rune Draw are documented here.
+Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0 is the last release of [Trudvang Legends Rune Draw](https://github.com/paoloiulita/trudvang-legends-rune-draw) by Paolo Iulita, which this project forks.
+
+## [2.0.0] - 2026-12-12
+
+### Features
+
+- Create, resume, rename and delete campaigns. Pick the characters of a campaign from the roster, or add custom characters.
+- Save every campaign in local storage after each change, with the live rune bag of each character.
+- Export one campaign or all campaigns to JSON, and import them again.
+- Switch between the characters of a campaign with a tap, the number keys or the arrow keys.
+- Draw 1, put one drawn rune back, and see the recent draws of each character.
+- See the odds of each rune type for the next draw of 1, 2, 3 or 7 runes.
+- Keep notes per character and per campaign.
+
+### Changes
+
+- The app uses hash URLs, so a page reload on GitHub Pages no longer returns a 404 error.
+- Each push to `main` deploys to GitHub Pages through GitHub Actions.
+- Strict TypeScript 7 type check, strict type-aware ESLint rules, Prettier, EditorConfig, Conventional Commits with commitlint and commitizen, Git hooks and Dependabot.
 
 ## [1.0.0] - 2026-11-03
 
