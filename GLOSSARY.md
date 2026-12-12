@@ -46,6 +46,9 @@ To flip the hero card to its exhausted side. A player may exhaust the hero card 
 **Refresh**:
 To flip an exhausted hero card back. Only an effect with the refresh keyword refreshes a hero card.
 
+**Free draw**:
+A draw of runes outside a combat or a test, for a card effect that tells a hero to draw runes.
+
 ## Tests
 
 **Test**:
