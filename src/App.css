@@ -2297,11 +2297,11 @@ kbd {
     font-weight: 600;
 }
 
-.combat-resolution.is-positive .resolution-statuses {
+.combat-resolution.is-positive .resolution-effects li {
     color: var(--color-miss-positive);
 }
 
-.combat-resolution.is-negative .resolution-effects {
+.combat-resolution.is-negative .resolution-effects li {
     color: var(--color-miss-negative);
 }
 
