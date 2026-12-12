@@ -368,7 +368,7 @@ const PartyLuck = ({ campaign }: { campaign: Campaign }) => {
                                     <th scope='col'>Hero</th>
                                     {runeOrder.map((type) => (
                                         <th key={type} scope='col'>
-                                            <span className='odds-rune'>
+                                            <span className='odds-rune is-header'>
                                                 <DisplayedRune type={type} size={18} />
                                                 <span className='visually-hidden'>{type}</span>
                                             </span>

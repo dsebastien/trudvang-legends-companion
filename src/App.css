@@ -1555,6 +1555,10 @@ kbd {
         display: none;
     }
 
+    .odds-rune.is-header .rune-image {
+        display: block;
+    }
+
     .shortcut-hint {
         display: none;
     }
@@ -1691,11 +1695,15 @@ kbd {
 }
 
 .luck-table td.is-more {
-    color: #9fd89a;
+    color: var(--color-gold-bright);
 }
 
 .luck-table td.is-less {
-    color: #f0a495;
+    color: #8fb3d9;
+}
+
+.luck-panel + .manage-panel {
+    margin-top: 13px;
 }
 
 .session-list,
