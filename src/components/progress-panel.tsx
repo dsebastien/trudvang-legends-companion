@@ -19,6 +19,7 @@ import {
 } from '../domain/progress'
 import { AppContext } from '../store/app-context'
 import type { CampaignCharacter, FeatSlot, Progress, UndoKind } from '../types'
+import ClassIcon from './class-icon'
 import DisplayedRune from './displayed-rune'
 import { formatDate } from './utils'
 
@@ -141,6 +142,7 @@ const ProgressPanel = ({ campaignId, character }: Props) => {
                                 </option>
                             ))}
                         </select>
+                        <ClassIcon heroClass={heroClass} />
                     </label>
                 </div>
             </div>
@@ -194,6 +196,9 @@ const ProgressPanel = ({ campaignId, character }: Props) => {
                                     <span className='feat-name'>{name}</span>
                                 )}
                                 <span className='feat-source'>
+                                    {!isHeroSlot(feat.slot) && (
+                                        <ClassIcon heroClass={heroClass} size={12} />
+                                    )}
                                     {isHeroSlot(feat.slot) ? 'Hero' : (heroClass ?? 'Class')}
                                     {card && ` · ${card.type}`}
                                 </span>
