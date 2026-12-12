@@ -4,6 +4,8 @@ import type {
     Campaign,
     CampaignCharacter,
     Combat,
+    FeatCardId,
+    FeatMode,
     HeroPlanning,
     MissTrackEffect,
     MissZone,
@@ -15,13 +17,20 @@ import { voluntaryExhaust, type HeroCard } from './hero-card'
 import { atLeastChance } from './odds'
 import { changeXp } from './progress'
 
-export const newPlanning = (characterId: string): HeroPlanning => ({
+export const newPlanning = (
+    characterId: string,
+    featMode: FeatMode = 'pick',
+    featCards: FeatCardId[] = []
+): HeroPlanning => ({
     characterId,
     onFeats: [],
     missTrack: [],
     groups: 0,
     leftovers: [],
-    stopped: false
+    stopped: false,
+    featMode,
+    featCards,
+    extraFeats: 0
 })
 
 /** The runes on the table, as the live bag keeps them: the feats first, then the Miss track. */

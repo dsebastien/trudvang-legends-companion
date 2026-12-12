@@ -574,6 +574,59 @@ describe('storage', () => {
             expect(imported?.combats[0]?.heroes).toEqual(campaign.combats[0]?.heroes)
         })
 
+        it('reads a planning saved before feat cards: picked by the players, no card yet', () => {
+            const campaign = inCombat()
+            const old = {
+                ...campaign,
+                combats: campaign.combats.map((combat) => ({
+                    ...combat,
+                    heroes: combat.heroes.map(
+                        ({ featMode: _mode, featCards: _cards, extraFeats: _extra, ...rest }) =>
+                            rest
+                    )
+                }))
+            }
+            const [imported] = parseImport(JSON.stringify(old), [])
+            expect(imported?.combats[0]?.heroes[0]).toMatchObject({
+                featMode: 'pick',
+                featCards: [],
+                extraFeats: 0
+            })
+        })
+
+        it('keeps the feat cards of a planning, and drops the cards it cannot read', () => {
+            const campaign = inCombat()
+            const withCards = (featCards: unknown, extraFeats: unknown) => ({
+                ...campaign,
+                combats: campaign.combats.map((combat) => ({
+                    ...combat,
+                    heroes: combat.heroes.map((planning) => ({
+                        ...planning,
+                        featMode: 'draw',
+                        featCards,
+                        extraFeats
+                    }))
+                }))
+            })
+            const [kept] = parseImport(
+                JSON.stringify(withCards(['hero-1', 'ultimate', 'class-3'], 1)),
+                []
+            )
+            expect(kept?.combats[0]?.heroes[0]).toMatchObject({
+                featMode: 'draw',
+                featCards: ['hero-1', 'ultimate', 'class-3'],
+                extraFeats: 1
+            })
+            const [cleaned] = parseImport(
+                JSON.stringify(withCards(['hero-1', 'hero-1', 'nope', 7], -2)),
+                []
+            )
+            expect(cleaned?.combats[0]?.heroes[0]).toMatchObject({
+                featCards: ['hero-1'],
+                extraFeats: 0
+            })
+        })
+
         it('loads an old combat whose heroes are all done ready for resolution, not in it', () => {
             const campaign = inCombat()
             const hero = campaign.characters[0]
