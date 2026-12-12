@@ -43,8 +43,11 @@ const hero = (name: CharacterName): CampaignCharacter => {
     return characterFromTemplate(template)
 }
 
-/** A campaign being played: each step dispatches an action of the app. */
-class Table {
+/**
+ * A campaign being played: each step dispatches an action of the app. A step that changes
+ * nothing stops the scenario: the app refused it, so the scenario no longer shows what it says.
+ */
+export class Table {
     data: AppData
     readonly campaignId: string
 
@@ -67,7 +70,9 @@ class Table {
     }
 
     dispatch(action: Action): this {
-        this.data = reducer(this.data, action)
+        const next = reducer(this.data, action)
+        if (next === this.data) throw new Error(`${action.type} changed nothing.`)
+        this.data = next
         return this
     }
 

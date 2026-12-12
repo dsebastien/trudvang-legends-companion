@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { isPlanningOver, MISS_TRACK_SIZE, planningOf } from '../../src/domain/combat'
 import { canLevelUp, classOf, featName } from '../../src/domain/progress'
 import { parseAppData } from '../../src/store/storage'
+import { CharacterName, RuneType } from '../../src/enums'
+import { characterFromTemplate } from '../../src/domain/campaign'
+import { charMap } from '../../src/k'
 import type { Campaign } from '../../src/types'
-import { SCENARIOS, scenarioNames } from './scenarios'
+import { SCENARIOS, scenarioNames, Table } from './scenarios'
 
 const build = (name: string) => {
     const scenario = SCENARIOS[name]
@@ -80,5 +83,29 @@ describe('UI snapshot scenarios', () => {
             hero.progress.feats.map((feat) => featName(feat, hero.progress, hero.template))
         ).toContain('Shield Bash')
         expect(hero.progress.levelUps).toHaveLength(1)
+    })
+
+    describe('a step that changes nothing stops the scenario', () => {
+        const table = () => {
+            const template = charMap.get(CharacterName.Lydana)
+            if (!template) throw new Error('No Lydana')
+            return new Table('Test', [characterFromTemplate(template)])
+        }
+
+        it('a draw with no combat', () => {
+            expect(() => table().placeGroup(CharacterName.Lydana, [RuneType.Dark])).toThrow(
+                'combat/draw changed nothing'
+            )
+        })
+
+        it('runes the bag does not hold', () => {
+            const started = table().act(CharacterName.Lydana, (ids) => ({
+                type: 'combat/start',
+                ...ids
+            }))
+            expect(() => started.placeGroup(CharacterName.Lydana, [RuneType.Wild])).toThrow(
+                'combat/draw changed nothing'
+            )
+        })
     })
 })
