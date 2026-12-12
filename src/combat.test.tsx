@@ -340,19 +340,26 @@ describe('resolution and end of combat', () => {
         expect(runesIn(onFeats())).toBe(3)
         expect(inBag()).toBe(9)
         expect(within(progress).queryByText(/Level up! Draw 3 cards/)).toBeNull()
+    })
 
-        // The combat and its undo step survive a reload.
-        const id = loadAppData().campaigns[0]?.id ?? ''
+    it('keeps the end of a combat and its undo step through a reload', async () => {
+        const user = await start()
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Stop drawing' }))
         await endCombat(user, 'Enemies defeated')
+        const id = loadAppData().campaigns[0]?.id ?? ''
+
         cleanup()
         render(
             <MemoryRouter initialEntries={[`/c/${id}`]}>
                 <App />
             </MemoryRouter>
         )
-        expect(xpShown()).toBe('3 / 3')
+        expect(xpShown()).toBe('1 / 3')
         await user.click(screen.getByRole('button', { name: 'Undo enemies defeated' }))
-        expect(xpShown()).toBe('2 / 3')
+        expect(xpShown()).toBe('0 / 3')
+        expect(runesIn(onFeats())).toBe(3)
         expect(within(resolution()).getByText(/Positive statuses trigger/)).toBeInTheDocument()
     })
 
