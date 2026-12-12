@@ -1465,7 +1465,7 @@ kbd {
 
 .log-list li {
     display: grid;
-    grid-template-columns: 44px 88px 1fr;
+    grid-template-columns: 64px 88px 1fr;
     align-items: center;
     gap: 8px;
     padding: 5px 0;
@@ -1531,5 +1531,31 @@ kbd {
 @media (min-width: 820px) {
     .board-columns {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 619px) {
+    .odds-table {
+        font-size: 0.76rem;
+    }
+
+    .odds-table th,
+    .odds-table td {
+        padding: 6px 4px;
+    }
+
+    .odds-table thead th {
+        font-size: 0.56rem;
+        letter-spacing: 0.04em;
+        white-space: normal;
+    }
+
+    .odds-bar,
+    .odds-rune .rune-image {
+        display: none;
+    }
+
+    .shortcut-hint {
+        display: none;
     }
 }
