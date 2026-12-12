@@ -1,6 +1,12 @@
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { chromeCandidates, parseOptions, shotFileName } from './options.ts'
+import {
+    chromeCandidates,
+    chromeFlags,
+    findChromeIn,
+    parseOptions,
+    shotFileName
+} from './options.ts'
 
 const context = { repoRoot: '/work/tlc', tmpDir: '/tmp' }
 const parse = (...argv: string[]) => parseOptions(argv, context)
@@ -95,10 +101,6 @@ describe('shotFileName', () => {
 })
 
 describe('chromeCandidates', () => {
-    it('tries CHROME_PATH first', () => {
-        expect(chromeCandidates('linux', { CHROME_PATH: '/opt/chrome' })[0]).toBe('/opt/chrome')
-    })
-
     it('looks for Chrome, then Edge, in the program folders on Windows', () => {
         const list = chromeCandidates('win32', {
             'PROGRAMFILES': 'C:\\Program Files',
@@ -115,15 +117,71 @@ describe('chromeCandidates', () => {
         )
     })
 
-    it('looks in /Applications on macOS', () => {
-        expect(chromeCandidates('darwin', {})).toContain(
-            '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+    it('looks in /Applications, then in ~/Applications, on macOS', () => {
+        const list = chromeCandidates('darwin', { HOME: '/Users/me' })
+        expect(list[0]).toBe('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+        expect(list).toContain(
+            '/Users/me/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
         )
     })
 
     it('looks for the usual commands on the PATH on Linux', () => {
         expect(chromeCandidates('linux', { PATH: '/usr/bin:/snap/bin' })).toEqual(
-            expect.arrayContaining(['/usr/bin/google-chrome', '/snap/bin/chromium'])
+            expect.arrayContaining([
+                '/usr/bin/google-chrome',
+                '/snap/bin/chromium',
+                '/usr/bin/microsoft-edge-stable'
+            ])
         )
+    })
+})
+
+describe('findChromeIn', () => {
+    const files =
+        (...paths: string[]) =>
+        (path: string) =>
+            paths.includes(path)
+
+    it('takes CHROME_PATH when it is a file', () => {
+        expect(findChromeIn('linux', { CHROME_PATH: '/opt/chrome' }, files('/opt/chrome'))).toBe(
+            '/opt/chrome'
+        )
+    })
+
+    it('stops when CHROME_PATH is not a file, with no fallback', () => {
+        expect(() =>
+            findChromeIn(
+                'linux',
+                { CHROME_PATH: '/opt/nothing', PATH: '/usr/bin' },
+                files('/usr/bin/google-chrome')
+            )
+        ).toThrow('CHROME_PATH is not a file: /opt/nothing')
+    })
+
+    it('takes the first candidate that is a file', () => {
+        expect(
+            findChromeIn(
+                'linux',
+                { PATH: '/usr/bin' },
+                files('/usr/bin/chromium', '/usr/bin/microsoft-edge')
+            )
+        ).toBe('/usr/bin/chromium')
+    })
+
+    it('says how to set the browser when none is found', () => {
+        expect(() => findChromeIn('linux', { PATH: '/usr/bin' }, files())).toThrow(
+            /Chrome or Edge not found.*CHROME_PATH/
+        )
+    })
+})
+
+describe('chromeFlags', () => {
+    it('splits CHROME_FLAGS on spaces', () => {
+        expect(chromeFlags(' --no-sandbox   --lang=fr ')).toEqual(['--no-sandbox', '--lang=fr'])
+    })
+
+    it('gives no flag when CHROME_FLAGS is empty or not set', () => {
+        expect(chromeFlags(undefined)).toEqual([])
+        expect(chromeFlags('  ')).toEqual([])
     })
 })

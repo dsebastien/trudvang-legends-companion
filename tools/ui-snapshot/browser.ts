@@ -1,10 +1,10 @@
 /** Headless Chrome with a temporary profile, driven through the Chrome DevTools Protocol. */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { chromeCandidates } from './options.ts'
+import { chromeFlags, findChromeIn } from './options.ts'
 
 type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void }
 
@@ -92,12 +92,6 @@ export class Cdp {
     }
 }
 
-export const findChrome = (): string => {
-    const found = chromeCandidates(process.platform, process.env).find((path) => existsSync(path))
-    if (!found) throw new Error('Chrome or Edge not found. Set CHROME_PATH to its executable.')
-    return found
-}
-
 /** Ends a process and its children: the renderers of Chrome must not outlive it. */
 const killTree = (child: ChildProcess) => {
     if (child.pid === undefined || child.exitCode !== null) return
@@ -123,12 +117,26 @@ const waitForExit = (child: ChildProcess, ms: number): Promise<boolean> =>
               sleep(ms).then(() => false)
           ])
 
-export type Browser = { page: Cdp; close: () => Promise<void> }
+/** How long Chrome may take to open its debugging port. */
+const START_TIMEOUT_MS = 15_000
 
-export const launchBrowser = async (): Promise<Browser> => {
+/**
+ * A browser being started. `close` works from the moment this returns, before the page is
+ * ready too: a signal during the start still ends Chrome and removes its profile.
+ */
+export type Browser = { page: Promise<Cdp>; close: () => Promise<void> }
+
+export const launchBrowser = (): Browser => {
+    const executable = findChromeIn(process.platform, process.env, (path) => {
+        try {
+            return statSync(path).isFile()
+        } catch {
+            return false
+        }
+    })
     const profile = mkdtempSync(join(tmpdir(), 'tlc-snapshot-'))
     const child = spawn(
-        findChrome(),
+        executable,
         [
             '--headless=new',
             '--remote-debugging-port=0',
@@ -138,44 +146,60 @@ export const launchBrowser = async (): Promise<Browser> => {
             '--disable-extensions',
             '--hide-scrollbars',
             '--mute-audio',
+            ...chromeFlags(process.env['CHROME_FLAGS']),
             'about:blank'
         ],
         // On POSIX the browser leads its own process group, so the whole group can be ended.
         { stdio: 'ignore', detached: process.platform !== 'win32' }
     )
-    let page: Cdp | undefined
+    let failure: Error | undefined
+    child.once('error', (error) => {
+        failure = new Error(`Could not start ${executable}: ${error.message}`)
+    })
+    let connection: Cdp | undefined
+    let closing: Promise<void> | undefined
     /**
      * Ends the whole process tree at once: after a clean Browser.close, Chrome on Windows can
-     * leave child processes that hold the profile for a while.
+     * leave child processes that hold the profile for a while. Safe to call more than once.
      */
-    const close = async () => {
-        page?.close()
-        killTree(child)
-        await waitForExit(child, 5000)
-        try {
-            // Chrome may hold its files a moment after it exits.
-            rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
-        } catch {
-            console.warn(`Could not remove the temporary profile ${profile}`)
-        }
-    }
-    try {
+    const close = () =>
+        (closing ??= (async () => {
+            connection?.close()
+            killTree(child)
+            await waitForExit(child, 5000)
+            try {
+                // Chrome may hold its files a moment after it exits.
+                rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+            } catch {
+                console.warn(`Could not remove the temporary profile ${profile}`)
+            }
+        })())
+    const connect = async (): Promise<Cdp> => {
         // Port 0: Chrome picks a free port and writes it in the profile.
         const portFile = join(profile, 'DevToolsActivePort')
-        for (let i = 0; i < 100 && !existsSync(portFile); i++) await sleep(100)
+        for (let waited = 0; !existsSync(portFile); waited += 100) {
+            if (failure) throw failure
+            if (closing) throw new Error('The browser was closed while it started.')
+            if (child.exitCode !== null)
+                throw new Error(`Chrome stopped with code ${String(child.exitCode)} as it started.`)
+            if (waited >= START_TIMEOUT_MS)
+                throw new Error(`Chrome did not start within ${String(START_TIMEOUT_MS / 1000)} s.`)
+            await sleep(100)
+        }
         const port = readFileSync(portFile, 'utf8').split('\n')[0]?.trim()
         const targets = (await (
             await fetch(`http://127.0.0.1:${port ?? ''}/json/list`)
-        ).json()) as {
-            type: string
-            webSocketDebuggerUrl: string
-        }[]
+        ).json()) as { type: string; webSocketDebuggerUrl: string }[]
         const target = targets.find((item) => item.type === 'page')
         if (!target) throw new Error('Chrome opened no page.')
-        page = await Cdp.connect(target.webSocketDebuggerUrl)
-        return { page, close }
-    } catch (error) {
+        connection = await Cdp.connect(target.webSocketDebuggerUrl)
+        return connection
+    }
+    const page = connect().catch(async (error: unknown) => {
         await close()
         throw error
-    }
+    })
+    // The caller may close before it awaits the page: no unhandled rejection then.
+    page.catch(() => undefined)
+    return { page, close }
 }
