@@ -353,7 +353,7 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
                     <div className='panel-heading'>
                         <div>
                             <span className='section-kicker'>Remember</span>
-                            <h2 id='notes-heading'>Notes</h2>
+                            <h2 id='notes-heading'>Notes on {character.name}</h2>
                         </div>
                     </div>
                     <textarea
