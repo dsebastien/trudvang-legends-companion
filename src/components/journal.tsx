@@ -5,6 +5,7 @@ import { formatDifference, luckRows, sumLuck, totalDrawn } from '../domain/luck'
 import { runeOrder } from '../k'
 import { AppContext } from '../store/app-context'
 import type { Campaign, Journal as JournalData, JournalSession, Quest } from '../types'
+import { HeroClassIcon } from './class-icon'
 import DisplayedRune from './displayed-rune'
 import LuckPanel from './luck-panel'
 import { CampaignNotFound } from './play'
@@ -380,7 +381,12 @@ const PartyLuck = ({ campaign }: { campaign: Campaign }) => {
                             <tbody>
                                 {campaign.characters.map((character) => (
                                     <tr key={character.id}>
-                                        <th scope='row'>{character.name}</th>
+                                        <th scope='row'>
+                                            <span className='hero-with-class'>
+                                                <HeroClassIcon character={character} size={16} />
+                                                {character.name}
+                                            </span>
+                                        </th>
                                         {luckRows(character.luck).map((row) => (
                                             <td key={row.type}>
                                                 {formatDifference(row.difference)}

@@ -1,9 +1,10 @@
 import type { ChangeEvent } from 'react'
-import { useContext, useRef, useState } from 'react'
+import { Fragment, useContext, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { AppContext } from '../store/app-context'
 import { downloadJson, exportFile, exportFileName, parseImport } from '../store/storage'
 import type { Campaign } from '../types'
+import { HeroClassIcon } from './class-icon'
 import { formatDate } from './utils'
 
 type Notice = { kind: 'ok' | 'error'; text: string }
@@ -24,7 +25,15 @@ const CampaignCard = ({ campaign }: { campaign: Campaign }) => {
                 <p className='campaign-meta'>
                     {campaign.characters.length === 0
                         ? 'No characters yet'
-                        : campaign.characters.map((character) => character.name).join(', ')}
+                        : campaign.characters.map((character, index) => (
+                              <Fragment key={character.id}>
+                                  {index > 0 && ', '}
+                                  <span className='campaign-hero'>
+                                      <HeroClassIcon character={character} size={14} />
+                                      {character.name}
+                                  </span>
+                              </Fragment>
+                          ))}
                 </p>
                 <p className='campaign-date'>Last played {formatDate(campaign.updatedAt)}</p>
             </Link>
