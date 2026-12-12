@@ -109,6 +109,7 @@ describe('experience and feats', () => {
         expect(within(dodge).getByText('Ranger · Block')).toBeInTheDocument()
         expect(slotsOf(dodge)).toEqual(['Earth', 'Earth or Wind'])
         expect(slotsOf(rowOf('Tracking'))).toEqual(['Fire or Water', 'Fire or Water'])
+        expect(slotsOf(rowOf('Crippling Shot'))).toEqual(['Wind', 'Earth or Wind'])
     })
 
     it('shows the feats of Volgr and of the Warrior class', async () => {
