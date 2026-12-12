@@ -18,7 +18,7 @@ Trudvang Legends is a board game by CMON. This project is not affiliated with CM
 - Switch between the characters of the campaign with one tap or one key. Each character keeps its own bag and its own drawn runes.
 - Draw 3, draw 1, test 7, exhaust 3, or put the runes back in the bag. Tap a drawn rune to put only that rune back.
 - See the contents of the bag and the odds for each rune type: the next rune, at least one and at least two in the next draw, and the expected count.
-- Change the rune bag of a character, or reset it to the default bag of the roster.
+- Keep the starting runes and the gained runes of each hero apart: gain or remove a rune, fix the starting runes, or reset them to the default bag of the roster. "End adventure" removes the gained runes of the whole party.
 - Keep notes per character and per campaign, and read the recent draws of each character.
 - Undo the last rune action of the campaign: a draw, a test, an exhaust, a rune put back, or a change of a bag.
 - Tell the app which runes you need, for example 2 Fire and 1 Earth, and read the chance to get all of them in the next draw. An option lets Wild runes count as any type.
