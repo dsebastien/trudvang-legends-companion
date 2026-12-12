@@ -2,6 +2,16 @@
 
 Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0 is the last release of [Trudvang Legends Rune Draw](https://github.com/paoloiulita/trudvang-legends-rune-draw) by Paolo Iulita, which this project forks.
 
+## [Unreleased]
+
+### Features
+
+- Undo the last rune action of a campaign, with the U key or Ctrl+Z.
+- Target odds: the chance to get a set of runes in the next draw, with an option for Wild runes to count as any type.
+- Luck per hero and for the party: the runes drawn against the expected counts.
+- Campaign journal with sessions, quests and chapters, and story keywords.
+- Installable app that works offline after the first visit, and a switch that keeps the screen on.
+
 ## [2.0.0] - 2026-12-12
 
 ### Features
