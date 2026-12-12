@@ -12,6 +12,7 @@ import { newId } from '../domain/campaign'
 import { AppContext } from '../store/app-context'
 import type { CampaignCharacter, FeatCardId, FeatMode, HeroPlanning, LogKind } from '../types'
 import {
+    canPickMore,
     chooseFeats,
     FEAT_HAND_SIZE,
     featCardView,
@@ -228,8 +229,11 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                         limit: pickLimit(planning),
                         heroClass: classOf(character.progress, character.template),
                         canDrawMore:
-                            planning.featMode === 'pick' ||
-                            character.featDeck.deck.length + character.featDeck.discard.length > 0
+                            planning.featMode === 'pick'
+                                ? canPickMore(planning, character.progress)
+                                : character.featDeck.deck.length +
+                                      character.featDeck.discard.length >
+                                  0
                     }}
                     onPickFeat={pickFeat}
                     onMoreFeat={moreFeat}

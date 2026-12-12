@@ -20,6 +20,7 @@ import { addDraw } from '../domain/luck'
 import { exhaustHeroCard, refreshHeroCard } from '../domain/hero-card'
 import { drawForTest, endTest, isValidTest, redrawForTest } from '../domain/hero-test'
 import {
+    canPickMore,
     discardFeats,
     drawFeats,
     drawnFeatCards,
@@ -752,7 +753,9 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 (character, planning) => {
                     const extraFeats = planning.extraFeats + 1
                     if (planning.featMode === 'pick')
-                        return { character, planning: { ...planning, extraFeats } }
+                        return canPickMore(planning, character.progress)
+                            ? { character, planning: { ...planning, extraFeats } }
+                            : null
                     const featDeck = action.card
                         ? drawFeats(character.featDeck, [action.card])
                         : null
