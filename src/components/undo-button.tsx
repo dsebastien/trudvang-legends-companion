@@ -19,6 +19,7 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'combat-start': 'start of combat',
     'combat-draw': 'combat draw',
     'combat-move': 'rune move',
+    'rune-place': 'rune placement',
     'combat-stop': 'stop drawing',
     'combat-return': 'rune back to the bag',
     'combat-end': 'combat over',
