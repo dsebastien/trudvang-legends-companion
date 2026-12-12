@@ -5,12 +5,20 @@ import {
     canJoinCombat,
     type CombatEnd,
     type CombatParty,
-    type RunePlace
+    type RunePlace,
+    type RuneSource
 } from '../domain/combat'
 import { testDrawSize } from '../domain/hero-test'
 import { newId } from '../domain/campaign'
 import { AppContext } from '../store/app-context'
-import type { CampaignCharacter, FeatCardId, FeatMode, HeroPlanning, LogKind } from '../types'
+import type {
+    CampaignCharacter,
+    FeatCardId,
+    FeatMode,
+    HeroPlanning,
+    LogKind,
+    SlotRef
+} from '../types'
 import {
     canPickMore,
     chooseFeats,
@@ -144,6 +152,10 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
         dispatch({ type: 'combat/move', ...ids, from, index })
     }
 
+    const combatPlace = (source: RuneSource, to: SlotRef | null) => {
+        dispatch({ type: 'combat/place', ...ids, source, to })
+    }
+
     const combatStop = () => {
         dispatch({ type: 'combat/stop', ...ids })
     }
@@ -214,6 +226,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     onDraw={combatDraw}
                     onStop={combatStop}
                     onMove={combatMove}
+                    onPlace={combatPlace}
                     onSendBack={combatSendBack}
                     onExhaust={combatExhaust}
                     onResolve={startResolution}

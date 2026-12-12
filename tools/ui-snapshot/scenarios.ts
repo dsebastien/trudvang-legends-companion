@@ -11,7 +11,7 @@ import { drawGroup, planningOf } from '../../src/domain/combat'
 import { chooseFeats, FEAT_HAND_SIZE } from '../../src/domain/feat-deck'
 import { changeXp, featName, levelUp } from '../../src/domain/progress'
 import { reducer, type Action } from '../../src/store/reducer'
-import type { AppData, Campaign, CampaignCharacter } from '../../src/types'
+import type { AppData, Campaign, CampaignCharacter, FeatCardId } from '../../src/types'
 
 export { STORAGE_KEY } from '../../src/store/storage'
 
@@ -158,6 +158,37 @@ const featsCombat = (): Table => {
         .act(Volgr, (ids) => ({ type: 'combat/pick-feat', ...ids, card: 'class-2' }))
 }
 
+/**
+ * Volgr alone in a combat, his feat cards drawn in the app: Shield Bash, Sacrifice, Parry and
+ * Shieldwall. Fire, Fire, Wind are placed: Shield Bash is active, Wind is on Parry. Then Water,
+ * Dark, Earth: Dark on the Miss track, Water on Sacrifice, Earth still to place.
+ */
+const slotsCombat = (): Table => {
+    const table = new Table('Winter of Giants', [hero(Volgr)])
+    const volgr = table.character(Volgr).id
+    const place = (index: number, card: FeatCardId, slot: number) =>
+        table.act(Volgr, (ids) => ({
+            type: 'combat/place',
+            ...ids,
+            source: { from: 'toPlace', index },
+            to: { card, slot }
+        }))
+    table
+        .act(Volgr, (ids) => ({
+            type: 'combat/start',
+            combatId: newId(),
+            ...ids,
+            featModes: { [volgr]: 'draw' },
+            drawnFeats: { [volgr]: ['hero-0', 'hero-1', 'hero-2', 'hero-3'] }
+        }))
+        .placeGroup(Volgr, [Fire, Fire, Wind])
+    place(0, 'hero-0', 0)
+    place(0, 'hero-0', 1)
+    place(0, 'hero-2', 0)
+    table.placeGroup(Volgr, [Water, Dark, Earth])
+    return place(0, 'hero-1', 0)
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
     'two-heroes': {
         description: 'A new campaign with Lydana and Volgr, nothing played yet.',
@@ -230,6 +261,24 @@ export const SCENARIOS: Record<string, Scenario> = {
         build: () =>
             featsCombat()
                 .act(Volgr, (ids) => ({ type: 'character/select', ...ids }))
+                .state()
+    },
+    'combat-slots': {
+        description:
+            'Volgr with runes on the rune slots of his feat cards, Shield Bash active, 1 rune to place.',
+        build: () => slotsCombat().state()
+    },
+    'combat-slots-odds': {
+        description:
+            'combat-slots with the last rune placed: the chance to fill each feat with the next draw.',
+        build: () =>
+            slotsCombat()
+                .act(Volgr, (ids) => ({
+                    type: 'combat/place',
+                    ...ids,
+                    source: { from: 'toPlace', index: 0 },
+                    to: { card: 'hero-3', slot: 0 }
+                }))
                 .state()
     },
     'level-up': {

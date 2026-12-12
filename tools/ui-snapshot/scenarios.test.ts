@@ -159,4 +159,24 @@ describe('UI snapshot scenarios', () => {
             )
         })
     })
+
+    it('combat-slots: runes on slots, an active feat and 1 rune to place', () => {
+        const campaign = onlyCampaign('combat-slots')
+        const planning = campaign.combats[0]?.heroes[0]
+        expect(planning?.toPlace.map((rune) => rune.type)).toEqual([RuneType.Earth])
+        expect(planning?.onFeats.map((rune) => rune.on)).toEqual([
+            { card: 'hero-0', slot: 0 },
+            { card: 'hero-0', slot: 1 },
+            { card: 'hero-2', slot: 0 },
+            { card: 'hero-1', slot: 0 }
+        ])
+        expect(planning?.missTrack.map((rune) => rune.type)).toEqual([RuneType.Dark])
+    })
+
+    it('combat-slots-odds: every rune placed, so the next draw and the feat odds are open', () => {
+        const campaign = onlyCampaign('combat-slots-odds')
+        const planning = campaign.combats[0]?.heroes[0]
+        expect(planning?.toPlace).toEqual([])
+        expect(planning?.onFeats.at(-1)?.on).toEqual({ card: 'hero-3', slot: 0 })
+    })
 })

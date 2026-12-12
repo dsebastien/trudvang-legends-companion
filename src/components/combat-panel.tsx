@@ -1,24 +1,30 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { DRAW_SIZE } from '../domain/bag'
 import {
     canDrawGroup,
     canExhaustInPlanning,
     canSendBack,
     combatOdds,
+    featFillChance,
     MISS_TRACK_SIZE,
     missCount,
     missZone,
+    movableRune,
+    moveRune,
+    placeTargets,
     type CombatEnd,
     type CombatParty,
     type MissZone,
-    type RunePlace
+    type PlaceTargets,
+    type RunePlace,
+    type RuneSource
 } from '../domain/combat'
 import { formatPercent } from '../domain/odds'
-import { RuneType } from '../enums'
+import { handKind, isActive, runeOn, sameSlot, slotAt, type HandFeat } from '../domain/rune-slots'
 import type { FeatCardView } from '../domain/feat-deck'
-import type { BagState, FeatCardId, FeatMode, HeroPlanning, PlacedRune } from '../types'
+import type { BagState, FeatCardId, FeatMode, HeroPlanning, PlacedRune, SlotRef } from '../types'
 import DisplayedRune from './displayed-rune'
-import { FeatLine } from './feat-line'
+import { FeatLine, RuneSlotIcon } from './feat-line'
 
 const ZONE_TEXT: Record<MissZone, string> = {
     positive: 'Positive statuses trigger',
@@ -60,6 +66,11 @@ type Props = {
     onDraw: () => void
     onStop: () => void
     onMove: (from: RunePlace, index: number) => void
+    /**
+     * A tap that places a rune to place, or moves a rune of the last group, on a free rune slot,
+     * or "on a feat" with no slot data (`to` null).
+     */
+    onPlace: (source: RuneSource, to: SlotRef | null) => void
     /** Sends a rune of the last group from the feats back to the bag, once the Miss track is full. */
     onSendBack: (index: number) => void
     /** "Exhaust hero card": the card flips and the last group drawn goes back to the bag. */
@@ -102,13 +113,17 @@ type FeatHandProps = {
     open: boolean
     onPick: (card: FeatCardId) => void
     onMore: () => void
+    /** The rune slots of each card in hand, with the runes on them. */
+    slotsOf: (view: FeatCardView) => ReactNode
+    /** The note of each card in hand: active, or the chance to fill it. */
+    noteOf: (view: FeatCardView) => ReactNode
 }
 
 /**
  * The feat cards of the hero: the cards in hand with their type and rune slots, the cards to pick
  * from in pick mode, and "Draw 1 more feat" for an effect that plays a feat (FAQ p.1).
  */
-const FeatHand = ({ feats, open, onPick, onMore }: FeatHandProps) => {
+const FeatHand = ({ feats, open, onPick, onMore, slotsOf, noteOf }: FeatHandProps) => {
     const { mode, hand, limit } = feats
     const picked = (card: FeatCardId) => hand.some((view) => view.id === card)
     const full = hand.length >= limit
@@ -148,7 +163,13 @@ const FeatHand = ({ feats, open, onPick, onMore }: FeatHandProps) => {
             ) : (
                 <ul className='feat-list'>
                     {hand.map((view) => (
-                        <FeatLine key={view.id} view={view} heroClass={feats.heroClass} />
+                        <FeatLine
+                            key={view.id}
+                            view={view}
+                            heroClass={feats.heroClass}
+                            slots={slotsOf(view)}
+                            note={noteOf(view)}
+                        />
                     ))}
                 </ul>
             )}
@@ -217,6 +238,102 @@ const TableRune = ({ rune, recent, moveLabel, onMove }: RuneProps) => {
     )
 }
 
+/** The name of each card in hand for the labels: a second copy of a class card says so. */
+const cardNames = (hand: FeatCardView[]): Map<FeatCardId, string> =>
+    new Map(
+        hand.map((view, index) => {
+            const copy = hand.slice(0, index).filter((other) => other.name === view.name).length
+            return [view.id, copy > 0 ? `${view.name}, copy ${copy + 1}` : view.name]
+        })
+    )
+
+type SlotsProps = {
+    view: FeatCardView
+    planning: HeroPlanning
+    name: string
+    /** The rune chosen to place or to move, and where it may go. */
+    selection: RuneSource | null
+    targets: PlaceTargets
+    /** True when a rune of the last group on a slot may move to another slot. */
+    canMoveFrom: (index: number) => boolean
+    onSelect: (source: RuneSource) => void
+    onPlace: (to: SlotRef) => void
+}
+
+/**
+ * The rune slots of a card in hand in planning: a rune on a slot, a free slot that the chosen
+ * rune may take (a button), or an empty slot. A rune of the last group is a button: a tap chooses
+ * it, to move it to another free slot.
+ */
+const PlanningSlots = ({
+    view,
+    planning,
+    name,
+    selection,
+    targets,
+    canMoveFrom,
+    onSelect,
+    onPlace
+}: SlotsProps) => {
+    if (!view.card) return null
+    const chosen = selection ? movableRune(planning, selection) : undefined
+    return (
+        <span className='rune-slots'>
+            {view.card.slots.map((accepts, slot) => {
+                const ref = { card: view.id, slot }
+                const where = `${name}, slot ${slot + 1}`
+                const rune = runeOn(planning, ref)
+                if (rune) {
+                    const index = planning.onFeats.indexOf(rune)
+                    const label = `${rune.type.toLowerCase()} rune on ${where}`
+                    if (!canMoveFrom(index))
+                        return (
+                            <span key={slot} className='rune-slot is-filled'>
+                                <DisplayedRune type={rune.type} size={22} />
+                            </span>
+                        )
+                    const on = selection?.from === 'feats' && selection.index === index
+                    return (
+                        <button
+                            key={slot}
+                            type='button'
+                            className={`rune-slot is-filled is-button${on ? ' is-chosen' : ''}`}
+                            aria-label={`Move the ${label}`}
+                            title={`Move the ${label}`}
+                            aria-pressed={on}
+                            onClick={() => {
+                                onSelect({ from: 'feats', index })
+                            }}
+                        >
+                            <DisplayedRune type={rune.type} size={22} decorative />
+                        </button>
+                    )
+                }
+                if (chosen && targets.slots.some((target) => sameSlot(target, ref))) {
+                    const label = `Place the ${chosen.type.toLowerCase()} rune on ${where}`
+                    return (
+                        <button
+                            key={slot}
+                            type='button'
+                            className={`rune-slot is-target is-button${accepts.length > 1 ? ' is-dual' : ''}`}
+                            aria-label={label}
+                            title={label}
+                            onClick={() => {
+                                onPlace(ref)
+                            }}
+                        >
+                            {accepts.map((type) => (
+                                <DisplayedRune key={type} type={type} size={18} decorative />
+                            ))}
+                        </button>
+                    )
+                }
+                return <RuneSlotIcon key={slot} slot={accepts} />
+            })}
+        </span>
+    )
+}
+
 /** The planning of one hero in a combat: draws of 3, the feats and the Miss track. */
 const CombatPanel = ({
     bag,
@@ -226,6 +343,7 @@ const CombatPanel = ({
     onDraw,
     onStop,
     onMove,
+    onPlace,
     onSendBack,
     onExhaust,
     onResolve,
@@ -235,17 +353,74 @@ const CombatPanel = ({
     onMoreFeat
 }: Props) => {
     const [confirming, setConfirming] = useState<CombatEnd | null>(null)
+    const [chosen, setChosen] = useState<RuneSource | null>(null)
     const { phase } = party
     const over = phase !== 'planning'
+    const hand: HandFeat[] = feats.hand.map((view) => ({
+        id: view.id,
+        slots: view.card?.slots ?? null
+    }))
+    const kind = handKind(hand)
+    const names = cardNames(feats.hand)
+    const waiting = planning.toPlace
+    // The rune chosen to place or to move: the rune tapped last, else the first rune to place.
+    const selection: RuneSource | null =
+        chosen && movableRune(planning, chosen)
+            ? chosen
+            : waiting.length > 0
+              ? { from: 'toPlace', index: 0 }
+              : null
+    const targets: PlaceTargets = selection
+        ? placeTargets(planning, hand, selection)
+        : { slots: [], onFeat: false }
+    const place = (to: SlotRef | null) => {
+        if (!selection) return
+        setChosen(null)
+        onPlace(selection, to)
+    }
+    const canMoveFrom = (index: number) =>
+        !over && movableRune(planning, { from: 'feats', index }) !== undefined
+    // The feats with no known slot: a rune with no slot, or on a slot of a card no longer known.
+    const looseRunes = planning.onFeats
+        .map((rune, index) => ({ rune, index }))
+        .filter(({ rune }) => !rune.on || !slotAt(hand, rune.on))
+    const showFeatOdds = !over && waiting.length === 0 && bag.inBag.length > 0
+    const noteOf = (view: FeatCardView): ReactNode => {
+        const feat = hand.find((item) => item.id === view.id)
+        if (!feat?.slots) return null
+        if (isActive(planning, feat)) return <span className='feat-active'>Active</span>
+        if (!showFeatOdds) return null
+        const chance = featFillChance(bag.inBag, planning, feat)
+        return (
+            <span className='feat-odds'>
+                {chance === null
+                    ? 'Needs more draws'
+                    : `Next draw fills it: ${formatPercent(chance)}`}
+            </span>
+        )
+    }
+    const slotsOf = (view: FeatCardView): ReactNode => (
+        <PlanningSlots
+            view={view}
+            planning={planning}
+            name={names.get(view.id) ?? view.name}
+            selection={selection}
+            targets={targets}
+            canMoveFrom={canMoveFrom}
+            onSelect={setChosen}
+            onPlace={place}
+        />
+    )
     const misses = missCount(planning)
     const zone = missZone(misses)
     // The effect of the Miss track, kept when the players start resolution.
     const effect = phase === 'resolution' ? party.resolution : undefined
     const canExhaust = !effect && canExhaustInPlanning(planning, exhausted)
     const canPutBack = planning.onFeats.some((rune) => canSendBack(planning, rune))
-    const odds = combatOdds(bag.inBag, planning)
+    const odds = combatOdds(bag.inBag, planning, hand)
     const recent = (rune: PlacedRune) => rune.group === planning.groups
-    const canMove = (rune: PlacedRune) => !over && rune.type !== RuneType.Dark
+    const canMove = (from: RunePlace, index: number) =>
+        moveRune(bag, planning, from, index, hand).planning !== planning
     const name = (rune: PlacedRune) => rune.type.toLowerCase()
     const leftovers = planning.leftovers.length
 
@@ -275,7 +450,7 @@ const CombatPanel = ({
                 <button
                     type='button'
                     className='button button-quiet'
-                    disabled={over}
+                    disabled={over || waiting.length > 0}
                     onClick={onStop}
                 >
                     Stop drawing
@@ -293,15 +468,21 @@ const CombatPanel = ({
                 )}
             </div>
             <p className='combat-status' role='status'>
-                {planning.stopped
-                    ? 'You stopped drawing. Planning is over.'
-                    : misses >= MISS_TRACK_SIZE
-                      ? canPutBack
-                          ? 'The Miss track is full. Planning is over. Tap a rune of the last draw that fits no feat to put it back in the bag.'
-                          : 'The Miss track is full. Planning is over.'
-                      : bag.inBag.length === 0
-                        ? 'The bag is empty. Stop drawing to end planning.'
-                        : 'A Dark rune goes to the Miss track by itself. Tap any other rune to move it to the Miss track and back.'}
+                {waiting.length > 0
+                    ? 'Place each rune you drew on a free slot it fits. Draw 3 and Stop drawing wait until every rune is placed.'
+                    : planning.stopped
+                      ? 'You stopped drawing. Planning is over.'
+                      : misses >= MISS_TRACK_SIZE
+                        ? canPutBack
+                            ? 'The Miss track is full. Planning is over. Tap a rune of the last draw that fits no feat to put it back in the bag.'
+                            : 'The Miss track is full. Planning is over.'
+                        : bag.inBag.length === 0
+                          ? 'The bag is empty. Stop drawing to end planning.'
+                          : kind === 'known'
+                            ? 'A Dark rune, or a rune that fits no free slot of your feats, goes to the Miss track by itself.'
+                            : kind === 'mixed'
+                              ? 'A Dark rune goes to the Miss track by itself. A rune that fits no free slot goes on a feat with no slot data: tap it to move it to the Miss track and back.'
+                              : 'A Dark rune goes to the Miss track by itself. Tap any other rune to move it to the Miss track and back.'}
             </p>
             {party.heroes.length > 1 && (
                 <p className='combat-party'>In this combat: {party.heroes.join(', ')}</p>
@@ -342,11 +523,50 @@ const CombatPanel = ({
                     ))}
                 </p>
             )}
+            {waiting.length > 0 && (
+                <div className='runes-to-place' role='group' aria-label='Runes to place'>
+                    <p>Tap a rune, then a free slot it fits on your feat cards.</p>
+                    <div className='combat-rune-grid'>
+                        {waiting.map((rune, index) => {
+                            const on = selection?.from === 'toPlace' && selection.index === index
+                            return (
+                                <button
+                                    key={`place-${index}`}
+                                    type='button'
+                                    className={`drawn-rune-card combat-rune is-button is-recent${on ? ' is-chosen' : ''}`}
+                                    aria-label={`${rune.type} rune to place`}
+                                    title={`${rune.type} rune to place`}
+                                    aria-pressed={on}
+                                    onClick={() => {
+                                        setChosen({ from: 'toPlace', index })
+                                    }}
+                                >
+                                    <DisplayedRune type={rune.type} size={40} decorative />
+                                </button>
+                            )
+                        })}
+                    </div>
+                    {targets.onFeat && selection && (
+                        <button
+                            type='button'
+                            className='button button-quiet button-small'
+                            onClick={() => {
+                                place(null)
+                            }}
+                        >
+                            Put the {movableRune(planning, selection)?.type.toLowerCase()} rune on a
+                            feat with no slot data
+                        </button>
+                    )}
+                </div>
+            )}
             <FeatHand
                 feats={feats}
                 open={phase !== 'resolution'}
                 onPick={onPickFeat}
                 onMore={onMoreFeat}
+                slotsOf={slotsOf}
+                noteOf={noteOf}
             />
             {!over && (
                 <div className='combat-odds' aria-label='Combat odds'>
@@ -379,11 +599,15 @@ const CombatPanel = ({
                         On feats{' '}
                         <span className='combat-area-count'>{planning.onFeats.length}</span>
                     </h3>
-                    {planning.onFeats.length === 0 ? (
-                        <p className='bag-empty'>Draw runes to fill your feats.</p>
+                    {looseRunes.length === 0 ? (
+                        <p className='bag-empty'>
+                            {kind === 'none'
+                                ? 'Draw runes to fill your feats.'
+                                : 'The runes on rune slots show on the feat cards.'}
+                        </p>
                     ) : (
                         <div className='combat-rune-grid'>
-                            {planning.onFeats.map((rune, index) => (
+                            {looseRunes.map(({ rune, index }) => (
                                 <TableRune
                                     key={`feat-${index}`}
                                     rune={rune}
@@ -391,7 +615,7 @@ const CombatPanel = ({
                                     moveLabel={
                                         canSendBack(planning, rune)
                                             ? `Put the ${name(rune)} rune back in the bag`
-                                            : canMove(rune)
+                                            : canMove('feats', index)
                                               ? `Move the ${name(rune)} rune to the Miss track`
                                               : null
                                     }
@@ -421,7 +645,7 @@ const CombatPanel = ({
                                             rune={rune}
                                             recent={recent(rune)}
                                             moveLabel={
-                                                canMove(rune)
+                                                canMove('miss', index)
                                                     ? `Move the ${name(rune)} rune back to the feats`
                                                     : null
                                             }
