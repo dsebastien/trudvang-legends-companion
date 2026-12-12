@@ -44,6 +44,48 @@ export type CampaignCharacter = {
     bag: BagState
     notes: string
     log: LogEntry[]
+    luck: LuckStats
+}
+
+export type RuneTally = Record<RuneType, number>
+
+/** The runes a character really drew, and the counts the bag made likely at each draw. */
+export type LuckStats = {
+    drawn: RuneTally
+    expected: RuneTally
+}
+
+export type UndoKind = LogKind | 'edit' | 'reset-runes'
+
+/** The state of one character before an action, so the action can be undone. */
+export type UndoEntry = {
+    id: string
+    characterId: string
+    kind: UndoKind
+    runes: Rune[]
+    bag: BagState
+    log: LogEntry[]
+    luck: LuckStats
+}
+
+export type JournalSession = {
+    id: string
+    /** The day of the session, YYYY-MM-DD. */
+    date: string
+    title: string
+    notes: string
+}
+
+export type Quest = {
+    id: string
+    title: string
+    done: boolean
+}
+
+export type Journal = {
+    sessions: JournalSession[]
+    quests: Quest[]
+    keywords: string[]
 }
 
 export type Campaign = {
@@ -54,6 +96,8 @@ export type Campaign = {
     activeCharacterId: string | null
     notes: string
     characters: CampaignCharacter[]
+    journal: Journal
+    undo: UndoEntry[]
 }
 
 export type AppData = {

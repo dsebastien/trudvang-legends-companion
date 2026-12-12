@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RuneType } from '../enums'
 import { DEFAULT_CHARACTERS } from '../k'
 import { characterFromTemplate, createCampaign, customCharacter } from '../domain/campaign'
-import { drawRunes } from '../domain/bag'
+import { drawRunes, freshBag } from '../domain/bag'
+import { emptyLuck } from '../domain/luck'
 import {
     exportFile,
     exportFileName,
@@ -91,5 +92,57 @@ describe('storage', () => {
         expect(exportFileName('Winter of Giants!', new Date('2026-12-12T10:00:00Z'))).toBe(
             'trudvang-winter-of-giants-2026-12-12.json'
         )
+    })
+
+    it('keeps the undo steps in local storage but leaves them out of exports and imports', () => {
+        const campaign = sample()
+        const hero = campaign.characters[0]
+        if (!hero) throw new Error('No hero')
+        const withUndo = {
+            ...campaign,
+            undo: [
+                {
+                    id: 'u1',
+                    characterId: hero.id,
+                    kind: 'draw' as const,
+                    runes: hero.runes,
+                    bag: freshBag(hero.runes),
+                    log: [],
+                    luck: emptyLuck()
+                }
+            ]
+        }
+        saveAppData({ campaigns: [withUndo] })
+        expect(loadAppData().campaigns[0]?.undo).toHaveLength(1)
+        const file = exportFile([withUndo])
+        expect(file.campaigns[0]?.undo).toEqual([])
+        expect(parseImport(JSON.stringify(withUndo), [])[0]?.undo).toEqual([])
+    })
+
+    it('reads a save from before the journal and the luck stats', () => {
+        const campaign = sample()
+        const { journal: _journal, undo: _undo, ...rest } = campaign
+        const old = {
+            ...rest,
+            characters: rest.characters.map(({ luck: _luck, ...character }) => character)
+        }
+        const [imported] = parseImport(JSON.stringify(old), [])
+        expect(imported?.journal).toEqual({ sessions: [], quests: [], keywords: [] })
+        expect(imported?.characters[0]?.luck).toEqual(emptyLuck())
+    })
+
+    it('keeps the journal through an export and an import', () => {
+        const campaign = {
+            ...sample(),
+            journal: {
+                sessions: [{ id: 's1', date: '2026-12-12', title: 'Night one', notes: 'Wolves' }],
+                quests: [{ id: 'q1', title: 'Find the giant', done: true }],
+                keywords: ['oath', 'oath', 'raven']
+            }
+        }
+        const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
+        expect(imported?.journal.sessions).toEqual(campaign.journal.sessions)
+        expect(imported?.journal.quests).toEqual(campaign.journal.quests)
+        expect(imported?.journal.keywords).toEqual(['oath', 'raven'])
     })
 })

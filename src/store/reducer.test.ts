@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { RuneType } from '../enums'
 import { DEFAULT_CHARACTERS } from '../k'
-import { isBagConsistent } from '../domain/bag'
-import { characterFromTemplate, createCampaign, customCharacter } from '../domain/campaign'
+import { drawRunes, isBagConsistent } from '../domain/bag'
+import {
+    characterFromTemplate,
+    createCampaign,
+    customCharacter,
+    logEntry,
+    MAX_UNDO_ENTRIES
+} from '../domain/campaign'
+import { totalDrawn } from '../domain/luck'
 import type { AppData } from '../types'
 import { reducer } from './reducer'
 
@@ -92,5 +99,83 @@ describe('reducer', () => {
         expect(
             reducer(state, { type: 'campaign/delete', campaignId: campaign.id }).campaigns
         ).toEqual([])
+    })
+})
+
+describe('reducer undo, luck and journal', () => {
+    it('undoes the last draw of a character, with its log and luck', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        const result = drawRunes(hero.bag, 3, 'draw', () => 0)
+        const drawn = reducer(state, {
+            type: 'bag/set',
+            ...ids,
+            bag: result.bag,
+            entry: logEntry('draw', result.drawn)
+        })
+        const after = drawn.campaigns[0]?.characters[0]
+        expect(after?.bag.drawn).toHaveLength(3)
+        expect(after?.log).toHaveLength(1)
+        expect(after && totalDrawn(after.luck)).toBe(3)
+        expect(drawn.campaigns[0]?.undo).toHaveLength(1)
+
+        const undone = reducer(drawn, { type: 'campaign/undo', campaignId: campaign.id })
+        const back = undone.campaigns[0]?.characters[0]
+        expect(back?.bag).toEqual(hero.bag)
+        expect(back?.log).toEqual([])
+        expect(back && totalDrawn(back.luck)).toBe(0)
+        expect(undone.campaigns[0]?.undo).toEqual([])
+    })
+
+    it('undoes a change of the bag contents and selects that character', () => {
+        const { state, campaign, hero, other } = setup()
+        const selected = reducer(state, {
+            type: 'character/select',
+            campaignId: campaign.id,
+            characterId: other.id
+        })
+        const edited = reducer(selected, {
+            type: 'character/rune',
+            campaignId: campaign.id,
+            characterId: hero.id,
+            rune: RuneType.Wild,
+            delta: 1
+        })
+        const undone = reducer(edited, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(undone.campaigns[0]?.characters[0]?.runes).toEqual(hero.runes)
+        expect(undone.campaigns[0]?.activeCharacterId).toBe(hero.id)
+    })
+
+    it('keeps no more undo steps than the limit and drops those of a removed character', () => {
+        const { state, campaign, other } = setup()
+        let next = state
+        for (let i = 0; i < MAX_UNDO_ENTRIES + 5; i++) {
+            next = reducer(next, {
+                type: 'character/rune',
+                campaignId: campaign.id,
+                characterId: other.id,
+                rune: RuneType.Fire,
+                delta: 1
+            })
+        }
+        expect(next.campaigns[0]?.undo).toHaveLength(MAX_UNDO_ENTRIES)
+        next = reducer(next, {
+            type: 'character/remove',
+            campaignId: campaign.id,
+            characterId: other.id
+        })
+        expect(next.campaigns[0]?.undo).toEqual([])
+        expect(reducer(next, { type: 'campaign/undo', campaignId: campaign.id })).toBe(next)
+    })
+
+    it('saves the journal of a campaign', () => {
+        const { state, campaign } = setup()
+        const journal = {
+            sessions: [{ id: 's1', date: '2026-12-12', title: 'Night one', notes: '' }],
+            quests: [{ id: 'q1', title: 'Find the giant', done: false }],
+            keywords: ['oath']
+        }
+        const next = reducer(state, { type: 'campaign/journal', campaignId: campaign.id, journal })
+        expect(next.campaigns[0]?.journal).toEqual(journal)
     })
 })

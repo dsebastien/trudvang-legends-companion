@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RuneType } from '../enums'
-import { choose, formatPercent, hypergeometric, runeOdds } from './odds'
+import { choose, formatPercent, hypergeometric, runeOdds, targetChance } from './odds'
 
 const { Dark, Fire } = RuneType
 const bag = [Fire, Fire, Dark, Dark, Dark]
@@ -50,5 +50,34 @@ describe('odds', () => {
         expect(formatPercent(0.425)).toBe('43%')
         expect(formatPercent(0.996)).toBe('>99%')
         expect(formatPercent(1)).toBe('100%')
+    })
+})
+
+describe('target odds', () => {
+    const { Earth, Water, Wild } = RuneType
+
+    it('matches the single-type odds for a one-type target', () => {
+        expect(targetChance(bag, 3, { [Fire]: 1 })).toBeCloseTo(0.9)
+        expect(targetChance(bag, 3, { [Fire]: 2 })).toBeCloseTo(0.3)
+    })
+
+    it('needs every type of the target at once', () => {
+        // One fire and one dark in two draws from F F D D D: 2 * 3 / C(5,2) = 6 / 10.
+        expect(targetChance(bag, 2, { [Fire]: 1, [Dark]: 1 })).toBeCloseTo(0.6)
+    })
+
+    it('is certain for an empty target and impossible beyond the bag', () => {
+        expect(targetChance(bag, 3, {})).toBe(1)
+        expect(targetChance(bag, 3, { [Fire]: 3 })).toBe(0)
+        expect(targetChance([], 3, { [Fire]: 1 })).toBe(0)
+    })
+
+    it('lets a Wild rune stand in for a missing rune when asked', () => {
+        const withWild = [Earth, Wild, Water, Water]
+        // One draw: Earth or Wild gives an Earth when Wild counts as any type.
+        expect(targetChance(withWild, 1, { [Earth]: 1 })).toBeCloseTo(0.25)
+        expect(targetChance(withWild, 1, { [Earth]: 1 }, true)).toBeCloseTo(0.5)
+        // A Wild rune that the target asks for cannot also stand in for another type.
+        expect(targetChance(withWild, 1, { [Earth]: 1, [Wild]: 1 }, true)).toBe(0)
     })
 })

@@ -1,7 +1,22 @@
 import type { RuneType } from '../enums'
 import { applyRuneChange, freshBag } from '../domain/bag'
-import { defaultRunesFor, MAX_LOG_ENTRIES, nowIso } from '../domain/campaign'
-import type { AppData, BagState, Campaign, CampaignCharacter, LogEntry } from '../types'
+import {
+    defaultRunesFor,
+    MAX_LOG_ENTRIES,
+    MAX_UNDO_ENTRIES,
+    newId,
+    nowIso
+} from '../domain/campaign'
+import { addDraw } from '../domain/luck'
+import type {
+    AppData,
+    BagState,
+    Campaign,
+    CampaignCharacter,
+    Journal,
+    LogEntry,
+    UndoKind
+} from '../types'
 
 export type Action =
     | { type: 'campaign/create'; campaign: Campaign }
@@ -30,6 +45,8 @@ export type Action =
           delta: 1 | -1
       }
     | { type: 'character/reset-runes'; campaignId: string; characterId: string }
+    | { type: 'campaign/journal'; campaignId: string; journal: Journal }
+    | { type: 'campaign/undo'; campaignId: string }
     | {
           type: 'bag/set'
           campaignId: string
@@ -70,6 +87,36 @@ const updateCharacter = (
         return { ...campaign, characters }
     })
 
+/**
+ * Updates one character and keeps its state before the change in the undo list of the campaign.
+ */
+const updateCharacterWithUndo = (
+    state: AppData,
+    campaignId: string,
+    characterId: string,
+    kind: UndoKind,
+    update: (character: CampaignCharacter) => CampaignCharacter
+): AppData =>
+    updateCampaign(state, campaignId, (campaign) => {
+        const index = campaign.characters.findIndex((character) => character.id === characterId)
+        const current = campaign.characters[index]
+        if (!current) return campaign
+        const next = update(current)
+        if (next === current) return campaign
+        const characters = [...campaign.characters]
+        characters[index] = next
+        const entry = {
+            id: newId(),
+            characterId,
+            kind,
+            runes: current.runes,
+            bag: current.bag,
+            log: current.log,
+            luck: current.luck
+        }
+        return { ...campaign, characters, undo: [...campaign.undo, entry].slice(-MAX_UNDO_ENTRIES) }
+    })
+
 export const reducer = (state: AppData, action: Action): AppData => {
     switch (action.type) {
         case 'campaign/create':
@@ -102,7 +149,10 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     campaign.activeCharacterId === action.characterId
                         ? (characters[0]?.id ?? null)
                         : campaign.activeCharacterId
-                return { ...campaign, characters, activeCharacterId }
+                const undo = campaign.undo.filter(
+                    (entry) => entry.characterId !== action.characterId
+                )
+                return { ...campaign, characters, activeCharacterId, undo }
             })
         case 'character/move':
             return updateCampaign(state, action.campaignId, (campaign) => {
@@ -130,31 +180,80 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 ...action.changes
             }))
         case 'character/rune':
-            return updateCharacter(state, action.campaignId, action.characterId, (character) => {
-                const current =
-                    character.runes.find((rune) => rune.type === action.rune)?.count ?? 0
-                const count = current + action.delta
-                if (count < 0 || count > 99) return character
-                return {
-                    ...character,
-                    runes: character.runes.map((rune) =>
-                        rune.type === action.rune ? { ...rune, count } : rune
-                    ),
-                    bag: applyRuneChange(character.bag, action.rune, action.delta)
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'edit',
+                (character) => {
+                    const current =
+                        character.runes.find((rune) => rune.type === action.rune)?.count ?? 0
+                    const count = current + action.delta
+                    if (count < 0 || count > 99) return character
+                    return {
+                        ...character,
+                        runes: character.runes.map((rune) =>
+                            rune.type === action.rune ? { ...rune, count } : rune
+                        ),
+                        bag: applyRuneChange(character.bag, action.rune, action.delta)
+                    }
                 }
-            })
+            )
         case 'character/reset-runes':
-            return updateCharacter(state, action.campaignId, action.characterId, (character) => {
-                const runes = defaultRunesFor(character)
-                return runes ? { ...character, runes, bag: freshBag(runes) } : character
-            })
-        case 'bag/set':
-            return updateCharacter(state, action.campaignId, action.characterId, (character) => ({
-                ...character,
-                bag: action.bag,
-                log: action.entry
-                    ? [action.entry, ...character.log].slice(0, MAX_LOG_ENTRIES)
-                    : character.log
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'reset-runes',
+                (character) => {
+                    const runes = defaultRunesFor(character)
+                    return runes ? { ...character, runes, bag: freshBag(runes) } : character
+                }
+            )
+        case 'bag/set': {
+            const { entry } = action
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                entry?.kind ?? 'reset',
+                (character) => ({
+                    ...character,
+                    bag: action.bag,
+                    log: entry
+                        ? [entry, ...character.log].slice(0, MAX_LOG_ENTRIES)
+                        : character.log,
+                    luck:
+                        entry && (entry.kind === 'draw' || entry.kind === 'test')
+                            ? addDraw(character.luck, character.bag.inBag, entry.runes)
+                            : character.luck
+                })
+            )
+        }
+        case 'campaign/journal':
+            return updateCampaign(state, action.campaignId, (campaign) => ({
+                ...campaign,
+                journal: action.journal
             }))
+        case 'campaign/undo':
+            return updateCampaign(state, action.campaignId, (campaign) => {
+                const entry = campaign.undo.at(-1)
+                if (!entry) return campaign
+                const undo = campaign.undo.slice(0, -1)
+                const index = campaign.characters.findIndex(
+                    (character) => character.id === entry.characterId
+                )
+                const current = campaign.characters[index]
+                if (!current) return { ...campaign, undo }
+                const characters = [...campaign.characters]
+                characters[index] = {
+                    ...current,
+                    runes: entry.runes,
+                    bag: entry.bag,
+                    log: entry.log,
+                    luck: entry.luck
+                }
+                return { ...campaign, characters, undo, activeCharacterId: current.id }
+            })
     }
 }
