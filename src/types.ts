@@ -129,9 +129,32 @@ export type HeroPlanning = {
     stopped: boolean
 }
 
-/** A combat of the campaign: the heroes in it and the planning of each. */
+/** The zone of the Miss track: 3 runes or fewer positive, 4 neutral, 5 negative. */
+export type MissZone = 'positive' | 'neutral' | 'negative'
+
+/** The effect of the Miss track of a hero at the start of resolution (R p.20). */
+export type MissTrackEffect = {
+    /** The statuses that trigger: positive, none (neutral) or negative. */
+    zone: MissZone
+    /** True when the Miss effect of the hero card triggers too. */
+    heroCardMiss: boolean
+}
+
+/** The effect of the Miss track of one hero, as it was when resolution started. */
+export type HeroResolution = MissTrackEffect & { characterId: string }
+
+/**
+ * A combat of the campaign: the heroes of one region and the planning of each (R p.24). Several
+ * combats can run at once, one per region; a hero is in one combat at most.
+ */
 export type Combat = {
+    id: string
     heroes: HeroPlanning[]
+    /**
+     * Set when resolution starts: every hero in the combat has stopped or has a full Miss track
+     * (R p.25). It keeps the effect of each hero from then on. Absent while a hero still plans.
+     */
+    resolution?: HeroResolution[]
 }
 
 export type UndoKind =
@@ -172,8 +195,8 @@ export type UndoEntry = {
     exhausted: boolean
     /** The test of the character before the action. Absent in a step saved before tests: no test. */
     test?: HeroTest | null
-    /** The combat of the campaign before the action. Absent: the action did not change the combat. */
-    combat?: Combat | null
+    /** The combats of the campaign before the action. Absent: the action changed no combat. */
+    combats?: Combat[]
 }
 
 export type JournalSession = {
@@ -206,8 +229,8 @@ export type Campaign = {
     characters: CampaignCharacter[]
     journal: Journal
     undo: UndoEntry[]
-    /** The combat in progress, or null when there is none. */
-    combat: Combat | null
+    /** The combats in progress, one per region with heroes in a fight. Empty when there is none. */
+    combats: Combat[]
 }
 
 export type AppData = {

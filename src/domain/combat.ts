@@ -1,5 +1,14 @@
 import { RuneType } from '../enums'
-import type { BagState, Campaign, HeroPlanning, PlacedRune, Progress } from '../types'
+import type {
+    BagState,
+    Campaign,
+    Combat,
+    HeroPlanning,
+    MissTrackEffect,
+    MissZone,
+    PlacedRune,
+    Progress
+} from '../types'
 import { DRAW_SIZE, pickRunes, returnAll, takeOut, type Rng } from './bag'
 import { voluntaryExhaust, type HeroCard } from './hero-card'
 import { atLeastChance } from './odds'
@@ -29,7 +38,7 @@ export const startPlanning = (
 
 export const MISS_TRACK_SIZE = 5
 
-export type MissZone = 'positive' | 'neutral' | 'negative'
+export type { MissTrackEffect, MissZone }
 
 /** The zone of the Miss track: 3 runes or fewer positive, 4 neutral, 5 negative. */
 export const missZone = (count: number): MissZone =>
@@ -45,13 +54,6 @@ export type CombatEnd = 'victory' | 'over'
 
 /** The XP that each hero in the combat gains at each end (R p.27). */
 export const COMBAT_END_XP: Record<CombatEnd, number> = { victory: 1, over: 0 }
-
-export type MissTrackEffect = {
-    /** The statuses that trigger: positive, none (neutral) or negative. */
-    zone: MissZone
-    /** True when the Miss effect of the hero card triggers too. */
-    heroCardMiss: boolean
-}
 
 /**
  * The effect of the Miss track at the start of resolution (R p.20): the zone gives the statuses
@@ -73,9 +75,75 @@ export const canDrawGroup = (bag: BagState, planning: HeroPlanning): boolean =>
 export const stopPlanning = (planning: HeroPlanning): HeroPlanning =>
     planning.stopped ? planning : { ...planning, stopped: true }
 
-/** The planning of a hero in the combat of a campaign, or undefined when the hero is not in it. */
+/** The combat a hero is in, or undefined when the hero is in no combat. */
+export const combatOf = (campaign: Campaign, characterId: string): Combat | undefined =>
+    campaign.combats.find((combat) =>
+        combat.heroes.some((planning) => planning.characterId === characterId)
+    )
+
+/** The planning of a hero in a combat of the campaign, or undefined when the hero is in none. */
 export const planningOf = (campaign: Campaign, characterId: string): HeroPlanning | undefined =>
-    campaign.combat?.heroes.find((planning) => planning.characterId === characterId)
+    combatOf(campaign, characterId)?.heroes.find((planning) => planning.characterId === characterId)
+
+/** The heroes of a combat who still plan: they have not stopped and their Miss track is not full. */
+export const stillPlanning = (combat: Combat): string[] =>
+    combat.heroes
+        .filter((planning) => !isPlanningOver(planning))
+        .map((planning) => planning.characterId)
+
+/**
+ * Starts resolution once every hero in the combat has stopped or has a full Miss track (R p.25).
+ * The effect of each hero's Miss track is kept from then on: a later exhaust or refresh does not
+ * change it. The same combat when a hero still plans, or when resolution has already started.
+ */
+export const startResolution = (
+    combat: Combat,
+    isExhausted: (characterId: string) => boolean
+): Combat => {
+    if (combat.resolution || combat.heroes.length === 0 || stillPlanning(combat).length > 0)
+        return combat
+    return {
+        ...combat,
+        resolution: combat.heroes.map((planning) => ({
+            characterId: planning.characterId,
+            ...missTrackEffect(planning, isExhausted(planning.characterId))
+        }))
+    }
+}
+
+/** The effect of a hero's Miss track kept at the start of resolution, or undefined before it. */
+export const resolutionOf = (combat: Combat, characterId: string): MissTrackEffect | undefined => {
+    const effect = combat.resolution?.find((item) => item.characterId === characterId)
+    return effect ? { zone: effect.zone, heroCardMiss: effect.heroCardMiss } : undefined
+}
+
+/** What a hero's combat panel shows about the combat the hero is in. */
+export type CombatParty = {
+    combatId: string
+    /** The place of the combat among the combats of the campaign, from 1. */
+    number: number
+    /** The names of the heroes in the combat. */
+    heroes: string[]
+    /** The names of the heroes of the combat who still plan. */
+    stillPlanning: string[]
+    /** The effect of the hero's Miss track, kept at the start of resolution. Undefined before. */
+    resolution: MissTrackEffect | undefined
+}
+
+/** The combat of a hero as the combat panel shows it, or undefined when the hero is in none. */
+export const combatParty = (campaign: Campaign, characterId: string): CombatParty | undefined => {
+    const combat = combatOf(campaign, characterId)
+    if (!combat) return undefined
+    const nameOf = (id: string) =>
+        campaign.characters.find((character) => character.id === id)?.name ?? ''
+    return {
+        combatId: combat.id,
+        number: campaign.combats.indexOf(combat) + 1,
+        heroes: combat.heroes.map((planning) => nameOf(planning.characterId)),
+        stillPlanning: stillPlanning(combat).map(nameOf),
+        resolution: resolutionOf(combat, characterId)
+    }
+}
 
 const isLastGroup = (planning: HeroPlanning, rune: PlacedRune): boolean =>
     planning.groups > 0 && rune.group === planning.groups

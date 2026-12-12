@@ -106,7 +106,7 @@ export const createCampaign = (name: string, characters: CampaignCharacter[]): C
         characters,
         journal: emptyJournal(),
         undo: [],
-        combat: null
+        combats: []
     }
 }
 

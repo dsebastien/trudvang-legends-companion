@@ -8,6 +8,7 @@ import type {
     Combat,
     HeroPlanning,
     HeroTest,
+    HeroResolution,
     Journal,
     JournalSession,
     LogEntry,
@@ -17,6 +18,7 @@ import type {
     FeatSlot,
     LevelUp,
     LuckStats,
+    MissZone,
     PlacedRune,
     Progress,
     Quest,
@@ -30,7 +32,7 @@ import { emptyJournal, emptyRunes, MAX_LOG_ENTRIES, newId, trimUndo } from '../d
 import { emptyLuck } from '../domain/luck'
 import { CLASSES } from '../data/feats'
 import { emptyProgress, FEAT_SLOTS } from '../domain/progress'
-import { MISS_TRACK_SIZE } from '../domain/combat'
+import { isPlanningOver, MISS_TRACK_SIZE, startResolution } from '../domain/combat'
 import { isValidTest } from '../domain/hero-test'
 
 export const STORAGE_KEY = 'trudvang-legends-companion:data'
@@ -89,6 +91,10 @@ type FieldName =
     | 'level'
     | 'to'
     | 'combat'
+    | 'combats'
+    | 'resolution'
+    | 'zone'
+    | 'heroCardMiss'
     | 'heroes'
     | 'onFeats'
     | 'missTrack'
@@ -322,21 +328,76 @@ const parsePlanning = (
     }
 }
 
-/** Reads a combat. A hero whose planning is not valid leaves the combat; with no hero left, no combat. */
+const MISS_ZONES: MissZone[] = ['positive', 'neutral', 'negative']
+
+/**
+ * Reads the effects kept at the start of resolution. Undefined when they are not valid: a hero of
+ * the combat still plans, or a hero has no effect.
+ */
+const parseResolution = (value: unknown, heroes: HeroPlanning[]): HeroResolution[] | undefined => {
+    if (!Array.isArray(value) || heroes.some((planning) => !isPlanningOver(planning)))
+        return undefined
+    const effects = heroes.flatMap(({ characterId }): HeroResolution[] => {
+        const item: unknown = value.find(
+            (effect) => isRecord(effect) && effect.characterId === characterId
+        )
+        if (
+            !isRecord(item) ||
+            !MISS_ZONES.includes(item.zone as MissZone) ||
+            typeof item.heroCardMiss !== 'boolean'
+        )
+            return []
+        return [{ characterId, zone: item.zone as MissZone, heroCardMiss: item.heroCardMiss }]
+    })
+    return effects.length === heroes.length ? effects : undefined
+}
+
+/**
+ * Reads a combat. A hero whose planning is not valid, or who is already in another combat
+ * (`seen`), leaves the combat; with no hero left, no combat.
+ */
 const parseCombat = (
     value: unknown,
     ids: Set<string>,
-    bagOf: (characterId: string) => BagState | null
+    bagOf: (characterId: string) => BagState | null,
+    seen: Set<string>
 ): Combat | null => {
     if (!isRecord(value) || !Array.isArray(value.heroes)) return null
-    const seen = new Set<string>()
     const heroes = value.heroes.flatMap((item): HeroPlanning[] => {
         const planning = parsePlanning(item, ids, bagOf)
         if (!planning || seen.has(planning.characterId)) return []
         seen.add(planning.characterId)
         return [planning]
     })
-    return heroes.length > 0 ? { heroes } : null
+    if (heroes.length === 0) return null
+    const resolution = parseResolution(value.resolution, heroes)
+    return { id: text(value.id) || newId(), heroes, ...(resolution ? { resolution } : {}) }
+}
+
+/**
+ * Reads the combats of a campaign or of an undo step: the `combats` list, or the single `combat`
+ * field of a save from before several combats (null or one combat). Undefined when neither is set.
+ */
+const parseCombats = (
+    value: Json,
+    ids: Set<string>,
+    bagOf: (characterId: string) => BagState | null
+): Combat[] | undefined => {
+    const list: unknown[] | undefined = Array.isArray(value.combats)
+        ? value.combats
+        : value.combat === undefined
+          ? undefined
+          : [value.combat]
+    if (!list) return undefined
+    const seen = new Set<string>()
+    const combatIds = new Set<string>()
+    return list.flatMap((item): Combat[] => {
+        const combat = parseCombat(item, ids, bagOf, seen)
+        if (!combat) return []
+        if (combatIds.has(combat.id)) combat.id = newId()
+        combatIds.add(combat.id)
+        return [combat]
+    })
 }
 
 const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[] => {
@@ -357,14 +418,8 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
             const { characterId } = item
             // The live bag of the other heroes may have changed since this step: only the
             // runes of the hero of the step are checked.
-            const combat =
-                item.combat === undefined
-                    ? {}
-                    : {
-                          combat: parseCombat(item.combat, ids, (id) =>
-                              id === characterId ? bag : null
-                          )
-                      }
+            const before = parseCombats(item, ids, (id) => (id === characterId ? bag : null))
+            const combats = before === undefined ? {} : { combats: before }
             return [
                 {
                     id: text(item.id) || newId(),
@@ -390,7 +445,7 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                                   ?.exhausted ?? false),
                     // A step saved before tests: no test then.
                     test: parseTest(item.test),
-                    ...combat
+                    ...combats
                 }
             ]
         } catch {
@@ -505,10 +560,18 @@ export const parseCampaign = (value: unknown): Campaign => {
         characters,
         journal: parseJournal(value.journal),
         undo: parseUndo(value.undo, characters),
-        combat: parseCombat(
-            value.combat,
-            ids,
-            (id) => characters.find((character) => character.id === id)?.bag ?? null
+        // A combat whose heroes are all done planning is in resolution, also in an old save.
+        combats: (
+            parseCombats(
+                value,
+                ids,
+                (id) => characters.find((character) => character.id === id)?.bag ?? null
+            ) ?? []
+        ).map((combat) =>
+            startResolution(
+                combat,
+                (id) => characters.find((character) => character.id === id)?.exhausted ?? false
+            )
         )
     }
 }

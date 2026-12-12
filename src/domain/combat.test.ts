@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RuneType } from '../enums'
-import type { BagState, PlacedRune } from '../types'
+import type { BagState, Combat, HeroPlanning, PlacedRune } from '../types'
 import { freshBag } from './bag'
 import { emptyProgress } from './progress'
 import {
@@ -19,7 +19,10 @@ import {
     moveRune,
     placeGroup,
     sendBackToBag,
+    resolutionOf,
     startPlanning,
+    startResolution,
+    stillPlanning,
     stopPlanning
 } from './combat'
 
@@ -394,5 +397,49 @@ describe('combat planning', () => {
                 fillsMissTrack: 0
             })
         })
+    })
+})
+
+describe('party combat', () => {
+    // The heroes of one region fight together: each plans on their own, resolution waits for all.
+    const planningWith = (characterId: string, misses: number, stopped: boolean): HeroPlanning => {
+        const start = startPlanning(bagOf(...Array<RuneType>(6).fill(Dark)), characterId)
+        const placed =
+            misses === 0
+                ? start
+                : placeGroup(start.bag, start.planning, Array<RuneType>(misses).fill(Dark))
+        return stopped ? stopPlanning(placed.planning) : placed.planning
+    }
+    const ready = () => false
+
+    it('waits for every hero in the combat to stop or fill the Miss track', () => {
+        const combat: Combat = {
+            id: 'region',
+            heroes: [planningWith('lydana', 2, true), planningWith('ulf', 1, false)]
+        }
+        expect(stillPlanning(combat)).toEqual(['ulf'])
+        expect(startResolution(combat, ready)).toBe(combat)
+        expect(resolutionOf(combat, 'lydana')).toBeUndefined()
+    })
+
+    it('starts resolution when the last hero is done, with the effect of each hero', () => {
+        // A full Miss track ends planning without a stop.
+        const full = placeGroup(bagOf(Dark, Dark), planningWith('ulf', 3, false), [Dark, Dark])
+        const combat: Combat = {
+            id: 'region',
+            heroes: [planningWith('lydana', 2, true), full.planning]
+        }
+        expect(stillPlanning(combat)).toEqual([])
+        const started = startResolution(combat, (id) => id === 'ulf')
+        expect(resolutionOf(started, 'lydana')).toEqual({ zone: 'positive', heroCardMiss: false })
+        expect(resolutionOf(started, 'ulf')).toEqual({ zone: 'negative', heroCardMiss: true })
+    })
+
+    it('keeps the effect frozen once resolution has started', () => {
+        const combat: Combat = { id: 'region', heroes: [planningWith('lydana', 3, true)] }
+        const started = startResolution(combat, ready)
+        // A later exhaust or refresh does not change the effect shown.
+        expect(startResolution(started, () => true)).toBe(started)
+        expect(resolutionOf(started, 'lydana')).toEqual({ zone: 'positive', heroCardMiss: false })
     })
 })

@@ -334,17 +334,119 @@ describe('storage', () => {
             return result
         }
 
+        /** The campaign as an app from before several combats saved it: one `combat` field. */
+        const singleCombatSave = (campaign: Campaign) => {
+            const { combats, undo, ...rest } = campaign
+            const old = (list: Campaign['combats']) => {
+                const [first] = list
+                return first ? { heroes: first.heroes } : null
+            }
+            return {
+                ...rest,
+                combat: old(combats),
+                undo: undo.map(({ combats: before, ...entry }) =>
+                    before === undefined ? entry : { ...entry, combat: old(before) }
+                )
+            }
+        }
+
         it('reads a save from before combats with no combat', () => {
-            const { combat: _combat, ...old } = sample()
+            const { combats: _combats, ...old } = sample()
             const [imported] = parseImport(JSON.stringify(old), [])
-            expect(imported?.combat).toBeNull()
+            expect(imported?.combats).toEqual([])
+        })
+
+        it('reads a save with one combat field as a list of one combat, undo steps included', () => {
+            const campaign = inCombat()
+            const old = singleCombatSave(campaign)
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            expect(loaded?.combats).toHaveLength(1)
+            expect(loaded?.combats[0]?.heroes).toEqual(campaign.combats[0]?.heroes)
+            expect(loaded?.combats[0]?.id).toEqual(expect.any(String))
+            // The start step kept "no combat", the other steps the combat before them.
+            expect(loaded?.undo.map((entry) => entry.combats?.length)).toEqual([0, 1, 1])
+            expect(loaded?.undo[2]?.combats?.[0]?.heroes).toEqual(
+                campaign.undo[2]?.combats?.[0]?.heroes
+            )
+            const [imported] = parseImport(JSON.stringify(old), [])
+            expect(imported?.combats[0]?.heroes).toEqual(campaign.combats[0]?.heroes)
+        })
+
+        it('starts resolution on load for an old combat whose heroes are all done', () => {
+            const campaign = inCombat()
+            const hero = campaign.characters[0]
+            if (!hero) throw new Error('No hero')
+            const stopped = reducer(
+                { campaigns: [campaign] },
+                { type: 'combat/stop', campaignId: campaign.id, characterId: hero.id }
+            ).campaigns[0]
+            if (!stopped) throw new Error('No campaign')
+            const old = singleCombatSave(stopped)
+            const [imported] = parseImport(JSON.stringify(old), [])
+            expect(imported?.combats[0]?.resolution).toEqual([
+                { characterId: hero.id, zone: 'positive', heroCardMiss: false }
+            ])
+        })
+
+        it('keeps two combats and the resolution of one through a reload and an export', () => {
+            const campaign = inCombat()
+            const [, second, third] = campaign.characters
+            if (!second || !third) throw new Error('No party')
+            const ids = (id: string) => ({ campaignId: campaign.id, characterId: id })
+            let state: AppData = { campaigns: [campaign] }
+            state = reducer(state, {
+                type: 'combat/start',
+                ...ids(second.id),
+                others: [third.id]
+            })
+            state = reducer(state, { type: 'combat/stop', ...ids(second.id) })
+            state = reducer(state, { type: 'combat/stop', ...ids(third.id) })
+            const [both] = state.campaigns
+            if (!both) throw new Error('No campaign')
+            expect(both.combats).toHaveLength(2)
+            expect(both.combats[1]?.resolution).toHaveLength(2)
+
+            saveAppData(state)
+            const [loaded] = loadAppData().campaigns
+            expect(loaded?.combats).toEqual(both.combats)
+            expect(loaded?.undo).toEqual(both.undo)
+            const [imported] = parseImport(JSON.stringify(exportFile([both])), [])
+            expect(imported?.combats).toEqual(both.combats)
+        })
+
+        it('keeps a hero in one combat only and drops a resolution that does not match', () => {
+            const campaign = inCombat()
+            const [first] = campaign.combats
+            if (!first) throw new Error('No combat')
+            const twice = { ...campaign, combats: [first, { ...first, id: 'again' }] }
+            const [imported] = parseImport(JSON.stringify(twice), [])
+            expect(imported?.combats).toEqual([first])
+            // The hero still plans: a saved resolution is not valid.
+            const early = {
+                ...campaign,
+                combats: [
+                    {
+                        ...first,
+                        resolution: [
+                            {
+                                characterId: first.heroes[0]?.characterId,
+                                zone: 'negative',
+                                heroCardMiss: true
+                            }
+                        ]
+                    }
+                ]
+            }
+            const [read] = parseImport(JSON.stringify(early), [])
+            expect(read?.combats[0]?.resolution).toBeUndefined()
         })
 
         it('keeps a combat in progress through a reload', () => {
             const campaign = inCombat()
             saveAppData({ campaigns: [campaign] })
             const [loaded] = loadAppData().campaigns
-            expect(loaded?.combat).toEqual(campaign.combat)
+            expect(loaded?.combats).toEqual(campaign.combats)
             expect(loaded?.characters[0]?.bag).toEqual(campaign.characters[0]?.bag)
         })
 
@@ -364,22 +466,32 @@ describe('storage', () => {
             const campaign = inCombat()
             const ended = reducer(
                 { campaigns: [campaign] },
-                { type: 'combat/end', campaignId: campaign.id, end: 'over' }
+                {
+                    type: 'combat/end',
+                    campaignId: campaign.id,
+                    combatId: campaign.combats[0]?.id ?? '',
+                    end: 'over'
+                }
             ).campaigns[0]
             if (!ended) throw new Error('No campaign')
             saveAppData({ campaigns: [ended] })
             const [loaded] = loadAppData().campaigns
-            expect(loaded?.combat).toBeNull()
+            expect(loaded?.combats).toEqual([])
             expect(loaded?.undo).toEqual(ended.undo)
             expect(loaded?.undo.at(-1)?.kind).toBe('combat-end')
-            expect(loaded?.undo.at(-1)?.combat).toEqual(campaign.combat)
+            expect(loaded?.undo.at(-1)?.combats).toEqual(campaign.combats)
         })
 
         it('keeps the undo step of enemies defeated through a reload, and undoes it', () => {
             const campaign = inCombat()
             const ended = reducer(
                 { campaigns: [campaign] },
-                { type: 'combat/end', campaignId: campaign.id, end: 'victory' }
+                {
+                    type: 'combat/end',
+                    campaignId: campaign.id,
+                    combatId: campaign.combats[0]?.id ?? '',
+                    end: 'victory'
+                }
             ).campaigns[0]
             if (!ended) throw new Error('No campaign')
             expect(ended.characters[0]?.progress.xp).toBe(1)
@@ -392,7 +504,7 @@ describe('storage', () => {
                 { campaigns: [loaded] },
                 { type: 'campaign/undo', campaignId: loaded.id }
             ).campaigns[0]
-            expect(undone?.combat).toEqual(campaign.combat)
+            expect(undone?.combats).toEqual(campaign.combats)
             expect(undone?.characters[0]?.progress.xp).toBe(0)
             expect(undone?.characters[0]?.bag).toEqual(campaign.characters[0]?.bag)
         })
@@ -400,7 +512,7 @@ describe('storage', () => {
         it('keeps a combat through an export and an import', () => {
             const campaign = inCombat()
             const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
-            expect(imported?.combat).toEqual(campaign.combat)
+            expect(imported?.combats).toEqual(campaign.combats)
         })
 
         it('drops the planning of a hero whose runes on the table do not match', () => {
@@ -412,7 +524,7 @@ describe('storage', () => {
                 characters: [{ ...hero, bag: freshBag(hero.runes) }, ...rest]
             }
             const [imported] = parseImport(JSON.stringify(broken), [])
-            expect(imported?.combat).toBeNull()
+            expect(imported?.combats).toEqual([])
         })
 
         it('reads a save from before the exhausted hero card with every card ready', () => {
@@ -463,7 +575,12 @@ describe('storage', () => {
             let state: AppData = { campaigns: [campaign] }
             state = reducer(state, { type: 'combat/draw', ...ids, runes: [Dark, Dark, Fire] })
             state = reducer(state, { type: 'combat/exhaust', ...ids })
-            state = reducer(state, { type: 'combat/end', campaignId: campaign.id, end: 'over' })
+            state = reducer(state, {
+                type: 'combat/end',
+                campaignId: campaign.id,
+                combatId: campaign.combats[0]?.id ?? '',
+                end: 'over'
+            })
             state = reducer(state, { type: 'character/refresh', ...ids })
             state = reducer(state, { type: 'character/exhaust', ...ids })
             const [exhausted] = state.campaigns
@@ -490,15 +607,16 @@ describe('storage', () => {
 
         it('drops a Miss track of more than 5 runes', () => {
             const campaign = inCombat()
-            const planning = campaign.combat?.heroes[0]
+            const combat = campaign.combats[0]
+            const planning = combat?.heroes[0]
             if (!planning) throw new Error('No planning')
             const tooMany = Array.from({ length: 6 }, () => ({ type: Dark, group: 1 }))
             const broken = {
                 ...campaign,
-                combat: { heroes: [{ ...planning, missTrack: tooMany }] }
+                combats: [{ ...combat, heroes: [{ ...planning, missTrack: tooMany }] }]
             }
             const [imported] = parseImport(JSON.stringify(broken), [])
-            expect(imported?.combat).toBeNull()
+            expect(imported?.combats).toEqual([])
         })
     })
     describe('tests', () => {

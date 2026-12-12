@@ -41,7 +41,7 @@ describe('UI snapshot scenarios', () => {
     it('two-heroes: a campaign with two heroes and nothing played yet', () => {
         const campaign = onlyCampaign('two-heroes')
         expect(campaign.characters.map((character) => character.name)).toEqual(['Lydana', 'Volgr'])
-        expect(campaign.combat).toBeNull()
+        expect(campaign.combats).toEqual([])
         expect(campaign.characters.every((character) => character.log.length === 0)).toBe(true)
     })
 
@@ -56,7 +56,7 @@ describe('UI snapshot scenarios', () => {
 
     it('combat-planning: the same draws on every run', () => {
         const table = () =>
-            build('combat-planning').data.campaigns[0]?.combat?.heroes.map((planning) => [
+            build('combat-planning').data.campaigns[0]?.combats[0]?.heroes.map((planning) => [
                 planning.onFeats,
                 planning.missTrack
             ])
