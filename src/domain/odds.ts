@@ -23,6 +23,22 @@ export const hypergeometric = (
     return (choose(ofType, hits) * choose(total - ofType, draws - hits)) / all
 }
 
+/** Probability to get at least `hits` runes of one type when you draw `draws` runes, without replacement. */
+export const atLeastChance = (
+    total: number,
+    ofType: number,
+    draws: number,
+    hits: number
+): number => {
+    const size = Math.min(draws, total)
+    if (size === 0 || hits > size) return 0
+    let chance = 0
+    for (let got = Math.max(0, hits); got <= size; got++) {
+        chance += hypergeometric(total, ofType, size, got)
+    }
+    return Math.min(1, Math.max(0, chance))
+}
+
 export type RuneOdds = {
     type: RuneType
     inBag: number

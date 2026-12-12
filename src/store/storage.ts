@@ -5,6 +5,8 @@ import type {
     BagState,
     Campaign,
     CampaignCharacter,
+    Combat,
+    HeroPlanning,
     Journal,
     JournalSession,
     LogEntry,
@@ -14,6 +16,7 @@ import type {
     FeatSlot,
     LevelUp,
     LuckStats,
+    PlacedRune,
     Progress,
     Quest,
     Rune,
@@ -26,6 +29,7 @@ import { emptyJournal, emptyRunes, MAX_LOG_ENTRIES, newId, trimUndo } from '../d
 import { emptyLuck } from '../domain/luck'
 import { CLASSES } from '../data/feats'
 import { emptyProgress, FEAT_SLOTS } from '../domain/progress'
+import { MISS_TRACK_SIZE } from '../domain/combat'
 
 export const STORAGE_KEY = 'trudvang-legends-companion:data'
 export const EXPORT_APP = 'trudvang-legends-companion'
@@ -82,6 +86,13 @@ type FieldName =
     | 'customName'
     | 'level'
     | 'to'
+    | 'combat'
+    | 'heroes'
+    | 'onFeats'
+    | 'missTrack'
+    | 'groups'
+    | 'leftovers'
+    | 'stopped'
 
 /** An object read from JSON, with the fields this file knows about, each of unknown type. */
 type Json = Partial<Record<FieldName, unknown>>
@@ -103,7 +114,13 @@ const UNDO_KINDS: UndoKind[] = [
     'xp',
     'level-up',
     'ultimate',
-    'end-adventure'
+    'end-adventure',
+    'combat-start',
+    'combat-draw',
+    'combat-move',
+    'combat-stop',
+    'combat-return',
+    'combat-end'
 ]
 
 const text = (value: unknown, fallback = ''): string =>
@@ -224,6 +241,89 @@ const parseJournal = (value: unknown): Journal => {
     return { sessions, quests, keywords }
 }
 
+const parsePlaced = (value: unknown): PlacedRune[] | null => {
+    if (!Array.isArray(value)) return null
+    const placed: PlacedRune[] = []
+    for (const item of value) {
+        if (
+            !isRecord(item) ||
+            !isRuneType(item.type) ||
+            typeof item.group !== 'number' ||
+            !Number.isSafeInteger(item.group) ||
+            item.group < 1
+        )
+            return null
+        placed.push({ type: item.type, group: item.group })
+    }
+    return placed
+}
+
+const sameRunes = (a: RuneType[], b: RuneType[]): boolean =>
+    a.length === b.length &&
+    runeOrder.every(
+        (type) =>
+            a.filter((rune) => rune === type).length === b.filter((rune) => rune === type).length
+    )
+
+/**
+ * Reads the planning of one hero. Null when it is not valid: an unknown hero, a Dark rune on the
+ * feats, more than 5 runes on the Miss track, or runes on the table that are not the drawn runes
+ * of the live bag (when `bagOf` gives that bag).
+ */
+const parsePlanning = (
+    value: unknown,
+    ids: Set<string>,
+    bagOf: (characterId: string) => BagState | null
+): HeroPlanning | null => {
+    if (!isRecord(value) || typeof value.characterId !== 'string' || !ids.has(value.characterId))
+        return null
+    const onFeats = parsePlaced(value.onFeats)
+    const missTrack = parsePlaced(value.missTrack)
+    if (
+        !onFeats ||
+        !missTrack ||
+        missTrack.length > MISS_TRACK_SIZE ||
+        onFeats.some((rune) => rune.type === RuneType.Dark)
+    )
+        return null
+    const table = [...onFeats, ...missTrack]
+    const bag = bagOf(value.characterId)
+    if (
+        bag &&
+        !sameRunes(
+            bag.drawn,
+            table.map((rune) => rune.type)
+        )
+    )
+        return null
+    const groups = Math.max(count(value.groups), ...table.map((rune) => rune.group))
+    return {
+        characterId: value.characterId,
+        onFeats,
+        missTrack,
+        groups,
+        leftovers: parseRuneList(value.leftovers) ?? [],
+        stopped: value.stopped === true
+    }
+}
+
+/** Reads a combat. A hero whose planning is not valid leaves the combat; with no hero left, no combat. */
+const parseCombat = (
+    value: unknown,
+    ids: Set<string>,
+    bagOf: (characterId: string) => BagState | null
+): Combat | null => {
+    if (!isRecord(value) || !Array.isArray(value.heroes)) return null
+    const seen = new Set<string>()
+    const heroes = value.heroes.flatMap((item): HeroPlanning[] => {
+        const planning = parsePlanning(item, ids, bagOf)
+        if (!planning || seen.has(planning.characterId)) return []
+        seen.add(planning.characterId)
+        return [planning]
+    })
+    return heroes.length > 0 ? { heroes } : null
+}
+
 const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[] => {
     if (!Array.isArray(value)) return []
     const ids = new Set(characters.map((character) => character.id))
@@ -238,15 +338,27 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
         try {
             const runes = parseRunes(item.runes, 'an undo step')
             const gained = parseGained(item.gained, 'an undo step')
+            const bag = parseBag(item.bag, allRunes(runes, gained))
+            const { characterId } = item
+            // The live bag of the other heroes may have changed since this step: only the
+            // runes of the hero of the step are checked.
+            const combat =
+                item.combat === undefined
+                    ? {}
+                    : {
+                          combat: parseCombat(item.combat, ids, (id) =>
+                              id === characterId ? bag : null
+                          )
+                      }
             return [
                 {
                     id: text(item.id) || newId(),
-                    characterId: item.characterId,
+                    characterId,
                     kind: item.kind as UndoKind,
                     ...(typeof item.group === 'string' ? { group: item.group } : {}),
                     runes,
                     gained,
-                    bag: parseBag(item.bag, allRunes(runes, gained)),
+                    bag,
                     log: parseLog(item.log),
                     luck: parseLuck(item.luck),
                     // An undo step saved before XP tracking, or with unreadable progress,
@@ -254,7 +366,8 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                     progress: isRecord(item.progress)
                         ? parseProgress(item.progress)
                         : (characters.find((character) => character.id === item.characterId)
-                              ?.progress ?? emptyProgress())
+                              ?.progress ?? emptyProgress()),
+                    ...combat
                 }
             ]
         } catch {
@@ -364,7 +477,12 @@ export const parseCampaign = (value: unknown): Campaign => {
         notes: text(value.notes),
         characters,
         journal: parseJournal(value.journal),
-        undo: parseUndo(value.undo, characters)
+        undo: parseUndo(value.undo, characters),
+        combat: parseCombat(
+            value.combat,
+            ids,
+            (id) => characters.find((character) => character.id === id)?.bag ?? null
+        )
     }
 }
 

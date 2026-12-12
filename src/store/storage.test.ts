@@ -8,6 +8,7 @@ import { emptyLuck } from '../domain/luck'
 import { MAX_UNDO_ENTRIES } from '../domain/campaign'
 import { reducer } from './reducer'
 import { emptyProgress } from '../domain/progress'
+import type { AppData, Campaign } from '../types'
 import {
     exportFile,
     exportFileName,
@@ -310,5 +311,95 @@ describe('storage', () => {
         expect(
             parseImport(JSON.stringify(odd), [])[0]?.characters[0]?.progress.heroClass
         ).toBeNull()
+    })
+
+    describe('combat', () => {
+        const { Dark, Fire, Water } = RuneType
+        /** A campaign whose first hero is in a combat: 1 group drawn, Fire moved to the Miss track. */
+        const inCombat = (): Campaign => {
+            const campaign = sample()
+            const hero = campaign.characters[0]
+            if (!hero) throw new Error('No hero')
+            const ids = { campaignId: campaign.id, characterId: hero.id }
+            let state: AppData = { campaigns: [campaign] }
+            state = reducer(state, { type: 'combat/start', ...ids })
+            state = reducer(state, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
+            state = reducer(state, { type: 'combat/move', ...ids, from: 'feats', index: 0 })
+            const result = state.campaigns[0]
+            if (!result) throw new Error('No campaign')
+            return result
+        }
+
+        it('reads a save from before combats with no combat', () => {
+            const { combat: _combat, ...old } = sample()
+            const [imported] = parseImport(JSON.stringify(old), [])
+            expect(imported?.combat).toBeNull()
+        })
+
+        it('keeps a combat in progress through a reload', () => {
+            const campaign = inCombat()
+            saveAppData({ campaigns: [campaign] })
+            const [loaded] = loadAppData().campaigns
+            expect(loaded?.combat).toEqual(campaign.combat)
+            expect(loaded?.characters[0]?.bag).toEqual(campaign.characters[0]?.bag)
+        })
+
+        it('keeps the combat undo steps through a reload', () => {
+            const campaign = inCombat()
+            saveAppData({ campaigns: [campaign] })
+            const [loaded] = loadAppData().campaigns
+            expect(loaded?.undo.map((entry) => entry.kind)).toEqual([
+                'combat-start',
+                'combat-draw',
+                'combat-move'
+            ])
+            expect(loaded?.undo).toEqual(campaign.undo)
+        })
+
+        it('keeps the undo step of a combat over through a reload', () => {
+            const campaign = inCombat()
+            const ended = reducer(
+                { campaigns: [campaign] },
+                { type: 'combat/end', campaignId: campaign.id }
+            ).campaigns[0]
+            if (!ended) throw new Error('No campaign')
+            saveAppData({ campaigns: [ended] })
+            const [loaded] = loadAppData().campaigns
+            expect(loaded?.combat).toBeNull()
+            expect(loaded?.undo).toEqual(ended.undo)
+            expect(loaded?.undo.at(-1)?.kind).toBe('combat-end')
+            expect(loaded?.undo.at(-1)?.combat).toEqual(campaign.combat)
+        })
+
+        it('keeps a combat through an export and an import', () => {
+            const campaign = inCombat()
+            const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
+            expect(imported?.combat).toEqual(campaign.combat)
+        })
+
+        it('drops the planning of a hero whose runes on the table do not match', () => {
+            const campaign = inCombat()
+            const [hero, ...rest] = campaign.characters
+            if (!hero) throw new Error('No hero')
+            const broken = {
+                ...campaign,
+                characters: [{ ...hero, bag: freshBag(hero.runes) }, ...rest]
+            }
+            const [imported] = parseImport(JSON.stringify(broken), [])
+            expect(imported?.combat).toBeNull()
+        })
+
+        it('drops a Miss track of more than 5 runes', () => {
+            const campaign = inCombat()
+            const planning = campaign.combat?.heroes[0]
+            if (!planning) throw new Error('No planning')
+            const tooMany = Array.from({ length: 6 }, () => ({ type: Dark, group: 1 }))
+            const broken = {
+                ...campaign,
+                combat: { heroes: [{ ...planning, missTrack: tooMany }] }
+            }
+            const [imported] = parseImport(JSON.stringify(broken), [])
+            expect(imported?.combat).toBeNull()
+        })
     })
 })
