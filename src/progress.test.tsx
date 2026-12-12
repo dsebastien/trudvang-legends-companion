@@ -55,7 +55,7 @@ describe('experience and feats', () => {
         const panel = screen.getByRole('region', { name: 'Experience and feats' })
         await user.click(within(panel).getByRole('button', { name: 'Edit names' }))
         await user.type(
-            within(panel).getByRole('textbox', { name: 'Name of Hero feat 1' }),
+            within(panel).getByRole('textbox', { name: 'Name of hero feat 1' }),
             'Longbow'
         )
         await user.click(within(panel).getByRole('button', { name: 'Done' }))
