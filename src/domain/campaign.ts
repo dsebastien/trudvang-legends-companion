@@ -55,7 +55,8 @@ export const characterFromTemplate = (template: Character): CampaignCharacter =>
         notes: '',
         log: [],
         luck: emptyLuck(),
-        progress: emptyProgress()
+        progress: emptyProgress(),
+        exhausted: false
     }
 }
 
@@ -71,7 +72,8 @@ export const customCharacter = (name: string, runes: Rune[] = emptyRunes()): Cam
         notes: '',
         log: [],
         luck: emptyLuck(),
-        progress: emptyProgress()
+        progress: emptyProgress(),
+        exhausted: false
     }
 }
 

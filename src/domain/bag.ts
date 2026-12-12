@@ -37,6 +37,17 @@ export const canTest = (bag: BagState): boolean =>
 export const canExhaust = (bag: BagState): boolean =>
     bag.mode === 'draw' && bag.drawn.length >= EXHAUST_SIZE
 
+/** Removes each rune of `runes` from `pool` once. Null when one of them is not in the pool. */
+export const takeOut = (pool: RuneType[], runes: RuneType[]): RuneType[] | null => {
+    const left = [...pool]
+    for (const rune of runes) {
+        const index = left.indexOf(rune)
+        if (index === -1) return null
+        left.splice(index, 1)
+    }
+    return left
+}
+
 /** Takes up to `amount` runes out of the bag at random. Returns the runes taken and the runes left. */
 export const pickRunes = (
     inBag: RuneType[],

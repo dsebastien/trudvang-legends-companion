@@ -541,6 +541,73 @@ describe('reducer combat', () => {
         expect(reducer(state, { type: 'combat/end', campaignId: campaign.id })).toBe(state)
     })
 
+    it('exhausts the hero card in planning: the last group returns to the bag', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        let next = reducer(state, { type: 'combat/start', ...ids })
+        next = reducer(next, { type: 'combat/draw', ...ids, runes: [Fire, Water, Dark] })
+        const drawn = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Dark, Fire] })
+        const exhausted = reducer(drawn, { type: 'combat/exhaust', ...ids })
+        expect(heroOf(exhausted)?.exhausted).toBe(true)
+        expect(combatOf(exhausted)?.heroes[0]?.missTrack.map((rune) => rune.type)).toEqual([Dark])
+        expect(heroOf(exhausted)?.bag.inBag).toHaveLength(12)
+        expect(heroOf(exhausted)?.log[0]).toMatchObject({
+            kind: 'exhaust',
+            runes: [Fire, Dark, Dark]
+        })
+        // The runes were drawn: the luck stats keep them.
+        expect(heroOf(exhausted)?.luck).toEqual(heroOf(drawn)?.luck)
+        // An exhausted card cannot exhaust again.
+        expect(reducer(exhausted, { type: 'combat/exhaust', ...ids })).toBe(exhausted)
+
+        const undone = reducer(exhausted, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(exhausted.campaigns[0]?.undo.at(-1)?.kind).toBe('exhaust-card')
+        expect(heroOf(undone)?.exhausted).toBe(false)
+        expect(heroOf(undone)?.bag).toEqual(heroOf(drawn)?.bag)
+        expect(heroOf(undone)?.log).toEqual(heroOf(drawn)?.log)
+        expect(combatOf(undone)).toEqual(combatOf(drawn))
+    })
+
+    it('keeps the exhausted card across combats until a refresh, each step undoable', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        let next = reducer(state, { type: 'combat/start', ...ids })
+        next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
+        next = reducer(next, { type: 'combat/exhaust', ...ids })
+        next = reducer(next, { type: 'combat/end', campaignId: campaign.id })
+        next = reducer(next, { type: 'combat/start', ...ids })
+        expect(heroOf(next)?.exhausted).toBe(true)
+        next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
+        expect(reducer(next, { type: 'combat/exhaust', ...ids })).toBe(next)
+
+        const refreshed = reducer(next, { type: 'character/refresh', ...ids })
+        expect(heroOf(refreshed)?.exhausted).toBe(false)
+        // A refresh leaves the planning as it is.
+        expect(combatOf(refreshed)).toEqual(combatOf(next))
+        expect(reducer(refreshed, { type: 'character/refresh', ...ids })).toBe(refreshed)
+        const undone = reducer(refreshed, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(heroOf(undone)?.exhausted).toBe(true)
+        expect(combatOf(undone)).toEqual(combatOf(next))
+    })
+
+    it('flips the hero card on a forced exhaust, with no rune back to the bag', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        let next = reducer(state, { type: 'combat/start', ...ids })
+        next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
+        const forced = reducer(next, { type: 'character/exhaust', ...ids })
+        expect(heroOf(forced)?.exhausted).toBe(true)
+        expect(heroOf(forced)?.bag).toEqual(heroOf(next)?.bag)
+        expect(combatOf(forced)).toEqual(combatOf(next))
+        expect(reducer(forced, { type: 'character/exhaust', ...ids })).toBe(forced)
+        expect(forced.campaigns[0]?.undo.at(-1)?.kind).toBe('forced-exhaust')
+        const undone = reducer(forced, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(heroOf(undone)?.exhausted).toBe(false)
+        // Outside a combat too.
+        const outside = reducer(state, { type: 'character/exhaust', ...ids })
+        expect(heroOf(outside)?.exhausted).toBe(true)
+    })
+
     it('does not end the adventure during a combat', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }

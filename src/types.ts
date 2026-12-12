@@ -49,6 +49,8 @@ export type CampaignCharacter = {
     log: LogEntry[]
     luck: LuckStats
     progress: Progress
+    /** True when the hero card is on its exhausted side. It stays so until a refresh. */
+    exhausted: boolean
 }
 
 export type FeatLevel = 'I' | 'II' | 'Legendary'
@@ -134,6 +136,9 @@ export type UndoKind =
     | 'combat-stop'
     | 'combat-return'
     | 'combat-end'
+    | 'exhaust-card'
+    | 'forced-exhaust'
+    | 'refresh'
 
 /** The state of one character before an action, so the action can be undone. */
 export type UndoEntry = {
@@ -148,6 +153,7 @@ export type UndoEntry = {
     log: LogEntry[]
     luck: LuckStats
     progress: Progress
+    exhausted: boolean
     /** The combat of the campaign before the action. Absent: the action did not change the combat. */
     combat?: Combat | null
 }

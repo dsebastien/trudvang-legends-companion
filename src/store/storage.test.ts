@@ -115,7 +115,8 @@ describe('storage', () => {
                     bag: freshBag(hero.runes),
                     log: [],
                     luck: emptyLuck(),
-                    progress: emptyProgress()
+                    progress: emptyProgress(),
+                    exhausted: false
                 }
             ]
         }
@@ -166,7 +167,8 @@ describe('storage', () => {
             bag: hero.bag,
             log: [],
             luck: emptyLuck(),
-            progress: emptyProgress()
+            progress: emptyProgress(),
+            exhausted: false
         })
         saveAppData({
             campaigns: [
@@ -233,7 +235,8 @@ describe('storage', () => {
             bag: before.bag,
             log: [],
             luck: emptyLuck(),
-            progress: emptyProgress()
+            progress: emptyProgress(),
+            exhausted: false
         })
         const withGained = {
             ...campaign,
@@ -282,7 +285,8 @@ describe('storage', () => {
             bag: freshBag(hero.runes),
             log: [],
             luck: emptyLuck(),
-            progress: emptyProgress()
+            progress: emptyProgress(),
+            exhausted: false
         })
         const undo = [
             ...ids.map((characterId, index) => step(`g${index}`, characterId, 'g')),
@@ -387,6 +391,79 @@ describe('storage', () => {
             }
             const [imported] = parseImport(JSON.stringify(broken), [])
             expect(imported?.combat).toBeNull()
+        })
+
+        it('reads a save from before the exhausted hero card with every card ready', () => {
+            const campaign = inCombat()
+            const old = {
+                ...campaign,
+                characters: campaign.characters.map(
+                    ({ exhausted: _exhausted, ...character }) => character
+                ),
+                undo: campaign.undo.map(({ exhausted: _exhausted, ...entry }) => entry)
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            expect(loaded?.characters.map((character) => character.exhausted)).toEqual([
+                false,
+                false,
+                false
+            ])
+            expect(loaded?.undo.map((entry) => entry.exhausted)).toEqual([false, false, false])
+            const [imported] = parseImport(JSON.stringify(old), [])
+            expect(imported?.characters.map((character) => character.exhausted)).toEqual([
+                false,
+                false,
+                false
+            ])
+        })
+
+        it('reads an old undo step with the exhausted card the hero has now', () => {
+            const campaign = inCombat()
+            const [hero, ...rest] = campaign.characters
+            if (!hero) throw new Error('No hero')
+            const old = {
+                ...campaign,
+                characters: [{ ...hero, exhausted: true }, ...rest],
+                undo: campaign.undo.map(({ exhausted: _exhausted, ...entry }) => entry)
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            expect(loaded?.characters[0]?.exhausted).toBe(true)
+            expect(loaded?.undo.map((entry) => entry.exhausted)).toEqual([true, true, true])
+        })
+
+        it('keeps the exhausted hero card and its undo steps through a reload and an export', () => {
+            const campaign = inCombat()
+            const hero = campaign.characters[0]
+            if (!hero) throw new Error('No hero')
+            const ids = { campaignId: campaign.id, characterId: hero.id }
+            let state: AppData = { campaigns: [campaign] }
+            state = reducer(state, { type: 'combat/draw', ...ids, runes: [Dark, Dark, Fire] })
+            state = reducer(state, { type: 'combat/exhaust', ...ids })
+            state = reducer(state, { type: 'combat/end', campaignId: campaign.id })
+            state = reducer(state, { type: 'character/refresh', ...ids })
+            state = reducer(state, { type: 'character/exhaust', ...ids })
+            const [exhausted] = state.campaigns
+            if (!exhausted) throw new Error('No campaign')
+
+            saveAppData(state)
+            const [loaded] = loadAppData().campaigns
+            expect(loaded?.characters[0]?.exhausted).toBe(true)
+            expect(loaded?.undo).toEqual(exhausted.undo)
+            expect(loaded?.undo.map((entry) => entry.kind).slice(-5)).toEqual([
+                'combat-draw',
+                'exhaust-card',
+                'combat-end',
+                'refresh',
+                'forced-exhaust'
+            ])
+
+            const [imported] = parseImport(JSON.stringify(exportFile([exhausted])), [])
+            expect(imported?.characters[0]?.exhausted).toBe(true)
+            expect(imported?.characters.slice(1).every((character) => !character.exhausted)).toBe(
+                true
+            )
         })
 
         it('drops a Miss track of more than 5 runes', () => {

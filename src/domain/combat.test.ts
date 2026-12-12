@@ -5,8 +5,10 @@ import { freshBag } from './bag'
 import { emptyProgress } from './progress'
 import {
     canDrawGroup,
+    canExhaustInPlanning,
     combatOdds,
     drawGroup,
+    exhaustInPlanning,
     isPlanningOver,
     endCombatForHero,
     lastGroup,
@@ -197,6 +199,92 @@ describe('combat planning', () => {
         expect(canDrawGroup(drawn.bag, stopped)).toBe(false)
         expect(placeGroup(drawn.bag, stopped, [Fire]).planning).toBe(stopped)
         expect(moveRune(drawn.bag, stopped, 'feats', 0).planning).toBe(stopped)
+    })
+
+    describe('exhaust the hero card', () => {
+        const darks = Array<RuneType>(6).fill(Dark)
+        /** Fire and Water on the feats, then a group of 3 Dark runes on the Miss track. */
+        const twoGroups = () => {
+            const start = startPlanning(bagOf(Fire, Water, Wild, ...darks), 'hero')
+            const once = placeGroup(start.bag, start.planning, [Fire, Water, Dark])
+            return placeGroup(once.bag, once.planning, [Dark, Dark, Dark])
+        }
+
+        it('returns the last group drawn to the bag, Miss track runes included', () => {
+            const { bag, planning } = twoGroups()
+            const result = exhaustInPlanning({ bag, exhausted: false }, planning)
+            expect(result?.hero.exhausted).toBe(true)
+            expect(result?.returned).toEqual([Dark, Dark, Dark])
+            expect(types(result?.planning.onFeats ?? [])).toEqual([Fire, Water])
+            expect(types(result?.planning.missTrack ?? [])).toEqual([Dark])
+            expect([...(result?.hero.bag.drawn ?? [])].sort()).toEqual([Dark, Fire, Water].sort())
+            expect(result?.hero.bag.inBag).toHaveLength(6)
+        })
+
+        it('lets the hero draw again after the exhaust', () => {
+            const { bag, planning } = twoGroups()
+            const result = exhaustInPlanning({ bag, exhausted: false }, planning)
+            if (!result) throw new Error('No exhaust')
+            expect(isPlanningOver(result.planning)).toBe(false)
+            expect(canDrawGroup(result.hero.bag, result.planning)).toBe(true)
+            const next = placeGroup(result.hero.bag, result.planning, [Wild, Dark])
+            expect(next.planning.groups).toBe(3)
+            expect(types(next.planning.missTrack)).toEqual([Dark, Dark])
+        })
+
+        it('frees a full Miss track and forgets the runes of that group that fit nowhere', () => {
+            const start = startPlanning(bagOf(Fire, ...darks), 'hero')
+            const once = placeGroup(start.bag, start.planning, [Dark, Dark, Dark])
+            const full = placeGroup(once.bag, once.planning, [Dark, Dark, Dark])
+            expect(full.planning.leftovers).toEqual([Dark])
+            const result = exhaustInPlanning({ bag: full.bag, exhausted: false }, full.planning)
+            // The 2 Dark runes on the track return; the 3rd was already back in the bag.
+            expect(result?.returned).toEqual([Dark, Dark])
+            expect(missCount(result?.planning ?? full.planning)).toBe(3)
+            expect(result?.planning.leftovers).toEqual([])
+            expect(result?.hero.bag.inBag).toHaveLength(4)
+        })
+
+        it('returns the last group only once', () => {
+            const { bag, planning } = twoGroups()
+            const result = exhaustInPlanning({ bag, exhausted: false }, planning)
+            if (!result) throw new Error('No exhaust')
+            // Even with the card refreshed, the older group stays on the table.
+            expect(
+                exhaustInPlanning({ ...result.hero, exhausted: false }, result.planning)
+            ).toBeNull()
+            expect(canExhaustInPlanning(result.planning, false)).toBe(false)
+        })
+
+        it('exhausts after a stop and opens planning again', () => {
+            const start = startPlanning(bagOf(Fire, Water, Wild, ...darks), 'hero')
+            const once = placeGroup(start.bag, start.planning, [Dark, Dark, Fire])
+            const twice = placeGroup(once.bag, once.planning, [Dark, Dark, Water])
+            const stopped = stopPlanning(twice.planning)
+            expect(missCount(stopped)).toBe(4)
+            expect(canExhaustInPlanning(stopped, false)).toBe(true)
+            const result = exhaustInPlanning({ bag: twice.bag, exhausted: false }, stopped)
+            expect(result?.returned).toEqual([Water, Dark, Dark])
+            expect(missCount(result?.planning ?? stopped)).toBe(2)
+            expect(result?.planning.stopped).toBe(false)
+            expect(canDrawGroup(result?.hero.bag ?? twice.bag, result?.planning ?? stopped)).toBe(
+                true
+            )
+            // The hero may stop again.
+            expect(stopPlanning(result?.planning ?? stopped).stopped).toBe(true)
+        })
+
+        it('does not exhaust an exhausted card, nor before a draw', () => {
+            const { bag, planning } = twoGroups()
+            expect(canExhaustInPlanning(planning, false)).toBe(true)
+            expect(canExhaustInPlanning(planning, true)).toBe(false)
+            expect(exhaustInPlanning({ bag, exhausted: true }, planning)).toBeNull()
+            const start = startPlanning(bagOf(Fire), 'hero')
+            expect(
+                exhaustInPlanning({ bag: start.bag, exhausted: false }, start.planning)
+            ).toBeNull()
+            expect(canExhaustInPlanning(start.planning, false)).toBe(false)
+        })
     })
 
     it.each([
