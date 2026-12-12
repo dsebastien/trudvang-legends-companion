@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isPlanningOver, MISS_TRACK_SIZE, planningOf } from '../../src/domain/combat'
+import { combatPhase, isPlanningOver, MISS_TRACK_SIZE, planningOf } from '../../src/domain/combat'
 import { canLevelUp, classOf, featName } from '../../src/domain/progress'
 import { parseAppData } from '../../src/store/storage'
 import { CharacterName, RuneType } from '../../src/enums'
@@ -70,6 +70,24 @@ describe('UI snapshot scenarios', () => {
         expect(planning?.missTrack).toHaveLength(MISS_TRACK_SIZE)
         expect(hero?.exhausted).toBe(true)
         expect(campaign.undo.length).toBeGreaterThan(0)
+    })
+
+    it('party-ready: two combats, the one of Lydana and Volgr ready for resolution', () => {
+        const campaign = onlyCampaign('party-ready')
+        const [region, other] = campaign.combats
+        expect(region?.heroes).toHaveLength(2)
+        expect(other?.heroes).toHaveLength(1)
+        expect(region && combatPhase(region, campaign.activeCharacterId ?? '')).toBe('ready')
+        expect(region?.heroes[1]?.missTrack).toHaveLength(MISS_TRACK_SIZE)
+        expect(other && combatPhase(other, other.heroes[0]?.characterId ?? '')).toBe('planning')
+    })
+
+    it('party-resolution: resolution started, then a forced exhaust that leaves the effect', () => {
+        const campaign = onlyCampaign('party-resolution')
+        const [region] = campaign.combats
+        expect(region?.resolution).toHaveLength(2)
+        expect(campaign.characters.find((item) => item.name === 'Lydana')?.exhausted).toBe(true)
+        expect(region?.resolution?.[0]?.heroCardMiss).toBe(false)
     })
 
     it('level-up: Volgr can level up, with feat names from the feat catalog', () => {
