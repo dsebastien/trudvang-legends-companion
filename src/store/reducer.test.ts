@@ -541,6 +541,53 @@ describe('reducer combat', () => {
         expect(reducer(state, { type: 'combat/end', campaignId: campaign.id })).toBe(state)
     })
 
+    it('gives 1 XP to each hero in the combat when the enemies are defeated, as one undo step', () => {
+        const { state, campaign, hero, other } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        const otherIds = { campaignId: campaign.id, characterId: other.id }
+        let next = reducer(state, {
+            type: 'character/progress',
+            ...ids,
+            progress: changeXp(hero.progress, 2),
+            undoKind: 'xp'
+        })
+        next = reducer(next, { type: 'combat/start', ...ids })
+        next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
+        next = reducer(next, { type: 'combat/stop', ...ids })
+        next = reducer(next, { type: 'combat/start', ...otherIds })
+        const ended = reducer(next, {
+            type: 'combat/end',
+            campaignId: campaign.id,
+            enemiesDefeated: true
+        })
+        const [first, second] = ended.campaigns[0]?.characters ?? []
+        expect(combatOf(ended)).toBeNull()
+        expect(first?.progress.xp).toBe(3)
+        expect(first?.progress.totalXp).toBe(3)
+        expect(second?.progress.xp).toBe(1)
+        expect(first?.bag.drawn).toEqual([])
+        expect(first?.bag.inBag).toHaveLength(15)
+        const steps = ended.campaigns[0]?.undo.slice(-2) ?? []
+        expect(steps.map((entry) => entry.kind)).toEqual(['combat-victory', 'combat-victory'])
+        expect(steps[0]?.group).toBeDefined()
+        expect(steps[1]?.group).toBe(steps[0]?.group)
+
+        // A manual XP change after it is its own step: it does not merge into the end of the combat.
+        const more = reducer(ended, {
+            type: 'character/progress',
+            ...ids,
+            progress: changeXp(first?.progress ?? hero.progress, 1),
+            undoKind: 'xp'
+        })
+        expect(more.campaigns[0]?.undo).toHaveLength((ended.campaigns[0]?.undo.length ?? 0) + 1)
+
+        // One undo restores the XP, the bags and the combat of every hero.
+        const undone = reducer(ended, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(undone.campaigns[0]?.characters).toEqual(next.campaigns[0]?.characters)
+        expect(combatOf(undone)).toEqual(combatOf(next))
+        expect(undone.campaigns[0]?.undo).toEqual(next.campaigns[0]?.undo)
+    })
+
     it('exhausts the hero card in planning: the last group returns to the bag', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }

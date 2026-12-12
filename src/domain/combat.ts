@@ -37,6 +37,23 @@ export const missZone = (count: number): MissZone =>
 
 export const missCount = (planning: HeroPlanning): number => planning.missTrack.length
 
+export type MissTrackEffect = {
+    /** The statuses that trigger: positive, none (neutral) or negative. */
+    zone: MissZone
+    /** True when the Miss effect of the hero card triggers too. */
+    heroCardMiss: boolean
+}
+
+/**
+ * The effect of the Miss track at the start of resolution (R p.20): the zone gives the statuses
+ * that trigger, the permanent one of the dashboard included. With a full track, the Miss effect of
+ * an exhausted hero card also triggers.
+ */
+export const missTrackEffect = (planning: HeroPlanning, exhausted: boolean): MissTrackEffect => {
+    const zone = missZone(missCount(planning))
+    return { zone, heroCardMiss: exhausted && zone === 'negative' }
+}
+
 /** Planning ends when the hero stops or when the Miss track is full. */
 export const isPlanningOver = (planning: HeroPlanning): boolean =>
     planning.stopped || missCount(planning) >= MISS_TRACK_SIZE

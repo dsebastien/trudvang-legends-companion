@@ -14,6 +14,7 @@ import {
     lastGroup,
     lastGroupOnTable,
     missCount,
+    missTrackEffect,
     missZone,
     moveRune,
     placeGroup,
@@ -158,6 +159,49 @@ describe('combat planning', () => {
         expect(ended.hero.progress.xp).toBe(0)
         // The end with enemies defeated (ticket #13) gives XP through the same function.
         expect(endCombatForHero(hero, 1).hero.progress.xp).toBe(1)
+    })
+
+    it('gives the effect of the Miss track at resolution for each count of runes', () => {
+        const withMisses = (count: number) => {
+            const start = startPlanning(bagOf(...Array<RuneType>(6).fill(Dark)), 'hero')
+            let planning = start.planning
+            let bag = start.bag
+            for (let drawn = 0; drawn < count; drawn += 3) {
+                const group = Array<RuneType>(Math.min(3, count - drawn)).fill(Dark)
+                const placed = placeGroup(bag, planning, group)
+                bag = placed.bag
+                planning = placed.planning
+            }
+            return stopPlanning(planning)
+        }
+        const zones = [0, 1, 2, 3, 4, 5].map((count) => missTrackEffect(withMisses(count), false))
+        expect(zones.map((effect) => effect.zone)).toEqual([
+            'positive',
+            'positive',
+            'positive',
+            'positive',
+            'neutral',
+            'negative'
+        ])
+        expect(zones.every((effect) => !effect.heroCardMiss)).toBe(true)
+        // The Miss effect of the hero card triggers only with an exhausted card and a full track.
+        expect(missTrackEffect(withMisses(5), true).heroCardMiss).toBe(true)
+        expect(missTrackEffect(withMisses(4), true)).toEqual({
+            zone: 'neutral',
+            heroCardMiss: false
+        })
+        expect(missTrackEffect(withMisses(3), true).heroCardMiss).toBe(false)
+    })
+
+    it('gives 1 XP when the enemies are defeated, with every rune back in the bag', () => {
+        const start = startPlanning(bagOf(Fire, Dark, Water, Wild), 'hero')
+        const drawn = placeGroup(start.bag, start.planning, [Fire, Dark, Water])
+        const progress = { ...emptyProgress(), xp: 2, totalXp: 5 }
+        const ended = endCombatForHero({ bag: drawn.bag, progress }, 1)
+        expect(ended.hero.progress.xp).toBe(3)
+        expect(ended.hero.progress.totalXp).toBe(6)
+        expect(ended.hero.bag.drawn).toEqual([])
+        expect([...ended.hero.bag.inBag].sort()).toEqual([Dark, Fire, Water, Wild].sort())
     })
 
     it('moves a rune from the feats to the Miss track and back with a tap', () => {
