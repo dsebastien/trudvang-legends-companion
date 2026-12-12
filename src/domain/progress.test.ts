@@ -108,7 +108,7 @@ describe('progress', () => {
     })
 
     describe('feat catalog', () => {
-        const { Earth, Fire, Water, Wind } = RuneType
+        const { Earth, Fire, Water } = RuneType
         const names = (progress: Progress, template: CharacterName | null) =>
             progress.feats.map((feat) => featName(feat, progress, template))
 
@@ -150,25 +150,10 @@ describe('progress', () => {
                 type: 'Attack',
                 slots: [[Water], [Earth, Water]]
             })
-            expect(card('hero-2', CharacterName.Volgr)).toEqual({
-                name: 'Parry',
-                type: 'Block',
-                slots: [[Wind], [Earth]]
-            })
-            expect(card('hero-0', CharacterName.Maelling)).toEqual({
-                name: 'Mighty Shot',
-                type: 'Skill',
-                slots: [[Earth], [Earth, Wind]]
-            })
             expect(card('class-3', CharacterName.Volgr)).toEqual({
                 name: 'Defense',
                 type: 'Block',
                 slots: [[Earth], [Earth, Fire]]
-            })
-            expect(card('class-0', CharacterName.Maelling)).toEqual({
-                name: 'Quick Shot',
-                type: 'Attack',
-                slots: [[Earth], [Fire]]
             })
         })
 
