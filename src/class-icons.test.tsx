@@ -40,6 +40,19 @@ const heroHeader = (name: string) => {
 
 const progressPanel = () => screen.getByRole('region', { name: 'Experience and feats' })
 
+/** The class pictures in an element, named or decorative. */
+const classPictures = (element: HTMLElement, file: string) =>
+    [...element.querySelectorAll('img')].filter((img) => img.src.includes(`/classes/${file}`))
+
+const classFeatRows = () =>
+    within(progressPanel())
+        .getAllByRole('listitem')
+        .filter((row) => row.textContent.includes('Warrior'))
+
+const openManage = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('link', { name: 'Manage' }))
+}
+
 describe('class icons', () => {
     beforeEach(() => {
         localStorage.clear()
@@ -53,18 +66,57 @@ describe('class icons', () => {
         expect(within(kattly).getByRole('img', { name: 'Vitner Weaver class' })).toBeInTheDocument()
     })
 
-    it('shows the Warrior icon for Volgr in the switcher, the header and the feats', async () => {
+    it('shows the class icon in the Add characters roster of the Manage page', async () => {
+        const user = await start()
+        await openManage(user)
+        const add = screen.getByRole('region', { name: 'Add characters' })
+        const maelling = within(add).getByRole('button', { name: /Maelling/ })
+        expect(within(maelling).getByRole('img', { name: 'Ranger class' })).toBeInTheDocument()
+    })
+
+    it('shows the Warrior icon for Volgr in the hero switcher', async () => {
         await start()
         expect(
             within(switcherChip('Volgr')).getByRole('img', { name: 'Warrior class' })
         ).toBeInTheDocument()
+    })
+
+    it('shows the Warrior icon for Volgr in the hero header', async () => {
+        await start()
         expect(
             within(heroHeader('Volgr')).getByRole('img', { name: 'Warrior class' })
         ).toBeInTheDocument()
-        // Beside the class picker, and on each of the 4 class feats.
-        expect(within(progressPanel()).getAllByRole('img', { name: 'Warrior class' })).toHaveLength(
-            5
-        )
+    })
+
+    it('shows the class picture beside the class picker, which keeps its name', async () => {
+        await start()
+        const picker = within(progressPanel()).getByRole('combobox', { name: 'Class' })
+        expect(picker).toHaveValue('Warrior')
+        const field = picker.closest('.class-picker')
+        if (!(field instanceof HTMLElement)) throw new Error('No class picker')
+        // The class name shows in the picker, so the picture is decorative.
+        expect(classPictures(field, 'warrior')).toHaveLength(1)
+        expect(within(field).queryByRole('img', { name: CLASS_ICON })).not.toBeInTheDocument()
+    })
+
+    it('shows a decorative class picture on each class feat', async () => {
+        await start()
+        const rows = classFeatRows()
+        expect(rows).toHaveLength(4)
+        for (const row of rows) {
+            expect(classPictures(row, 'warrior')).toHaveLength(1)
+            expect(within(row).queryByRole('img', { name: CLASS_ICON })).not.toBeInTheDocument()
+        }
+    })
+
+    it('shows the class icon in the party list of the Manage page', async () => {
+        const user = await start()
+        await openManage(user)
+        const party = screen.getByRole('region', { name: 'Party' })
+        const [volgr, astrid] = within(party).getAllByRole('listitem')
+        if (!volgr || !astrid) throw new Error('Missing party rows')
+        expect(within(volgr).getByRole('img', { name: 'Warrior class' })).toBeInTheDocument()
+        expect(within(astrid).queryByRole('img', { name: CLASS_ICON })).not.toBeInTheDocument()
     })
 
     it('shows no class icon for a custom hero with no class, until a class is chosen', async () => {
@@ -77,9 +129,7 @@ describe('class icons', () => {
         expect(
             within(heroHeader('Astrid')).queryByRole('img', { name: CLASS_ICON })
         ).not.toBeInTheDocument()
-        expect(
-            within(progressPanel()).queryByRole('img', { name: CLASS_ICON })
-        ).not.toBeInTheDocument()
+        expect(progressPanel().querySelector('img[src*="/classes/"]')).toBeNull()
 
         await user.selectOptions(within(progressPanel()).getByRole('combobox'), 'Bard')
         expect(
@@ -97,16 +147,5 @@ describe('class icons', () => {
         expect(
             within(switcherChip('Astrid')).queryByRole('img', { name: CLASS_ICON })
         ).not.toBeInTheDocument()
-    })
-
-    it('shows the class icon in the party list of the Manage page', async () => {
-        const user = await start()
-        await user.click(screen.getByRole('link', { name: /Manage/ }))
-        const party = screen.getByRole('region', { name: 'Party' })
-        const rows = within(party).getAllByRole('listitem')
-        const [volgr, astrid] = rows
-        if (!volgr || !astrid) throw new Error('Missing party rows')
-        expect(within(volgr).getByRole('img', { name: 'Warrior class' })).toBeInTheDocument()
-        expect(within(astrid).queryByRole('img', { name: CLASS_ICON })).not.toBeInTheDocument()
     })
 })

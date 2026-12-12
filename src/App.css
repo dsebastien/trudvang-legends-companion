@@ -1950,6 +1950,12 @@ kbd {
     font-size: 0.78rem;
 }
 
+.class-picker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .class-field {
     display: flex;
     align-items: center;

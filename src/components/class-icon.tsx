@@ -20,10 +20,11 @@ const ICONS: Partial<Record<string, string>> = {
     'Warrior': warrior
 }
 
-type Props = { heroClass: string | null; size?: number | undefined }
+/** Decorative: the image has no text, as the class name shows beside it. */
+type Props = { heroClass: string | null; size?: number | undefined; decorative?: boolean }
 
 /** The icon of a class, named "Warrior class". Nothing for a hero with no class or no icon. */
-const ClassIcon = ({ heroClass, size = 20 }: Props) => {
+const ClassIcon = ({ heroClass, size = 20, decorative = false }: Props) => {
     const src = heroClass ? ICONS[heroClass] : undefined
     if (!heroClass || !src) return null
     const label = `${heroClass} class`
@@ -33,8 +34,8 @@ const ClassIcon = ({ heroClass, size = 20 }: Props) => {
             width={size}
             height={size}
             src={src}
-            alt={label}
-            title={label}
+            alt={decorative ? '' : label}
+            title={decorative ? undefined : label}
         />
     )
 }
