@@ -24,7 +24,10 @@ const CharacterRow = ({ campaignId, character, isFirst, isLast }: RowProps) => {
 
     return (
         <li className='manage-row'>
-            <HeroClassIcon character={character} size={24} />
+            {/* A slot of fixed width, empty for a hero with no class, so the names line up. */}
+            <span className='manage-class-slot'>
+                <HeroClassIcon character={character} size={24} />
+            </span>
             <input
                 className='text-input'
                 aria-label={`Name of ${character.name}`}

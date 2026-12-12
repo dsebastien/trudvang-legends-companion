@@ -1570,6 +1570,13 @@ kbd {
     gap: 8px;
 }
 
+.manage-class-slot {
+    display: flex;
+    width: 24px;
+    flex: none;
+    justify-content: center;
+}
+
 .manage-row .text-input {
     flex: 1 1 200px;
 }
