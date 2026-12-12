@@ -81,6 +81,40 @@ export const formatPercent = (value: number): string => {
     return `${Math.round(percent)}%`
 }
 
+/**
+ * The chance that a draw of `draws` runes (or every rune of a smaller bag), without replacement,
+ * passes a test. Exact: it walks every mix of rune types the draw can give, each weighted by the
+ * number of ways to draw it (multivariate hypergeometric). 0 with an empty bag.
+ */
+export const drawChance = (
+    inBag: readonly RuneType[],
+    draws: number,
+    succeeds: (drawn: RuneType[]) => boolean
+): number => {
+    const size = Math.min(draws, inBag.length)
+    const all = choose(inBag.length, size)
+    if (size <= 0 || all === 0) return 0
+    const counts = runeOrder.map((type) => inBag.filter((rune) => rune === type).length)
+    let success = 0
+    const walk = (index: number, drawn: RuneType[], weight: number) => {
+        const type = runeOrder[index]
+        if (type === undefined) {
+            if (drawn.length === size && succeeds(drawn)) success += weight
+            return
+        }
+        const available = counts[index] ?? 0
+        const left = size - drawn.length
+        for (let take = 0; take <= Math.min(available, left); take++)
+            walk(
+                index + 1,
+                [...drawn, ...Array<RuneType>(take).fill(type)],
+                weight * choose(available, take)
+            )
+    }
+    walk(0, [], 1)
+    return Math.min(1, Math.max(0, success / all))
+}
+
 export type RuneTarget = Partial<Record<RuneType, number>>
 
 /**

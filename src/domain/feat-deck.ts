@@ -12,6 +12,7 @@ import type {
 import type { Rng } from './bag'
 import { planningOf } from './combat'
 import { FEAT_SLOTS, featCard, featName } from './progress'
+import type { HandFeat } from './rune-slots'
 
 /** The feat cards each hero draws at planning: 4 for every hero (R p.25). */
 export const FEAT_HAND_SIZE = 4
@@ -152,7 +153,8 @@ export const canPickMore = (planning: HeroPlanning, progress: Progress): boolean
 
 /**
  * A tap on a feat card when the players pick their physical cards: it picks the card, or unpicks
- * a picked one. A card beyond the limit, or a card the hero does not have, is not picked.
+ * a picked one. A card beyond the limit, or a card the hero does not have, is not picked. A card
+ * that holds a rune, or any card while runes wait to be placed, is not unpicked.
  */
 export const togglePickedFeat = (
     planning: HeroPlanning,
@@ -160,12 +162,27 @@ export const togglePickedFeat = (
     progress: Progress
 ): HeroPlanning => {
     if (planning.featMode !== 'pick') return planning
-    if (planning.featCards.includes(card))
+    if (planning.featCards.includes(card)) {
+        // A card that holds a rune keeps it (R p.19), and runes to place keep their free slots.
+        const holds = planning.onFeats.some((rune) => rune.on?.card === card)
+        if (holds || planning.toPlace.length > 0) return planning
         return { ...planning, featCards: planning.featCards.filter((item) => item !== card) }
+    }
     if (!heroFeatCards(progress).includes(card) || planning.featCards.length >= pickLimit(planning))
         return planning
     return { ...planning, featCards: [...planning.featCards, card] }
 }
+
+/** The cards in hand with their rune slots from the catalog, for the placement of runes. */
+export const handFeats = (
+    planning: HeroPlanning,
+    progress: Progress,
+    template: CharacterName | null
+): HandFeat[] =>
+    planning.featCards.map((id) => ({
+        id,
+        slots: featCardView(id, progress, template).card?.slots ?? null
+    }))
 
 /** A feat card as the app shows it. */
 export type FeatCardView = {

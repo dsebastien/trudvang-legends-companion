@@ -10,6 +10,7 @@ import {
     FEAT_HAND_SIZE,
     featCardView,
     fullFeatDeck,
+    handFeats,
     heroFeatCards,
     isFullFeatDeck,
     pickLimit,
@@ -205,5 +206,38 @@ describe('feat deck', () => {
             level: 'Ultimate',
             card: null
         })
+    })
+
+    it('gives the cards in hand with their rune slots, or none for a card with no slot data', () => {
+        const typed: Progress = {
+            ...emptyProgress(),
+            feats: emptyProgress().feats.map((feat) =>
+                feat.slot === 'hero-1' ? { ...feat, customName: 'Kick' } : feat
+            )
+        }
+        const { Earth, Wind } = RuneType
+        expect(handFeats(pickPlanning(['hero-2', 'hero-1']), typed, CharacterName.Volgr)).toEqual([
+            { id: 'hero-2', slots: [[Wind], [Earth]] },
+            { id: 'hero-1', slots: null }
+        ])
+    })
+
+    it('keeps a picked card that holds a rune, or while runes wait to be placed', () => {
+        const progress = emptyProgress()
+        const rune = { type: RuneType.Wind, group: 1 }
+        const holding: HeroPlanning = {
+            ...pickPlanning(['hero-2', 'class-0']),
+            groups: 1,
+            onFeats: [{ ...rune, on: { card: 'hero-2', slot: 0 } }]
+        }
+        expect(togglePickedFeat(holding, 'hero-2', progress)).toBe(holding)
+        expect(togglePickedFeat(holding, 'class-0', progress).featCards).toEqual(['hero-2'])
+        const waiting: HeroPlanning = { ...pickPlanning(['hero-2']), groups: 1, toPlace: [rune] }
+        expect(togglePickedFeat(waiting, 'hero-2', progress)).toBe(waiting)
+        // A new card only adds free slots: it may come while runes wait.
+        expect(togglePickedFeat(waiting, 'hero-0', progress).featCards).toEqual([
+            'hero-2',
+            'hero-0'
+        ])
     })
 })

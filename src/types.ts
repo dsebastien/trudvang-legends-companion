@@ -137,16 +137,35 @@ export type LuckStats = {
     expected: RuneTally
 }
 
+/** A rune slot of a feat card in hand: the card, and the index of the slot on it (from 0). */
+export type SlotRef = {
+    card: FeatCardId
+    slot: number
+}
+
 /** A rune on the table in a combat, with the number of the group of 3 it came from (1 for the first). */
 export type PlacedRune = {
     type: RuneType
     group: number
+    /**
+     * The rune slot that holds the rune, for a rune on a feat card with slot data. Absent: the
+     * rune is "on a feat" with no known slot (a feat with no slot data, or an older save).
+     */
+    on?: SlotRef
 }
 
-/** The planning of one hero in a combat. The app records only "on a feat" or "on the Miss track". */
+/**
+ * The planning of one hero in a combat. A rune is on a rune slot of a feat card in hand, "on a
+ * feat" with no known slot, on the Miss track, or waits to be placed.
+ */
 export type HeroPlanning = {
     characterId: string
     onFeats: PlacedRune[]
+    /**
+     * The runes of the last group that fit a free slot of a feat card with slot data: they wait
+     * for the player to place them (R p.25). Draws and stops wait until none is left.
+     */
+    toPlace: PlacedRune[]
     /** The runes on the Miss track, from left to right. 5 slots. */
     missTrack: PlacedRune[]
     /** The number of groups drawn so far. The runes of the last group carry this number. */

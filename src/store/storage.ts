@@ -339,6 +339,7 @@ const parsePlanning = (
     return {
         characterId: value.characterId,
         onFeats,
+        toPlace: [],
         missTrack,
         groups,
         leftovers: parseRuneList(value.leftovers) ?? [],
