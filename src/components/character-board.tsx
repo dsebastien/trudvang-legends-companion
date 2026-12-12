@@ -151,6 +151,10 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
         dispatch({ type: 'character/refresh', ...ids })
     }
 
+    const startResolution = () => {
+        if (party) dispatch({ type: 'combat/resolve', campaignId, combatId: party.combatId })
+    }
+
     const endCombat = (end: CombatEnd) => {
         if (party) dispatch({ type: 'combat/end', campaignId, combatId: party.combatId, end })
     }
@@ -192,6 +196,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     onMove={combatMove}
                     onSendBack={combatSendBack}
                     onExhaust={combatExhaust}
+                    onResolve={startResolution}
                     onEnd={endCombat}
                 />
             )

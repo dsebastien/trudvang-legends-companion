@@ -48,6 +48,10 @@ const stop = async (user: User) => {
     await user.click(within(planning()).getByRole('button', { name: 'Stop drawing' }))
 }
 
+const startResolution = async (user: User) => {
+    await user.click(within(planning()).getByRole('button', { name: 'Start resolution' }))
+}
+
 const endCombat = async (user: User, end: 'Enemies defeated' | 'Combat over') => {
     await user.click(within(planning()).getByRole('button', { name: end }))
     const confirm = within(planning()).getByRole('group', { name: 'End the combat' })
@@ -115,6 +119,9 @@ describe('party combat', () => {
             within(chip('Maelling')).getByText('Combat 1 · Planning · Miss 0/5')
         ).toBeInTheDocument()
         await stop(user)
+        // Every hero is done: resolution waits for the tap.
+        expect(resolution()).toBeNull()
+        await startResolution(user)
         expect(
             within(resolution() ?? planning()).getByText(
                 'Positive statuses trigger, the permanent one included'
@@ -171,6 +178,24 @@ describe('party combat', () => {
         expect(
             within(chip('Lydana')).getByText('Combat 1 · Planning · Miss 0/5')
         ).toBeInTheDocument()
+    })
+
+    it('lets the last hero who fills the Miss track still exhaust before resolution', async () => {
+        const user = await start()
+        await startCombat(user, ['Maelling'])
+        await draw(user)
+        await stop(user)
+        // Maelling: 3 Dark runes, then Dark, Dark, Wind fill the Miss track.
+        await user.click(chip('Maelling'))
+        random.mockReturnValue(0.99)
+        await draw(user)
+        await draw(user)
+        expect(within(missTrack()).getByText('5 / 5')).toBeInTheDocument()
+        expect(within(planning()).getByRole('button', { name: 'Start resolution' })).toBeEnabled()
+        await user.click(within(planning()).getByRole('button', { name: 'Exhaust hero card' }))
+        expect(within(missTrack()).getByText('3 / 5')).toBeInTheDocument()
+        expect(within(planning()).queryByRole('button', { name: 'Start resolution' })).toBeNull()
+        expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toBeEnabled()
     })
 
     it('runs a combat in each region and ends one without the other', async () => {

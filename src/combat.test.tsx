@@ -32,6 +32,10 @@ const xpShown = () =>
         .getByText('XP')
         .closest('div')
         ?.querySelector('strong')?.textContent
+/** "Start resolution", once every hero in the combat is done planning. */
+const startResolution = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(within(planning()).getByRole('button', { name: 'Start resolution' }))
+}
 /** Ends the combat with one of the 2 ends, through the confirmation. */
 const endCombat = async (
     user: ReturnType<typeof userEvent.setup>,
@@ -86,7 +90,8 @@ describe('combat planning', () => {
         // Dark, Dark, Wind: the first Dark rune fills the track, the second one fits nowhere.
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
         expect(within(missTrack()).getByText('5 / 5')).toBeInTheDocument()
-        expect(within(resolution()).getByText(/Negative statuses trigger/)).toBeInTheDocument()
+        expect(within(missTrack()).getByText(/Negative statuses trigger/)).toBeInTheDocument()
+        expect(within(planning()).getByRole('button', { name: 'Start resolution' })).toBeEnabled()
         expect(within(planning()).getByText(/1 rune fit nowhere/)).toBeInTheDocument()
         expect(within(planning()).getByText(/The Miss track is full/)).toBeInTheDocument()
         expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toBeDisabled()
@@ -255,7 +260,7 @@ describe('hero card', () => {
         expect(within(switcher()).getByText('Exhausted')).toBeInTheDocument()
     })
 
-    it('offers no exhaust once resolution starts, and Undo takes the stop back', async () => {
+    it('keeps the exhaust after a stop until Start resolution, then locks it', async () => {
         const user = await start()
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
         // 3 Dark runes, then Earth, Earth, Fire.
@@ -263,19 +268,26 @@ describe('hero card', () => {
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
         random.mockReturnValue(0)
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
-        // Alone in the combat: the stop starts resolution, and the exhaust is a planning action.
         await user.click(within(planning()).getByRole('button', { name: 'Stop drawing' }))
+        // Alone in the combat and done: resolution waits for the tap, the exhaust is still there.
+        expect(within(planning()).queryByRole('region', { name: 'Resolution' })).toBeNull()
+        expect(exhaustButton()).toBeEnabled()
+
+        await startResolution(user)
         expect(within(resolution()).getByText(/Positive statuses trigger/)).toBeInTheDocument()
         expect(within(planning()).queryByRole('button', { name: 'Exhaust hero card' })).toBeNull()
+        expect(within(planning()).queryByRole('button', { name: 'Start resolution' })).toBeNull()
         await user.keyboard('e')
         expect(within(heroCard()).getByText('Ready')).toBeInTheDocument()
 
-        await user.click(screen.getByRole('button', { name: 'Undo Lydana: stop drawing' }))
+        // Undo takes the start of resolution back; the exhaust opens planning again.
+        await user.click(screen.getByRole('button', { name: 'Undo Lydana: start of resolution' }))
         expect(within(planning()).queryByRole('region', { name: 'Resolution' })).toBeNull()
         await user.click(exhaustButton())
         expect(within(missTrack()).getByText('3 / 5')).toBeInTheDocument()
         expect(runesIn(onFeats())).toBe(0)
         expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toBeEnabled()
+        expect(within(planning()).queryByRole('button', { name: 'Start resolution' })).toBeNull()
     })
 
     it('flips the hero card on a forced exhaust, with no rune back to the bag', async () => {
@@ -318,6 +330,7 @@ describe('resolution and end of combat', () => {
         expect(within(missTrack()).getByText(/At resolution/)).toBeInTheDocument()
 
         await user.click(within(planning()).getByRole('button', { name: 'Stop drawing' }))
+        await startResolution(user)
         expect(
             within(resolution()).getByText('Positive statuses trigger, the permanent one included')
         ).toBeInTheDocument()
@@ -346,6 +359,7 @@ describe('resolution and end of combat', () => {
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
         await user.click(within(planning()).getByRole('button', { name: 'Stop drawing' }))
+        await startResolution(user)
         await endCombat(user, 'Enemies defeated')
         const id = loadAppData().campaigns[0]?.id ?? ''
 
@@ -373,6 +387,7 @@ describe('resolution and end of combat', () => {
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
         expect(within(missTrack()).getByText('5 / 5')).toBeInTheDocument()
+        await startResolution(user)
         expect(
             within(resolution()).getByText('Negative statuses trigger, the permanent one included')
         ).toBeInTheDocument()

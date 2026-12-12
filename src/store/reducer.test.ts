@@ -816,6 +816,13 @@ describe('reducer party combat', () => {
         state.campaigns[0]?.characters.find((character) => character.id === id)
     const undo = (state: AppData) =>
         reducer(state, { type: 'campaign/undo', campaignId: state.campaigns[0]?.id ?? '' })
+    /** "Start resolution" for the combat at this place of the list. */
+    const resolve = (state: AppData, index = 0) =>
+        reducer(state, {
+            type: 'combat/resolve',
+            campaignId: state.campaigns[0]?.id ?? '',
+            combatId: combatsOf(state)[index]?.id ?? ''
+        })
     /** Three heroes of the roster, each with a full bag. */
     const party = () => {
         const heroes = DEFAULT_CHARACTERS.slice(0, 3).map(characterFromTemplate)
@@ -864,30 +871,39 @@ describe('reducer party combat', () => {
         expect(characterOf(next, b.characterId)?.bag.drawn).toHaveLength(3)
     })
 
-    it('starts resolution only when every hero of the combat is done, then locks it', () => {
+    it('starts resolution on demand once every hero of the combat is done, then locks it', () => {
         const { state, a, b } = party()
         let next = reducer(state, { type: 'combat/start', ...a, others: [b.characterId] })
         next = reducer(next, { type: 'combat/draw', ...a, runes: [Dark, Fire, Water] })
         next = reducer(next, { type: 'combat/draw', ...b, runes: [Dark, Dark, Dark] })
         next = reducer(next, { type: 'combat/stop', ...a })
-        expect(combatsOf(next)[0]?.resolution).toBeUndefined()
-        // Before resolution, a hero who stopped may still exhaust and plan again.
-        const reopened = reducer(next, { type: 'combat/exhaust', ...a })
-        expect(reopened.campaigns[0]?.combats[0]?.heroes[0]?.stopped).toBe(false)
+        // B still plans: no resolution yet.
+        expect(resolve(next)).toBe(next)
 
+        // B fills the Miss track: every hero is done, but resolution waits for the tap.
         const done = reducer(next, { type: 'combat/draw', ...b, runes: [Dark, Dark, Fire] })
-        expect(combatsOf(done)[0]?.resolution).toEqual([
+        expect(combatsOf(done)[0]?.resolution).toBeUndefined()
+        // Until then, the hero with the full track may still exhaust and plan again.
+        const rescued = reducer(done, { type: 'combat/exhaust', ...b })
+        expect(rescued.campaigns[0]?.combats[0]?.heroes[1]?.missTrack).toHaveLength(3)
+
+        const resolved = resolve(done)
+        expect(combatsOf(resolved)[0]?.resolution).toEqual([
             { characterId: a.characterId, zone: 'positive', heroCardMiss: false },
             { characterId: b.characterId, zone: 'negative', heroCardMiss: false }
         ])
+        const steps = resolved.campaigns[0]?.undo.slice(-2) ?? []
+        expect(steps.map((entry) => entry.kind)).toEqual(['combat-resolve', 'combat-resolve'])
+        expect(steps[1]?.group).toBe(steps[0]?.group)
+        expect(resolve(resolved)).toBe(resolved)
         // Exhaust hero card is a planning action: refused once resolution has started.
-        expect(reducer(done, { type: 'combat/exhaust', ...a })).toBe(done)
+        expect(reducer(resolved, { type: 'combat/exhaust', ...b })).toBe(resolved)
         // A forced exhaust or a refresh flips the card but leaves the effect as it was.
-        const forced = reducer(done, { type: 'character/exhaust', ...b })
-        expect(characterOf(forced, b.characterId)?.exhausted).toBe(true)
-        expect(combatsOf(forced)).toEqual(combatsOf(done))
-        // Undo of the last draw takes resolution back.
-        expect(combatsOf(undo(done))[0]?.resolution).toBeUndefined()
+        const forced = reducer(resolved, { type: 'character/exhaust', ...a })
+        expect(characterOf(forced, a.characterId)?.exhausted).toBe(true)
+        expect(combatsOf(forced)).toEqual(combatsOf(resolved))
+        // One undo takes the start of resolution back.
+        expect(combatsOf(undo(resolved))).toEqual(combatsOf(done))
     })
 
     it('runs two combats at once and ends each on its own', () => {
@@ -903,10 +919,11 @@ describe('reducer party combat', () => {
             b.characterId,
             c.characterId
         ])
-        // A stop in one combat does not start resolution in the other.
-        next = reducer(next, { type: 'combat/stop', ...a })
+        // Resolution in one combat leaves the other one in planning.
+        next = resolve(reducer(next, { type: 'combat/stop', ...a }))
         expect(combatsOf(next)[0]?.resolution).toBeDefined()
         expect(combatsOf(next)[1]?.resolution).toBeUndefined()
+        expect(resolve(next, 1)).toBe(next)
 
         // Combat over for A: B and C keep planning.
         const over = reducer(next, {
@@ -970,14 +987,15 @@ describe('reducer party combat', () => {
         ])
     })
 
-    it('starts resolution when the last hero still planning leaves the party', () => {
+    it('lets resolution start when the last hero still planning leaves the party', () => {
         const { state, a, b } = party()
         let next = reducer(state, { type: 'combat/start', ...a, others: [b.characterId] })
         next = reducer(next, { type: 'combat/draw', ...a, runes: [Dark, Fire, Water] })
         next = reducer(next, { type: 'combat/stop', ...a })
         next = reducer(next, { type: 'character/remove', ...b })
         expect(combatsOf(next)[0]?.heroes).toHaveLength(1)
-        expect(combatsOf(next)[0]?.resolution).toEqual([
+        expect(combatsOf(next)[0]?.resolution).toBeUndefined()
+        expect(combatsOf(resolve(next))[0]?.resolution).toEqual([
             { characterId: a.characterId, zone: 'positive', heroCardMiss: false }
         ])
     })

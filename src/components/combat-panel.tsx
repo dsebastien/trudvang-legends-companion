@@ -5,7 +5,6 @@ import {
     canExhaustInPlanning,
     canSendBack,
     combatOdds,
-    isPlanningOver,
     MISS_TRACK_SIZE,
     missCount,
     missZone,
@@ -63,9 +62,11 @@ type Props = {
     onSendBack: (index: number) => void
     /** "Exhaust hero card": the card flips and the last group drawn goes back to the bag. */
     onExhaust: () => void
+    /** "Start resolution": keeps the effect of each hero's Miss track and ends planning. */
+    onResolve: () => void
     /**
-     * Ends the combat of the hero: every rune of its heroes goes back in the bag. With the enemies defeated, each hero in
-     * the combat gains 1 XP; "Combat over" gives none.
+     * Ends the combat of the hero: every rune of its heroes goes back in the bag. With the
+     * enemies defeated, each hero in the combat gains 1 XP; "Combat over" gives none.
      */
     onEnd: (end: CombatEnd) => void
 }
@@ -108,14 +109,16 @@ const CombatPanel = ({
     onMove,
     onSendBack,
     onExhaust,
+    onResolve,
     onEnd
 }: Props) => {
     const [confirming, setConfirming] = useState<CombatEnd | null>(null)
-    const over = isPlanningOver(planning)
+    const { phase } = party
+    const over = phase !== 'planning'
     const misses = missCount(planning)
     const zone = missZone(misses)
-    // Resolution starts when every hero in the combat is done planning; its effect is kept then.
-    const effect = party.resolution
+    // The effect of the Miss track, kept when the players start resolution.
+    const effect = phase === 'resolution' ? party.resolution : undefined
     const canExhaust = !effect && canExhaustInPlanning(planning, exhausted)
     const canPutBack = planning.onFeats.some((rune) => canSendBack(planning, rune))
     const odds = combatOdds(bag.inBag, planning)
@@ -181,13 +184,27 @@ const CombatPanel = ({
             {party.heroes.length > 1 && (
                 <p className='combat-party'>In this combat: {party.heroes.join(', ')}</p>
             )}
-            {over && !effect && (
+            {phase === 'waiting' && (
                 <p className='combat-waiting'>
-                    Resolution starts when every hero in this combat has stopped or has a full Miss
-                    track. Still planning: {party.stillPlanning.join(', ')}.
+                    Resolution can start when every hero in this combat has stopped or has a full
+                    Miss track. Still planning: {party.stillPlanning.join(', ')}.
                     {canExhaust &&
                         ' Exhaust hero card still takes the last runes back and opens planning again.'}
                 </p>
+            )}
+            {phase === 'ready' && (
+                <div className='combat-ready'>
+                    <p className='combat-waiting'>
+                        Every hero in this combat is done planning.
+                        {canExhaust &&
+                            ' Exhaust hero card still takes the last runes back and opens planning again.'}{' '}
+                        Start resolution when the whole party is ready: the effects of the Miss
+                        tracks are kept then.
+                    </p>
+                    <button type='button' className='button button-primary' onClick={onResolve}>
+                        Start resolution
+                    </button>
+                </div>
             )}
             {leftovers > 0 && (
                 <p className='combat-leftovers'>

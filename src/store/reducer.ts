@@ -19,6 +19,7 @@ import { addDraw } from '../domain/luck'
 import { exhaustHeroCard, refreshHeroCard } from '../domain/hero-card'
 import { drawForTest, endTest, isValidTest, redrawForTest } from '../domain/hero-test'
 import {
+    canStartResolution,
     combatOf,
     endCombatForHero,
     exhaustInPlanning,
@@ -134,6 +135,11 @@ export type Action =
           /** Enemies defeated (each hero in the combat gains 1 XP) or Combat over (no XP). */
           end: CombatEnd
       }
+    /**
+     * "Start resolution" for a combat whose heroes are all done planning: the effect of each
+     * hero's Miss track is kept from then on.
+     */
+    | { type: 'combat/resolve'; campaignId: string; combatId: string }
     /** "Exhaust hero card" in planning: the card flips and the last group returns to the bag. */
     | { type: 'combat/exhaust'; campaignId: string; characterId: string }
     /** A forced exhaust: an effect flips the hero card, and no rune returns to the bag. */
@@ -280,16 +286,6 @@ const isInResolution = (state: AppData, campaignId: string, characterId: string)
     return campaign !== undefined && combatOf(campaign, characterId)?.resolution !== undefined
 }
 
-/**
- * Starts resolution in each combat whose heroes are all done planning, with the hero card of
- * each hero as it is now. A combat already in resolution keeps its effects.
- */
-const settleCombats = (combats: Combat[], characters: CampaignCharacter[]): Combat[] => {
-    const isExhausted = (id: string) =>
-        characters.find((character) => character.id === id)?.exhausted ?? false
-    return combats.map((combat) => startResolution(combat, isExhausted))
-}
-
 /** The combats with the planning of one hero replaced in the combat the hero is in. */
 const withPlanning = (combats: Combat[], planning: HeroPlanning): Combat[] =>
     combats.map((combat) =>
@@ -342,7 +338,7 @@ const updateCombatWithUndo = (
         return {
             ...campaign,
             characters,
-            combats: settleCombats(withPlanning(campaign.combats, change.planning), characters),
+            combats: withPlanning(campaign.combats, change.planning),
             undo: trimUndo([...campaign.undo, entry])
         }
     })
@@ -396,10 +392,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const undo = campaign.undo.filter(
                     (entry) => entry.characterId !== action.characterId
                 )
-                const combats = settleCombats(
-                    keepKnownHeroes(campaign.combats, characters),
-                    characters
-                )
+                const combats = keepKnownHeroes(campaign.combats, characters)
                 return { ...campaign, characters, activeCharacterId, undo, combats }
             })
         case 'character/move':
@@ -651,6 +644,29 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     undo: trimUndo([...campaign.undo, ...entries])
                 }
             })
+        case 'combat/resolve':
+            return updateCampaign(state, action.campaignId, (campaign) => {
+                const combat = campaign.combats.find((item) => item.id === action.combatId)
+                if (!combat || !canStartResolution(combat)) return campaign
+                const inIt = (id: string) => combat.heroes.some((item) => item.characterId === id)
+                const isExhausted = (id: string) =>
+                    campaign.characters.find((character) => character.id === id)?.exhausted ?? false
+                // One undo step for every hero in the combat; the steps keep the combats.
+                const group = combat.heroes.length > 1 ? newId() : undefined
+                const entries = campaign.characters
+                    .filter((character) => inIt(character.id))
+                    .map((character): UndoEntry => ({
+                        ...snapshot(character, 'combat-resolve', group),
+                        combats: campaign.combats
+                    }))
+                return {
+                    ...campaign,
+                    combats: campaign.combats.map((item) =>
+                        item === combat ? startResolution(item, isExhausted) : item
+                    ),
+                    undo: trimUndo([...campaign.undo, ...entries])
+                }
+            })
         case 'combat/exhaust':
             // "Exhaust hero card" is a planning action: no more once the combat is in resolution.
             if (isInResolution(state, action.campaignId, action.characterId)) return state
@@ -778,7 +794,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 // A step that changed the combats restores them; any other step leaves them as they are.
                 const withCombats = entries.find((item) => item.combats !== undefined)
                 const combats = withCombats?.combats
-                    ? settleCombats(keepKnownHeroes(withCombats.combats, characters), characters)
+                    ? keepKnownHeroes(withCombats.combats, characters)
                     : campaign.combats
                 // A single step selects its character again; a party step keeps the selection.
                 const owner = characters.find((character) => character.id === last.characterId)

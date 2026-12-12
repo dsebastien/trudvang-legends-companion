@@ -172,6 +172,7 @@ export type UndoKind =
     | 'combat-return'
     | 'combat-end'
     | 'combat-victory'
+    | 'combat-resolve'
     | 'exhaust-card'
     | 'forced-exhaust'
     | 'refresh'
