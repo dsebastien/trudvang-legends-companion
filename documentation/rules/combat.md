@@ -7,7 +7,7 @@ A combat happens in the Engage phase when a hero is in a region with enemies. Th
 All heroes in the combat do these steps at the same time (R p.25):
 
 1. Use items and companions with the Instant keyword, if they want to.
-2. Draw 4 feat cards from the feat deck. When the deck is empty, shuffle the feat discard pile to make a new deck.
+2. Draw 4 feat cards from the feat deck. When the deck is empty, shuffle the feat discard pile to make a new deck. An instant item that says "play a Feat" draws more feat cards, in addition to the 4 (FAQ p.1).
 3. Draw 3 runes from the rune bag and place each one:
     - on a matching slot of one of the 4 feats drawn (a Wild rune fits any slot), or
     - on the first free slot of the Miss track, from left to right, when no slot matches or when the rune is a Dark rune.
@@ -17,7 +17,7 @@ A feat with the Instant keyword triggers as soon as all its slots hold runes (R 
 
 Planning ends for a hero when the hero stops, or when all 5 slots of the Miss track hold runes. When the Miss track is full and some drawn runes fit nowhere, those runes go back to the bag and the hero stops drawing (R p.25, note). Resolution starts when every hero in the combat has stopped or has a full Miss track (R p.25).
 
-There is no limit of 7 runes in a combat. The number of runes drawn depends on the stops and on the Miss track. The 7-rune count belongs to tests only.
+The numbers 4 and 3 are the draw power of the hero dashboard, the same for every hero (R p.7). See [Heroes and classes](heroes-and-classes.md). There is no limit of 7 runes in a combat. The number of runes drawn depends on the stops and on the Miss track. The 7-rune count belongs to tests only.
 
 ## The Miss track and statuses
 
