@@ -11,6 +11,7 @@ Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0
 - Luck per hero and for the party: the runes drawn against the expected counts.
 - Campaign journal with sessions, quests and chapters, and story keywords.
 - Installable app that works offline after the first visit, and a switch that keeps the screen on.
+- The bag contents of each hero show the starting runes and the gained runes apart. Gain rune adds a gained rune, Remove rune takes a gained rune first, and "End adventure" removes every gained rune of the party after a confirmation.
 
 ## [2.0.0] - 2026-12-12
 

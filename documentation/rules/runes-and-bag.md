@@ -26,3 +26,6 @@ At the end of an adventure, the players remove every rune that is not a starting
 
 - The default bag of each roster hero is the set of starting runes from the original Rune Draw app.
 - The app keeps the starting runes apart from the gained runes. "End adventure" removes the gained runes (decision of the combat grill, 2026-12-12).
+- "Remove rune" takes a gained rune of the type first, then a starting rune. The rune comes out of the bag first, then off the table.
+- "End adventure" also puts every rune on the table back in the bag. "Reset to the default bag" sets the starting runes back to the hero card and keeps the gained runes.
+- Old saves read their bag contents as starting runes, with no gained rune.
