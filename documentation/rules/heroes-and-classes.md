@@ -69,7 +69,7 @@ These names match the rulebook examples for Maelling (R p.25, p.32, p.33).
 
 For the other heroes and classes, no source gives the final names of the feats:
 
-- The 2019 Kickstarter class spotlights show prototype hands of 2 hero cards and 2 class cards per hero, for example Maelling's Longbow, Forsaken Sword, Hunter Traps and Concentration.
-- The rulebook examples use other names. Maelling has Tracking, Dodge, Focus, Quick Shot, Mighty Shot and Crippling Shot, and Lydana has Soul Shatter, Lindwurm's Blood, Troll's Strength and Silence (R p.25, p.32, p.33).
-- So the 2019 names are not the final card names. The app keeps no feat names for these heroes and classes: players type the names from their cards.
+- The 2019 Kickstarter class spotlights show prototype hands of 2 hero cards and 2 class cards per hero. Their names differ from the final cards of Maelling, so the app does not use them.
+- The rulebook examples name 4 feats of Lydana: Soul Shatter, Lindwurm's Blood, Troll's Strength and Silence (R p.25, p.32, p.33). They do not say which are hero feats and which are class feats, so the app does not use them yet.
+- The app keeps no feat names for these heroes and classes: players type the names from their cards.
 - The Level II and Legendary cards, and the Ultimate feats, are not in the catalog yet. The naming of the Legendary versions is not confirmed.
