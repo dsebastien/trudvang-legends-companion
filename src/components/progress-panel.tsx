@@ -126,24 +126,26 @@ const ProgressPanel = ({ campaignId, character }: Props) => {
                     <span>
                         {progress.totalXp} XP gained in the campaign · {XP_PER_LEVEL} XP per upgrade
                     </span>
-                    <label className='class-field'>
-                        <span>Class</span>
-                        <select
-                            className='text-input'
-                            value={heroClass ?? ''}
-                            onChange={(event) => {
-                                save({ ...progress, heroClass: event.target.value || null })
-                            }}
-                        >
-                            <option value=''>Unknown</option>
-                            {CLASSES.map((name) => (
-                                <option key={name} value={name}>
-                                    {name}
-                                </option>
-                            ))}
-                        </select>
-                        <ClassIcon heroClass={heroClass} />
-                    </label>
+                    <div className='class-picker'>
+                        <label className='class-field'>
+                            <span>Class</span>
+                            <select
+                                className='text-input'
+                                value={heroClass ?? ''}
+                                onChange={(event) => {
+                                    save({ ...progress, heroClass: event.target.value || null })
+                                }}
+                            >
+                                <option value=''>Unknown</option>
+                                {CLASSES.map((name) => (
+                                    <option key={name} value={name}>
+                                        {name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <ClassIcon heroClass={heroClass} decorative />
+                    </div>
                 </div>
             </div>
 
@@ -197,7 +199,7 @@ const ProgressPanel = ({ campaignId, character }: Props) => {
                                 )}
                                 <span className='feat-source'>
                                     {!isHeroSlot(feat.slot) && (
-                                        <ClassIcon heroClass={heroClass} size={12} />
+                                        <ClassIcon heroClass={heroClass} size={12} decorative />
                                     )}
                                     {isHeroSlot(feat.slot) ? 'Hero' : (heroClass ?? 'Class')}
                                     {card && ` · ${card.type}`}
