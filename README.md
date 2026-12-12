@@ -20,6 +20,11 @@ Trudvang Legends is a board game by CMON. This project is not affiliated with CM
 - See the contents of the bag and the odds for each rune type: the next rune, at least one and at least two in the next draw, and the expected count.
 - Change the rune bag of a character, or reset it to the default bag of the roster.
 - Keep notes per character and per campaign, and read the recent draws of each character.
+- Undo the last rune action of the campaign: a draw, a test, an exhaust, a rune put back, or a change of a bag.
+- Tell the app which runes you need, for example 2 Fire and 1 Earth, and read the chance to get all of them in the next draw. An option lets Wild runes count as any type.
+- Follow the luck of each hero and of the party: the runes drawn against the counts the bag made likely.
+- Keep a campaign journal: sessions with their date and notes, quests and chapters, and story keywords.
+- Install the app on a phone or a computer, and use it without a network after the first visit. A switch keeps the screen on during play.
 
 ### Keyboard shortcuts
 
@@ -34,6 +39,7 @@ On the campaign page:
 | `T`         | Test 7                                    |
 | `E`         | Exhaust 3                                 |
 | `R`         | Put all drawn runes back                  |
+| `U`         | Undo (also `Ctrl+Z` or `Cmd+Z`)           |
 
 ## Development
 
