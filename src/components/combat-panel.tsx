@@ -8,9 +8,9 @@ import {
     isPlanningOver,
     MISS_TRACK_SIZE,
     missCount,
-    missTrackEffect,
     missZone,
     type CombatEnd,
+    type CombatParty,
     type MissZone,
     type RunePlace
 } from '../domain/combat'
@@ -52,6 +52,8 @@ const SLOT_ZONES: MissZone[] = Array.from({ length: MISS_TRACK_SIZE }, (_, index
 type Props = {
     bag: BagState
     planning: HeroPlanning
+    /** The combat the hero is in: its heroes, who still plans, and the effect at resolution. */
+    party: CombatParty
     /** True when the hero card is exhausted. */
     exhausted: boolean
     onDraw: () => void
@@ -62,7 +64,7 @@ type Props = {
     /** "Exhaust hero card": the card flips and the last group drawn goes back to the bag. */
     onExhaust: () => void
     /**
-     * Ends the combat: every rune goes back in the bag. With the enemies defeated, each hero in
+     * Ends the combat of the hero: every rune of its heroes goes back in the bag. With the enemies defeated, each hero in
      * the combat gains 1 XP; "Combat over" gives none.
      */
     onEnd: (end: CombatEnd) => void
@@ -99,6 +101,7 @@ const TableRune = ({ rune, recent, moveLabel, onMove }: RuneProps) => {
 const CombatPanel = ({
     bag,
     planning,
+    party,
     exhausted,
     onDraw,
     onStop,
@@ -111,8 +114,9 @@ const CombatPanel = ({
     const over = isPlanningOver(planning)
     const misses = missCount(planning)
     const zone = missZone(misses)
-    const effect = missTrackEffect(planning, exhausted)
-    const canExhaust = canExhaustInPlanning(planning, exhausted)
+    // Resolution starts when every hero in the combat is done planning; its effect is kept then.
+    const effect = party.resolution
+    const canExhaust = !effect && canExhaustInPlanning(planning, exhausted)
     const canPutBack = planning.onFeats.some((rune) => canSendBack(planning, rune))
     const odds = combatOdds(bag.inBag, planning)
     const recent = (rune: PlacedRune) => rune.group === planning.groups
@@ -124,7 +128,7 @@ const CombatPanel = ({
         <section className='rune-panel combat-panel' aria-label='Combat planning'>
             <div className='panel-heading'>
                 <div>
-                    <span className='section-kicker'>Combat</span>
+                    <span className='section-kicker'>Combat {party.number}</span>
                     <h2>Planning</h2>
                 </div>
                 <span className='panel-count'>
@@ -151,15 +155,17 @@ const CombatPanel = ({
                 >
                     Stop drawing
                 </button>
-                <button
-                    type='button'
-                    className='button button-quiet'
-                    disabled={!canExhaust}
-                    onClick={onExhaust}
-                    title='Shortcut: E. The hero card flips and the last runes drawn go back to the bag'
-                >
-                    <span aria-hidden='true'>↶</span> Exhaust hero card
-                </button>
+                {!effect && (
+                    <button
+                        type='button'
+                        className='button button-quiet'
+                        disabled={!canExhaust}
+                        onClick={onExhaust}
+                        title='Shortcut: E. The hero card flips and the last runes drawn go back to the bag'
+                    >
+                        <span aria-hidden='true'>↶</span> Exhaust hero card
+                    </button>
+                )}
             </div>
             <p className='combat-status' role='status'>
                 {planning.stopped
@@ -172,6 +178,17 @@ const CombatPanel = ({
                         ? 'The bag is empty. Stop drawing to end planning.'
                         : 'A Dark rune goes to the Miss track by itself. Tap any other rune to move it to the Miss track and back.'}
             </p>
+            {party.heroes.length > 1 && (
+                <p className='combat-party'>In this combat: {party.heroes.join(', ')}</p>
+            )}
+            {over && !effect && (
+                <p className='combat-waiting'>
+                    Resolution starts when every hero in this combat has stopped or has a full Miss
+                    track. Still planning: {party.stillPlanning.join(', ')}.
+                    {canExhaust &&
+                        ' Exhaust hero card still takes the last runes back and opens planning again.'}
+                </p>
+            )}
             {leftovers > 0 && (
                 <p className='combat-leftovers'>
                     {leftovers} {leftovers === 1 ? 'rune' : 'runes'} fit nowhere and went back to
@@ -193,8 +210,8 @@ const CombatPanel = ({
                     </div>
                 </div>
             )}
-            {over && (
-                <section className={`combat-resolution is-${zone}`} aria-label='Resolution'>
+            {effect && (
+                <section className={`combat-resolution is-${effect.zone}`} aria-label='Resolution'>
                     <h3>Resolution</h3>
                     <ul className='resolution-effects'>
                         <li>{RESOLUTION_TEXT[effect.zone]}</li>
@@ -203,8 +220,6 @@ const CombatPanel = ({
                     <p className='resolution-hint'>
                         Use your feats and items, and let the enemies attack, at the table. Then end
                         the combat.
-                        {canExhaust &&
-                            ' Exhaust hero card still takes the last runes back and opens planning again.'}
                     </p>
                 </section>
             )}
@@ -269,7 +284,7 @@ const CombatPanel = ({
                             )
                         })}
                     </div>
-                    {!over && (
+                    {!effect && (
                         <p className='miss-zone'>
                             At resolution: <strong>{ZONE_TEXT[zone]}</strong>
                         </p>
@@ -305,7 +320,7 @@ const CombatPanel = ({
                 <div className='combat-end' role='group' aria-label='End of the combat'>
                     <button
                         type='button'
-                        className={`button ${over ? 'button-primary' : 'button-secondary'}`}
+                        className={`button ${effect ? 'button-primary' : 'button-secondary'}`}
                         title='The region is free of enemies: each hero in the combat gains 1 XP'
                         onClick={() => {
                             setConfirming('victory')

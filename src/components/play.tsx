@@ -11,7 +11,14 @@ import UndoButton from './undo-button'
 import EndAdventure from './end-adventure'
 import { canLevelUp, heroLevel } from '../domain/progress'
 import { HeroClassIcon } from './class-icon'
-import { planningOf } from '../domain/combat'
+import {
+    combatOf,
+    combatParty,
+    isPlanningOver,
+    MISS_TRACK_SIZE,
+    missCount,
+    planningOf
+} from '../domain/combat'
 import { useWakeLock } from './use-wake-lock'
 
 export const CampaignNotFound = () => (
@@ -67,6 +74,8 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
         <nav className='character-switcher' aria-label='Characters'>
             {campaign.characters.map((character, index) => {
                 const isActive = index === activeIndex
+                const combat = combatOf(campaign, character.id)
+                const planning = planningOf(campaign, character.id)
                 return (
                     <button
                         key={character.id}
@@ -98,6 +107,15 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
                                 </span>
                             )}
                         </span>
+                        {combat && planning && (
+                            <span
+                                className={`switch-combat ${isPlanningOver(planning) ? 'is-stopped' : 'is-planning'}`}
+                            >
+                                Combat {campaign.combats.indexOf(combat) + 1} ·{' '}
+                                {isPlanningOver(planning) ? 'Stopped' : 'Planning'} · Miss{' '}
+                                {missCount(planning)}/{MISS_TRACK_SIZE}
+                            </span>
+                        )}
                         <span className='switch-runes' aria-hidden='true'>
                             {character.bag.drawn.map((rune, runeIndex) => (
                                 <DisplayedRune
@@ -178,6 +196,7 @@ const Play = () => {
                         campaignId={campaign.id}
                         character={active}
                         planning={planningOf(campaign, active.id)}
+                        party={combatParty(campaign, active.id)}
                     />
                     <CampaignNotes campaign={campaign} />
                     <p className='shortcut-hint'>

@@ -12,13 +12,20 @@ import {
     returnRune,
     TEST_SIZE
 } from '../domain/bag'
-import { canDrawGroup, type CombatEnd, type RunePlace } from '../domain/combat'
+import {
+    canDrawGroup,
+    combatOf,
+    type CombatEnd,
+    type CombatParty,
+    type RunePlace
+} from '../domain/combat'
 import { testDrawSize } from '../domain/hero-test'
 import { logEntry } from '../domain/campaign'
 import { AppContext } from '../store/app-context'
 import type { BagState, CampaignCharacter, HeroPlanning, LogEntry, LogKind } from '../types'
 import CombatPanel from './combat-panel'
 import TestPanel, { type TestChoice } from './test-panel'
+import CombatStart from './combat-start'
 import HeroCard from './hero-card'
 import DisplayedRune from './displayed-rune'
 import OddsPanel from './odds-panel'
@@ -48,10 +55,18 @@ type Props = {
     character: CampaignCharacter
     /** The planning of this hero when the hero is in a combat. */
     planning?: HeroPlanning | undefined
+    /** The combat this hero is in, as the combat panel shows it. */
+    party?: CombatParty | undefined
 }
 
-const CharacterBoard = ({ campaignId, character, planning }: Props) => {
-    const [, dispatch] = useContext(AppContext)
+const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
+    const [state, dispatch] = useContext(AppContext)
+    const [picking, setPicking] = useState(false)
+    const campaign = state.campaigns.find((item) => item.id === campaignId)
+    // The heroes who can start a combat: a hero is in one combat at most, and not in a test.
+    const free = (campaign?.characters ?? []).filter(
+        (item) => campaign && !combatOf(campaign, item.id) && !item.test
+    )
     const { bag } = character
     const ids = { campaignId, characterId: character.id }
     const drawSize = regularDrawSize(bag)
@@ -94,8 +109,16 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
         if (result.returned.length > 0) commit(result.bag, logEntry('return', result.returned))
     }
 
+    // With other heroes free to fight, the player picks the heroes of the region first.
     const startCombat = () => {
-        dispatch({ type: 'combat/start', ...ids })
+        if (free.some((item) => item.id !== character.id)) setPicking(true)
+        else dispatch({ type: 'combat/start', ...ids })
+    }
+
+    const startCombatWith = (characterIds: string[]) => {
+        const [first, ...others] = characterIds
+        setPicking(false)
+        if (first) dispatch({ type: 'combat/start', campaignId, characterId: first, others })
     }
 
     // The draw is random, so it happens here; the reducer places the runes it receives.
@@ -129,7 +152,7 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
     }
 
     const endCombat = (end: CombatEnd) => {
-        dispatch({ type: 'combat/end', campaignId, end })
+        if (party) dispatch({ type: 'combat/end', campaignId, combatId: party.combatId, end })
     }
 
     // A test draws from every rune of the bag: the runes on the table go back first.
@@ -157,11 +180,12 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
     }
 
     const drawPanel = () => {
-        if (planning)
+        if (planning && party)
             return (
                 <CombatPanel
                     bag={bag}
                     planning={planning}
+                    party={party}
                     exhausted={character.exhausted}
                     onDraw={combatDraw}
                     onStop={combatStop}
@@ -391,6 +415,16 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
                         </button>
                     </div>
                 </section>
+            )}
+            {mode === 'free' && picking && (
+                <CombatStart
+                    heroes={free}
+                    activeId={character.id}
+                    onStart={startCombatWith}
+                    onCancel={() => {
+                        setPicking(false)
+                    }}
+                />
             )}
             <div className='draw-board'>
                 {drawPanel()}

@@ -2194,6 +2194,54 @@ kbd {
     line-height: 1.5;
 }
 
+.combat-party,
+.combat-waiting {
+    margin: 8px 0 0;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.combat-waiting {
+    color: var(--color-gold-bright);
+}
+
+.combat-start {
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 12px;
+    background: var(--color-surface-raised);
+}
+
+.combat-start-question {
+    margin: 0;
+    color: var(--color-text);
+    font-size: 0.85rem;
+}
+
+.combat-start-heroes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin-bottom: 12px;
+}
+
+.combat-start .toolbar {
+    justify-content: flex-start;
+    margin: 0;
+}
+
+.switch-combat {
+    color: var(--color-gold-bright);
+    font-size: 0.66rem;
+    white-space: nowrap;
+}
+
+.switch-combat.is-stopped {
+    color: var(--color-muted);
+}
+
 .combat-leftovers {
     display: flex;
     flex-wrap: wrap;

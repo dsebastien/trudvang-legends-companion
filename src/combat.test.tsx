@@ -138,14 +138,14 @@ describe('combat planning', () => {
         await user.click(within(planning()).getByRole('button', { name: 'Combat over' }))
         await user.click(within(planning()).getByRole('button', { name: 'Keep fighting' }))
         expect(runesIn(onFeats())).toBe(3)
-        expect(loadAppData().campaigns[0]?.combat).not.toBeNull()
+        expect(loadAppData().campaigns[0]?.combats).toHaveLength(1)
 
         // Combat over: every rune back in the bag, no more combat, no XP.
         await endCombat(user, 'Combat over')
         expect(screen.queryByRole('region', { name: 'Combat planning' })).not.toBeInTheDocument()
         expect(inBag()).toBe(15)
         expect(xpShown()).toBe('0 / 3')
-        expect(loadAppData().campaigns[0]?.combat).toBeNull()
+        expect(loadAppData().campaigns[0]?.combats).toEqual([])
         await user.click(screen.getByRole('button', { name: 'Undo combat over' }))
         expect(runesIn(onFeats())).toBe(3)
 
@@ -255,28 +255,27 @@ describe('hero card', () => {
         expect(within(switcher()).getByText('Exhausted')).toBeInTheDocument()
     })
 
-    it('exhausts after Stop drawing and opens planning again', async () => {
+    it('offers no exhaust once resolution starts, and Undo takes the stop back', async () => {
         const user = await start()
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
-        // 3 Dark runes, then Earth, Earth, Fire: a tap puts 1 Earth rune on the Miss track too.
+        // 3 Dark runes, then Earth, Earth, Fire.
         random.mockReturnValue(0.99)
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
         random.mockReturnValue(0)
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
-        const [earth] = within(onFeats()).getAllByRole('button', {
-            name: 'Move the earth rune to the Miss track'
-        })
-        if (!earth) throw new Error('No Earth rune on the feats')
-        await user.click(earth)
-        expect(within(missTrack()).getByText('4 / 5')).toBeInTheDocument()
+        // Alone in the combat: the stop starts resolution, and the exhaust is a planning action.
         await user.click(within(planning()).getByRole('button', { name: 'Stop drawing' }))
-        expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toBeDisabled()
+        expect(within(resolution()).getByText(/Positive statuses trigger/)).toBeInTheDocument()
+        expect(within(planning()).queryByRole('button', { name: 'Exhaust hero card' })).toBeNull()
+        await user.keyboard('e')
+        expect(within(heroCard()).getByText('Ready')).toBeInTheDocument()
 
+        await user.click(screen.getByRole('button', { name: 'Undo Lydana: stop drawing' }))
+        expect(within(planning()).queryByRole('region', { name: 'Resolution' })).toBeNull()
         await user.click(exhaustButton())
         expect(within(missTrack()).getByText('3 / 5')).toBeInTheDocument()
         expect(runesIn(onFeats())).toBe(0)
         expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toBeEnabled()
-        expect(within(planning()).getByRole('button', { name: 'Stop drawing' })).toBeEnabled()
     })
 
     it('flips the hero card on a forced exhaust, with no rune back to the bag', async () => {

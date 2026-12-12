@@ -19,6 +19,7 @@ import { addDraw } from '../domain/luck'
 import { exhaustHeroCard, refreshHeroCard } from '../domain/hero-card'
 import { drawForTest, endTest, isValidTest, redrawForTest } from '../domain/hero-test'
 import {
+    combatOf,
     endCombatForHero,
     exhaustInPlanning,
     moveRune,
@@ -26,6 +27,7 @@ import {
     planningOf,
     sendBackToBag,
     startPlanning,
+    startResolution,
     stopPlanning,
     COMBAT_END_XP,
     type CombatEnd,
@@ -94,7 +96,14 @@ export type Action =
           bag: BagState
           entry?: LogEntry | undefined
       }
-    | { type: 'combat/start'; campaignId: string; characterId: string }
+    | {
+          type: 'combat/start'
+          campaignId: string
+          /** A hero of the region, not in a combat yet. */
+          characterId: string
+          /** The other heroes of that region who fight too. A hero already in a combat stays out. */
+          others?: string[] | undefined
+      }
     | {
           type: 'combat/draw'
           campaignId: string
@@ -120,6 +129,8 @@ export type Action =
     | {
           type: 'combat/end'
           campaignId: string
+          /** The combat that ends. The other combats of the campaign go on. */
+          combatId: string
           /** Enemies defeated (each hero in the combat gains 1 XP) or Combat over (no XP). */
           end: CombatEnd
       }
@@ -263,23 +274,46 @@ const isInCombat = (state: AppData, campaignId: string, characterId: string): bo
     return campaign !== undefined && planningOf(campaign, characterId) !== undefined
 }
 
-/** The combat with the planning of one hero replaced, or added when the hero was not in it. */
-const withPlanning = (combat: Combat | null, planning: HeroPlanning): Combat => {
-    const heroes = combat?.heroes ?? []
-    return {
-        heroes: heroes.some((item) => item.characterId === planning.characterId)
-            ? heroes.map((item) => (item.characterId === planning.characterId ? planning : item))
-            : [...heroes, planning]
-    }
+/** True when the combat of the hero is in resolution: planning actions are over for it. */
+const isInResolution = (state: AppData, campaignId: string, characterId: string): boolean => {
+    const campaign = state.campaigns.find((item) => item.id === campaignId)
+    return campaign !== undefined && combatOf(campaign, characterId)?.resolution !== undefined
 }
 
-/** The combat without the heroes that are not in the campaign any more. Null when none is left. */
-const keepKnownHeroes = (combat: Combat | null, characters: CampaignCharacter[]): Combat | null => {
-    if (!combat) return null
-    const heroes = combat.heroes.filter((planning) =>
-        characters.some((character) => character.id === planning.characterId)
+/**
+ * Starts resolution in each combat whose heroes are all done planning, with the hero card of
+ * each hero as it is now. A combat already in resolution keeps its effects.
+ */
+const settleCombats = (combats: Combat[], characters: CampaignCharacter[]): Combat[] => {
+    const isExhausted = (id: string) =>
+        characters.find((character) => character.id === id)?.exhausted ?? false
+    return combats.map((combat) => startResolution(combat, isExhausted))
+}
+
+/** The combats with the planning of one hero replaced in the combat the hero is in. */
+const withPlanning = (combats: Combat[], planning: HeroPlanning): Combat[] =>
+    combats.map((combat) =>
+        combat.heroes.some((item) => item.characterId === planning.characterId)
+            ? {
+                  ...combat,
+                  heroes: combat.heroes.map((item) =>
+                      item.characterId === planning.characterId ? planning : item
+                  )
+              }
+            : combat
     )
-    return heroes.length > 0 ? { heroes } : null
+
+/** The combats without the heroes that are not in the campaign any more. An empty combat goes. */
+const keepKnownHeroes = (combats: Combat[], characters: CampaignCharacter[]): Combat[] => {
+    const known = (id: string) => characters.some((character) => character.id === id)
+    return combats.flatMap((combat): Combat[] => {
+        const heroes = combat.heroes.filter((planning) => known(planning.characterId))
+        if (heroes.length === combat.heroes.length) return [combat]
+        if (heroes.length === 0) return []
+        const { resolution, ...rest } = combat
+        const kept = resolution?.filter((effect) => known(effect.characterId))
+        return [{ ...rest, heroes, ...(kept ? { resolution: kept } : {}) }]
+    })
 }
 
 type CombatChange = { character: CampaignCharacter; planning: HeroPlanning }
@@ -293,24 +327,22 @@ const updateCombatWithUndo = (
     campaignId: string,
     characterId: string,
     kind: UndoKind,
-    update: (
-        character: CampaignCharacter,
-        planning: HeroPlanning | undefined
-    ) => CombatChange | null
+    update: (character: CampaignCharacter, planning: HeroPlanning) => CombatChange | null
 ): AppData =>
     updateCampaign(state, campaignId, (campaign) => {
         const index = campaign.characters.findIndex((character) => character.id === characterId)
         const current = campaign.characters[index]
-        if (!current) return campaign
-        const change = update(current, planningOf(campaign, characterId))
+        const planning = planningOf(campaign, characterId)
+        if (!current || !planning) return campaign
+        const change = update(current, planning)
         if (!change) return campaign
         const characters = [...campaign.characters]
         characters[index] = change.character
-        const entry: UndoEntry = { ...snapshot(current, kind), combat: campaign.combat }
+        const entry: UndoEntry = { ...snapshot(current, kind), combats: campaign.combats }
         return {
             ...campaign,
             characters,
-            combat: withPlanning(campaign.combat, change.planning),
+            combats: settleCombats(withPlanning(campaign.combats, change.planning), characters),
             undo: trimUndo([...campaign.undo, entry])
         }
     })
@@ -364,8 +396,11 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const undo = campaign.undo.filter(
                     (entry) => entry.characterId !== action.characterId
                 )
-                const combat = keepKnownHeroes(campaign.combat, characters)
-                return { ...campaign, characters, activeCharacterId, undo, combat }
+                const combats = settleCombats(
+                    keepKnownHeroes(campaign.combats, characters),
+                    characters
+                )
+                return { ...campaign, characters, activeCharacterId, undo, combats }
             })
         case 'character/move':
             return updateCampaign(state, action.campaignId, (campaign) => {
@@ -429,8 +464,8 @@ export const reducer = (state: AppData, action: Action): AppData => {
             )
         case 'campaign/end-adventure':
             return updateCampaign(state, action.campaignId, (campaign) => {
-                // The end of an adventure would break the planning of a combat: end the combat first.
-                if (campaign.combat) return campaign
+                // The end of an adventure would break the planning of a combat: end every combat first.
+                if (campaign.combats.length > 0) return campaign
                 // One undo step for the whole party: every entry of the action shares a group.
                 const group = newId()
                 const entries: UndoEntry[] = []
@@ -487,27 +522,46 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 : updateCharacter(state, action.campaignId, action.characterId, update)
         }
         case 'combat/start':
-            return updateCombatWithUndo(
-                state,
-                action.campaignId,
-                action.characterId,
-                'combat-start',
-                (character, planning) => {
-                    if (planning || character.test) return null
+            return updateCampaign(state, action.campaignId, (campaign) => {
+                // The heroes of one region start a new combat. A hero is in one combat at most.
+                const ids = [action.characterId, ...(action.others ?? [])]
+                const heroes = campaign.characters.filter(
+                    (character, index) =>
+                        ids.includes(character.id) &&
+                        !combatOf(campaign, character.id) &&
+                        // No combat starts during a test.
+                        !character.test &&
+                        campaign.characters.indexOf(character) === index
+                )
+                if (heroes.length === 0) return campaign
+                // One undo step for every hero of the start.
+                const group = heroes.length > 1 ? newId() : undefined
+                const entries: UndoEntry[] = []
+                const plannings: HeroPlanning[] = []
+                const characters = campaign.characters.map((character) => {
+                    if (!heroes.includes(character)) return character
+                    entries.push({
+                        ...snapshot(character, 'combat-start', group),
+                        combats: campaign.combats
+                    })
                     const result = startPlanning(character.bag, character.id)
+                    plannings.push(result.planning)
                     return {
-                        character: {
-                            ...character,
-                            bag: result.bag,
-                            log:
-                                result.returned.length > 0
-                                    ? withLog(character, logEntry('reset', result.returned))
-                                    : character.log
-                        },
-                        planning: result.planning
+                        ...character,
+                        bag: result.bag,
+                        log:
+                            result.returned.length > 0
+                                ? withLog(character, logEntry('reset', result.returned))
+                                : character.log
                     }
+                })
+                return {
+                    ...campaign,
+                    characters,
+                    combats: [...campaign.combats, { id: newId(), heroes: plannings }],
+                    undo: trimUndo([...campaign.undo, ...entries])
                 }
-            )
+            })
         case 'combat/draw':
             return updateCombatWithUndo(
                 state,
@@ -515,7 +569,6 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 action.characterId,
                 'combat-draw',
                 (character, planning) => {
-                    if (!planning) return null
                     const result = placeGroup(character.bag, planning, action.runes)
                     if (result.planning === planning) return null
                     return {
@@ -536,7 +589,6 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 action.characterId,
                 'combat-move',
                 (character, planning) => {
-                    if (!planning) return null
                     const result = moveRune(character.bag, planning, action.from, action.index)
                     if (result.planning === planning) return null
                     return {
@@ -552,7 +604,6 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 action.characterId,
                 'combat-stop',
                 (character, planning) => {
-                    if (!planning) return null
                     const stopped = stopPlanning(planning)
                     return stopped === planning ? null : { character, planning: stopped }
                 }
@@ -564,7 +615,6 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 action.characterId,
                 'combat-return',
                 (character, planning) => {
-                    if (!planning) return null
                     const result = sendBackToBag(character.bag, planning, action.index)
                     if (result.planning === planning) return null
                     return {
@@ -575,16 +625,20 @@ export const reducer = (state: AppData, action: Action): AppData => {
             )
         case 'combat/end':
             return updateCampaign(state, action.campaignId, (campaign) => {
-                const { combat } = campaign
+                const combat = campaign.combats.find((item) => item.id === action.combatId)
                 if (!combat) return campaign
-                // One undo step for every hero in the combat; the steps keep the combat too.
+                const inIt = (id: string) => combat.heroes.some((item) => item.characterId === id)
+                // One undo step for every hero in the combat; the steps keep the combats too.
                 const group = newId()
                 const kind = END_UNDO_KINDS[action.end]
                 const xp = COMBAT_END_XP[action.end]
                 const entries: UndoEntry[] = []
                 const characters = campaign.characters.map((character) => {
-                    if (!planningOf(campaign, character.id)) return character
-                    entries.push({ ...snapshot(character, kind, group), combat })
+                    if (!inIt(character.id)) return character
+                    entries.push({
+                        ...snapshot(character, kind, group),
+                        combats: campaign.combats
+                    })
                     const { hero, returned } = endCombatForHero(character, xp)
                     return returned.length > 0
                         ? { ...hero, log: withLog(hero, logEntry('reset', returned)) }
@@ -593,18 +647,19 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 return {
                     ...campaign,
                     characters,
-                    combat: null,
+                    combats: campaign.combats.filter((item) => item !== combat),
                     undo: trimUndo([...campaign.undo, ...entries])
                 }
             })
         case 'combat/exhaust':
+            // "Exhaust hero card" is a planning action: no more once the combat is in resolution.
+            if (isInResolution(state, action.campaignId, action.characterId)) return state
             return updateCombatWithUndo(
                 state,
                 action.campaignId,
                 action.characterId,
                 'exhaust-card',
                 (character, planning) => {
-                    if (!planning) return null
                     const result = exhaustInPlanning(character, planning)
                     if (!result) return null
                     return {
@@ -720,16 +775,16 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     const entry = entries.find((item) => item.characterId === character.id)
                     return entry ? restore(character, entry) : character
                 })
-                // A step that changed the combat restores it; any other step leaves it as it is.
-                const withCombat = entries.find((item) => item.combat !== undefined)
-                const combat = withCombat
-                    ? keepKnownHeroes(withCombat.combat ?? null, characters)
-                    : campaign.combat
+                // A step that changed the combats restores them; any other step leaves them as they are.
+                const withCombats = entries.find((item) => item.combats !== undefined)
+                const combats = withCombats?.combats
+                    ? settleCombats(keepKnownHeroes(withCombats.combats, characters), characters)
+                    : campaign.combats
                 // A single step selects its character again; a party step keeps the selection.
                 const owner = characters.find((character) => character.id === last.characterId)
                 const activeCharacterId =
                     last.group === undefined && owner ? owner.id : campaign.activeCharacterId
-                return { ...campaign, characters, undo, combat, activeCharacterId }
+                return { ...campaign, characters, undo, combats, activeCharacterId }
             })
     }
 }

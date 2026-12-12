@@ -12,7 +12,8 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
     const [confirming, setConfirming] = useState(false)
     const hasWork = campaign.characters.some(canEndAdventure)
     // The end of an adventure would break the planning of a combat.
-    const inCombat = campaign.combat !== null
+    const inCombat = campaign.combats.length > 0
+    const lock = campaign.combats.length > 1 ? 'End every combat first' : 'End the combat first'
 
     if (!confirming || inCombat)
         return (
@@ -24,7 +25,7 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
                     aria-describedby={inCombat ? 'end-adventure-lock' : undefined}
                     title={
                         inCombat
-                            ? 'End the combat first'
+                            ? lock
                             : hasWork
                               ? 'Remove every gained rune and put every rune back in the bag'
                               : 'No gained rune and no rune on the table'
@@ -37,7 +38,7 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
                 </button>
                 {inCombat && (
                     <span id='end-adventure-lock' className='lock-note'>
-                        End the combat first
+                        {lock}
                     </span>
                 )}
             </>
