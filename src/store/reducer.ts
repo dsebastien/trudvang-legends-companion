@@ -19,11 +19,13 @@ import { addDraw } from '../domain/luck'
 import { exhaustHeroCard, refreshHeroCard } from '../domain/hero-card'
 import { drawForTest, endTest, isValidTest, redrawForTest } from '../domain/hero-test'
 import {
+    canJoinCombat,
     canStartResolution,
     combatOf,
     endCombatForHero,
     exhaustInPlanning,
     moveRune,
+    nextCombatNumber,
     placeGroup,
     planningOf,
     sendBackToBag,
@@ -100,6 +102,8 @@ export type Action =
     | {
           type: 'combat/start'
           campaignId: string
+          /** The id of the new combat, made outside the reducer. */
+          combatId: string
           /** A hero of the region, not in a combat yet. */
           characterId: string
           /** The other heroes of that region who fight too. A hero already in a combat stays out. */
@@ -517,14 +521,11 @@ export const reducer = (state: AppData, action: Action): AppData => {
         case 'combat/start':
             return updateCampaign(state, action.campaignId, (campaign) => {
                 // The heroes of one region start a new combat. A hero is in one combat at most.
+                if (campaign.combats.some((combat) => combat.id === action.combatId))
+                    return campaign
                 const ids = [action.characterId, ...(action.others ?? [])]
                 const heroes = campaign.characters.filter(
-                    (character, index) =>
-                        ids.includes(character.id) &&
-                        !combatOf(campaign, character.id) &&
-                        // No combat starts during a test.
-                        !character.test &&
-                        campaign.characters.indexOf(character) === index
+                    (character) => ids.includes(character.id) && canJoinCombat(campaign, character)
                 )
                 if (heroes.length === 0) return campaign
                 // One undo step for every hero of the start.
@@ -551,7 +552,14 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 return {
                     ...campaign,
                     characters,
-                    combats: [...campaign.combats, { id: newId(), heroes: plannings }],
+                    combats: [
+                        ...campaign.combats,
+                        {
+                            id: action.combatId,
+                            number: nextCombatNumber(campaign.combats),
+                            heroes: plannings
+                        }
+                    ],
                     undo: trimUndo([...campaign.undo, ...entries])
                 }
             })

@@ -5,7 +5,7 @@ import { characterFromTemplate, createCampaign, customCharacter } from '../domai
 import { drawRunes, freshBag } from '../domain/bag'
 import { gainRune } from '../domain/bag-contents'
 import { emptyLuck } from '../domain/luck'
-import { MAX_UNDO_ENTRIES } from '../domain/campaign'
+import { MAX_UNDO_ENTRIES, newId } from '../domain/campaign'
 import { reducer } from './reducer'
 import { emptyProgress } from '../domain/progress'
 import type { AppData, Campaign } from '../types'
@@ -326,7 +326,7 @@ describe('storage', () => {
             if (!hero) throw new Error('No hero')
             const ids = { campaignId: campaign.id, characterId: hero.id }
             let state: AppData = { campaigns: [campaign] }
-            state = reducer(state, { type: 'combat/start', ...ids })
+            state = reducer(state, { type: 'combat/start', combatId: newId(), ...ids })
             state = reducer(state, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
             state = reducer(state, { type: 'combat/move', ...ids, from: 'feats', index: 0 })
             const result = state.campaigns[0]
@@ -396,6 +396,7 @@ describe('storage', () => {
             let state: AppData = { campaigns: [campaign] }
             state = reducer(state, {
                 type: 'combat/start',
+                combatId: newId(),
                 ...ids(second.id),
                 others: [third.id]
             })
@@ -418,6 +419,35 @@ describe('storage', () => {
             expect(loaded?.undo.at(-1)?.kind).toBe('combat-resolve')
             const [imported] = parseImport(JSON.stringify(exportFile([both])), [])
             expect(imported?.combats).toEqual(both.combats)
+        })
+
+        it('numbers the combats of old data in list order, and keeps saved numbers', () => {
+            const campaign = inCombat()
+            const second = campaign.characters[1]
+            if (!second) throw new Error('No hero')
+            const both = reducer(
+                { campaigns: [campaign] },
+                {
+                    type: 'combat/start',
+                    combatId: newId(),
+                    campaignId: campaign.id,
+                    characterId: second.id
+                }
+            ).campaigns[0]
+            if (!both) throw new Error('No campaign')
+            const old = {
+                ...both,
+                combats: both.combats.map(({ number: _number, ...combat }) => combat)
+            }
+            const [imported] = parseImport(JSON.stringify(old), [])
+            expect(imported?.combats.map((combat) => combat.number)).toEqual([1, 2])
+            // Saved numbers stay; a number used twice goes to the lowest free one.
+            const saved = {
+                ...both,
+                combats: both.combats.map((combat) => ({ ...combat, number: 4 }))
+            }
+            const [read] = parseImport(JSON.stringify(saved), [])
+            expect(read?.combats.map((combat) => combat.number)).toEqual([4, 1])
         })
 
         it('keeps a hero in one combat only and drops a resolution that does not match', () => {

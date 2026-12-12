@@ -32,7 +32,7 @@ import { emptyJournal, emptyRunes, MAX_LOG_ENTRIES, newId, trimUndo } from '../d
 import { emptyLuck } from '../domain/luck'
 import { CLASSES } from '../data/feats'
 import { emptyProgress, FEAT_SLOTS } from '../domain/progress'
-import { isPlanningOver, MISS_TRACK_SIZE } from '../domain/combat'
+import { isPlanningOver, MISS_TRACK_SIZE, nextCombatNumber } from '../domain/combat'
 import { isValidTest } from '../domain/hero-test'
 
 export const STORAGE_KEY = 'trudvang-legends-companion:data'
@@ -92,6 +92,7 @@ type FieldName =
     | 'to'
     | 'combat'
     | 'combats'
+    | 'number'
     | 'resolution'
     | 'zone'
     | 'heroCardMiss'
@@ -372,7 +373,13 @@ const parseCombat = (
     })
     if (heroes.length === 0) return null
     const resolution = parseResolution(value.resolution, heroes)
-    return { id: text(value.id) || newId(), heroes, ...(resolution ? { resolution } : {}) }
+    return {
+        id: text(value.id) || newId(),
+        // 0 for a combat saved without a number: parseCombats gives it one.
+        number: count(value.number),
+        heroes,
+        ...(resolution ? { resolution } : {})
+    }
 }
 
 /**
@@ -392,13 +399,26 @@ const parseCombats = (
     if (!list) return undefined
     const seen = new Set<string>()
     const combatIds = new Set<string>()
-    return list.flatMap((item): Combat[] => {
+    const combats = list.flatMap((item): Combat[] => {
         const combat = parseCombat(item, ids, bagOf, seen)
         if (!combat) return []
         if (combatIds.has(combat.id)) combat.id = newId()
         combatIds.add(combat.id)
         return [combat]
     })
+    // A combat with no number, or with the number of an earlier combat, gets the lowest free
+    // number, in list order: old data numbers its combats 1, 2 and so on.
+    const numbered: Combat[] = []
+    const kept = combats.filter(
+        (combat, index) =>
+            combat.number > 0 &&
+            !combats.slice(0, index).some((other) => other.number === combat.number)
+    )
+    for (const combat of combats) {
+        if (!kept.includes(combat)) combat.number = nextCombatNumber([...kept, ...numbered])
+        numbered.push(combat)
+    }
+    return combats
 }
 
 const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[] => {

@@ -101,6 +101,7 @@ describe('UI snapshot scenarios', () => {
         it('runes the bag does not hold', () => {
             const started = table().act(CharacterName.Lydana, (ids) => ({
                 type: 'combat/start',
+                combatId: 'region',
                 ...ids
             }))
             expect(() => started.placeGroup(CharacterName.Lydana, [RuneType.Wild])).toThrow(

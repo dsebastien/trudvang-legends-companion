@@ -111,7 +111,7 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
                             <span
                                 className={`switch-combat ${isPlanningOver(planning) ? 'is-stopped' : 'is-planning'}`}
                             >
-                                Combat {campaign.combats.indexOf(combat) + 1} ·{' '}
+                                Combat {combat.number} ·{' '}
                                 {isPlanningOver(planning) ? 'Stopped' : 'Planning'} · Miss{' '}
                                 {missCount(planning)}/{MISS_TRACK_SIZE}
                             </span>

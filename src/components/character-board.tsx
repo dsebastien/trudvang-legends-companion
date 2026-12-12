@@ -14,13 +14,13 @@ import {
 } from '../domain/bag'
 import {
     canDrawGroup,
-    combatOf,
+    canJoinCombat,
     type CombatEnd,
     type CombatParty,
     type RunePlace
 } from '../domain/combat'
 import { testDrawSize } from '../domain/hero-test'
-import { logEntry } from '../domain/campaign'
+import { logEntry, newId } from '../domain/campaign'
 import { AppContext } from '../store/app-context'
 import type { BagState, CampaignCharacter, HeroPlanning, LogEntry, LogKind } from '../types'
 import CombatPanel from './combat-panel'
@@ -65,7 +65,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
     const campaign = state.campaigns.find((item) => item.id === campaignId)
     // The heroes who can start a combat: a hero is in one combat at most, and not in a test.
     const free = (campaign?.characters ?? []).filter(
-        (item) => campaign && !combatOf(campaign, item.id) && !item.test
+        (item) => campaign && canJoinCombat(campaign, item)
     )
     const { bag } = character
     const ids = { campaignId, characterId: character.id }
@@ -112,13 +112,20 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
     // With other heroes free to fight, the player picks the heroes of the region first.
     const startCombat = () => {
         if (free.some((item) => item.id !== character.id)) setPicking(true)
-        else dispatch({ type: 'combat/start', ...ids })
+        else dispatch({ type: 'combat/start', ...ids, combatId: newId() })
     }
 
     const startCombatWith = (characterIds: string[]) => {
         const [first, ...others] = characterIds
         setPicking(false)
-        if (first) dispatch({ type: 'combat/start', campaignId, characterId: first, others })
+        if (first)
+            dispatch({
+                type: 'combat/start',
+                campaignId,
+                combatId: newId(),
+                characterId: first,
+                others
+            })
     }
 
     // The draw is random, so it happens here; the reducer places the runes it receives.

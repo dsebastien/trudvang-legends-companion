@@ -221,7 +221,10 @@ describe('party combat', () => {
         await user.click(chip('Lydana'))
         await endCombat(user, 'Combat over')
         expect(within(chip('Lydana')).queryByText(/Combat/)).toBeNull()
-        expect(within(chip('Kattly')).getByText(/Planning/)).toBeInTheDocument()
+        // The other combat keeps its number.
+        expect(
+            within(chip('Kattly')).getByText('Combat 2 · Planning · Miss 0/5')
+        ).toBeInTheDocument()
         // End adventure waits for the other combat.
         expect(screen.getByRole('button', { name: 'End adventure' })).toBeDisabled()
 

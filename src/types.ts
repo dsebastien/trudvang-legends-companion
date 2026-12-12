@@ -149,6 +149,8 @@ export type HeroResolution = MissTrackEffect & { characterId: string }
  */
 export type Combat = {
     id: string
+    /** The number the players see, from 1. Set at the start and kept while the combat runs. */
+    number: number
     heroes: HeroPlanning[]
     /**
      * Set when resolution starts: every hero in the combat has stopped or has a full Miss track
