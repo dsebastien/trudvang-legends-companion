@@ -95,8 +95,45 @@ export type LuckStats = {
     expected: RuneTally
 }
 
+/** A rune on the table in a combat, with the number of the group of 3 it came from (1 for the first). */
+export type PlacedRune = {
+    type: RuneType
+    group: number
+}
+
+/** The planning of one hero in a combat. The app records only "on a feat" or "on the Miss track". */
+export type HeroPlanning = {
+    characterId: string
+    onFeats: PlacedRune[]
+    /** The runes on the Miss track, from left to right. 5 slots. */
+    missTrack: PlacedRune[]
+    /** The number of groups drawn so far. The runes of the last group carry this number. */
+    groups: number
+    /** The runes of the last group that fit nowhere when the Miss track was full: back in the bag. */
+    leftovers: RuneType[]
+    /** True when the player chose to stop drawing. */
+    stopped: boolean
+}
+
+/** A combat of the campaign: the heroes in it and the planning of each. */
+export type Combat = {
+    heroes: HeroPlanning[]
+}
+
 export type UndoKind =
-    LogKind | 'edit' | 'reset-runes' | 'xp' | 'level-up' | 'ultimate' | 'end-adventure'
+    | LogKind
+    | 'edit'
+    | 'reset-runes'
+    | 'xp'
+    | 'level-up'
+    | 'ultimate'
+    | 'end-adventure'
+    | 'combat-start'
+    | 'combat-draw'
+    | 'combat-move'
+    | 'combat-stop'
+    | 'combat-return'
+    | 'combat-end'
 
 /** The state of one character before an action, so the action can be undone. */
 export type UndoEntry = {
@@ -111,6 +148,8 @@ export type UndoEntry = {
     log: LogEntry[]
     luck: LuckStats
     progress: Progress
+    /** The combat of the campaign before the action. Absent: the action did not change the combat. */
+    combat?: Combat | null
 }
 
 export type JournalSession = {
@@ -143,6 +182,8 @@ export type Campaign = {
     characters: CampaignCharacter[]
     journal: Journal
     undo: UndoEntry[]
+    /** The combat in progress, or null when there is none. */
+    combat: Combat | null
 }
 
 export type AppData = {

@@ -1,0 +1,207 @@
+import { RuneType } from '../enums'
+import type { BagState, Campaign, HeroPlanning, PlacedRune, Progress } from '../types'
+import { DRAW_SIZE, pickRunes, returnAll, type Rng } from './bag'
+import { atLeastChance } from './odds'
+import { changeXp } from './progress'
+
+export const newPlanning = (characterId: string): HeroPlanning => ({
+    characterId,
+    onFeats: [],
+    missTrack: [],
+    groups: 0,
+    leftovers: [],
+    stopped: false
+})
+
+/** The runes on the table, as the live bag keeps them: the feats first, then the Miss track. */
+const tableRunes = (planning: HeroPlanning): RuneType[] =>
+    [...planning.onFeats, ...planning.missTrack].map((rune) => rune.type)
+
+/** Starts the planning of a hero: every rune on the table goes back in the bag first. */
+export const startPlanning = (
+    bag: BagState,
+    characterId: string
+): { bag: BagState; planning: HeroPlanning; returned: RuneType[] } => {
+    const result = returnAll(bag)
+    return { bag: result.bag, planning: newPlanning(characterId), returned: result.returned }
+}
+
+export const MISS_TRACK_SIZE = 5
+
+export type MissZone = 'positive' | 'neutral' | 'negative'
+
+/** The zone of the Miss track: 3 runes or fewer positive, 4 neutral, 5 negative. */
+export const missZone = (count: number): MissZone =>
+    count <= 3 ? 'positive' : count === 4 ? 'neutral' : 'negative'
+
+export const missCount = (planning: HeroPlanning): number => planning.missTrack.length
+
+/** Planning ends when the hero stops or when the Miss track is full. */
+export const isPlanningOver = (planning: HeroPlanning): boolean =>
+    planning.stopped || missCount(planning) >= MISS_TRACK_SIZE
+
+export const canDrawGroup = (bag: BagState, planning: HeroPlanning): boolean =>
+    !isPlanningOver(planning) && bag.inBag.length > 0
+
+export const stopPlanning = (planning: HeroPlanning): HeroPlanning =>
+    planning.stopped ? planning : { ...planning, stopped: true }
+
+/** The planning of a hero in the combat of a campaign, or undefined when the hero is not in it. */
+export const planningOf = (campaign: Campaign, characterId: string): HeroPlanning | undefined =>
+    campaign.combat?.heroes.find((planning) => planning.characterId === characterId)
+
+const isLastGroup = (planning: HeroPlanning, rune: PlacedRune): boolean =>
+    planning.groups > 0 && rune.group === planning.groups
+
+/**
+ * The runes of the last group drawn that are still on the table (on the feats or the Miss track).
+ * An exhaust returns them to the bag.
+ */
+export const lastGroupOnTable = (planning: HeroPlanning): RuneType[] =>
+    [...planning.onFeats, ...planning.missTrack]
+        .filter((rune) => isLastGroup(planning, rune))
+        .map((rune) => rune.type)
+
+/** The whole last group drawn: the runes still on the table, then those already back in the bag. */
+export const lastGroup = (planning: HeroPlanning): RuneType[] =>
+    planning.groups === 0 ? [] : [...lastGroupOnTable(planning), ...planning.leftovers]
+
+/** Removes each rune of `runes` from `pool` once. Null when one of them is not in the pool. */
+const takeOut = (pool: RuneType[], runes: RuneType[]): RuneType[] | null => {
+    const left = [...pool]
+    for (const rune of runes) {
+        const index = left.indexOf(rune)
+        if (index === -1) return null
+        left.splice(index, 1)
+    }
+    return left
+}
+
+/**
+ * Places a group of runes drawn from the bag. A Dark rune goes to the Miss track by itself;
+ * any other rune goes on the feats (the app does not model feat slots). A Dark rune that finds
+ * the Miss track full fits nowhere: it goes back to the bag, and planning is over.
+ */
+export const placeGroup = (
+    bag: BagState,
+    planning: HeroPlanning,
+    group: RuneType[]
+): { bag: BagState; planning: HeroPlanning } => {
+    const inBag = takeOut(bag.inBag, group)
+    if (isPlanningOver(planning) || group.length === 0 || group.length > DRAW_SIZE || !inBag)
+        return { bag, planning }
+    const number = planning.groups + 1
+    const onFeats = [...planning.onFeats]
+    const missTrack = [...planning.missTrack]
+    const leftovers: RuneType[] = []
+    for (const type of group) {
+        const placed: PlacedRune = { type, group: number }
+        if (type !== RuneType.Dark) onFeats.push(placed)
+        else if (missTrack.length < MISS_TRACK_SIZE) missTrack.push(placed)
+        else leftovers.push(type)
+    }
+    const next: HeroPlanning = { ...planning, onFeats, missTrack, groups: number, leftovers }
+    return {
+        bag: { inBag: [...inBag, ...leftovers], drawn: tableRunes(next), mode: 'draw' },
+        planning: next
+    }
+}
+
+/** Draws the next group of 3 runes (or what is left in the bag) and places them. */
+export const drawGroup = (
+    bag: BagState,
+    planning: HeroPlanning,
+    rng: Rng = Math.random
+): { bag: BagState; planning: HeroPlanning; drawn: RuneType[] } => {
+    if (!canDrawGroup(bag, planning)) return { bag, planning, drawn: [] }
+    const { picked } = pickRunes(bag.inBag, DRAW_SIZE, rng)
+    return { ...placeGroup(bag, planning, picked), drawn: picked }
+}
+
+export type RunePlace = 'feats' | 'miss'
+
+/**
+ * Moves one rune between the feats and the Miss track, with a tap. A Dark rune fits no feat,
+ * so it stays on the Miss track. Only while planning goes on: Undo takes a wrong tap back.
+ */
+export const moveRune = (
+    bag: BagState,
+    planning: HeroPlanning,
+    from: RunePlace,
+    index: number
+): { bag: BagState; planning: HeroPlanning } => {
+    if (isPlanningOver(planning)) return { bag, planning }
+    const source = from === 'feats' ? planning.onFeats : planning.missTrack
+    const rune = source[index]
+    if (!rune || rune.type === RuneType.Dark) return { bag, planning }
+    const rest = source.filter((_, i) => i !== index)
+    const next: HeroPlanning =
+        from === 'feats'
+            ? { ...planning, onFeats: rest, missTrack: [...planning.missTrack, rune] }
+            : { ...planning, onFeats: [...planning.onFeats, rune], missTrack: rest }
+    return { bag: { ...bag, drawn: tableRunes(next) }, planning: next }
+}
+
+export type CombatOdds = {
+    /** The chance of at least 1 Dark rune in the next draw. */
+    dark: number
+    /**
+     * The chance that the next draw fills the Miss track: at least as many Dark runes as free slots.
+     * Only Dark runes count: other runes go to the Miss track by the choice of the player.
+     */
+    fillsMissTrack: number
+}
+
+export const combatOdds = (inBag: RuneType[], planning: HeroPlanning): CombatOdds => {
+    const total = inBag.length
+    const dark = inBag.filter((rune) => rune === RuneType.Dark).length
+    const free = MISS_TRACK_SIZE - missCount(planning)
+    return {
+        dark: atLeastChance(total, dark, DRAW_SIZE, 1),
+        fillsMissTrack: free > 0 ? atLeastChance(total, dark, DRAW_SIZE, free) : 0
+    }
+}
+
+/**
+ * True when a rune on the feats can go back to the bag: the Miss track is full and the rune came
+ * with the last group. A rune that fits nowhere goes back to the bag (R p.25, note).
+ */
+export const canSendBack = (planning: HeroPlanning, rune: PlacedRune): boolean =>
+    !planning.stopped &&
+    missCount(planning) >= MISS_TRACK_SIZE &&
+    isLastGroup(planning, rune) &&
+    rune.type !== RuneType.Dark
+
+/** Sends a rune of the last group from the feats back to the bag, once the Miss track is full. */
+export const sendBackToBag = (
+    bag: BagState,
+    planning: HeroPlanning,
+    index: number
+): { bag: BagState; planning: HeroPlanning } => {
+    const rune = planning.onFeats[index]
+    if (!rune || !canSendBack(planning, rune)) return { bag, planning }
+    const next: HeroPlanning = {
+        ...planning,
+        onFeats: planning.onFeats.filter((_, i) => i !== index),
+        leftovers: [...planning.leftovers, rune.type]
+    }
+    return {
+        bag: { ...bag, inBag: [...bag.inBag, rune.type], drawn: tableRunes(next) },
+        planning: next
+    }
+}
+
+/**
+ * The end of a combat for one hero: every rune goes back in the bag (R p.27). The XP comes from
+ * the end chosen: none for "Combat over", 1 when the enemies are defeated.
+ */
+export const endCombatForHero = <T extends { bag: BagState; progress: Progress }>(
+    hero: T,
+    xp = 0
+): { hero: T; returned: RuneType[] } => {
+    const result = returnAll(hero.bag)
+    return {
+        hero: { ...hero, bag: result.bag, progress: changeXp(hero.progress, xp) },
+        returned: result.returned
+    }
+}

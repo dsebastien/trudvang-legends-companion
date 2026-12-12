@@ -37,22 +37,37 @@ export const canTest = (bag: BagState): boolean =>
 export const canExhaust = (bag: BagState): boolean =>
     bag.mode === 'draw' && bag.drawn.length >= EXHAUST_SIZE
 
+/** Takes up to `amount` runes out of the bag at random. Returns the runes taken and the runes left. */
+export const pickRunes = (
+    inBag: RuneType[],
+    amount: number,
+    rng: Rng = Math.random
+): { picked: RuneType[]; left: RuneType[] } => {
+    const count = Math.max(0, Math.min(amount, inBag.length))
+    const left = [...inBag]
+    const picked: RuneType[] = []
+    for (let i = 0; i < count; i++) {
+        const index = Math.min(left.length - 1, Math.floor(rng() * left.length))
+        const [rune] = left.splice(index, 1)
+        if (rune !== undefined) picked.push(rune)
+    }
+    return { picked, left }
+}
+
 export const drawRunes = (
     bag: BagState,
     amount: number,
     mode: DrawMode,
     rng: Rng = Math.random
 ): { bag: BagState; drawn: RuneType[] } => {
-    const count = Math.max(0, Math.min(amount, bag.inBag.length, MAX_DRAWN - bag.drawn.length))
-    const pool = [...bag.inBag]
-    const drawn: RuneType[] = []
-    for (let i = 0; i < count; i++) {
-        const index = Math.min(pool.length - 1, Math.floor(rng() * pool.length))
-        const [rune] = pool.splice(index, 1)
-        if (rune !== undefined) drawn.push(rune)
-    }
+    const count = Math.max(0, Math.min(amount, MAX_DRAWN - bag.drawn.length))
+    const { picked: drawn, left: pool } = pickRunes(bag.inBag, count, rng)
     return {
-        bag: { inBag: pool, drawn: [...bag.drawn, ...drawn], mode: count > 0 ? mode : bag.mode },
+        bag: {
+            inBag: pool,
+            drawn: [...bag.drawn, ...drawn],
+            mode: drawn.length > 0 ? mode : bag.mode
+        },
         drawn
     }
 }

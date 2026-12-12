@@ -14,7 +14,13 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'xp': 'XP',
     'level-up': 'level up',
     'ultimate': 'Ultimate feat',
-    'end-adventure': 'end adventure'
+    'end-adventure': 'end adventure',
+    'combat-start': 'start of combat',
+    'combat-draw': 'combat draw',
+    'combat-move': 'rune move',
+    'combat-stop': 'stop drawing',
+    'combat-return': 'rune back to the bag',
+    'combat-end': 'combat over'
 }
 
 /** The text of the button: a party step names the action, a single step also names its hero. */
