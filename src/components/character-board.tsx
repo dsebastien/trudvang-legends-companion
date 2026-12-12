@@ -1,4 +1,4 @@
-import { useContext, useEffect } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import {
     canDraw,
     canExhaust,
@@ -13,10 +13,12 @@ import {
     TEST_SIZE
 } from '../domain/bag'
 import { canDrawGroup, type CombatEnd, type RunePlace } from '../domain/combat'
+import { testDrawSize } from '../domain/hero-test'
 import { logEntry } from '../domain/campaign'
 import { AppContext } from '../store/app-context'
 import type { BagState, CampaignCharacter, HeroPlanning, LogEntry, LogKind } from '../types'
 import CombatPanel from './combat-panel'
+import TestPanel, { type TestChoice } from './test-panel'
 import HeroCard from './hero-card'
 import DisplayedRune from './displayed-rune'
 import OddsPanel from './odds-panel'
@@ -38,6 +40,9 @@ const LOG_LABELS: Record<LogKind, string> = {
     reset: 'Put all back'
 }
 
+/** What the board shows: the planning of a combat, a test, or the free draw. */
+type BoardMode = 'combat' | 'test' | 'free'
+
 type Props = {
     campaignId: string
     character: CampaignCharacter
@@ -50,6 +55,11 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
     const { bag } = character
     const ids = { campaignId, characterId: character.id }
     const drawSize = regularDrawSize(bag)
+    const { test: heroTest } = character
+    // The test the player sets up before the draw: open, and its type and difficulty (the last used).
+    const [choosing, setChoosing] = useState(false)
+    const [choice, setChoice] = useState<TestChoice>({ type: null, difficulty: 1 })
+    const mode: BoardMode = planning ? 'combat' : heroTest !== null || choosing ? 'test' : 'free'
 
     const commit = (next: BagState, entry?: LogEntry) => {
         dispatch({ type: 'bag/set', ...ids, bag: next, entry })
@@ -122,6 +132,92 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
         dispatch({ type: 'combat/end', campaignId, end })
     }
 
+    // A test draws from every rune of the bag: the runes on the table go back first.
+    const testPick = () => {
+        const all = [...bag.inBag, ...bag.drawn]
+        return pickRunes(all, testDrawSize(all.length)).picked
+    }
+
+    const testDraw = () => {
+        const { type, difficulty } = choice
+        if (heroTest || planning || type === null) return
+        const runes = testPick()
+        if (runes.length === 0) return
+        dispatch({ type: 'test/draw', ...ids, test: { type, difficulty }, runes })
+    }
+
+    const testRedraw = () => {
+        if (!heroTest || character.exhausted || bag.drawn.length === 0) return
+        dispatch({ type: 'test/redraw', ...ids, runes: testPick() })
+    }
+
+    const testEnd = () => {
+        dispatch({ type: 'test/end', ...ids })
+        setChoosing(false)
+    }
+
+    const drawPanel = () => {
+        if (planning)
+            return (
+                <CombatPanel
+                    bag={bag}
+                    planning={planning}
+                    exhausted={character.exhausted}
+                    onDraw={combatDraw}
+                    onStop={combatStop}
+                    onMove={combatMove}
+                    onSendBack={combatSendBack}
+                    onExhaust={combatExhaust}
+                    onEnd={endCombat}
+                />
+            )
+        if (mode === 'test')
+            return (
+                <TestPanel
+                    bag={bag}
+                    test={heroTest}
+                    choice={choice}
+                    onChoose={setChoice}
+                    exhausted={character.exhausted}
+                    onDraw={testDraw}
+                    onRedraw={testRedraw}
+                    onEnd={testEnd}
+                    onCancel={() => {
+                        setChoosing(false)
+                    }}
+                />
+            )
+        return (
+            <section className='rune-panel drawn-panel' aria-label='Drawn runes'>
+                <div className='panel-heading'>
+                    <div>
+                        <span className='section-kicker'>
+                            {bag.mode === 'test' ? 'Test' : 'Your turn'}
+                        </span>
+                        <h2>Drawn runes</h2>
+                    </div>
+                    <span className='panel-count'>{bag.drawn.length} / 7</span>
+                </div>
+                {bag.drawn.length === 0 ? (
+                    <div className='empty-runes'>
+                        <span className='empty-runes-mark' aria-hidden='true'>
+                            ✧
+                        </span>
+                        <p>Your runes will appear here</p>
+                        <span>Choose Draw or Test to begin</span>
+                    </div>
+                ) : bag.mode === 'test' ? (
+                    <RuneList runes={bag.drawn} size={48} />
+                ) : (
+                    <>
+                        <RenderDraw runes={bag.drawn} onReturn={onReturnOne} />
+                        <p className='edit-hint'>Tap a rune to put it back in the bag.</p>
+                    </>
+                )}
+            </section>
+        )
+    }
+
     // Shortcuts for the table: D draws, S draws one, T tests, E exhausts, R puts all back.
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
@@ -135,21 +231,24 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
                 })
             }
             // In a combat, D draws the next group of 3 and the free draw keys do nothing.
-            const actions: Record<string, () => void> = planning
-                ? { d: combatDraw, e: combatExhaust, x: addXp }
-                : {
-                      d: () => {
-                          draw(drawSize)
-                      },
-                      s: () => {
-                          draw(1)
-                      },
-                      t: test,
-                      e: onExhaust,
-                      r: onReturnAll,
-                      x: addXp
-                  }
-            const action = actions[event.key.toLowerCase()]
+            // In a test, D draws the test runes and E exhausts the hero card to draw again.
+            const keys: Record<BoardMode, Record<string, () => void>> = {
+                combat: { d: combatDraw, e: combatExhaust, x: addXp },
+                test: { d: testDraw, e: testRedraw, x: addXp },
+                free: {
+                    d: () => {
+                        draw(drawSize)
+                    },
+                    s: () => {
+                        draw(1)
+                    },
+                    t: test,
+                    e: onExhaust,
+                    r: onReturnAll,
+                    x: addXp
+                }
+            }
+            const action = keys[mode][event.key.toLowerCase()]
             if (action) {
                 event.preventDefault()
                 action()
@@ -182,7 +281,7 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
                         <span>Drawn</span>
                         <strong>
                             {bag.drawn.length}
-                            {!planning && <small> / 7</small>}
+                            {mode !== 'combat' && <small> / 7</small>}
                         </strong>
                     </div>
                     <div>
@@ -203,7 +302,22 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
                 onForcedExhaust={forcedExhaust}
                 onRefresh={refresh}
             />
-            {!planning && (
+            {mode === 'combat' && (
+                <div className='test-lock'>
+                    <button
+                        type='button'
+                        className='button button-quiet button-small'
+                        disabled
+                        aria-describedby='test-lock-note'
+                    >
+                        Test
+                    </button>
+                    <span id='test-lock-note' className='lock-note'>
+                        No test during a combat
+                    </span>
+                </div>
+            )}
+            {mode === 'free' && (
                 <section className='draw-controls' aria-label='Rune actions'>
                     <div className='action-copy'>
                         <span className='section-kicker'>Take your turn</span>
@@ -216,6 +330,15 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
                             onClick={startCombat}
                         >
                             <span aria-hidden='true'>⚔</span> Start combat
+                        </button>
+                        <button
+                            type='button'
+                            className='button button-secondary'
+                            onClick={() => {
+                                setChoosing(true)
+                            }}
+                        >
+                            <span aria-hidden='true'>◈</span> Test
                         </button>
                         <button
                             type='button'
@@ -270,47 +393,7 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
                 </section>
             )}
             <div className='draw-board'>
-                {planning ? (
-                    <CombatPanel
-                        bag={bag}
-                        planning={planning}
-                        exhausted={character.exhausted}
-                        onDraw={combatDraw}
-                        onStop={combatStop}
-                        onMove={combatMove}
-                        onSendBack={combatSendBack}
-                        onExhaust={combatExhaust}
-                        onEnd={endCombat}
-                    />
-                ) : (
-                    <section className='rune-panel drawn-panel' aria-label='Drawn runes'>
-                        <div className='panel-heading'>
-                            <div>
-                                <span className='section-kicker'>
-                                    {bag.mode === 'test' ? 'Test' : 'Your turn'}
-                                </span>
-                                <h2>Drawn runes</h2>
-                            </div>
-                            <span className='panel-count'>{bag.drawn.length} / 7</span>
-                        </div>
-                        {bag.drawn.length === 0 ? (
-                            <div className='empty-runes'>
-                                <span className='empty-runes-mark' aria-hidden='true'>
-                                    ✧
-                                </span>
-                                <p>Your runes will appear here</p>
-                                <span>Choose Draw or Test to begin</span>
-                            </div>
-                        ) : bag.mode === 'test' ? (
-                            <RuneList runes={bag.drawn} size={48} />
-                        ) : (
-                            <>
-                                <RenderDraw runes={bag.drawn} onReturn={onReturnOne} />
-                                <p className='edit-hint'>Tap a rune to put it back in the bag.</p>
-                            </>
-                        )}
-                    </section>
-                )}
+                {drawPanel()}
                 <section className='rune-panel bag-panel' aria-label='In the bag'>
                     <div className='panel-heading'>
                         <div>
@@ -327,9 +410,9 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
                 </section>
             </div>
             <OddsPanel
-                key={`${character.id}-${planning ? 'combat' : 'free'}`}
+                key={`${character.id}-${mode}`}
                 inBag={bag.inBag}
-                defaultDraws={planning ? DRAW_SIZE : drawSize}
+                defaultDraws={{ combat: DRAW_SIZE, test: TEST_SIZE, free: drawSize }[mode]}
             />
             <LuckPanel
                 luck={character.luck}
@@ -341,7 +424,7 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
             <BagContents
                 campaignId={campaignId}
                 character={character}
-                inCombat={planning !== undefined}
+                lockedBy={mode === 'free' ? undefined : mode}
             />
             <div className='board-columns'>
                 <section className='rune-panel' aria-labelledby='log-heading'>
