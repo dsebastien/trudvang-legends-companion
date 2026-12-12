@@ -20,6 +20,15 @@ import { addDraw } from '../domain/luck'
 import { exhaustHeroCard, refreshHeroCard } from '../domain/hero-card'
 import { drawForTest, endTest, isValidTest, redrawForTest } from '../domain/hero-test'
 import {
+    discardFeats,
+    drawFeats,
+    drawnFeatCards,
+    fullFeatDeck,
+    isFullFeatDeck,
+    syncFeatDeck,
+    togglePickedFeat
+} from '../domain/feat-deck'
+import {
     canJoinCombat,
     canStartResolution,
     combatOf,
@@ -43,6 +52,8 @@ import type {
     Campaign,
     CampaignCharacter,
     Combat,
+    FeatCardId,
+    FeatMode,
     HeroPlanning,
     HeroTest,
     Journal,
@@ -115,6 +126,13 @@ export type Action =
           characterId: string
           /** The other heroes of that region who fight too. A hero already in a combat stays out. */
           others?: string[] | undefined
+          /** The feat mode of each hero, by hero id. A hero not in it keeps its last mode. */
+          featModes?: Record<string, FeatMode> | undefined
+          /**
+           * The feat cards drawn at random from the deck of each hero in draw mode, by hero id,
+           * outside the reducer. A hero in draw mode not in it draws no card.
+           */
+          drawnFeats?: Record<string, FeatCardId[]> | undefined
       }
     | {
           type: 'combat/draw'
@@ -131,6 +149,21 @@ export type Action =
           index: number
       }
     | { type: 'combat/stop'; campaignId: string; characterId: string }
+    /** A tap on a feat card in pick mode: it picks the card, or unpicks a picked one. */
+    | { type: 'combat/pick-feat'; campaignId: string; characterId: string; card: FeatCardId }
+    | {
+          /**
+           * "Draw 1 more feat", for an effect that plays a feat (FAQ p.1). In draw mode, `card`
+           * is drawn at random from the deck, outside the reducer; in pick mode, the players may
+           * tap 1 more card.
+           */
+          type: 'combat/more-feat'
+          campaignId: string
+          characterId: string
+          card?: FeatCardId | undefined
+      }
+    /** Puts every feat card of a hero back in the deck pile. Not in a combat. */
+    | { type: 'character/reset-feat-deck'; campaignId: string; characterId: string }
     | {
           type: 'combat/send-back'
           campaignId: string
@@ -241,7 +274,9 @@ const snapshot = (character: CampaignCharacter, kind: UndoKind, group?: string):
     luck: character.luck,
     progress: character.progress,
     exhausted: character.exhausted,
-    test: character.test
+    test: character.test,
+    featDeck: character.featDeck,
+    featMode: character.featMode
 })
 
 const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacter => ({
@@ -253,6 +288,8 @@ const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacte
     luck: entry.luck,
     exhausted: entry.exhausted,
     test: entry.test ?? null,
+    featDeck: entry.featDeck,
+    featMode: entry.featMode,
     // Names and the class are not undo steps: keep the ones typed since the snapshot.
     progress: {
         ...entry.progress,
@@ -377,6 +414,22 @@ const isInTest = (state: AppData, campaignId: string, characterId: string): bool
 /** A change that puts every rune back in the bag also ends the test of the hero. */
 const withoutTest = (character: CampaignCharacter): CampaignCharacter =>
     character.test === null ? character : { ...character, test: null }
+
+/** The feat deck of a hero true to its cards: the Ultimate feat, and the cards in hand in a combat. */
+const withSyncedDeck = (campaign: Campaign, character: CampaignCharacter): CampaignCharacter => {
+    const featDeck = syncFeatDeck(
+        character.featDeck,
+        character.progress,
+        drawnFeatCards(planningOf(campaign, character.id))
+    )
+    return featDeck === character.featDeck ? character : { ...character, featDeck }
+}
+
+/** Every feat card back in the deck pile (R p.10). The same hero when the deck is full. */
+const withFullDeck = (character: CampaignCharacter): CampaignCharacter =>
+    isFullFeatDeck(character.featDeck, character.progress)
+        ? character
+        : { ...character, featDeck: fullFeatDeck(character.progress) }
 
 /** The runes of a free draw leave the bag for the table, with a log entry and the luck stats. */
 const drawFree = (character: CampaignCharacter, runes: RuneType[]): CampaignCharacter => {
@@ -530,7 +583,8 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const group = newId()
                 const entries: UndoEntry[] = []
                 const characters = campaign.characters.map((character) => {
-                    const next = endAdventure(character)
+                    // Every feat card goes back in the deck pile too (R p.10).
+                    const next = withFullDeck(endAdventure(character))
                     if (next === character) return character
                     entries.push(snapshot(character, 'end-adventure', group))
                     return withoutTest(next)
@@ -553,10 +607,12 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 putBackFree(character, action.type, returnAll(character.bag))
             )
         case 'character/progress': {
+            const campaign = state.campaigns.find((item) => item.id === action.campaignId)
+            // The Ultimate feat joins the feat deck when the hero takes it (R p.32).
             const update = (character: CampaignCharacter) =>
-                character.progress === action.progress
+                character.progress === action.progress || !campaign
                     ? character
-                    : { ...character, progress: action.progress }
+                    : withSyncedDeck(campaign, { ...character, progress: action.progress })
             return action.undoKind
                 ? updateCharacterWithUndo(
                       state,
@@ -577,20 +633,38 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     (character) => ids.includes(character.id) && canJoinCombat(campaign, character)
                 )
                 if (heroes.length === 0) return campaign
+                // The feat cards of each hero: drawn from its deck in draw mode, none to pick yet.
+                const feats = new Map<
+                    string,
+                    Pick<CampaignCharacter, 'featDeck' | 'featMode'> & { featCards: FeatCardId[] }
+                >()
+                for (const character of heroes) {
+                    const featMode = action.featModes?.[character.id] ?? character.featMode
+                    const featCards =
+                        featMode === 'draw' ? (action.drawnFeats?.[character.id] ?? []) : []
+                    const featDeck = drawFeats(character.featDeck, featCards)
+                    // Feat cards that the deck of a hero cannot give: no start.
+                    if (!featDeck) return campaign
+                    feats.set(character.id, { featDeck, featMode, featCards })
+                }
                 // One undo step for every hero of the start.
                 const group = heroes.length > 1 ? newId() : undefined
                 const entries: UndoEntry[] = []
                 const plannings: HeroPlanning[] = []
                 const characters = campaign.characters.map((character) => {
-                    if (!heroes.includes(character)) return character
+                    const feat = feats.get(character.id)
+                    if (!feat) return character
                     entries.push({
                         ...snapshot(character, 'combat-start', group),
                         combats: campaign.combats
                     })
                     const result = startPlanning(character.bag, character.id)
-                    plannings.push(result.planning)
+                    const { featDeck, featMode, featCards } = feat
+                    plannings.push({ ...result.planning, featMode, featCards })
                     return {
                         ...character,
+                        featDeck,
+                        featMode,
                         bag: result.bag,
                         log:
                             result.returned.length > 0
@@ -658,6 +732,53 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     return stopped === planning ? null : { character, planning: stopped }
                 }
             )
+        case 'combat/pick-feat':
+            // Feat cards are a planning matter: no change once the combat is in resolution.
+            if (isInResolution(state, action.campaignId, action.characterId)) return state
+            return updateCombatWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'feat-pick',
+                (character, planning) => {
+                    const next = togglePickedFeat(planning, action.card, character.progress)
+                    return next === planning ? null : { character, planning: next }
+                }
+            )
+        case 'combat/more-feat':
+            if (isInResolution(state, action.campaignId, action.characterId)) return state
+            return updateCombatWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'feat-more',
+                (character, planning) => {
+                    const extraFeats = planning.extraFeats + 1
+                    if (planning.featMode === 'pick')
+                        return { character, planning: { ...planning, extraFeats } }
+                    const featDeck = action.card
+                        ? drawFeats(character.featDeck, [action.card])
+                        : null
+                    if (!featDeck || !action.card) return null
+                    return {
+                        character: { ...character, featDeck },
+                        planning: {
+                            ...planning,
+                            extraFeats,
+                            featCards: [...planning.featCards, action.card]
+                        }
+                    }
+                }
+            )
+        case 'character/reset-feat-deck':
+            if (isInCombat(state, action.campaignId, action.characterId)) return state
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'feat-deck-reset',
+                withFullDeck
+            )
         case 'combat/send-back':
             return updateCombatWithUndo(
                 state,
@@ -689,7 +810,14 @@ export const reducer = (state: AppData, action: Action): AppData => {
                         ...snapshot(character, kind, group),
                         combats: campaign.combats
                     })
-                    const { hero, returned } = endCombatForHero(character, xp)
+                    const ended = endCombatForHero(character, xp)
+                    // The cards drawn in the app go to the discard pile (R p.27).
+                    const planning = combat.heroes.find((item) => item.characterId === character.id)
+                    const hero = {
+                        ...ended.hero,
+                        featDeck: discardFeats(ended.hero.featDeck, drawnFeatCards(planning))
+                    }
+                    const { returned } = ended
                     return returned.length > 0
                         ? { ...hero, log: withLog(hero, logEntry('reset', returned)) }
                         : hero
@@ -853,11 +981,18 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const combats = withCombats?.combats
                     ? keepKnownHeroes(withCombats.combats, characters)
                     : campaign.combats
+                // A step saved before feat decks can leave cards out: the restored decks get them.
+                const restored = { ...campaign, combats }
+                const synced = characters.map((character) =>
+                    entries.some((item) => item.characterId === character.id)
+                        ? withSyncedDeck(restored, character)
+                        : character
+                )
                 // A single step selects its character again; a party step keeps the selection.
                 const owner = characters.find((character) => character.id === last.characterId)
                 const activeCharacterId =
                     last.group === undefined && owner ? owner.id : campaign.activeCharacterId
-                return { ...campaign, characters, undo, combats, activeCharacterId }
+                return { ...campaign, characters: synced, undo, combats, activeCharacterId }
             })
     }
 }

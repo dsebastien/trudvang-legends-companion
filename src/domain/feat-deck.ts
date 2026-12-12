@@ -103,11 +103,20 @@ export const syncFeatDeck = (
         })
     const kept = keep(featDeck.deck)
     const discard = keep(featDeck.discard)
-    const deck = [...kept, ...cards.filter((card) => !seen.has(card))]
-    return deck.length === featDeck.deck.length && discard.length === featDeck.discard.length
+    const missing = cards.filter((card) => !seen.has(card))
+    return missing.length === 0 &&
+        kept.length === featDeck.deck.length &&
+        discard.length === featDeck.discard.length
         ? featDeck
-        : { deck, discard }
+        : { deck: [...kept, ...missing], discard }
 }
+
+/**
+ * The cards of a planning that came from the simulated deck: the cards drawn in the app. Picked
+ * cards are physical cards: they never touch the simulated deck.
+ */
+export const drawnFeatCards = (planning: HeroPlanning | undefined): FeatCardId[] =>
+    planning?.featMode === 'draw' ? planning.featCards : []
 
 /** The cards the players may pick: 4, plus 1 for each extra feat. */
 export const pickLimit = (planning: HeroPlanning): number => FEAT_HAND_SIZE + planning.extraFeats
