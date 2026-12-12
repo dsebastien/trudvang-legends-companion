@@ -38,7 +38,7 @@ import { CLASSES } from '../data/feats'
 import { emptyProgress, FEAT_SLOTS } from '../domain/progress'
 import { isPlanningOver, MISS_TRACK_SIZE, nextCombatNumber, planningOf } from '../domain/combat'
 import { isValidTest } from '../domain/hero-test'
-import { drawnFeatCards, fullFeatDeck, syncFeatDeck } from '../domain/feat-deck'
+import { fullFeatDeck, withTrueFeatDeck } from '../domain/feat-deck'
 
 export const STORAGE_KEY = 'trudvang-legends-companion:data'
 export const EXPORT_APP = 'trudvang-legends-companion'
@@ -663,19 +663,6 @@ const withOldDrawsBack = (campaign: Campaign, hero: CampaignCharacter): Campaign
     planningOf(campaign, hero.id) !== undefined
         ? hero
         : { ...hero, bag: returnAll(hero.bag).bag }
-
-/**
- * The feat deck of a hero true to its cards: a card it does not have leaves it, a missing card
- * goes to the deck pile, and the cards drawn in a combat stay out of both piles.
- */
-const withTrueFeatDeck = (campaign: Campaign, hero: CampaignCharacter): CampaignCharacter => {
-    const featDeck = syncFeatDeck(
-        hero.featDeck,
-        hero.progress,
-        drawnFeatCards(planningOf(campaign, hero.id))
-    )
-    return featDeck === hero.featDeck ? hero : { ...hero, featDeck }
-}
 
 export const parseAppData = (value: unknown): AppData => {
     if (!isRecord(value) || !Array.isArray(value.campaigns))
