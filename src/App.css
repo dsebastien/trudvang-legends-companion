@@ -2234,6 +2234,7 @@ kbd {
 .combat-start-heroes {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 4px 18px;
     margin-bottom: 12px;
 }
@@ -2245,12 +2246,12 @@ kbd {
 
 .switch-combat {
     color: var(--color-gold-bright);
-    font-size: 0.66rem;
+    font-size: 0.72rem;
     white-space: nowrap;
 }
 
 .switch-combat.is-stopped {
-    color: var(--color-muted);
+    color: var(--color-text);
 }
 
 .combat-leftovers {
