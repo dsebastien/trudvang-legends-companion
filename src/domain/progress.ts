@@ -78,8 +78,11 @@ export const canLevelUp = (progress: Progress): boolean =>
 export const canChooseUltimate = (progress: Progress): boolean =>
     progress.ultimate === null && progress.feats.every((feat) => feat.level !== 'I')
 
+const LEVEL_STEPS: Record<FeatLevel, number> = { I: 0, II: 1, Legendary: 2 }
+
+/** 1, plus 1 for each feat upgrade. It comes from the feats, so it always matches them. */
 export const heroLevel = (progress: Progress): number =>
-    1 + progress.levelUps.filter((levelUp) => levelUp.slot !== null).length
+    1 + progress.feats.reduce((sum, feat) => sum + LEVEL_STEPS[feat.level], 0)
 
 export const changeXp = (progress: Progress, delta: number): Progress => {
     const xp = Math.max(0, progress.xp + delta)

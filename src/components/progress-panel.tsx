@@ -160,7 +160,7 @@ const ProgressPanel = ({ campaignId, character }: Props) => {
                                 {editing ? (
                                     <input
                                         className='text-input feat-name-input'
-                                        aria-label={`Name of ${name}`}
+                                        aria-label={`Name of ${isHeroSlot(feat.slot) ? 'hero' : 'class'} feat ${Number(feat.slot.slice(-1)) + 1}`}
                                         placeholder={name}
                                         value={feat.customName ?? ''}
                                         maxLength={60}
