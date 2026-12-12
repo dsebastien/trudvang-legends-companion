@@ -38,10 +38,12 @@ const BagContents = ({ campaignId, character, inCombat = false }: Props) => {
             </summary>
             <p className='edit-hint'>
                 {inCombat &&
-                    'In a combat, only a rune in the bag can be removed: the runes on the table belong to the planning. '}
+                    'In a combat, only a rune in the bag can be removed: the runes on the table belong to the planning.'}
+                {inCombat && editStarting && ' '}
                 {editStarting
                     ? 'You edit the starting runes of the hero card. They stay in the bag from one adventure to the next.'
-                    : 'Gain puts a gained rune in the bag. Remove takes a gained rune first, then a starting rune, out of the bag first, then off the table. Gained runes leave the bag at the end of the adventure.'}
+                    : !inCombat &&
+                      'Gain puts a gained rune in the bag. Remove takes a gained rune first, then a starting rune, out of the bag first, then off the table. Gained runes leave the bag at the end of the adventure.'}
             </p>
             <div className='edit-rune-grid'>
                 {runeOrder.map((type) => {
