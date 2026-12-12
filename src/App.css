@@ -1903,7 +1903,6 @@ kbd {
 
 .feat-item {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     min-height: 46px;
@@ -1937,21 +1936,22 @@ kbd {
     color: #211b10;
 }
 
-.feat-name {
+.feat-text {
+    display: flex;
+    min-width: 0;
     flex: 1;
-    min-width: 120px;
+    flex-direction: column;
+    gap: 2px;
 }
 
 .feat-name-input {
-    flex: 1;
-    min-width: 140px;
     min-height: 36px;
     padding: 6px 10px;
 }
 
 .feat-source {
     color: var(--color-dim);
-    font-size: 0.7rem;
+    font-size: 0.62rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
 }

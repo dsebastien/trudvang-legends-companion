@@ -156,22 +156,26 @@ const ProgressPanel = ({ campaignId, character }: Props) => {
                                 {feat.level === 'Legendary' ? 'L' : feat.level}
                                 <span className='visually-hidden'> level</span>
                             </span>
-                            {editing ? (
-                                <input
-                                    className='text-input feat-name-input'
-                                    aria-label={`Name of ${name}`}
-                                    placeholder={name}
-                                    value={feat.customName ?? ''}
-                                    maxLength={60}
-                                    onChange={(event) => {
-                                        save(renameFeat(progress, feat.slot, event.target.value))
-                                    }}
-                                />
-                            ) : (
-                                <span className='feat-name'>{name}</span>
-                            )}
-                            <span className='feat-source'>
-                                {isHeroSlot(feat.slot) ? 'Hero' : (heroClass ?? 'Class')}
+                            <span className='feat-text'>
+                                {editing ? (
+                                    <input
+                                        className='text-input feat-name-input'
+                                        aria-label={`Name of ${name}`}
+                                        placeholder={name}
+                                        value={feat.customName ?? ''}
+                                        maxLength={60}
+                                        onChange={(event) => {
+                                            save(
+                                                renameFeat(progress, feat.slot, event.target.value)
+                                            )
+                                        }}
+                                    />
+                                ) : (
+                                    <span className='feat-name'>{name}</span>
+                                )}
+                                <span className='feat-source'>
+                                    {isHeroSlot(feat.slot) ? 'Hero' : (heroClass ?? 'Class')}
+                                </span>
                             </span>
                             {canUpgrade && (
                                 <button
