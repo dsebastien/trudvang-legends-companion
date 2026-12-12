@@ -332,6 +332,9 @@ const parsePlanning = (
 
 const MISS_ZONES: MissZone[] = ['positive', 'neutral', 'negative']
 
+const isMissZone = (value: unknown): value is MissZone =>
+    typeof value === 'string' && (MISS_ZONES as string[]).includes(value)
+
 /**
  * Reads the effects kept at the start of resolution. Undefined when they are not valid: a hero of
  * the combat still plans, or a hero has no effect.
@@ -343,13 +346,9 @@ const parseResolution = (value: unknown, heroes: HeroPlanning[]): HeroResolution
         const item: unknown = value.find(
             (effect) => isRecord(effect) && effect.characterId === characterId
         )
-        if (
-            !isRecord(item) ||
-            !MISS_ZONES.includes(item.zone as MissZone) ||
-            typeof item.heroCardMiss !== 'boolean'
-        )
+        if (!isRecord(item) || !isMissZone(item.zone) || typeof item.heroCardMiss !== 'boolean')
             return []
-        return [{ characterId, zone: item.zone as MissZone, heroCardMiss: item.heroCardMiss }]
+        return [{ characterId, zone: item.zone, heroCardMiss: item.heroCardMiss }]
     })
     return effects.length === heroes.length ? effects : undefined
 }
