@@ -25,8 +25,8 @@ import {
     drawnFeatCards,
     fullFeatDeck,
     isFullFeatDeck,
-    syncFeatDeck,
-    togglePickedFeat
+    togglePickedFeat,
+    withTrueFeatDeck
 } from '../domain/feat-deck'
 import {
     canJoinCombat,
@@ -422,16 +422,6 @@ const isInTest = (state: AppData, campaignId: string, characterId: string): bool
 const withoutTest = (character: CampaignCharacter): CampaignCharacter =>
     character.test === null ? character : { ...character, test: null }
 
-/** The feat deck of a hero true to its cards: the Ultimate feat, and the cards in hand in a combat. */
-const withSyncedDeck = (campaign: Campaign, character: CampaignCharacter): CampaignCharacter => {
-    const featDeck = syncFeatDeck(
-        character.featDeck,
-        character.progress,
-        drawnFeatCards(planningOf(campaign, character.id))
-    )
-    return featDeck === character.featDeck ? character : { ...character, featDeck }
-}
-
 /** Every feat card back in the deck pile (R p.10). The same hero when the deck is full. */
 const withFullDeck = (character: CampaignCharacter): CampaignCharacter =>
     isFullFeatDeck(character.featDeck, character.progress)
@@ -619,7 +609,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
             const update = (character: CampaignCharacter) =>
                 character.progress === action.progress || !campaign
                     ? character
-                    : withSyncedDeck(campaign, { ...character, progress: action.progress })
+                    : withTrueFeatDeck(campaign, { ...character, progress: action.progress })
             return action.undoKind
                 ? updateCharacterWithUndo(
                       state,
@@ -992,7 +982,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const restored = { ...campaign, combats }
                 const synced = characters.map((character) =>
                     entries.some((item) => item.characterId === character.id)
-                        ? withSyncedDeck(restored, character)
+                        ? withTrueFeatDeck(restored, character)
                         : character
                 )
                 // A single step selects its character again; a party step keeps the selection.

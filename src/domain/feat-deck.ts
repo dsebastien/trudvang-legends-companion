@@ -1,7 +1,16 @@
 import type { CharacterName } from '../enums'
 import type { FeatCard } from '../data/feats'
-import type { FeatCardId, FeatDeck, FeatLevel, HeroPlanning, Progress } from '../types'
+import type {
+    Campaign,
+    CampaignCharacter,
+    FeatCardId,
+    FeatDeck,
+    FeatLevel,
+    HeroPlanning,
+    Progress
+} from '../types'
 import type { Rng } from './bag'
+import { planningOf } from './combat'
 import { FEAT_SLOTS, featCard, featName } from './progress'
 
 /** The feat cards each hero draws at planning: 4 for every hero (R p.25). */
@@ -117,6 +126,22 @@ export const syncFeatDeck = (
  */
 export const drawnFeatCards = (planning: HeroPlanning | undefined): FeatCardId[] =>
     planning?.featMode === 'draw' ? planning.featCards : []
+
+/**
+ * The feat deck of a hero true to its cards (see syncFeatDeck): the cards drawn in the combat of
+ * the hero stay out of both piles. The same hero when the deck is right.
+ */
+export const withTrueFeatDeck = (
+    campaign: Campaign,
+    hero: CampaignCharacter
+): CampaignCharacter => {
+    const featDeck = syncFeatDeck(
+        hero.featDeck,
+        hero.progress,
+        drawnFeatCards(planningOf(campaign, hero.id))
+    )
+    return featDeck === hero.featDeck ? hero : { ...hero, featDeck }
+}
 
 /** The cards the players may pick: 4, plus 1 for each extra feat. */
 export const pickLimit = (planning: HeroPlanning): number => FEAT_HAND_SIZE + planning.extraFeats
