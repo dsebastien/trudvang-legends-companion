@@ -1,0 +1,118 @@
+import { RuneType } from "../enums"
+import { applyRuneChange, freshBag } from "../domain/bag"
+import { defaultRunesFor, MAX_LOG_ENTRIES, nowIso } from "../domain/campaign"
+import { AppData, BagState, Campaign, CampaignCharacter, LogEntry } from "../types"
+
+export type Action =
+	| { type: "campaign/create", campaign: Campaign }
+	| { type: "campaign/import", campaigns: Campaign[] }
+	| { type: "campaign/delete", campaignId: string }
+	| { type: "campaign/update", campaignId: string, changes: Partial<Pick<Campaign, "name" | "notes">> }
+	| { type: "character/add", campaignId: string, character: CampaignCharacter }
+	| { type: "character/remove", campaignId: string, characterId: string }
+	| { type: "character/move", campaignId: string, characterId: string, offset: -1 | 1 }
+	| { type: "character/select", campaignId: string, characterId: string }
+	| { type: "character/update", campaignId: string, characterId: string, changes: Partial<Pick<CampaignCharacter, "name" | "notes">> }
+	| { type: "character/rune", campaignId: string, characterId: string, rune: RuneType, delta: 1 | -1 }
+	| { type: "character/reset-runes", campaignId: string, characterId: string }
+	| { type: "bag/set", campaignId: string, characterId: string, bag: BagState, entry?: LogEntry }
+
+const updateCampaign = (state: AppData, campaignId: string, update: (campaign: Campaign) => Campaign): AppData => {
+	let changed = false
+	const campaigns = state.campaigns.map((campaign) => {
+		if (campaign.id !== campaignId) return campaign
+		const next = update(campaign)
+		if (next === campaign) return campaign
+		changed = true
+		return { ...next, updatedAt: nowIso() }
+	})
+	return changed ? { ...state, campaigns } : state
+}
+
+const updateCharacter = (
+	state: AppData,
+	campaignId: string,
+	characterId: string,
+	update: (character: CampaignCharacter) => CampaignCharacter,
+): AppData => updateCampaign(state, campaignId, (campaign) => {
+	let changed = false
+	const characters = campaign.characters.map((character) => {
+		if (character.id !== characterId) return character
+		const next = update(character)
+		if (next !== character) changed = true
+		return next
+	})
+	return changed ? { ...campaign, characters } : campaign
+})
+
+export const reducer = (state: AppData, action: Action): AppData => {
+	switch (action.type) {
+		case "campaign/create":
+			return { ...state, campaigns: [...state.campaigns, action.campaign] }
+		case "campaign/import":
+			return { ...state, campaigns: [...state.campaigns, ...action.campaigns] }
+		case "campaign/delete":
+			return { ...state, campaigns: state.campaigns.filter((campaign) => campaign.id !== action.campaignId) }
+		case "campaign/update":
+			return updateCampaign(state, action.campaignId, (campaign) => ({ ...campaign, ...action.changes }))
+		case "character/add":
+			return updateCampaign(state, action.campaignId, (campaign) => ({
+				...campaign,
+				characters: [...campaign.characters, action.character],
+				activeCharacterId: campaign.activeCharacterId ?? action.character.id,
+			}))
+		case "character/remove":
+			return updateCampaign(state, action.campaignId, (campaign) => {
+				const characters = campaign.characters.filter((character) => character.id !== action.characterId)
+				if (characters.length === campaign.characters.length) return campaign
+				const activeCharacterId = campaign.activeCharacterId === action.characterId
+					? characters[0]?.id ?? null
+					: campaign.activeCharacterId
+				return { ...campaign, characters, activeCharacterId }
+			})
+		case "character/move":
+			return updateCampaign(state, action.campaignId, (campaign) => {
+				const from = campaign.characters.findIndex((character) => character.id === action.characterId)
+				const to = from + action.offset
+				if (from === -1 || to < 0 || to >= campaign.characters.length) return campaign
+				const characters = [...campaign.characters]
+				const [moved] = characters.splice(from, 1)
+				if (!moved) return campaign
+				characters.splice(to, 0, moved)
+				return { ...campaign, characters }
+			})
+		case "character/select":
+			return updateCampaign(state, action.campaignId, (campaign) =>
+				campaign.activeCharacterId === action.characterId
+				|| !campaign.characters.some((character) => character.id === action.characterId)
+					? campaign
+					: { ...campaign, activeCharacterId: action.characterId })
+		case "character/update":
+			return updateCharacter(state, action.campaignId, action.characterId, (character) => ({
+				...character,
+				...action.changes,
+			}))
+		case "character/rune":
+			return updateCharacter(state, action.campaignId, action.characterId, (character) => {
+				const current = character.runes.find((rune) => rune.type === action.rune)?.count ?? 0
+				const count = current + action.delta
+				if (count < 0 || count > 99) return character
+				return {
+					...character,
+					runes: character.runes.map((rune) => (rune.type === action.rune ? { ...rune, count } : rune)),
+					bag: applyRuneChange(character.bag, action.rune, action.delta),
+				}
+			})
+		case "character/reset-runes":
+			return updateCharacter(state, action.campaignId, action.characterId, (character) => {
+				const runes = defaultRunesFor(character)
+				return runes ? { ...character, runes, bag: freshBag(runes) } : character
+			})
+		case "bag/set":
+			return updateCharacter(state, action.campaignId, action.characterId, (character) => ({
+				...character,
+				bag: action.bag,
+				log: action.entry ? [action.entry, ...character.log].slice(0, MAX_LOG_ENTRIES) : character.log,
+			}))
+	}
+}

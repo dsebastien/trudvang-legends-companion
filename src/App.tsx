@@ -1,31 +1,32 @@
-import { Route, Routes } from "react-router"
+import { Link, Navigate, Route, Routes } from "react-router"
 import "./App.css"
-import Home from "./components/home"
-import Draw from "./components/draw"
 import logo from "./assets/logo.jpg"
-import Edit from "./components/edit"
+import Campaigns from "./components/campaigns"
+import Manage from "./components/manage"
+import NewCampaign from "./components/new-campaign"
+import Play from "./components/play"
 import { AppContextProvider } from "./store/context"
-import { Link } from "react-router"
+import { AppData } from "./types"
 
-const App = () => {
-	return (
-		<AppContextProvider>
-			<div className="app-shell">
-				<header className="site-header">
-					<Link className="brand-link" to="/" aria-label="Trudvang Legends Rune Draw home">
-						<img src={logo} alt="Trudvang Legends" className="logo" />
-					</Link>
-					<p className="site-caption">A companion for your adventures</p>
-				</header>
-				<Routes>
-					<Route path="/" element={<Home />} />
-					<Route path="/draw/:char" element={<Draw />} />
-					<Route path="/edit/:char" element={<Edit />} />
-				</Routes>
-				<footer className="site-footer">Keep your runes close. Trust your fate.</footer>
-			</div>
-		</AppContextProvider>
-	)
-}
+const App = ({ initialData }: { initialData?: AppData }) => (
+	<AppContextProvider initialData={initialData}>
+		<div className="app-shell">
+			<header className="site-header">
+				<Link className="brand-link" to="/" aria-label="Trudvang Legends Companion home">
+					<img src={logo} alt="Trudvang Legends" className="logo" />
+				</Link>
+				<p className="site-caption">A companion for your adventures</p>
+			</header>
+			<Routes>
+				<Route path="/" element={<Campaigns />} />
+				<Route path="/new" element={<NewCampaign />} />
+				<Route path="/c/:campaignId" element={<Play />} />
+				<Route path="/c/:campaignId/manage" element={<Manage />} />
+				<Route path="*" element={<Navigate to="/" replace />} />
+			</Routes>
+			<footer className="site-footer">Keep your runes close. Trust your fate.</footer>
+		</div>
+	</AppContextProvider>
+)
 
 export default App

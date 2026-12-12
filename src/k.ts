@@ -1,8 +1,6 @@
 import { CharacterName, RuneType } from "./enums"
 import { Character } from "./types"
 
-export const LS_KEY = 'trudvang-legends-rune-draw-data'
-
 const lydana: Character = {
 	name: CharacterName.Lydana,
 	slug: CharacterName.Lydana.toLowerCase(),
@@ -247,19 +245,6 @@ const tolgjar: Character = {
 		{ type: RuneType.Wind, count: 1 },
 		{ type: RuneType.Fire, count: 2 },
 		{ type: RuneType.Wild, count: 0 },
-	],
-}
-
-export const errorChar: Character = {
-	name: CharacterName.Error,
-	slug: CharacterName.Error.toLowerCase(),
-	runes: [
-		{ type: RuneType.Dark, count: -1 },
-		{ type: RuneType.Water, count: -1 },
-		{ type: RuneType.Earth, count: -1 },
-		{ type: RuneType.Wind, count: -1 },
-		{ type: RuneType.Fire, count: -1 },
-		{ type: RuneType.Wild, count: -1 },
 	],
 }
 
