@@ -16,6 +16,7 @@ Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0
 - Combat planning for a hero: "Start combat" puts every rune back in the bag, "Draw 3" draws with no 7-rune limit, Dark runes go to the Miss track by themselves, a tap moves any other rune to the Miss track and back, and the Miss track shows its 5 slots and its zone. A full Miss track ends planning and the runes that fit nowhere go back to the bag. The planning shows the chance of a Dark rune and the chance that the next draw fills the Miss track, and survives a reload. "Combat over" ends the combat with every rune back in the bag.
 - Exhaust and refresh the hero card: "Exhaust hero card" in planning returns the last runes drawn to the bag and flips the card, "Forced exhaust" flips it with no rune back, and "Refresh" flips it back. The exhausted card is saved, stays across combats, and shows in the hero switcher.
 - The feat list shows the name, the type and the rune slots of the Level I feats of Volgr and Maelling, and of the Warrior and Ranger class feats for any hero of these classes. Dual slots show both runes. Typed names still win.
+- Resolution and end of combat: once planning is over, the combat panel shows the effect of the Miss track (positive statuses, nothing, or negative statuses) and the Miss effect of an exhausted hero card on a full track. "Enemies defeated" gives 1 XP to each hero in the combat, and "Combat over" gives none. Both put every rune back in the bag after a short confirmation, and one undo takes the whole end back.
 
 ## [2.0.0] - 2026-12-12
 
