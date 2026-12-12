@@ -41,7 +41,7 @@ export default defineConfig([
             '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
             '@typescript-eslint/ban-ts-comment': 'error',
             '@typescript-eslint/no-deprecated': 'error',
-            eqeqeq: ['error', 'always'],
+            'eqeqeq': ['error', 'always'],
             'prefer-const': 'error',
             'no-alert': 'error',
             'no-console': ['error', { allow: ['warn', 'error'] }]

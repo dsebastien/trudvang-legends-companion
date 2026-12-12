@@ -25,15 +25,15 @@ Trudvang Legends is a board game by CMON. This project is not affiliated with CM
 
 On the campaign page:
 
-| Key | Action |
-| --- | --- |
-| `1` to `9` | Select a character |
+| Key         | Action                                    |
+| ----------- | ----------------------------------------- |
+| `1` to `9`  | Select a character                        |
 | `←` and `→` | Select the previous or the next character |
-| `D` | Draw 3 |
-| `S` | Draw 1 |
-| `T` | Test 7 |
-| `E` | Exhaust 3 |
-| `R` | Put all drawn runes back |
+| `D`         | Draw 3                                    |
+| `S`         | Draw 1                                    |
+| `T`         | Test 7                                    |
+| `E`         | Exhaust 3                                 |
+| `R`         | Put all drawn runes back                  |
 
 ## Development
 
