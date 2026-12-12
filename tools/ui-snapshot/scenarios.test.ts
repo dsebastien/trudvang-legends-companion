@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isPlanningOver, MISS_TRACK_SIZE, planningOf } from '../../src/domain/combat'
-import { canLevelUp, classOf } from '../../src/domain/progress'
+import { canLevelUp, classOf, featName } from '../../src/domain/progress'
 import { parseAppData } from '../../src/store/storage'
 import type { Campaign } from '../../src/types'
 import { SCENARIOS, scenarioNames } from './scenarios'
@@ -69,11 +69,16 @@ describe('UI snapshot scenarios', () => {
         expect(campaign.undo.length).toBeGreaterThan(0)
     })
 
-    it('level-up: the hero can level up and has a class from the feat catalog', () => {
+    it('level-up: Volgr can level up, with feat names from the feat catalog', () => {
         const campaign = onlyCampaign('level-up')
         const hero = campaign.characters.find((item) => item.id === campaign.activeCharacterId)
-        expect(hero && canLevelUp(hero.progress)).toBe(true)
-        expect(hero && classOf(hero.progress, hero.template)).toBe('Dimwalker')
-        expect(hero?.progress.levelUps).toHaveLength(1)
+        if (!hero) throw new Error('No active hero')
+        expect(hero.name).toBe('Volgr')
+        expect(canLevelUp(hero.progress)).toBe(true)
+        expect(classOf(hero.progress, hero.template)).toBe('Warrior')
+        expect(
+            hero.progress.feats.map((feat) => featName(feat, hero.progress, hero.template))
+        ).toContain('Shield Bash')
+        expect(hero.progress.levelUps).toHaveLength(1)
     })
 })
