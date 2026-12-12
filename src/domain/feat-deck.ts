@@ -1,0 +1,155 @@
+import type { CharacterName } from '../enums'
+import type { FeatCard } from '../data/feats'
+import type { FeatCardId, FeatDeck, FeatLevel, HeroPlanning, Progress } from '../types'
+import type { Rng } from './bag'
+import { FEAT_SLOTS, featCard, featName } from './progress'
+
+/** The feat cards each hero draws at planning: 4 for every hero (R p.25). */
+export const FEAT_HAND_SIZE = 4
+
+/** Every feat card of the hero: the 8 feats, and the Ultimate feat once taken (R p.32). */
+export const heroFeatCards = (progress: Progress): FeatCardId[] =>
+    progress.ultimate === null ? [...FEAT_SLOTS] : [...FEAT_SLOTS, 'ultimate']
+
+/** The feat deck at the start of an adventure: every card in the deck pile (R p.10). */
+export const fullFeatDeck = (progress: Progress): FeatDeck => ({
+    deck: heroFeatCards(progress),
+    discard: []
+})
+
+/** True when every card of the hero is in the deck pile. */
+export const isFullFeatDeck = (featDeck: FeatDeck, progress: Progress): boolean => {
+    const cards = heroFeatCards(progress)
+    return (
+        featDeck.discard.length === 0 &&
+        featDeck.deck.length === cards.length &&
+        cards.every((card) => featDeck.deck.includes(card))
+    )
+}
+
+/** Takes up to `count` cards out of a pile at random. */
+const sample = (pile: FeatCardId[], count: number, rng: Rng): FeatCardId[] => {
+    const left = [...pile]
+    const picked: FeatCardId[] = []
+    while (picked.length < count && left.length > 0) {
+        const index = Math.min(left.length - 1, Math.floor(rng() * left.length))
+        picked.push(...left.splice(index, 1))
+    }
+    return picked
+}
+
+/**
+ * Chooses the cards of a draw at random, outside the reducer. While the deck pile holds enough
+ * cards, they come from it. Otherwise the whole deck pile comes first, and the rest from the
+ * discard pile, which becomes the new deck (R p.25).
+ */
+export const chooseFeats = (
+    featDeck: FeatDeck,
+    count: number,
+    rng: Rng = Math.random
+): FeatCardId[] =>
+    featDeck.deck.length >= count
+        ? sample(featDeck.deck, count, rng)
+        : [...featDeck.deck, ...sample(featDeck.discard, count - featDeck.deck.length, rng)]
+
+/** Removes each card once. Null when a card is not in the pile. */
+const takeCards = (pile: FeatCardId[], cards: FeatCardId[]): FeatCardId[] | null => {
+    const left = [...pile]
+    for (const card of cards) {
+        const index = left.indexOf(card)
+        if (index === -1) return null
+        left.splice(index, 1)
+    }
+    return left
+}
+
+/**
+ * Draws the chosen cards. They come from the deck pile; when it holds fewer cards than the draw,
+ * every card of the deck pile is drawn, the discard pile becomes the deck and the rest comes from
+ * it (R p.25). Null when the rules cannot draw these cards.
+ */
+export const drawFeats = (featDeck: FeatDeck, cards: FeatCardId[]): FeatDeck | null => {
+    if (cards.length <= featDeck.deck.length) {
+        const deck = takeCards(featDeck.deck, cards)
+        return deck ? { deck, discard: featDeck.discard } : null
+    }
+    const rest = takeCards(cards, featDeck.deck)
+    const deck = rest ? takeCards(featDeck.discard, rest) : null
+    return deck ? { deck, discard: [] } : null
+}
+
+/** The cards drawn in a combat go to the discard pile at its end (R p.27). */
+export const discardFeats = (featDeck: FeatDeck, cards: FeatCardId[]): FeatDeck =>
+    cards.length === 0 ? featDeck : { ...featDeck, discard: [...featDeck.discard, ...cards] }
+
+/**
+ * Keeps the piles true to the cards of the hero: a card the hero does not have leaves them, a
+ * card in both piles or twice stays once (the deck pile first), and a card in no pile and not in
+ * hand goes to the deck pile. So the Ultimate feat joins the deck when the hero takes it
+ * (R p.32). A deck that is right stays the same object.
+ */
+export const syncFeatDeck = (
+    featDeck: FeatDeck,
+    progress: Progress,
+    inHand: FeatCardId[]
+): FeatDeck => {
+    const cards = heroFeatCards(progress)
+    const seen = new Set<FeatCardId>(inHand)
+    const keep = (pile: FeatCardId[]) =>
+        pile.filter((card) => {
+            if (!cards.includes(card) || seen.has(card)) return false
+            seen.add(card)
+            return true
+        })
+    const kept = keep(featDeck.deck)
+    const discard = keep(featDeck.discard)
+    const deck = [...kept, ...cards.filter((card) => !seen.has(card))]
+    return deck.length === featDeck.deck.length && discard.length === featDeck.discard.length
+        ? featDeck
+        : { deck, discard }
+}
+
+/** The cards the players may pick: 4, plus 1 for each extra feat. */
+export const pickLimit = (planning: HeroPlanning): number => FEAT_HAND_SIZE + planning.extraFeats
+
+/**
+ * A tap on a feat card when the players pick their physical cards: it picks the card, or unpicks
+ * a picked one. A card beyond the limit, or a card the hero does not have, is not picked.
+ */
+export const togglePickedFeat = (
+    planning: HeroPlanning,
+    card: FeatCardId,
+    progress: Progress
+): HeroPlanning => {
+    if (planning.featMode !== 'pick') return planning
+    if (planning.featCards.includes(card))
+        return { ...planning, featCards: planning.featCards.filter((item) => item !== card) }
+    if (!heroFeatCards(progress).includes(card) || planning.featCards.length >= pickLimit(planning))
+        return planning
+    return { ...planning, featCards: [...planning.featCards, card] }
+}
+
+/** A feat card as the app shows it. */
+export type FeatCardView = {
+    id: FeatCardId
+    name: string
+    level: FeatLevel | 'Ultimate'
+    /** The type and rune slots from the catalog, or null when the catalog does not have the card. */
+    card: FeatCard | null
+}
+
+export const featCardView = (
+    id: FeatCardId,
+    progress: Progress,
+    template: CharacterName | null
+): FeatCardView => {
+    const feat = id === 'ultimate' ? undefined : progress.feats.find((item) => item.slot === id)
+    if (!feat)
+        return { id, name: progress.ultimate ?? 'Ultimate feat', level: 'Ultimate', card: null }
+    return {
+        id,
+        name: featName(feat, progress, template),
+        level: feat.level,
+        card: featCard(feat, progress, template)
+    }
+}

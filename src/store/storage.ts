@@ -15,6 +15,8 @@ import type {
     LogEntry,
     LogKind,
     Feat,
+    FeatCardId,
+    FeatMode,
     FeatLevel,
     FeatSlot,
     LevelUp,
@@ -105,6 +107,9 @@ type FieldName =
     | 'stopped'
     | 'exhausted'
     | 'test'
+    | 'featMode'
+    | 'featCards'
+    | 'extraFeats'
 
 /** An object read from JSON, with the fields this file knows about, each of unknown type. */
 type Json = Partial<Record<FieldName, unknown>>
@@ -329,9 +334,26 @@ const parsePlanning = (
         missTrack,
         groups,
         leftovers: parseRuneList(value.leftovers) ?? [],
-        stopped: value.stopped === true
+        stopped: value.stopped === true,
+        // A planning saved before feat cards: the players pick their cards, none picked yet.
+        featMode: parseFeatMode(value.featMode),
+        featCards: parseFeatCards(value.featCards),
+        extraFeats: count(value.extraFeats)
     }
 }
+
+const FEAT_MODES: FeatMode[] = ['draw', 'pick']
+
+/** A feat mode, or 'pick' (the players pick their physical cards) when there is none. */
+const parseFeatMode = (value: unknown): FeatMode =>
+    FEAT_MODES.includes(value as FeatMode) ? (value as FeatMode) : 'pick'
+
+const isFeatCardId = (value: unknown): value is FeatCardId =>
+    value === 'ultimate' || isFeatSlot(value)
+
+/** A list of feat cards: each card once, the cards the app does not know dropped. */
+const parseFeatCards = (value: unknown): FeatCardId[] =>
+    Array.isArray(value) ? [...new Set(value.filter(isFeatCardId))] : []
 
 const MISS_ZONES: MissZone[] = ['positive', 'neutral', 'negative']
 

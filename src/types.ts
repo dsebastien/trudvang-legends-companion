@@ -84,6 +84,24 @@ export type Feat = {
     level: FeatLevel
 }
 
+/**
+ * A feat card of the hero: one of the 8 feat slots, or the Ultimate feat. The card shows the feat
+ * at its current level, so a level up changes no card (R p.32).
+ */
+export type FeatCardId = FeatSlot | 'ultimate'
+
+/** How a hero gets the feat cards of a combat: drawn in the app, or picked by the players. */
+export type FeatMode = 'draw' | 'pick'
+
+/**
+ * The simulated feat deck of a hero: the cards in the deck and in the discard pile. Both are
+ * unordered piles: a draw takes cards at random, so a shuffle changes nothing (R p.25).
+ */
+export type FeatDeck = {
+    deck: FeatCardId[]
+    discard: FeatCardId[]
+}
+
 export type LevelUp = {
     id: string
     at: string
@@ -133,6 +151,12 @@ export type HeroPlanning = {
     leftovers: RuneType[]
     /** True when the player chose to stop drawing. */
     stopped: boolean
+    /** How the hero got the feat cards of this combat. */
+    featMode: FeatMode
+    /** The feat cards of the hero in this combat: drawn in the app, or picked by the players. */
+    featCards: FeatCardId[]
+    /** The extra feat cards that effects gave on top of the 4 (FAQ p.1). */
+    extraFeats: number
 }
 
 /** The zone of the Miss track: 3 runes or fewer positive, 4 neutral, 5 negative. */
