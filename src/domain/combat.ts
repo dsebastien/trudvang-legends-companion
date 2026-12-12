@@ -10,11 +10,25 @@ import type {
     MissTrackEffect,
     MissZone,
     PlacedRune,
-    Progress
+    Progress,
+    SlotRef
 } from '../types'
 import { DRAW_SIZE, pickRunes, returnAll, takeOut, type Rng } from './bag'
 import { voluntaryExhaust, type HeroCard } from './hero-card'
 import { atLeastChance } from './odds'
+import {
+    emptySlots,
+    fillChance,
+    fitsSlot,
+    freeSlots,
+    handKind,
+    largestMatching,
+    missChance,
+    placeableRunes,
+    sameSlot,
+    slotAt,
+    type HandFeat
+} from './rune-slots'
 import { changeXp } from './progress'
 
 export const newPlanning = (
@@ -24,6 +38,7 @@ export const newPlanning = (
 ): HeroPlanning => ({
     characterId,
     onFeats: [],
+    toPlace: [],
     missTrack: [],
     groups: 0,
     leftovers: [],
@@ -33,9 +48,12 @@ export const newPlanning = (
     extraFeats: 0
 })
 
-/** The runes on the table, as the live bag keeps them: the feats first, then the Miss track. */
+/**
+ * The runes on the table, as the live bag keeps them: the feats first, then the Miss track, then
+ * the runes to place.
+ */
 const tableRunes = (planning: HeroPlanning): RuneType[] =>
-    [...planning.onFeats, ...planning.missTrack].map((rune) => rune.type)
+    [...planning.onFeats, ...planning.missTrack, ...planning.toPlace].map((rune) => rune.type)
 
 /** Starts the planning of a hero: every rune on the table goes back in the bag first. */
 export const startPlanning = (
@@ -75,15 +93,25 @@ export const missTrackEffect = (planning: HeroPlanning, exhausted: boolean): Mis
     return { zone, heroCardMiss: exhausted && zone === 'negative' }
 }
 
-/** Planning ends when the hero stops or when the Miss track is full. */
+const isMissTrackFull = (planning: HeroPlanning): boolean => missCount(planning) >= MISS_TRACK_SIZE
+
+/**
+ * Planning ends when the hero stops or when the Miss track is full, once every rune of the last
+ * group is placed.
+ */
 export const isPlanningOver = (planning: HeroPlanning): boolean =>
-    planning.stopped || missCount(planning) >= MISS_TRACK_SIZE
+    planning.toPlace.length === 0 && (planning.stopped || isMissTrackFull(planning))
+
+/** True while the hero may draw or stop: no rune waits to be placed, no stop, no full track. */
+const isOpen = (planning: HeroPlanning): boolean =>
+    planning.toPlace.length === 0 && !planning.stopped && !isMissTrackFull(planning)
 
 export const canDrawGroup = (bag: BagState, planning: HeroPlanning): boolean =>
-    !isPlanningOver(planning) && bag.inBag.length > 0
+    isOpen(planning) && bag.inBag.length > 0
 
+/** "Stop drawing". It waits until every rune of the last group is placed. */
 export const stopPlanning = (planning: HeroPlanning): HeroPlanning =>
-    planning.stopped ? planning : { ...planning, stopped: true }
+    planning.stopped || planning.toPlace.length > 0 ? planning : { ...planning, stopped: true }
 
 /** The combat a hero is in, or undefined when the hero is in no combat. */
 export const combatOf = (campaign: Campaign, characterId: string): Combat | undefined =>
@@ -190,11 +218,11 @@ const isLastGroup = (planning: HeroPlanning, rune: PlacedRune): boolean =>
     planning.groups > 0 && rune.group === planning.groups
 
 /**
- * The runes of the last group drawn that are still on the table (on the feats or the Miss track).
- * An exhaust returns them to the bag.
+ * The runes of the last group drawn that are still on the table (on the feats, on the Miss track
+ * or waiting to be placed). An exhaust returns them to the bag.
  */
 export const lastGroupOnTable = (planning: HeroPlanning): RuneType[] =>
-    [...planning.onFeats, ...planning.missTrack]
+    [...planning.onFeats, ...planning.missTrack, ...planning.toPlace]
         .filter((rune) => isLastGroup(planning, rune))
         .map((rune) => rune.type)
 
@@ -228,6 +256,7 @@ export const exhaustInPlanning = <T extends HeroCard & { bag: BagState }>(
         ...planning,
         onFeats: planning.onFeats.filter(older),
         missTrack: planning.missTrack.filter(older),
+        toPlace: [],
         leftovers: [],
         stopped: false
     }
@@ -239,29 +268,54 @@ export const exhaustInPlanning = <T extends HeroCard & { bag: BagState }>(
 }
 
 /**
- * Places a group of runes drawn from the bag. A Dark rune goes to the Miss track by itself;
- * any other rune goes on the feats (the app does not model feat slots). A Dark rune that finds
- * the Miss track full fits nowhere: it goes back to the bag, and planning is over.
+ * Places a group of runes drawn from the bag, with the feat cards in hand:
+ * - A Dark rune goes to the Miss track by itself (R p.19).
+ * - A rune that fits a free slot of a card with slot data waits for the player to place it
+ *   (R p.25). When several runes want the last slots, the earlier runes of the draw win them.
+ * - With slot data on every card, a rune that fits no free slot goes to the Miss track by itself.
+ * - With a card with no slot data, or no card, such a rune goes "on a feat": the player may move
+ *   it to the Miss track with a tap.
+ * A rune for the Miss track that finds it full fits nowhere: it goes back to the bag (R p.25,
+ * note).
  */
 export const placeGroup = (
     bag: BagState,
     planning: HeroPlanning,
-    group: RuneType[]
+    group: RuneType[],
+    feats: readonly HandFeat[] = []
 ): { bag: BagState; planning: HeroPlanning } => {
     const inBag = takeOut(bag.inBag, group)
-    if (isPlanningOver(planning) || group.length === 0 || group.length > DRAW_SIZE || !inBag)
+    if (!isOpen(planning) || group.length === 0 || group.length > DRAW_SIZE || !inBag)
         return { bag, planning }
     const number = planning.groups + 1
+    const kind = handKind(feats)
+    const placeable = new Set(
+        kind === 'none'
+            ? []
+            : placeableRunes(
+                  group,
+                  freeSlots(planning, feats).map((slot) => slot.accepts)
+              )
+    )
     const onFeats = [...planning.onFeats]
+    const toPlace: PlacedRune[] = []
     const missTrack = [...planning.missTrack]
     const leftovers: RuneType[] = []
-    for (const type of group) {
+    group.forEach((type, index) => {
         const placed: PlacedRune = { type, group: number }
-        if (type !== RuneType.Dark) onFeats.push(placed)
+        if (placeable.has(index)) toPlace.push(placed)
+        else if (type !== RuneType.Dark && kind !== 'known') onFeats.push(placed)
         else if (missTrack.length < MISS_TRACK_SIZE) missTrack.push(placed)
         else leftovers.push(type)
+    })
+    const next: HeroPlanning = {
+        ...planning,
+        onFeats,
+        toPlace,
+        missTrack,
+        groups: number,
+        leftovers
     }
-    const next: HeroPlanning = { ...planning, onFeats, missTrack, groups: number, leftovers }
     return {
         bag: { inBag: [...inBag, ...leftovers], drawn: tableRunes(next), mode: 'draw' },
         planning: next
@@ -272,29 +326,35 @@ export const placeGroup = (
 export const drawGroup = (
     bag: BagState,
     planning: HeroPlanning,
-    rng: Rng = Math.random
+    rng: Rng = Math.random,
+    feats: readonly HandFeat[] = []
 ): { bag: BagState; planning: HeroPlanning; drawn: RuneType[] } => {
     if (!canDrawGroup(bag, planning)) return { bag, planning, drawn: [] }
     const { picked } = pickRunes(bag.inBag, DRAW_SIZE, rng)
-    return { ...placeGroup(bag, planning, picked), drawn: picked }
+    return { ...placeGroup(bag, planning, picked, feats), drawn: picked }
 }
 
 export type RunePlace = 'feats' | 'miss'
 
 /**
- * Moves one rune between the feats and the Miss track, with a tap. A Dark rune fits no feat,
- * so it stays on the Miss track. Only while planning goes on: Undo takes a wrong tap back.
+ * Moves one rune between the feats and the Miss track, with a tap. A Dark rune fits no feat, so it
+ * stays on the Miss track. A rune on a rune slot stays on the slots (see placeRune). A rune on the
+ * Miss track goes back "on a feat" only when a card in hand has no slot data, or no card is known:
+ * with slot data on every card, it fits no free slot. Only while planning goes on: Undo takes a
+ * wrong tap back.
  */
 export const moveRune = (
     bag: BagState,
     planning: HeroPlanning,
     from: RunePlace,
-    index: number
+    index: number,
+    feats: readonly HandFeat[] = []
 ): { bag: BagState; planning: HeroPlanning } => {
     if (isPlanningOver(planning)) return { bag, planning }
     const source = from === 'feats' ? planning.onFeats : planning.missTrack
     const rune = source[index]
-    if (!rune || rune.type === RuneType.Dark) return { bag, planning }
+    if (!rune || rune.type === RuneType.Dark || rune.on) return { bag, planning }
+    if (from === 'miss' && handKind(feats) === 'known') return { bag, planning }
     const rest = source.filter((_, i) => i !== index)
     const next: HeroPlanning =
         from === 'feats'
@@ -303,25 +363,129 @@ export const moveRune = (
     return { bag: { ...bag, drawn: tableRunes(next) }, planning: next }
 }
 
+/** A rune to place or to move: a rune waiting to be placed, or a rune on the feats. */
+export type RuneSource = { from: 'toPlace' | 'feats'; index: number }
+
+/** Where a rune may go with a tap: free rune slots, and "on a feat" with no known slot. */
+export type PlaceTargets = { slots: SlotRef[]; onFeat: boolean }
+
+const NO_TARGET: PlaceTargets = { slots: [], onFeat: false }
+
+/** The rune of a source that may move: a rune to place, or a rune of the last group on a slot. */
+const movable = (planning: HeroPlanning, source: RuneSource): PlacedRune | undefined => {
+    if (source.from === 'toPlace') return planning.toPlace[source.index]
+    if (isPlanningOver(planning)) return undefined
+    const rune = planning.onFeats[source.index]
+    return rune?.on && isLastGroup(planning, rune) ? rune : undefined
+}
+
+/**
+ * Where a tap may put a rune to place, or a rune of the last group on a slot (R p.19: an older
+ * rune stays). A slot is offered when it is free, the rune fits it, and every other rune to place
+ * still fits a free slot after the move: so no tap strands a rune, and the runes that go to the
+ * Miss track never depend on the order of the taps. "On a feat" is offered for a rune to place
+ * when a card in hand has no slot data.
+ */
+export const placeTargets = (
+    planning: HeroPlanning,
+    feats: readonly HandFeat[],
+    source: RuneSource
+): PlaceTargets => {
+    const rune = movable(planning, source)
+    if (!rune) return NO_TARGET
+    const others = planning.toPlace
+        .filter((_, index) => source.from !== 'toPlace' || index !== source.index)
+        .map((item) => item.type)
+    const free = freeSlots(planning, feats)
+    // A rune that moves off a slot frees that slot for the other runes.
+    const freed = source.from === 'feats' && rune.on ? slotAt(feats, rune.on) : undefined
+    const slots = free.filter((target) => {
+        if (!fitsSlot(rune.type, target.accepts)) return false
+        const left = free.filter((slot) => slot !== target).map((slot) => slot.accepts)
+        if (freed) left.push(freed)
+        return largestMatching(others, left) === others.length
+    })
+    return {
+        slots: slots.map(({ card, slot }) => ({ card, slot })),
+        onFeat: source.from === 'toPlace' && handKind(feats) === 'mixed'
+    }
+}
+
+/**
+ * A tap that places a rune on a rune slot (`to`), or "on a feat" with no known slot (`to` null),
+ * among the targets that placeTargets gives. The same planning for any other tap.
+ */
+export const placeRune = (
+    bag: BagState,
+    planning: HeroPlanning,
+    feats: readonly HandFeat[],
+    source: RuneSource,
+    to: SlotRef | null
+): { bag: BagState; planning: HeroPlanning } => {
+    const rune = movable(planning, source)
+    const targets = placeTargets(planning, feats, source)
+    const allowed = to ? targets.slots.some((slot) => sameSlot(slot, to)) : targets.onFeat
+    if (!rune || !allowed) return { bag, planning }
+    const { on: _from, ...bare } = rune
+    const placed: PlacedRune = to ? { ...bare, on: { card: to.card, slot: to.slot } } : bare
+    const next: HeroPlanning =
+        source.from === 'toPlace'
+            ? {
+                  ...planning,
+                  onFeats: [...planning.onFeats, placed],
+                  toPlace: planning.toPlace.filter((_, index) => index !== source.index)
+              }
+            : {
+                  ...planning,
+                  onFeats: planning.onFeats.map((item, index) =>
+                      index === source.index ? placed : item
+                  )
+              }
+    return { bag: { ...bag, drawn: tableRunes(next) }, planning: next }
+}
+
 export type CombatOdds = {
     /** The chance of at least 1 Dark rune in the next draw. */
     dark: number
     /**
-     * The chance that the next draw fills the Miss track: at least as many Dark runes as free slots.
-     * Only Dark runes count: other runes go to the Miss track by the choice of the player.
+     * The chance that the next draw fills the Miss track. With slot data on every card in hand, a
+     * draw puts on the Miss track the runes that a best placement on the free slots cannot place.
+     * Otherwise only Dark runes count: the other runes go to the Miss track by the choice of the
+     * player.
      */
     fillsMissTrack: number
 }
 
-export const combatOdds = (inBag: RuneType[], planning: HeroPlanning): CombatOdds => {
+export const combatOdds = (
+    inBag: RuneType[],
+    planning: HeroPlanning,
+    feats: readonly HandFeat[] = []
+): CombatOdds => {
     const total = inBag.length
     const dark = inBag.filter((rune) => rune === RuneType.Dark).length
     const free = MISS_TRACK_SIZE - missCount(planning)
+    const slots = freeSlots(planning, feats).map((slot) => slot.accepts)
     return {
         dark: atLeastChance(total, dark, DRAW_SIZE, 1),
-        fillsMissTrack: free > 0 ? atLeastChance(total, dark, DRAW_SIZE, free) : 0
+        fillsMissTrack:
+            free <= 0
+                ? 0
+                : handKind(feats) === 'known'
+                  ? missChance(inBag, slots, DRAW_SIZE, free)
+                  : atLeastChance(total, dark, DRAW_SIZE, free)
     }
 }
+
+/**
+ * The chance that the next draw fills every empty slot of one card in hand, the card alone: the
+ * other cards may want the same runes, and this chance ignores them. Null when the card needs more
+ * than one draw.
+ */
+export const featFillChance = (
+    inBag: RuneType[],
+    planning: HeroPlanning,
+    feat: HandFeat
+): number | null => fillChance(inBag, emptySlots(planning, feat), DRAW_SIZE)
 
 /**
  * True when a rune on the feats can go back to the bag: the Miss track is full and the rune came
@@ -329,6 +493,7 @@ export const combatOdds = (inBag: RuneType[], planning: HeroPlanning): CombatOdd
  */
 export const canSendBack = (planning: HeroPlanning, rune: PlacedRune): boolean =>
     !planning.stopped &&
+    rune.on === undefined &&
     missCount(planning) >= MISS_TRACK_SIZE &&
     isLastGroup(planning, rune) &&
     rune.type !== RuneType.Dark

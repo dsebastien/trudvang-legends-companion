@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { RuneType } from '../enums'
 import type { BagState, Campaign, Combat, HeroPlanning, PlacedRune } from '../types'
+import { isActive, type HandFeat } from './rune-slots'
 import { createCampaign, customCharacter } from './campaign'
 import { freshBag } from './bag'
 import { emptyProgress } from './progress'
@@ -19,6 +20,8 @@ import {
     missZone,
     moveRune,
     placeGroup,
+    placeRune,
+    placeTargets,
     sendBackToBag,
     canJoinCombat,
     canStartResolution,
@@ -499,5 +502,232 @@ describe('party combat', () => {
         // A later exhaust or refresh does not change the effect shown.
         expect(startResolution(started, () => true)).toBe(started)
         expect(resolutionOf(started, 'lydana')).toEqual({ zone: 'positive', heroCardMiss: false })
+    })
+})
+
+describe('rune slots in planning', () => {
+    const { Earth, Wind } = RuneType
+    // Volgr's Shield Bash and Parry, with their slots from the feat catalog.
+    const shieldBash: HandFeat = {
+        id: 'hero-0',
+        slots: [
+            [Fire, Water],
+            [Fire, Water]
+        ]
+    }
+    const parry: HandFeat = { id: 'hero-2', slots: [[Wind], [Earth]] }
+    const typed: HandFeat = { id: 'hero-1', slots: null }
+    const at = (card: HandFeat, slot: number) => ({ card: card.id, slot })
+    const many = (type: RuneType, count: number) => Array<RuneType>(count).fill(type)
+
+    const drawn = (feats: HandFeat[], ...groups: RuneType[][]) => {
+        const all = [Fire, Water, Earth, Wind, Dark].flatMap((type) => many(type, 6))
+        let { bag, planning } = startPlanning(bagOf(...all, Wild, Wild), 'hero')
+        for (const group of groups) ({ bag, planning } = placeGroup(bag, planning, group, feats))
+        return { bag, planning }
+    }
+
+    it('waits for the player to place each rune that fits a free slot; a Dark rune goes to the Miss track', () => {
+        const { bag, planning } = drawn([shieldBash, parry], [Fire, Dark, Earth])
+        expect(types(planning.toPlace)).toEqual([Fire, Earth])
+        expect(types(planning.missTrack)).toEqual([Dark])
+        expect(planning.onFeats).toEqual([])
+        expect([...bag.drawn].sort()).toEqual([Dark, Earth, Fire].sort())
+        // Draw 3 and Stop drawing wait for the runes to place.
+        expect(canDrawGroup(bag, planning)).toBe(false)
+        expect(stopPlanning(planning)).toBe(planning)
+        expect(isPlanningOver(planning)).toBe(false)
+    })
+
+    it('sends a rune that fits no free slot to the Miss track by itself, after the slots of the earlier runes', () => {
+        const { planning } = drawn([parry], [Wind, Wind, Earth])
+        expect(types(planning.toPlace)).toEqual([Wind, Earth])
+        expect(types(planning.missTrack)).toEqual([Wind])
+        // A dual slot and a Fire slot: the 2 Fire runes take both, the Water rune fits nowhere.
+        const mixedSlots: HandFeat = { id: 'class-0', slots: [[Fire, Water], [Fire]] }
+        expect(types(drawn([mixedSlots], [Fire, Fire, Water]).planning.missTrack)).toEqual([Water])
+        // Water, then Fire: the best placement keeps both (Water on the dual slot).
+        const both = drawn([mixedSlots], [Water, Water, Fire]).planning
+        expect(types(both.toPlace)).toEqual([Water, Fire])
+        expect(types(both.missTrack)).toEqual([Water])
+    })
+
+    it('places a rune on a matching free slot with a tap, and never strands another rune', () => {
+        const mixedSlots: HandFeat = { id: 'class-0', slots: [[Fire, Water], [Fire]] }
+        const feats = [mixedSlots]
+        const start = drawn(feats, [Water, Fire, Dark])
+        const { bag, planning } = start
+        const fire = { from: 'toPlace' as const, index: 1 }
+        // Fire on the dual slot would leave the Water rune nowhere: only the Fire slot is offered.
+        expect(placeTargets(planning, feats, fire)).toEqual({
+            slots: [at(mixedSlots, 1)],
+            onFeat: false
+        })
+        expect(placeRune(bag, planning, feats, fire, at(mixedSlots, 0)).planning).toBe(planning)
+        const placed = placeRune(bag, planning, feats, fire, at(mixedSlots, 1))
+        expect(placed.planning.onFeats).toEqual([{ type: Fire, group: 1, on: at(mixedSlots, 1) }])
+        expect(types(placed.planning.toPlace)).toEqual([Water])
+        // A taken slot or a slot of another type takes no rune.
+        const water = { from: 'toPlace' as const, index: 0 }
+        expect(
+            placeRune(placed.bag, placed.planning, feats, water, at(mixedSlots, 1)).planning
+        ).toBe(placed.planning)
+        const done = placeRune(placed.bag, placed.planning, feats, water, at(mixedSlots, 0))
+        expect(done.planning.toPlace).toEqual([])
+        expect([...done.bag.drawn].sort()).toEqual([Dark, Fire, Water].sort())
+        expect(isActive(done.planning, mixedSlots)).toBe(true)
+        expect(canDrawGroup(done.bag, done.planning)).toBe(true)
+    })
+
+    it('moves a rune of the last group between matching free slots only; an older rune stays', () => {
+        const feats = [shieldBash, parry]
+        let { bag, planning } = drawn(feats, [Water, Dark, Dark])
+        ;({ bag, planning } = placeRune(
+            bag,
+            planning,
+            feats,
+            { from: 'toPlace', index: 0 },
+            at(shieldBash, 0)
+        ))
+        ;({ bag, planning } = placeGroup(bag, planning, [Wild, Dark, Dark], feats))
+        // The Wild rune fits any free slot: the second slot of Shield Bash and both of Parry.
+        expect(placeTargets(planning, feats, { from: 'toPlace', index: 0 }).slots).toEqual([
+            at(shieldBash, 1),
+            at(parry, 0),
+            at(parry, 1)
+        ])
+        ;({ bag, planning } = placeRune(
+            bag,
+            planning,
+            feats,
+            { from: 'toPlace', index: 0 },
+            at(parry, 0)
+        ))
+        const wild = planning.onFeats.findIndex((rune) => rune.type === Wild)
+        const moved = placeRune(bag, planning, feats, { from: 'feats', index: wild }, at(parry, 1))
+        expect(moved.planning.onFeats[wild]).toEqual({ type: Wild, group: 2, on: at(parry, 1) })
+        // The Water rune of the first group never moves (R p.19), not to the Miss track either.
+        const water = planning.onFeats.findIndex((rune) => rune.type === Water)
+        expect(placeTargets(planning, feats, { from: 'feats', index: water }).slots).toEqual([])
+        expect(
+            placeRune(bag, planning, feats, { from: 'feats', index: water }, at(shieldBash, 1))
+                .planning
+        ).toBe(planning)
+        expect(moveRune(bag, planning, 'feats', wild, feats).planning).toBe(planning)
+        // A rune on the Miss track fits no feat when every feat has slots: it stays.
+        expect(moveRune(bag, planning, 'miss', 0, feats).planning).toBe(planning)
+    })
+
+    it('marks a feat active once every slot holds a rune', () => {
+        const feats = [parry]
+        let { bag, planning } = drawn(feats, [Wind, Earth, Fire])
+        expect(isActive(planning, parry)).toBe(false)
+        ;({ bag, planning } = placeRune(
+            bag,
+            planning,
+            feats,
+            { from: 'toPlace', index: 0 },
+            at(parry, 0)
+        ))
+        expect(isActive(planning, parry)).toBe(false)
+        ;({ planning } = placeRune(
+            bag,
+            planning,
+            feats,
+            { from: 'toPlace', index: 0 },
+            at(parry, 1)
+        ))
+        expect(isActive(planning, parry)).toBe(true)
+        expect(isActive(planning, typed)).toBe(false)
+    })
+
+    it('puts the runes that fit nowhere back in the bag once the Miss track is full', () => {
+        const feats = [parry]
+        const { bag, planning } = drawn(feats, [Dark, Dark, Dark], [Dark, Fire, Water])
+        expect(missCount(planning)).toBe(5)
+        expect(planning.leftovers).toEqual([Water])
+        expect(bag.inBag.filter((rune) => rune === Water)).toHaveLength(6)
+        expect(isPlanningOver(planning)).toBe(true)
+    })
+
+    it('waits for the runes to place before planning ends, even with a full Miss track', () => {
+        const feats = [parry]
+        const { bag, planning } = drawn(feats, [Dark, Dark, Dark], [Dark, Dark, Wind])
+        expect(missCount(planning)).toBe(5)
+        expect(isPlanningOver(planning)).toBe(false)
+        expect(canDrawGroup(bag, planning)).toBe(false)
+        const placed = placeRune(bag, planning, feats, { from: 'toPlace', index: 0 }, at(parry, 0))
+        expect(isPlanningOver(placed.planning)).toBe(true)
+    })
+
+    it('lets the player choose for a feat with no slot data: only Dark runes go to the Miss track', () => {
+        const feats = [parry, typed]
+        const { bag, planning } = drawn(feats, [Fire, Dark, Wind])
+        // Wind fits Parry: it waits. Fire fits no known slot: it goes on a feat, the typed one.
+        expect(types(planning.toPlace)).toEqual([Wind])
+        expect(planning.onFeats).toEqual([{ type: Fire, group: 1 }])
+        expect(types(planning.missTrack)).toEqual([Dark])
+        const toMiss = moveRune(bag, planning, 'feats', 0, feats)
+        expect(types(toMiss.planning.missTrack)).toEqual([Dark, Fire])
+        expect(moveRune(toMiss.bag, toMiss.planning, 'miss', 1, feats).planning.onFeats).toEqual([
+            { type: Fire, group: 1 }
+        ])
+        // The Wind rune may also go on the typed feat.
+        expect(placeTargets(planning, feats, { from: 'toPlace', index: 0 })).toEqual({
+            slots: [at(parry, 0)],
+            onFeat: true
+        })
+        const onTyped = placeRune(bag, planning, feats, { from: 'toPlace', index: 0 }, null)
+        expect(onTyped.planning.onFeats).toEqual([
+            { type: Fire, group: 1 },
+            { type: Wind, group: 1 }
+        ])
+        expect(onTyped.planning.toPlace).toEqual([])
+    })
+
+    it("keeps today's flow with no feat card or no slot data", () => {
+        for (const feats of [[], [typed]]) {
+            const { planning } = drawn(feats, [Fire, Dark, Wind])
+            expect(types(planning.onFeats)).toEqual([Fire, Wind])
+            expect(planning.toPlace).toEqual([])
+        }
+    })
+
+    it('returns the last group on an exhaust, the runes to place and on slots included', () => {
+        const feats = [shieldBash, parry]
+        let { bag, planning } = drawn(feats, [Fire, Dark, Dark])
+        ;({ bag, planning } = placeRune(
+            bag,
+            planning,
+            feats,
+            { from: 'toPlace', index: 0 },
+            at(shieldBash, 0)
+        ))
+        ;({ bag, planning } = placeGroup(bag, planning, [Water, Wind, Dark], feats))
+        ;({ bag, planning } = placeRune(
+            bag,
+            planning,
+            feats,
+            { from: 'toPlace', index: 0 },
+            at(shieldBash, 1)
+        ))
+        expect(lastGroupOnTable(planning).sort()).toEqual([Dark, Water, Wind].sort())
+        const result = exhaustInPlanning({ bag, exhausted: false }, planning)
+        expect(result?.returned.sort()).toEqual([Dark, Water, Wind].sort())
+        expect(result?.planning.toPlace).toEqual([])
+        expect(result?.planning.onFeats).toEqual([{ type: Fire, group: 1, on: at(shieldBash, 0) }])
+        expect([...(result?.hero.bag.drawn ?? [])].sort()).toEqual([Dark, Dark, Fire].sort())
+    })
+
+    it('counts the runes that a best placement cannot place in the Miss track odds', () => {
+        const feats = [parry]
+        const start = startPlanning(bagOf(Fire, Fire, Wind, Earth, Dark, Dark, Dark), 'hero')
+        const four = placeGroup(start.bag, start.planning, [Dark, Dark, Dark], feats)
+        // Fire, Fire, Wind, Earth left and 2 free Miss slots: 2 misses when the draw leaves out
+        // the Wind or the Earth rune, 2 of the 4 draws.
+        const odds = combatOdds(four.bag.inBag, four.planning, feats)
+        expect(odds.fillsMissTrack).toBeCloseTo(0.5)
+        // With a feat with no slot data, only Dark runes count: no Dark rune left.
+        expect(combatOdds(four.bag.inBag, four.planning, [parry, typed]).fillsMissTrack).toBe(0)
     })
 })
