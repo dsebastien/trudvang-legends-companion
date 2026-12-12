@@ -1,0 +1,261 @@
+import { useContext, useState, type SubmitEvent } from 'react'
+import { CLASSES } from '../data/feats'
+import { newId, nowIso } from '../domain/campaign'
+import {
+    canChooseUltimate,
+    canLevelUp,
+    changeXp,
+    chooseUltimate,
+    classOf,
+    featName,
+    heroLevel,
+    isHeroSlot,
+    levelUp,
+    renameFeat,
+    ultimateChoices,
+    upgradeableFeats,
+    XP_PER_LEVEL
+} from '../domain/progress'
+import { AppContext } from '../store/app-context'
+import type { CampaignCharacter, FeatSlot, Progress, UndoKind } from '../types'
+import { formatDate } from './utils'
+
+type Props = { campaignId: string; character: CampaignCharacter }
+
+const NEXT_LABEL = { I: 'II', II: 'Legendary', Legendary: '' } as const
+
+/** XP, feat levels, level ups and the Ultimate feat of one hero. */
+const ProgressPanel = ({ campaignId, character }: Props) => {
+    const [, dispatch] = useContext(AppContext)
+    const [editing, setEditing] = useState(false)
+    const [ultimateName, setUltimateName] = useState('')
+    const { progress, template } = character
+    const ids = { campaignId, characterId: character.id }
+    const heroClass = classOf(progress, template)
+    const upgradeable = canLevelUp(progress) ? upgradeableFeats(progress) : []
+    const choices = ultimateChoices(progress, template)
+
+    const save = (next: Progress, undoKind?: UndoKind) => {
+        dispatch({ type: 'character/progress', ...ids, progress: next, undoKind })
+    }
+
+    const upgrade = (slot: FeatSlot) => {
+        const feat = progress.feats.find((item) => item.slot === slot)
+        if (!feat) return
+        save(
+            levelUp(
+                progress,
+                slot,
+                { id: newId(), at: nowIso() },
+                featName(feat, progress, template)
+            ),
+            'level-up'
+        )
+    }
+
+    const takeUltimate = (name: string) => {
+        save(chooseUltimate(progress, name, { id: newId(), at: nowIso() }), 'ultimate')
+        setUltimateName('')
+    }
+
+    const submitUltimate = (event: SubmitEvent<HTMLFormElement>) => {
+        event.preventDefault()
+        if (ultimateName.trim() !== '') takeUltimate(ultimateName)
+    }
+
+    return (
+        <section className='rune-panel progress-panel' aria-labelledby='progress-heading'>
+            <div className='panel-heading'>
+                <div>
+                    <span className='section-kicker'>Grow stronger</span>
+                    <h2 id='progress-heading'>Experience and feats</h2>
+                </div>
+                <span className='panel-count'>Level {heroLevel(progress)}</span>
+            </div>
+
+            <div className='xp-row'>
+                <div className='xp-counter'>
+                    <button
+                        type='button'
+                        className='rune-adjust-button'
+                        aria-label='Remove 1 XP'
+                        disabled={progress.xp === 0}
+                        onClick={() => {
+                            save(changeXp(progress, -1), 'xp')
+                        }}
+                    >
+                        <span aria-hidden='true'>−</span>
+                    </button>
+                    <div className='xp-value'>
+                        <strong>{progress.xp}</strong>
+                        <span>XP to spend</span>
+                    </div>
+                    <button
+                        type='button'
+                        className='rune-adjust-button'
+                        aria-label='Add 1 XP'
+                        title='Shortcut: X'
+                        onClick={() => {
+                            save(changeXp(progress, 1), 'xp')
+                        }}
+                    >
+                        <span aria-hidden='true'>+</span>
+                    </button>
+                </div>
+                <div className='xp-meta'>
+                    <span>
+                        {progress.totalXp} XP gained in the campaign · {XP_PER_LEVEL} XP per upgrade
+                    </span>
+                    <label className='class-field'>
+                        <span>Class</span>
+                        <select
+                            className='text-input'
+                            value={heroClass ?? ''}
+                            onChange={(event) => {
+                                save({ ...progress, heroClass: event.target.value || null })
+                            }}
+                        >
+                            <option value=''>Unknown</option>
+                            {CLASSES.map((name) => (
+                                <option key={name} value={name}>
+                                    {name}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                </div>
+            </div>
+
+            {upgradeable.length > 0 && (
+                <p className='notice level-up-notice' role='status'>
+                    Level up! Draw 3 cards from the Feat upgrade deck and keep 1. Then tap the feat
+                    you upgraded below. It costs {XP_PER_LEVEL} XP.
+                </p>
+            )}
+
+            <div className='feat-toolbar'>
+                <h3>Feats</h3>
+                <button
+                    type='button'
+                    className='text-link link-button'
+                    aria-pressed={editing}
+                    onClick={() => {
+                        setEditing(!editing)
+                    }}
+                >
+                    {editing ? 'Done' : 'Edit names'}
+                </button>
+            </div>
+            <ul className='feat-list'>
+                {progress.feats.map((feat) => {
+                    const name = featName(feat, progress, template)
+                    const canUpgrade = upgradeable.some((item) => item.slot === feat.slot)
+                    return (
+                        <li key={feat.slot} className='feat-item'>
+                            <span className={`feat-level level-${feat.level.toLowerCase()}`}>
+                                {feat.level === 'Legendary' ? 'L' : feat.level}
+                                <span className='visually-hidden'> level</span>
+                            </span>
+                            {editing ? (
+                                <input
+                                    className='text-input feat-name-input'
+                                    aria-label={`Name of ${name}`}
+                                    placeholder={name}
+                                    value={feat.customName ?? ''}
+                                    maxLength={60}
+                                    onChange={(event) => {
+                                        save(renameFeat(progress, feat.slot, event.target.value))
+                                    }}
+                                />
+                            ) : (
+                                <span className='feat-name'>{name}</span>
+                            )}
+                            <span className='feat-source'>
+                                {isHeroSlot(feat.slot) ? 'Hero' : (heroClass ?? 'Class')}
+                            </span>
+                            {canUpgrade && (
+                                <button
+                                    type='button'
+                                    className='button button-primary button-small'
+                                    onClick={() => {
+                                        upgrade(feat.slot)
+                                    }}
+                                >
+                                    Upgrade to {NEXT_LABEL[feat.level]}
+                                </button>
+                            )}
+                        </li>
+                    )
+                })}
+            </ul>
+
+            {progress.ultimate ? (
+                <p className='ultimate-line'>
+                    <span className='section-kicker'>Ultimate feat</span> {progress.ultimate}
+                </p>
+            ) : canChooseUltimate(progress) ? (
+                <div className='ultimate-choice'>
+                    <h3>Choose an Ultimate feat</h3>
+                    <p className='edit-hint align-start'>
+                        Every Level I feat is upgraded. Take 1 of the 2 Ultimate feats of the class
+                        and remove the other from the game.
+                    </p>
+                    <div className='toolbar align-start'>
+                        {choices.map((choice) => (
+                            <button
+                                key={choice}
+                                type='button'
+                                className='button button-secondary'
+                                onClick={() => {
+                                    takeUltimate(choice)
+                                }}
+                            >
+                                {choice}
+                            </button>
+                        ))}
+                    </div>
+                    <form className='inline-form' onSubmit={submitUltimate}>
+                        <label className='form-field'>
+                            <span>Ultimate feat name</span>
+                            <input
+                                className='text-input'
+                                value={ultimateName}
+                                maxLength={60}
+                                placeholder='Name on the card'
+                                onChange={(event) => {
+                                    setUltimateName(event.target.value)
+                                }}
+                            />
+                        </label>
+                        <button
+                            type='submit'
+                            className='button button-secondary'
+                            disabled={ultimateName.trim() === ''}
+                        >
+                            Take it
+                        </button>
+                    </form>
+                </div>
+            ) : null}
+
+            {progress.levelUps.length > 0 && (
+                <>
+                    <h3 className='history-heading'>Level ups</h3>
+                    <ol className='log-list level-up-list'>
+                        {[...progress.levelUps].reverse().map((entry) => (
+                            <li key={entry.id}>
+                                <span className='log-time'>{formatDate(entry.at)}</span>
+                                <span className='log-kind'>
+                                    {entry.to === 'Ultimate' ? 'Ultimate' : `To ${entry.to}`}
+                                </span>
+                                <span>{entry.name}</span>
+                            </li>
+                        ))}
+                    </ol>
+                </>
+            )}
+        </section>
+    )
+}
+
+export default ProgressPanel

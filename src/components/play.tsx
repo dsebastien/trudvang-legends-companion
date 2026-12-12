@@ -7,6 +7,7 @@ import CharacterBoard from './character-board'
 import DisplayedRune from './displayed-rune'
 import { isTyping } from './keyboard'
 import UndoButton from './undo-button'
+import { canLevelUp, heroLevel } from '../domain/progress'
 import { useWakeLock } from './use-wake-lock'
 
 export const CampaignNotFound = () => (
@@ -79,6 +80,13 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
                         </span>
                         <span className='switch-status'>
                             {character.bag.inBag.length} in bag · {character.bag.drawn.length} drawn
+                            {' · '}Lv {heroLevel(character.progress)}
+                            {canLevelUp(character.progress) && (
+                                <span className='level-up-mark' title='Level up available'>
+                                    {' '}
+                                    ★<span className='visually-hidden'> level up available</span>
+                                </span>
+                            )}
                         </span>
                         <span className='switch-runes' aria-hidden='true'>
                             {character.bag.drawn.map((rune, runeIndex) => (
@@ -158,7 +166,7 @@ const Play = () => {
                     <p className='shortcut-hint'>
                         Keys: <kbd>1</kbd>–<kbd>9</kbd> or <kbd>←</kbd> <kbd>→</kbd> switch hero,{' '}
                         <kbd>D</kbd> draw, <kbd>S</kbd> draw 1, <kbd>T</kbd> test, <kbd>E</kbd>{' '}
-                        exhaust, <kbd>R</kbd> put all back, <kbd>U</kbd> undo.
+                        exhaust, <kbd>R</kbd> put all back, <kbd>X</kbd> add XP, <kbd>U</kbd> undo.
                     </p>
                 </>
             ) : (

@@ -15,6 +15,7 @@ import type {
     CampaignCharacter,
     Journal,
     LogEntry,
+    Progress,
     UndoKind
 } from '../types'
 
@@ -46,6 +47,14 @@ export type Action =
       }
     | { type: 'character/reset-runes'; campaignId: string; characterId: string }
     | { type: 'campaign/journal'; campaignId: string; journal: Journal }
+    | {
+          type: 'character/progress'
+          campaignId: string
+          characterId: string
+          progress: Progress
+          /** Set for a change the players may undo (XP, level up). A feat rename is not undoable. */
+          undoKind?: UndoKind | undefined
+      }
     | { type: 'campaign/undo'; campaignId: string }
     | {
           type: 'bag/set'
@@ -105,9 +114,13 @@ const updateCharacterWithUndo = (
         if (next === current) return campaign
         const characters = [...campaign.characters]
         characters[index] = next
-        // A series of bag changes on one character is one undo step: it keeps the state before the series.
+        // A series of bag or XP changes on one character is one undo step: it keeps the state before the series.
         const last = campaign.undo.at(-1)
-        if (kind === 'edit' && last?.kind === 'edit' && last.characterId === characterId) {
+        if (
+            (kind === 'edit' || kind === 'xp') &&
+            last?.kind === kind &&
+            last.characterId === characterId
+        ) {
             return { ...campaign, characters }
         }
         const entry = {
@@ -117,7 +130,8 @@ const updateCharacterWithUndo = (
             runes: current.runes,
             bag: current.bag,
             log: current.log,
-            luck: current.luck
+            luck: current.luck,
+            progress: current.progress
         }
         return { ...campaign, characters, undo: [...campaign.undo, entry].slice(-MAX_UNDO_ENTRIES) }
     })
@@ -235,6 +249,21 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 })
             )
         }
+        case 'character/progress': {
+            const update = (character: CampaignCharacter) =>
+                character.progress === action.progress
+                    ? character
+                    : { ...character, progress: action.progress }
+            return action.undoKind
+                ? updateCharacterWithUndo(
+                      state,
+                      action.campaignId,
+                      action.characterId,
+                      action.undoKind,
+                      update
+                  )
+                : updateCharacter(state, action.campaignId, action.characterId, update)
+        }
         case 'campaign/journal':
             return updateCampaign(state, action.campaignId, (campaign) => ({
                 ...campaign,
@@ -256,7 +285,8 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     runes: entry.runes,
                     bag: entry.bag,
                     log: entry.log,
-                    luck: entry.luck
+                    luck: entry.luck,
+                    progress: entry.progress
                 }
                 return { ...campaign, characters, undo, activeCharacterId: current.id }
             })

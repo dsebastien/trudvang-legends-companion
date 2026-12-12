@@ -4,6 +4,7 @@ import { DEFAULT_CHARACTERS } from '../k'
 import { characterFromTemplate, createCampaign, customCharacter } from '../domain/campaign'
 import { drawRunes, freshBag } from '../domain/bag'
 import { emptyLuck } from '../domain/luck'
+import { emptyProgress } from '../domain/progress'
 import {
     exportFile,
     exportFileName,
@@ -108,7 +109,8 @@ describe('storage', () => {
                     runes: hero.runes,
                     bag: freshBag(hero.runes),
                     log: [],
-                    luck: emptyLuck()
+                    luck: emptyLuck(),
+                    progress: emptyProgress()
                 }
             ]
         }
