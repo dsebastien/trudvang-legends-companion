@@ -20,8 +20,8 @@ jobs:
             - name: Checkout
               uses: actions/checkout@v7
               with:
-                  # The full history of a pull request, for the commit message check.
-                  fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
+                  # The full history, for the commit message check of a pull request.
+                  fetch-depth: 0
 
             - name: Setup Node
               uses: actions/setup-node@v7
