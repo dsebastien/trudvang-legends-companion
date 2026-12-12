@@ -26,6 +26,8 @@ import {
     sendBackToBag,
     startPlanning,
     stopPlanning,
+    COMBAT_END_XP,
+    type CombatEnd,
     type RunePlace
 } from '../domain/combat'
 import type {
@@ -116,14 +118,20 @@ export type Action =
     | {
           type: 'combat/end'
           campaignId: string
-          /** Set when the combat freed the region: each hero in the combat gains 1 XP (R p.27). */
-          enemiesDefeated?: boolean | undefined
+          /** Enemies defeated (each hero in the combat gains 1 XP) or Combat over (no XP). */
+          end: CombatEnd
       }
     /** "Exhaust hero card" in planning: the card flips and the last group returns to the bag. */
     | { type: 'combat/exhaust'; campaignId: string; characterId: string }
     /** A forced exhaust: an effect flips the hero card, and no rune returns to the bag. */
     | { type: 'character/exhaust'; campaignId: string; characterId: string }
     | { type: 'character/refresh'; campaignId: string; characterId: string }
+
+/** The undo step of each end of a combat. */
+const END_UNDO_KINDS: Record<CombatEnd, UndoKind> = {
+    victory: 'combat-victory',
+    over: 'combat-end'
+}
 
 /** The change of a character/rune action: a gain or a removal, of any rune or of a starting rune. */
 const RUNE_CHANGES = {
@@ -534,8 +542,8 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 if (!combat) return campaign
                 // One undo step for every hero in the combat; the steps keep the combat too.
                 const group = newId()
-                const kind: UndoKind = action.enemiesDefeated ? 'combat-victory' : 'combat-end'
-                const xp = action.enemiesDefeated ? 1 : 0
+                const kind = END_UNDO_KINDS[action.end]
+                const xp = COMBAT_END_XP[action.end]
                 const entries: UndoEntry[] = []
                 const characters = campaign.characters.map((character) => {
                     if (!planningOf(campaign, character.id)) return character

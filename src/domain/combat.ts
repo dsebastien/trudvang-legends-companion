@@ -37,6 +37,15 @@ export const missZone = (count: number): MissZone =>
 
 export const missCount = (planning: HeroPlanning): number => planning.missTrack.length
 
+/**
+ * The end of a combat: the enemies are defeated and the region is free (R p.27), or the combat is
+ * over with enemies left.
+ */
+export type CombatEnd = 'victory' | 'over'
+
+/** The XP that each hero in the combat gains at each end (R p.27). */
+export const COMBAT_END_XP: Record<CombatEnd, number> = { victory: 1, over: 0 }
+
 export type MissTrackEffect = {
     /** The statuses that trigger: positive, none (neutral) or negative. */
     zone: MissZone

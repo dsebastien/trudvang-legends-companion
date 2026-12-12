@@ -527,7 +527,7 @@ describe('reducer combat', () => {
         const ids = { campaignId: campaign.id, characterId: hero.id }
         let next = reducer(state, { type: 'combat/start', ...ids })
         next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
-        const ended = reducer(next, { type: 'combat/end', campaignId: campaign.id })
+        const ended = reducer(next, { type: 'combat/end', campaignId: campaign.id, end: 'over' })
         expect(combatOf(ended)).toBeNull()
         expect(heroOf(ended)?.bag.drawn).toEqual([])
         expect(heroOf(ended)?.bag.inBag).toHaveLength(15)
@@ -538,7 +538,9 @@ describe('reducer combat', () => {
         const undone = reducer(ended, { type: 'campaign/undo', campaignId: campaign.id })
         expect(combatOf(undone)).toEqual(combatOf(next))
         expect(heroOf(undone)?.bag).toEqual(heroOf(next)?.bag)
-        expect(reducer(state, { type: 'combat/end', campaignId: campaign.id })).toBe(state)
+        expect(reducer(state, { type: 'combat/end', campaignId: campaign.id, end: 'over' })).toBe(
+            state
+        )
     })
 
     it('gives 1 XP to each hero in the combat when the enemies are defeated, as one undo step', () => {
@@ -558,7 +560,7 @@ describe('reducer combat', () => {
         const ended = reducer(next, {
             type: 'combat/end',
             campaignId: campaign.id,
-            enemiesDefeated: true
+            end: 'victory'
         })
         const [first, second] = ended.campaigns[0]?.characters ?? []
         expect(combatOf(ended)).toBeNull()
@@ -621,7 +623,7 @@ describe('reducer combat', () => {
         let next = reducer(state, { type: 'combat/start', ...ids })
         next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
         next = reducer(next, { type: 'combat/exhaust', ...ids })
-        next = reducer(next, { type: 'combat/end', campaignId: campaign.id })
+        next = reducer(next, { type: 'combat/end', campaignId: campaign.id, end: 'over' })
         next = reducer(next, { type: 'combat/start', ...ids })
         expect(heroOf(next)?.exhausted).toBe(true)
         next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })

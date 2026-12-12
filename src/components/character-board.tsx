@@ -12,7 +12,7 @@ import {
     returnRune,
     TEST_SIZE
 } from '../domain/bag'
-import { canDrawGroup, type RunePlace } from '../domain/combat'
+import { canDrawGroup, type CombatEnd, type RunePlace } from '../domain/combat'
 import { logEntry } from '../domain/campaign'
 import { AppContext } from '../store/app-context'
 import type { BagState, CampaignCharacter, HeroPlanning, LogEntry, LogKind } from '../types'
@@ -117,8 +117,8 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
         dispatch({ type: 'character/refresh', ...ids })
     }
 
-    const endCombat = (enemiesDefeated: boolean) => {
-        dispatch({ type: 'combat/end', campaignId, enemiesDefeated })
+    const endCombat = (end: CombatEnd) => {
+        dispatch({ type: 'combat/end', campaignId, end })
     }
 
     // Shortcuts for the table: D draws, S draws one, T tests, E exhausts, R puts all back.
