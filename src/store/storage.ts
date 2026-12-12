@@ -122,6 +122,7 @@ const UNDO_KINDS: UndoKind[] = [
     'combat-stop',
     'combat-return',
     'combat-end',
+    'combat-victory',
     'exhaust-card',
     'forced-exhaust',
     'refresh'

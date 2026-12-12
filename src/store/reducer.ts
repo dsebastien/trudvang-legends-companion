@@ -113,7 +113,12 @@ export type Action =
           /** The index of the rune on the feats. */
           index: number
       }
-    | { type: 'combat/end'; campaignId: string }
+    | {
+          type: 'combat/end'
+          campaignId: string
+          /** Set when the combat freed the region: each hero in the combat gains 1 XP (R p.27). */
+          enemiesDefeated?: boolean | undefined
+      }
     /** "Exhaust hero card" in planning: the card flips and the last group returns to the bag. */
     | { type: 'combat/exhaust'; campaignId: string; characterId: string }
     /** A forced exhaust: an effect flips the hero card, and no rune returns to the bag. */
@@ -529,11 +534,13 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 if (!combat) return campaign
                 // One undo step for every hero in the combat; the steps keep the combat too.
                 const group = newId()
+                const kind: UndoKind = action.enemiesDefeated ? 'combat-victory' : 'combat-end'
+                const xp = action.enemiesDefeated ? 1 : 0
                 const entries: UndoEntry[] = []
                 const characters = campaign.characters.map((character) => {
                     if (!planningOf(campaign, character.id)) return character
-                    entries.push({ ...snapshot(character, 'combat-end', group), combat })
-                    const { hero, returned } = endCombatForHero(character)
+                    entries.push({ ...snapshot(character, kind, group), combat })
+                    const { hero, returned } = endCombatForHero(character, xp)
                     return returned.length > 0
                         ? { ...hero, log: withLog(hero, logEntry('reset', returned)) }
                         : hero

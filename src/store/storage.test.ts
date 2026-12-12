@@ -375,6 +375,28 @@ describe('storage', () => {
             expect(loaded?.undo.at(-1)?.combat).toEqual(campaign.combat)
         })
 
+        it('keeps the undo step of enemies defeated through a reload, and undoes it', () => {
+            const campaign = inCombat()
+            const ended = reducer(
+                { campaigns: [campaign] },
+                { type: 'combat/end', campaignId: campaign.id, enemiesDefeated: true }
+            ).campaigns[0]
+            if (!ended) throw new Error('No campaign')
+            expect(ended.characters[0]?.progress.xp).toBe(1)
+            saveAppData({ campaigns: [ended] })
+            const [loaded] = loadAppData().campaigns
+            if (!loaded) throw new Error('No campaign')
+            expect(loaded.undo).toEqual(ended.undo)
+            expect(loaded.undo.at(-1)?.kind).toBe('combat-victory')
+            const undone = reducer(
+                { campaigns: [loaded] },
+                { type: 'campaign/undo', campaignId: loaded.id }
+            ).campaigns[0]
+            expect(undone?.combat).toEqual(campaign.combat)
+            expect(undone?.characters[0]?.progress.xp).toBe(0)
+            expect(undone?.characters[0]?.bag).toEqual(campaign.characters[0]?.bag)
+        })
+
         it('keeps a combat through an export and an import', () => {
             const campaign = inCombat()
             const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
