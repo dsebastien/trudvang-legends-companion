@@ -12,7 +12,13 @@ self.addEventListener('install', (event) => {
         caches
             .open(CACHE)
             .then((cache) =>
-                cache.addAll(PRECACHE.map((file) => new URL(file, self.location.href).href))
+                cache.addAll(
+                    // cache: 'reload' skips the HTTP cache, so a fresh deploy never precaches a stale copy.
+                    PRECACHE.map(
+                        (file) =>
+                            new Request(new URL(file, self.location.href).href, { cache: 'reload' })
+                    )
+                )
             )
             .then(() => self.skipWaiting())
     )
@@ -33,15 +39,28 @@ self.addEventListener('activate', (event) => {
     )
 })
 
+/** How long a page load waits for the network before it uses the cached page. */
+const NETWORK_TIMEOUT_MS = 3000
+
 const networkFirst = async (request) => {
     const cache = await caches.open(CACHE)
-    try {
-        const response = await fetch(request)
+    const network = fetch(request).then(async (response) => {
         if (response.ok) await cache.put(INDEX, response.clone())
         return response
+    })
+    const timeout = new Promise((resolve) => {
+        setTimeout(() => resolve(null), NETWORK_TIMEOUT_MS)
+    })
+    try {
+        const response = await Promise.race([network, timeout])
+        if (response) return response
     } catch {
-        return (await cache.match(INDEX)) ?? Response.error()
+        // Offline: use the cached page below.
     }
+    const cached = await cache.match(INDEX)
+    if (cached) return cached
+    // Nothing cached yet: wait for the network after all.
+    return network.catch(() => Response.error())
 }
 
 const cacheFirst = async (request) => {

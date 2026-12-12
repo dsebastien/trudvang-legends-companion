@@ -26,6 +26,11 @@ export const serviceWorker = (): Plugin => ({
             hash.update(file.fileName)
             hash.update(file.type === 'chunk' ? file.code : file.source)
         }
+        // Files of public/ keep their name when they change, so their content goes in the version.
+        for (const file of PUBLIC_FILES) {
+            hash.update(file)
+            hash.update(readFileSync(new URL(`../public/${file}`, import.meta.url)))
+        }
         const template = readFileSync(new URL('./service-worker.js', import.meta.url), 'utf8')
         const source = template
             .replace("'__VERSION__'", JSON.stringify(hash.digest('hex').slice(0, 12)))
