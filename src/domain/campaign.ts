@@ -11,6 +11,7 @@ import type {
     UndoEntry
 } from '../types'
 import { freshBag } from './bag'
+import { fullFeatDeck } from './feat-deck'
 import { emptyLuck } from './luck'
 import { emptyProgress } from './progress'
 
@@ -57,7 +58,9 @@ export const characterFromTemplate = (template: Character): CampaignCharacter =>
         luck: emptyLuck(),
         progress: emptyProgress(),
         exhausted: false,
-        test: null
+        test: null,
+        featDeck: fullFeatDeck(emptyProgress()),
+        featMode: 'pick'
     }
 }
 
@@ -75,7 +78,9 @@ export const customCharacter = (name: string, runes: Rune[] = emptyRunes()): Cam
         luck: emptyLuck(),
         progress: emptyProgress(),
         exhausted: false,
-        test: null
+        test: null,
+        featDeck: fullFeatDeck(emptyProgress()),
+        featMode: 'pick'
     }
 }
 

@@ -59,6 +59,10 @@ export type CampaignCharacter = {
     exhausted: boolean
     /** The test in progress, or null. Its runes are the drawn runes of the live bag. */
     test: HeroTest | null
+    /** The simulated feat deck of the hero, for the combats where the app draws the feat cards. */
+    featDeck: FeatDeck
+    /** How the hero got the feat cards in the last combat: the default of the next one. */
+    featMode: FeatMode
 }
 
 /** The kind of a test. Each test type has its rune: see TEST_RUNE in src/domain/hero-test.ts. */
@@ -211,6 +215,9 @@ export type UndoKind =
     | 'test-draw'
     | 'test-redraw'
     | 'test-end'
+    | 'feat-pick'
+    | 'feat-more'
+    | 'feat-deck-reset'
 
 /** The state of one character before an action, so the action can be undone. */
 export type UndoEntry = {
@@ -228,6 +235,8 @@ export type UndoEntry = {
     exhausted: boolean
     /** The test of the character before the action. Absent in a step saved before tests: no test. */
     test?: HeroTest | null
+    featDeck: FeatDeck
+    featMode: FeatMode
     /** The combats of the campaign before the action. Absent: the action changed no combat. */
     combats?: Combat[]
 }

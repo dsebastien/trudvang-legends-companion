@@ -12,8 +12,9 @@ import { gainRune } from '../domain/bag-contents'
 import { addDraw, emptyLuck } from '../domain/luck'
 import { MAX_UNDO_ENTRIES, newId } from '../domain/campaign'
 import { reducer } from './reducer'
-import { emptyProgress } from '../domain/progress'
-import type { AppData, Campaign, CampaignCharacter } from '../types'
+import { emptyProgress, FEAT_SLOTS } from '../domain/progress'
+import { fullFeatDeck } from '../domain/feat-deck'
+import type { AppData, Campaign, CampaignCharacter, FeatCardId } from '../types'
 import {
     exportFile,
     exportFileName,
@@ -121,7 +122,9 @@ describe('storage', () => {
                     log: [],
                     luck: emptyLuck(),
                     progress: emptyProgress(),
-                    exhausted: false
+                    exhausted: false,
+                    featDeck: hero.featDeck,
+                    featMode: hero.featMode
                 }
             ]
         }
@@ -173,7 +176,9 @@ describe('storage', () => {
             log: [],
             luck: emptyLuck(),
             progress: emptyProgress(),
-            exhausted: false
+            exhausted: false,
+            featDeck: hero.featDeck,
+            featMode: hero.featMode
         })
         saveAppData({
             campaigns: [
@@ -241,7 +246,9 @@ describe('storage', () => {
             log: [],
             luck: emptyLuck(),
             progress: emptyProgress(),
-            exhausted: false
+            exhausted: false,
+            featDeck: before.featDeck,
+            featMode: before.featMode
         })
         const withGained = {
             ...campaign,
@@ -291,7 +298,9 @@ describe('storage', () => {
             log: [],
             luck: emptyLuck(),
             progress: emptyProgress(),
-            exhausted: false
+            exhausted: false,
+            featDeck: hero.featDeck,
+            featMode: hero.featMode
         })
         const undo = [
             ...ids.map((characterId, index) => step(`g${index}`, characterId, 'g')),
@@ -625,6 +634,123 @@ describe('storage', () => {
                 featCards: ['hero-1'],
                 extraFeats: 0
             })
+        })
+
+        it('reads heroes saved before feat decks: a full deck, the Ultimate feat in it, pick mode', () => {
+            const campaign = sample()
+            const old = {
+                ...campaign,
+                characters: campaign.characters.map(
+                    ({ featDeck: _deck, featMode: _mode, ...character }, index) =>
+                        index === 1
+                            ? {
+                                  ...character,
+                                  progress: { ...character.progress, ultimate: 'Rage' }
+                              }
+                            : character
+                ),
+                undo: []
+            }
+            const [imported] = parseImport(JSON.stringify(old), [])
+            const [first, second] = imported?.characters ?? []
+            expect(first?.featDeck).toEqual(fullFeatDeck(emptyProgress()))
+            expect(first?.featMode).toBe('pick')
+            expect(second?.featDeck.deck).toEqual([...FEAT_SLOTS, 'ultimate'])
+        })
+
+        it('keeps the feat decks, the feat modes and the cards in hand through a reload and an export', () => {
+            const campaign = sample()
+            const [hero] = campaign.characters
+            if (!hero) throw new Error('No hero')
+            const ids = { campaignId: campaign.id, characterId: hero.id }
+            const draw = (state: AppData, cards: FeatCardId[]) =>
+                reducer(state, {
+                    type: 'combat/start',
+                    combatId: newId(),
+                    ...ids,
+                    featModes: { [hero.id]: 'draw' },
+                    drawnFeats: { [hero.id]: cards }
+                })
+            let state: AppData = { campaigns: [campaign] }
+            state = draw(state, ['hero-0', 'hero-1', 'class-0', 'class-1'])
+            state = reducer(state, {
+                type: 'combat/end',
+                campaignId: campaign.id,
+                combatId: state.campaigns[0]?.combats[0]?.id ?? '',
+                end: 'over'
+            })
+            state = draw(state, ['hero-2', 'hero-3', 'class-2', 'class-3'])
+            state = reducer(state, { type: 'combat/more-feat', ...ids, card: 'class-0' })
+            const [played] = state.campaigns
+            if (!played) throw new Error('No campaign')
+            // The deck pile ran out: the discard pile became the deck (R p.25).
+            expect(played.characters[0]?.featDeck).toEqual({
+                deck: ['hero-0', 'hero-1', 'class-1'],
+                discard: []
+            })
+
+            saveAppData(state)
+            const [loaded] = loadAppData().campaigns
+            expect(loaded).toEqual(played)
+            const [imported] = parseImport(JSON.stringify(exportFile([played])), [])
+            expect(imported?.characters).toEqual(played.characters)
+            expect(imported?.combats).toEqual(played.combats)
+        })
+
+        it('mends a feat deck that does not match the hero, with the cards in hand left out', () => {
+            const campaign = inCombat()
+            const withDeck = (featDeck: unknown, featMode: unknown) => ({
+                ...campaign,
+                characters: campaign.characters.map((character, index) =>
+                    index === 0 ? { ...character, featDeck, featMode } : character
+                ),
+                combats: campaign.combats.map((combat) => ({
+                    ...combat,
+                    heroes: combat.heroes.map((planning) => ({
+                        ...planning,
+                        featMode: 'draw',
+                        featCards: ['hero-0', 'class-3']
+                    }))
+                }))
+            })
+            const [imported] = parseImport(
+                JSON.stringify(
+                    withDeck(
+                        {
+                            deck: ['hero-0', 'hero-1', 'hero-1', 'nope', 'ultimate'],
+                            discard: ['class-0', 'hero-1']
+                        },
+                        'sideways'
+                    )
+                ),
+                []
+            )
+            expect(imported?.characters[0]?.featDeck).toEqual({
+                deck: ['hero-1', 'hero-2', 'hero-3', 'class-1', 'class-2'],
+                discard: ['class-0']
+            })
+            expect(imported?.characters[0]?.featMode).toBe('pick')
+            const [unreadable] = parseImport(JSON.stringify(withDeck('lost', 'draw')), [])
+            expect(unreadable?.characters[0]?.featDeck).toEqual({
+                deck: ['hero-1', 'hero-2', 'hero-3', 'class-0', 'class-1', 'class-2'],
+                discard: []
+            })
+            expect(unreadable?.characters[0]?.featMode).toBe('draw')
+        })
+
+        it('reads undo steps saved before feat decks with the deck and the mode of the hero now', () => {
+            const campaign = inCombat()
+            const hero = campaign.characters[0]
+            if (!hero) throw new Error('No hero')
+            const old = {
+                ...campaign,
+                undo: campaign.undo.map(({ featDeck: _deck, featMode: _mode, ...entry }) => entry)
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            expect(loaded?.undo).toHaveLength(campaign.undo.length)
+            expect(loaded?.undo.every((entry) => entry.featMode === hero.featMode)).toBe(true)
+            expect(loaded?.undo[0]?.featDeck).toEqual(hero.featDeck)
         })
 
         it('loads an old combat whose heroes are all done ready for resolution, not in it', () => {

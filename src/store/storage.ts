@@ -16,6 +16,7 @@ import type {
     LogKind,
     Feat,
     FeatCardId,
+    FeatDeck,
     FeatMode,
     FeatLevel,
     FeatSlot,
@@ -37,6 +38,7 @@ import { CLASSES } from '../data/feats'
 import { emptyProgress, FEAT_SLOTS } from '../domain/progress'
 import { isPlanningOver, MISS_TRACK_SIZE, nextCombatNumber, planningOf } from '../domain/combat'
 import { isValidTest } from '../domain/hero-test'
+import { drawnFeatCards, fullFeatDeck, syncFeatDeck } from '../domain/feat-deck'
 
 export const STORAGE_KEY = 'trudvang-legends-companion:data'
 export const EXPORT_APP = 'trudvang-legends-companion'
@@ -110,6 +112,9 @@ type FieldName =
     | 'featMode'
     | 'featCards'
     | 'extraFeats'
+    | 'featDeck'
+    | 'deck'
+    | 'discard'
 
 /** An object read from JSON, with the fields this file knows about, each of unknown type. */
 type Json = Partial<Record<FieldName, unknown>>
@@ -145,7 +150,10 @@ const UNDO_KINDS: UndoKind[] = [
     'refresh',
     'test-draw',
     'test-redraw',
-    'test-end'
+    'test-end',
+    'feat-pick',
+    'feat-more',
+    'feat-deck-reset'
 ]
 
 const text = (value: unknown, fallback = ''): string =>
@@ -355,6 +363,16 @@ const isFeatCardId = (value: unknown): value is FeatCardId =>
 const parseFeatCards = (value: unknown): FeatCardId[] =>
     Array.isArray(value) ? [...new Set(value.filter(isFeatCardId))] : []
 
+/**
+ * Reads a feat deck: the cards of both piles, each card once (the deck pile first). Null when it
+ * is not there, for a save from before feat decks: the caller gives a default.
+ */
+const parseFeatDeck = (value: unknown): FeatDeck | null => {
+    if (!isRecord(value) || !Array.isArray(value.deck) || !Array.isArray(value.discard)) return null
+    const deck = parseFeatCards(value.deck)
+    return { deck, discard: parseFeatCards(value.discard).filter((card) => !deck.includes(card)) }
+}
+
 const MISS_ZONES: MissZone[] = ['positive', 'neutral', 'negative']
 
 const isMissZone = (value: unknown): value is MissZone =>
@@ -456,6 +474,8 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
             !UNDO_KINDS.includes(item.kind as UndoKind)
         )
             return []
+        const current = characters.find((character) => character.id === item.characterId)
+        if (!current) return []
         try {
             const runes = parseRunes(item.runes, 'an undo step')
             const gained = parseGained(item.gained, 'an undo step')
@@ -490,6 +510,12 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                                   ?.exhausted ?? false),
                     // A step saved before tests: no test then.
                     test: parseTest(item.test),
+                    // A step saved before feat decks keeps the deck and the mode of the hero now.
+                    featDeck: parseFeatDeck(item.featDeck) ?? current.featDeck,
+                    featMode:
+                        item.featMode === undefined
+                            ? current.featMode
+                            : parseFeatMode(item.featMode),
                     ...combats
                 }
             ]
@@ -561,6 +587,7 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
     const name = requireText(value.name, `The name of character ${index + 1}`)
     const runes = parseRunes(value.runes, name)
     const gained = parseGained(value.gained, `${name} (gained)`)
+    const progress = parseProgress(value.progress)
     return {
         id: text(value.id) || newId(),
         name,
@@ -571,11 +598,15 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
         notes: text(value.notes),
         log: parseLog(value.log),
         luck: parseLuck(value.luck),
-        progress: parseProgress(value.progress),
+        progress,
         // A save from before the exhausted hero card: the card is ready.
         exhausted: value.exhausted === true,
         // A save from before tests: no test in progress.
-        test: parseTest(value.test)
+        test: parseTest(value.test),
+        // A save from before feat decks: every card in the deck, and the players pick their cards.
+        // parseCampaign then checks the deck against the cards in hand.
+        featDeck: parseFeatDeck(value.featDeck) ?? fullFeatDeck(progress),
+        featMode: parseFeatMode(value.featMode)
     }
 }
 
@@ -612,7 +643,12 @@ export const parseCampaign = (value: unknown): Campaign => {
                 (id) => characters.find((character) => character.id === id)?.bag ?? null
             ) ?? []
     }
-    return { ...campaign, characters: characters.map((hero) => withOldDrawsBack(campaign, hero)) }
+    return {
+        ...campaign,
+        characters: characters.map((hero) =>
+            withTrueFeatDeck(campaign, withOldDrawsBack(campaign, hero))
+        )
+    }
 }
 
 /**
@@ -627,6 +663,19 @@ const withOldDrawsBack = (campaign: Campaign, hero: CampaignCharacter): Campaign
     planningOf(campaign, hero.id) !== undefined
         ? hero
         : { ...hero, bag: returnAll(hero.bag).bag }
+
+/**
+ * The feat deck of a hero true to its cards: a card it does not have leaves it, a missing card
+ * goes to the deck pile, and the cards drawn in a combat stay out of both piles.
+ */
+const withTrueFeatDeck = (campaign: Campaign, hero: CampaignCharacter): CampaignCharacter => {
+    const featDeck = syncFeatDeck(
+        hero.featDeck,
+        hero.progress,
+        drawnFeatCards(planningOf(campaign, hero.id))
+    )
+    return featDeck === hero.featDeck ? hero : { ...hero, featDeck }
+}
 
 export const parseAppData = (value: unknown): AppData => {
     if (!isRecord(value) || !Array.isArray(value.campaigns))

@@ -125,6 +125,14 @@ describe('feat deck', () => {
         expect(
             syncFeatDeck({ deck: [...EIGHT, 'ultimate'], discard: [] }, emptyProgress(), [])
         ).toEqual({ deck: EIGHT, discard: [] })
+        // A card the hero does not have makes room for the missing one.
+        expect(
+            syncFeatDeck(
+                { deck: [...EIGHT.slice(0, 7), 'ultimate'], discard: [] },
+                emptyProgress(),
+                []
+            )
+        ).toEqual({ deck: EIGHT, discard: [] })
         // A deck that is right stays the same object.
         const right = fullFeatDeck(emptyProgress())
         expect(syncFeatDeck(right, emptyProgress(), [])).toBe(right)

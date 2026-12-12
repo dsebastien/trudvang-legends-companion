@@ -12,7 +12,7 @@ import {
 } from '../domain/campaign'
 import { totalDrawn } from '../domain/luck'
 import { changeXp, levelUp, renameFeat } from '../domain/progress'
-import type { AppData } from '../types'
+import type { AppData, FeatCardId } from '../types'
 import { reducer } from './reducer'
 
 const setup = () => {
@@ -1123,5 +1123,253 @@ describe('reducer party combat', () => {
         expect(combatsOf(resolve(next))[0]?.resolution).toEqual([
             { characterId: a.characterId, zone: 'positive', heroCardMiss: false }
         ])
+    })
+})
+
+describe('reducer feat cards', () => {
+    const FOUR: FeatCardId[] = ['hero-0', 'hero-1', 'class-0', 'class-1']
+    const REST: FeatCardId[] = ['hero-2', 'hero-3', 'class-2', 'class-3']
+    const EIGHT: FeatCardId[] = [
+        'hero-0',
+        'hero-1',
+        'hero-2',
+        'hero-3',
+        ...FOUR.slice(2),
+        ...REST.slice(2)
+    ]
+
+    /** Two heroes of the roster, each with a full feat deck. */
+    const party = () => {
+        const heroes = DEFAULT_CHARACTERS.slice(0, 2).map(characterFromTemplate)
+        const campaign = createCampaign('Winter', heroes)
+        const state = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+        const [a, b] = heroes.map((character) => ({
+            campaignId: campaign.id,
+            characterId: character.id
+        }))
+        if (!a || !b) throw new Error('The roster has fewer than 2 heroes')
+        return { state, campaign, a, b }
+    }
+    const heroOf = (state: AppData, id: string) =>
+        state.campaigns[0]?.characters.find((character) => character.id === id)
+    const planningOf = (state: AppData, id: string) =>
+        state.campaigns[0]?.combats
+            .flatMap((combat) => combat.heroes)
+            .find((planning) => planning.characterId === id)
+    const undo = (state: AppData) =>
+        reducer(state, { type: 'campaign/undo', campaignId: state.campaigns[0]?.id ?? '' })
+    const end = (state: AppData, how: 'victory' | 'over' = 'over') =>
+        reducer(state, {
+            type: 'combat/end',
+            campaignId: state.campaigns[0]?.id ?? '',
+            combatId: state.campaigns[0]?.combats[0]?.id ?? '',
+            end: how
+        })
+    const startDraw = (
+        state: AppData,
+        ids: { campaignId: string; characterId: string },
+        cards: FeatCardId[]
+    ) =>
+        reducer(state, {
+            type: 'combat/start',
+            combatId: newId(),
+            ...ids,
+            featModes: { [ids.characterId]: 'draw' },
+            drawnFeats: { [ids.characterId]: cards }
+        })
+
+    it('starts every hero with a full feat deck, in pick mode', () => {
+        const { state, a } = party()
+        expect(heroOf(state, a.characterId)?.featDeck).toEqual({ deck: EIGHT, discard: [] })
+        expect(heroOf(state, a.characterId)?.featMode).toBe('pick')
+    })
+
+    it('draws the feat cards in draw mode at the start of a combat, in its undo step', () => {
+        const { state, a, b } = party()
+        const started = reducer(state, {
+            type: 'combat/start',
+            combatId: newId(),
+            ...a,
+            others: [b.characterId],
+            featModes: { [a.characterId]: 'draw', [b.characterId]: 'pick' },
+            drawnFeats: { [a.characterId]: FOUR }
+        })
+        expect(heroOf(started, a.characterId)?.featDeck).toEqual({ deck: REST, discard: [] })
+        expect(heroOf(started, a.characterId)?.featMode).toBe('draw')
+        expect(planningOf(started, a.characterId)).toMatchObject({
+            featMode: 'draw',
+            featCards: FOUR,
+            extraFeats: 0
+        })
+        // Pick mode does not touch the deck: the players tap their cards later.
+        expect(planningOf(started, b.characterId)).toMatchObject({
+            featMode: 'pick',
+            featCards: []
+        })
+        expect(heroOf(started, b.characterId)?.featDeck).toEqual(
+            heroOf(state, b.characterId)?.featDeck
+        )
+        // One undo takes the draw back with the start.
+        const back = undo(started)
+        expect(back.campaigns[0]?.combats).toEqual([])
+        expect(heroOf(back, a.characterId)?.featDeck).toEqual(
+            heroOf(state, a.characterId)?.featDeck
+        )
+        expect(heroOf(back, a.characterId)?.featMode).toBe('pick')
+        // Cards the deck cannot give: no start.
+        expect(startDraw(started, b, ['hero-0', 'hero-0'])).toBe(started)
+        expect(startDraw(state, a, ['hero-0', 'nope' as FeatCardId])).toBe(state)
+    })
+
+    it('keeps the last feat mode of each hero for the next combat', () => {
+        const { state, a } = party()
+        let next = end(startDraw(state, a, FOUR))
+        expect(heroOf(next, a.characterId)?.featMode).toBe('draw')
+        next = reducer(next, {
+            type: 'combat/start',
+            combatId: newId(),
+            ...a,
+            drawnFeats: { [a.characterId]: REST }
+        })
+        expect(planningOf(next, a.characterId)).toMatchObject({ featMode: 'draw', featCards: REST })
+    })
+
+    it('discards the drawn cards at both ends of a combat, and draws again from the discard pile', () => {
+        const { state, a } = party()
+        let next = end(startDraw(state, a, FOUR), 'over')
+        expect(heroOf(next, a.characterId)?.featDeck).toEqual({ deck: REST, discard: FOUR })
+        next = end(startDraw(next, a, REST), 'victory')
+        expect(heroOf(next, a.characterId)?.featDeck).toEqual({
+            deck: [],
+            discard: [...FOUR, ...REST]
+        })
+        // An empty deck: the discard pile becomes the deck (R p.25).
+        const drawn: FeatCardId[] = ['hero-3', 'class-0', 'hero-0', 'class-3']
+        next = startDraw(next, a, drawn)
+        expect(heroOf(next, a.characterId)?.featDeck).toEqual({
+            deck: ['hero-1', 'class-1', 'hero-2', 'class-2'],
+            discard: []
+        })
+        // One undo takes the end back, with the cards in hand.
+        const ended = end(next)
+        expect(heroOf(ended, a.characterId)?.featDeck.discard).toEqual(drawn)
+        expect(heroOf(undo(ended), a.characterId)?.featDeck).toEqual(
+            heroOf(next, a.characterId)?.featDeck
+        )
+        expect(planningOf(undo(ended), a.characterId)?.featCards).toEqual(drawn)
+    })
+
+    it('picks and unpicks cards in pick mode, one undo step each, and leaves the deck alone', () => {
+        const { state, a } = party()
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...a })
+        next = reducer(next, { type: 'combat/pick-feat', ...a, card: 'hero-0' })
+        next = reducer(next, { type: 'combat/pick-feat', ...a, card: 'class-2' })
+        expect(planningOf(next, a.characterId)?.featCards).toEqual(['hero-0', 'class-2'])
+        expect(next.campaigns[0]?.undo.at(-1)?.kind).toBe('feat-pick')
+        expect(planningOf(undo(next), a.characterId)?.featCards).toEqual(['hero-0'])
+        next = reducer(next, { type: 'combat/pick-feat', ...a, card: 'hero-0' })
+        expect(planningOf(next, a.characterId)?.featCards).toEqual(['class-2'])
+        expect(heroOf(next, a.characterId)?.featDeck).toEqual(
+            heroOf(state, a.characterId)?.featDeck
+        )
+        // Picked cards just clear at the end of the combat.
+        expect(heroOf(end(next), a.characterId)?.featDeck).toEqual(
+            heroOf(state, a.characterId)?.featDeck
+        )
+        // No pick in draw mode.
+        const drawn = startDraw(state, a, FOUR)
+        expect(reducer(drawn, { type: 'combat/pick-feat', ...a, card: 'hero-2' })).toBe(drawn)
+    })
+
+    it('draws 1 more feat: from the deck in draw mode, 1 more tap in pick mode', () => {
+        const { state, a, b } = party()
+        let drawn = startDraw(state, a, FOUR)
+        drawn = reducer(drawn, { type: 'combat/more-feat', ...a, card: 'class-3' })
+        expect(planningOf(drawn, a.characterId)).toMatchObject({
+            featCards: [...FOUR, 'class-3'],
+            extraFeats: 1
+        })
+        expect(heroOf(drawn, a.characterId)?.featDeck.deck).toEqual(['hero-2', 'hero-3', 'class-2'])
+        expect(drawn.campaigns[0]?.undo.at(-1)?.kind).toBe('feat-more')
+        // A card in hand, or no card, is no draw.
+        expect(reducer(drawn, { type: 'combat/more-feat', ...a, card: 'hero-0' })).toBe(drawn)
+        expect(reducer(drawn, { type: 'combat/more-feat', ...a })).toBe(drawn)
+        expect(planningOf(undo(drawn), a.characterId)?.featCards).toEqual(FOUR)
+
+        let picked = reducer(state, { type: 'combat/start', combatId: newId(), ...b })
+        for (const card of FOUR) picked = reducer(picked, { type: 'combat/pick-feat', ...b, card })
+        const full = reducer(picked, { type: 'combat/pick-feat', ...b, card: 'hero-2' })
+        expect(full).toBe(picked)
+        picked = reducer(picked, { type: 'combat/more-feat', ...b })
+        picked = reducer(picked, { type: 'combat/pick-feat', ...b, card: 'hero-2' })
+        expect(planningOf(picked, b.characterId)?.featCards).toHaveLength(5)
+    })
+
+    it('locks picks and extra feats once resolution has started', () => {
+        const { state, a } = party()
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...a })
+        next = reducer(next, { type: 'combat/stop', ...a })
+        next = reducer(next, {
+            type: 'combat/resolve',
+            campaignId: a.campaignId,
+            combatId: next.campaigns[0]?.combats[0]?.id ?? ''
+        })
+        expect(reducer(next, { type: 'combat/pick-feat', ...a, card: 'hero-0' })).toBe(next)
+        expect(reducer(next, { type: 'combat/more-feat', ...a })).toBe(next)
+    })
+
+    it('resets the feat deck of a hero out of a combat, as one undo step', () => {
+        const { state, a } = party()
+        const used = end(startDraw(state, a, FOUR))
+        const reset = reducer(used, { type: 'character/reset-feat-deck', ...a })
+        expect(heroOf(reset, a.characterId)?.featDeck).toEqual({ deck: EIGHT, discard: [] })
+        expect(reset.campaigns[0]?.undo.at(-1)?.kind).toBe('feat-deck-reset')
+        expect(heroOf(undo(reset), a.characterId)?.featDeck).toEqual(
+            heroOf(used, a.characterId)?.featDeck
+        )
+        // A full deck, or a hero in a combat: nothing to do.
+        expect(reducer(reset, { type: 'character/reset-feat-deck', ...a })).toBe(reset)
+        const fighting = startDraw(state, a, FOUR)
+        expect(reducer(fighting, { type: 'character/reset-feat-deck', ...a })).toBe(fighting)
+    })
+
+    it('resets every feat deck at the end of the adventure, in its undo step (R p.10)', () => {
+        const { state, a, b } = party()
+        const used = end(startDraw(state, a, FOUR))
+        const over = reducer(used, { type: 'campaign/end-adventure', campaignId: a.campaignId })
+        expect(heroOf(over, a.characterId)?.featDeck.discard).toEqual([])
+        expect(heroOf(over, a.characterId)?.featDeck.deck).toHaveLength(8)
+        // Only the heroes it changed are in the undo step.
+        expect(over.campaigns[0]?.undo.at(-1)?.characterId).toBe(a.characterId)
+        expect(heroOf(over, b.characterId)).toBe(heroOf(used, b.characterId))
+        expect(heroOf(undo(over), a.characterId)?.featDeck).toEqual(
+            heroOf(used, a.characterId)?.featDeck
+        )
+    })
+
+    it('adds the Ultimate feat to the deck pile when the hero takes it, and undo takes it out', () => {
+        const { state, a } = party()
+        const progress = heroOf(state, a.characterId)?.progress
+        if (!progress) throw new Error('No hero')
+        const taken = reducer(state, {
+            type: 'character/progress',
+            ...a,
+            progress: { ...progress, ultimate: 'Rain of Arrows' },
+            undoKind: 'ultimate'
+        })
+        expect(heroOf(taken, a.characterId)?.featDeck.deck).toContain('ultimate')
+        expect(heroOf(undo(taken), a.characterId)?.featDeck.deck).not.toContain('ultimate')
+        // In a combat, the cards in hand stay out of the deck.
+        let fighting = startDraw(state, a, FOUR)
+        fighting = reducer(fighting, {
+            type: 'character/progress',
+            ...a,
+            progress: { ...progress, ultimate: 'Rain of Arrows' },
+            undoKind: 'ultimate'
+        })
+        expect(heroOf(fighting, a.characterId)?.featDeck).toEqual({
+            deck: [...REST, 'ultimate'],
+            discard: []
+        })
     })
 })
