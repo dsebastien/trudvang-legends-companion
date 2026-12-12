@@ -17,6 +17,7 @@ import {
 } from '../domain/campaign'
 import { addDraw } from '../domain/luck'
 import { exhaustHeroCard, refreshHeroCard } from '../domain/hero-card'
+import { drawForTest, endTest, isValidTest, redrawForTest } from '../domain/hero-test'
 import {
     endCombatForHero,
     exhaustInPlanning,
@@ -37,6 +38,7 @@ import type {
     CampaignCharacter,
     Combat,
     HeroPlanning,
+    HeroTest,
     Journal,
     LogEntry,
     Progress,
@@ -126,6 +128,23 @@ export type Action =
     /** A forced exhaust: an effect flips the hero card, and no rune returns to the bag. */
     | { type: 'character/exhaust'; campaignId: string; characterId: string }
     | { type: 'character/refresh'; campaignId: string; characterId: string }
+    | {
+          /** The draw of a test: it starts the test. Not in a combat, nor during another test. */
+          type: 'test/draw'
+          campaignId: string
+          characterId: string
+          test: HeroTest
+          /** The runes drawn at random from every rune of the bag, outside the reducer. */
+          runes: RuneType[]
+      }
+    | {
+          /** "Exhaust and draw again": the card flips, the runes drawn go back, `runes` come out. */
+          type: 'test/redraw'
+          campaignId: string
+          characterId: string
+          runes: RuneType[]
+      }
+    | { type: 'test/end'; campaignId: string; characterId: string }
 
 /** The undo step of each end of a combat. */
 const END_UNDO_KINDS: Record<CombatEnd, UndoKind> = {
@@ -183,7 +202,8 @@ const snapshot = (character: CampaignCharacter, kind: UndoKind, group?: string):
     log: character.log,
     luck: character.luck,
     progress: character.progress,
-    exhausted: character.exhausted
+    exhausted: character.exhausted,
+    test: character.test
 })
 
 const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacter => ({
@@ -194,6 +214,7 @@ const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacte
     log: entry.log,
     luck: entry.luck,
     exhausted: entry.exhausted,
+    test: entry.test ?? null,
     // Names and the class are not undo steps: keep the ones typed since the snapshot.
     progress: {
         ...entry.progress,
@@ -297,6 +318,17 @@ const updateCombatWithUndo = (
 const withLog = (character: CampaignCharacter, entry: LogEntry): LogEntry[] =>
     [entry, ...character.log].slice(0, MAX_LOG_ENTRIES)
 
+const isInTest = (state: AppData, campaignId: string, characterId: string): boolean =>
+    Boolean(
+        state.campaigns
+            .find((campaign) => campaign.id === campaignId)
+            ?.characters.find((character) => character.id === characterId)?.test
+    )
+
+/** A change that puts every rune back in the bag also ends the test of the hero. */
+const withoutTest = (character: CampaignCharacter): CampaignCharacter =>
+    character.test === null ? character : { ...character, test: null }
+
 export const reducer = (state: AppData, action: Action): AppData => {
     switch (action.type) {
         case 'campaign/create':
@@ -361,10 +393,11 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 ...action.changes
             }))
         case 'character/rune':
-            // In a combat, the runes on the table belong to the planning: only a rune in the bag can go.
+            // In a combat or a test, the runes on the table belong to it: only a rune in the bag can go.
             if (
                 action.delta === -1 &&
-                isInCombat(state, action.campaignId, action.characterId) &&
+                (isInCombat(state, action.campaignId, action.characterId) ||
+                    isInTest(state, action.campaignId, action.characterId)) &&
                 !state.campaigns
                     .find((campaign) => campaign.id === action.campaignId)
                     ?.characters.find((character) => character.id === action.characterId)
@@ -391,7 +424,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 'reset-runes',
                 (character) => {
                     const runes = defaultRunesFor(character)
-                    return runes ? resetStartingRunes(character, runes) : character
+                    return runes ? withoutTest(resetStartingRunes(character, runes)) : character
                 }
             )
         case 'campaign/end-adventure':
@@ -403,9 +436,9 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const entries: UndoEntry[] = []
                 const characters = campaign.characters.map((character) => {
                     const next = endAdventure(character)
-                    if (next !== character)
-                        entries.push(snapshot(character, 'end-adventure', group))
-                    return next
+                    if (next === character) return character
+                    entries.push(snapshot(character, 'end-adventure', group))
+                    return withoutTest(next)
                 })
                 if (entries.length === 0) return campaign
                 return {
@@ -415,8 +448,12 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 }
             })
         case 'bag/set': {
-            // The free draw mode does not apply to a hero in a combat.
-            if (isInCombat(state, action.campaignId, action.characterId)) return state
+            // The free draw mode does not apply to a hero in a combat or a test.
+            if (
+                isInCombat(state, action.campaignId, action.characterId) ||
+                isInTest(state, action.campaignId, action.characterId)
+            )
+                return state
             const { entry } = action
             return updateCharacterWithUndo(
                 state,
@@ -456,7 +493,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 action.characterId,
                 'combat-start',
                 (character, planning) => {
-                    if (planning) return null
+                    if (planning || character.test) return null
                     const result = startPlanning(character.bag, character.id)
                     return {
                         character: {
@@ -594,6 +631,76 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 action.characterId,
                 'refresh',
                 refreshHeroCard
+            )
+        case 'test/draw': {
+            const { test, runes } = action
+            if (!isValidTest(test) || isInCombat(state, action.campaignId, action.characterId))
+                return state
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'test-draw',
+                (character) => {
+                    if (character.test) return character
+                    const result = drawForTest(character.bag, runes)
+                    if (!result) return character
+                    const log =
+                        result.returned.length > 0
+                            ? withLog(character, logEntry('reset', result.returned))
+                            : character.log
+                    const before = [...character.bag.inBag, ...character.bag.drawn]
+                    return {
+                        ...character,
+                        test: { type: test.type, difficulty: test.difficulty },
+                        bag: result.bag,
+                        log: withLog({ ...character, log }, logEntry('test', runes)),
+                        luck: addDraw(character.luck, before, runes)
+                    }
+                }
+            )
+        }
+        case 'test/redraw':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'test-redraw',
+                (character) => {
+                    if (!character.test) return character
+                    const result = redrawForTest(character, action.runes)
+                    if (!result) return character
+                    const exhausted = withLog(character, logEntry('exhaust', result.returned))
+                    const before = [...character.bag.inBag, ...result.returned]
+                    return {
+                        ...result.hero,
+                        log: withLog(
+                            { ...character, log: exhausted },
+                            logEntry('test', action.runes)
+                        ),
+                        luck: addDraw(character.luck, before, action.runes)
+                    }
+                }
+            )
+        case 'test/end':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'test-end',
+                (character) => {
+                    if (!character.test) return character
+                    const result = endTest(character.bag)
+                    return {
+                        ...character,
+                        test: null,
+                        bag: result.bag,
+                        log:
+                            result.returned.length > 0
+                                ? withLog(character, logEntry('reset', result.returned))
+                                : character.log
+                    }
+                }
             )
         case 'campaign/journal':
             return updateCampaign(state, action.campaignId, (campaign) => ({

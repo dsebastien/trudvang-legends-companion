@@ -501,4 +501,84 @@ describe('storage', () => {
             expect(imported?.combat).toBeNull()
         })
     })
+    describe('tests', () => {
+        const { Dark, Earth, Fire, Water, Wind } = RuneType
+        const first = [Fire, Fire, Wind, Dark, Dark, Water, Earth]
+        /** A campaign whose first hero (Lydana) drew for a Strength 2 test, then drew again. */
+        const inTest = (): Campaign => {
+            const campaign = sample()
+            const hero = campaign.characters[0]
+            if (!hero) throw new Error('No hero')
+            const ids = { campaignId: campaign.id, characterId: hero.id }
+            let state: AppData = { campaigns: [campaign] }
+            state = reducer(state, {
+                type: 'test/draw',
+                ...ids,
+                test: { type: 'Strength', difficulty: 2 },
+                runes: first
+            })
+            state = reducer(state, {
+                type: 'test/redraw',
+                ...ids,
+                runes: [Dark, Dark, Dark, Wind, Wind, Water, Water]
+            })
+            const result = state.campaigns[0]
+            if (!result) throw new Error('No campaign')
+            return result
+        }
+
+        it('reads a save from before tests with no test', () => {
+            const campaign = inTest()
+            const old = {
+                ...campaign,
+                characters: campaign.characters.map(({ test: _test, ...character }) => character),
+                undo: campaign.undo.map(({ test: _test, ...entry }) => entry)
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            expect(loaded?.characters.map((character) => character.test)).toEqual([
+                null,
+                null,
+                null
+            ])
+            expect(loaded?.undo.map((entry) => entry.test)).toEqual([null, null])
+            const [imported] = parseImport(JSON.stringify(old), [])
+            expect(imported?.characters[0]?.test).toBeNull()
+        })
+
+        it('keeps a test in progress and its undo steps through a reload and an export', () => {
+            const campaign = inTest()
+            saveAppData({ campaigns: [campaign] })
+            const [loaded] = loadAppData().campaigns
+            expect(loaded?.characters[0]?.test).toEqual({ type: 'Strength', difficulty: 2 })
+            expect(loaded?.characters[0]?.bag).toEqual(campaign.characters[0]?.bag)
+            expect(loaded?.undo).toEqual(campaign.undo)
+            expect(loaded?.undo.map((entry) => entry.kind).slice(-2)).toEqual([
+                'test-draw',
+                'test-redraw'
+            ])
+            expect(loaded?.undo.at(-1)?.test).toEqual({ type: 'Strength', difficulty: 2 })
+
+            const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
+            expect(imported?.characters[0]?.test).toEqual({ type: 'Strength', difficulty: 2 })
+            expect(imported?.characters[1]?.test).toBeNull()
+        })
+
+        it('drops a test of an unknown type or a difficulty out of 1 to 7', () => {
+            const campaign = inTest()
+            const [hero, ...rest] = campaign.characters
+            if (!hero) throw new Error('No hero')
+            for (const test of [
+                { type: 'Luck', difficulty: 2 },
+                { type: 'Strength', difficulty: 0 },
+                { type: 'Strength', difficulty: 8 },
+                { type: 'Strength' },
+                'Strength'
+            ]) {
+                const broken = { ...campaign, characters: [{ ...hero, test }, ...rest] }
+                const [imported] = parseImport(JSON.stringify(broken), [])
+                expect(imported?.characters[0]?.test).toBeNull()
+            }
+        })
+    })
 })

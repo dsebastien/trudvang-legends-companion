@@ -51,6 +51,8 @@ export type CampaignCharacter = {
     progress: Progress
     /** True when the hero card is on its exhausted side. It stays so until a refresh. */
     exhausted: boolean
+    /** The test in progress, or null. Its runes are the drawn runes of the live bag. */
+    test: HeroTest | null
 }
 
 /** The kind of a test. Each test type has its rune: see TEST_RUNE in src/domain/hero-test.ts. */
@@ -150,6 +152,9 @@ export type UndoKind =
     | 'exhaust-card'
     | 'forced-exhaust'
     | 'refresh'
+    | 'test-draw'
+    | 'test-redraw'
+    | 'test-end'
 
 /** The state of one character before an action, so the action can be undone. */
 export type UndoEntry = {
@@ -165,6 +170,8 @@ export type UndoEntry = {
     luck: LuckStats
     progress: Progress
     exhausted: boolean
+    /** The test of the character before the action. Absent in a step saved before tests: no test. */
+    test?: HeroTest | null
     /** The combat of the campaign before the action. Absent: the action did not change the combat. */
     combat?: Combat | null
 }
