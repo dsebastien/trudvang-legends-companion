@@ -372,7 +372,7 @@ export type PlaceTargets = { slots: SlotRef[]; onFeat: boolean }
 const NO_TARGET: PlaceTargets = { slots: [], onFeat: false }
 
 /** The rune of a source that may move: a rune to place, or a rune of the last group on a slot. */
-const movable = (planning: HeroPlanning, source: RuneSource): PlacedRune | undefined => {
+export const movableRune = (planning: HeroPlanning, source: RuneSource): PlacedRune | undefined => {
     if (source.from === 'toPlace') return planning.toPlace[source.index]
     if (isPlanningOver(planning)) return undefined
     const rune = planning.onFeats[source.index]
@@ -391,7 +391,7 @@ export const placeTargets = (
     feats: readonly HandFeat[],
     source: RuneSource
 ): PlaceTargets => {
-    const rune = movable(planning, source)
+    const rune = movableRune(planning, source)
     if (!rune) return NO_TARGET
     const others = planning.toPlace
         .filter((_, index) => source.from !== 'toPlace' || index !== source.index)
@@ -422,7 +422,7 @@ export const placeRune = (
     source: RuneSource,
     to: SlotRef | null
 ): { bag: BagState; planning: HeroPlanning } => {
-    const rune = movable(planning, source)
+    const rune = movableRune(planning, source)
     const targets = placeTargets(planning, feats, source)
     const allowed = to ? targets.slots.some((slot) => sameSlot(slot, to)) : targets.onFeat
     if (!rune || !allowed) return { bag, planning }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { RuneSlot } from '../data/feats'
 import type { FeatCardView } from '../domain/feat-deck'
 import { isHeroSlot } from '../domain/progress'
@@ -36,7 +37,16 @@ const LEVEL_MARKS = { I: 'I', II: 'II', Legendary: 'L', Ultimate: 'U' } as const
  * A feat card in hand in a combat: its level, its name, where it comes from, its type and its rune
  * slots. A card with no catalog data shows its name only.
  */
-export const FeatLine = ({ view, heroClass }: { view: FeatCardView; heroClass: string | null }) => {
+type FeatLineProps = {
+    view: FeatCardView
+    heroClass: string | null
+    /** The rune slots to show instead of the slots of the card, with the runes on them. */
+    slots?: ReactNode
+    /** A note under the source: the feat is active, or the chance to fill it. */
+    note?: ReactNode
+}
+
+export const FeatLine = ({ view, heroClass, slots, note }: FeatLineProps) => {
     const fromHero = view.id !== 'ultimate' && isHeroSlot(view.id)
     const source = view.id === 'ultimate' ? 'Ultimate' : fromHero ? 'Hero' : (heroClass ?? 'Class')
     return (
@@ -54,8 +64,9 @@ export const FeatLine = ({ view, heroClass }: { view: FeatCardView; heroClass: s
                     {source}
                     {view.card && ` · ${view.card.type}`}
                 </span>
+                {note}
             </span>
-            {view.card && <RuneSlots slots={view.card.slots} />}
+            {slots ?? (view.card && <RuneSlots slots={view.card.slots} />)}
         </li>
     )
 }

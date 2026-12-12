@@ -2396,6 +2396,88 @@ kbd {
     color: var(--color-text);
 }
 
+/* Rune slots in planning: a rune on a slot, a free slot to tap, the runes to place. */
+.rune-slot.is-button {
+    min-width: 40px;
+    min-height: 40px;
+    justify-content: center;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.rune-slot.is-filled {
+    padding: 2px;
+    border-color: var(--color-gold);
+    background: rgb(215 183 123 / 14%);
+}
+
+.rune-slot.is-filled .rune-image {
+    width: 22px;
+    height: 22px;
+}
+
+.rune-slot.is-target {
+    border-style: dashed;
+    border-color: var(--color-gold-bright);
+    background: rgb(215 183 123 / 10%);
+}
+
+.rune-slot.is-button:hover,
+.rune-slot.is-chosen {
+    border-color: var(--color-gold-bright);
+    box-shadow: 0 0 0 2px rgb(240 215 164 / 35%);
+}
+
+.rune-slot.is-button:focus-visible,
+.drawn-rune-card.is-button:focus-visible {
+    outline: 2px solid var(--color-gold-bright);
+    outline-offset: 1px;
+}
+
+.feat-active,
+.feat-odds {
+    font-size: 0.72rem;
+}
+
+.feat-active {
+    align-self: flex-start;
+    padding: 1px 8px;
+    border: 1px solid var(--color-gold);
+    border-radius: 99px;
+    color: var(--color-gold-bright);
+    font-weight: 700;
+}
+
+.feat-odds {
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.runes-to-place {
+    display: grid;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-gold);
+    border-radius: 12px;
+    background: rgb(215 183 123 / 7%);
+}
+
+.runes-to-place p {
+    margin: 0;
+    font-size: 0.8rem;
+}
+
+.runes-to-place .button {
+    justify-self: start;
+}
+
+.drawn-rune-card.combat-rune.is-chosen {
+    border-color: var(--color-gold-bright);
+    box-shadow: 0 0 0 2px rgb(240 215 164 / 35%);
+}
+
 .combat-leftovers {
     display: flex;
     flex-wrap: wrap;
