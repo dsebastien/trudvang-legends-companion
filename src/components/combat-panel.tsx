@@ -154,13 +154,19 @@ const FeatHand = ({ feats, open, onPick, onMore }: FeatHandProps) => {
             )}
             {mode === 'pick' && open && (
                 <div className='feat-choices' role='group' aria-label='Pick your feat cards'>
-                    {feats.choices.map((view) => {
+                    {feats.choices.map((view, index) => {
                         const on = picked(view.id)
+                        // A class card comes in 2 copies: the second copy says so to a screen reader.
+                        const copy =
+                            feats.choices
+                                .slice(0, index)
+                                .filter((other) => other.name === view.name).length + 1
                         return (
                             <button
                                 key={view.id}
                                 type='button'
                                 className={`feat-choice${on ? ' is-on' : ''}`}
+                                aria-label={copy > 1 ? `${view.name}, copy ${copy}` : undefined}
                                 aria-pressed={on}
                                 disabled={!on && full}
                                 title={
