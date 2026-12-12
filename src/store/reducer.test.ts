@@ -1259,14 +1259,13 @@ describe('reducer feat cards', () => {
         expect(planningOf(undo(ended), a.characterId)?.featCards).toEqual(drawn)
     })
 
-    it('picks and unpicks cards in pick mode, one undo step each, and leaves the deck alone', () => {
+    it('picks and unpicks cards in pick mode, and leaves the deck alone', () => {
         const { state, a } = party()
         let next = reducer(state, { type: 'combat/start', combatId: newId(), ...a })
         next = reducer(next, { type: 'combat/pick-feat', ...a, card: 'hero-0' })
         next = reducer(next, { type: 'combat/pick-feat', ...a, card: 'class-2' })
         expect(planningOf(next, a.characterId)?.featCards).toEqual(['hero-0', 'class-2'])
         expect(next.campaigns[0]?.undo.at(-1)?.kind).toBe('feat-pick')
-        expect(planningOf(undo(next), a.characterId)?.featCards).toEqual(['hero-0'])
         next = reducer(next, { type: 'combat/pick-feat', ...a, card: 'hero-0' })
         expect(planningOf(next, a.characterId)?.featCards).toEqual(['class-2'])
         expect(heroOf(next, a.characterId)?.featDeck).toEqual(
@@ -1279,6 +1278,38 @@ describe('reducer feat cards', () => {
         // No pick in draw mode.
         const drawn = startDraw(state, a, FOUR)
         expect(reducer(drawn, { type: 'combat/pick-feat', ...a, card: 'hero-2' })).toBe(drawn)
+    })
+
+    it('keeps the taps of one hero in a row as one undo step, so they never push out the start', () => {
+        const { state, a, b } = party()
+        const started = reducer(state, {
+            type: 'combat/start',
+            combatId: newId(),
+            ...a,
+            others: [b.characterId]
+        })
+        let next = started
+        for (const card of FOUR) next = reducer(next, { type: 'combat/pick-feat', ...a, card })
+        for (const card of FOUR) next = reducer(next, { type: 'combat/pick-feat', ...a, card })
+        for (const card of FOUR) next = reducer(next, { type: 'combat/pick-feat', ...a, card })
+        const steps = next.campaigns[0]?.undo ?? []
+        expect(steps.map((entry) => entry.kind)).toEqual([
+            'combat-start',
+            'combat-start',
+            'feat-pick'
+        ])
+        expect(planningOf(next, a.characterId)?.featCards).toEqual(FOUR)
+        // One undo takes every tap back.
+        expect(planningOf(undo(next), a.characterId)?.featCards).toEqual([])
+        // A tap of another hero is a new step; a tap after another action too.
+        next = reducer(next, { type: 'combat/pick-feat', ...b, card: 'hero-0' })
+        next = reducer(next, { type: 'combat/draw', ...b, runes: [RuneType.Dark] })
+        next = reducer(next, { type: 'combat/pick-feat', ...b, card: 'hero-1' })
+        expect(next.campaigns[0]?.undo.slice(3).map((entry) => entry.kind)).toEqual([
+            'feat-pick',
+            'combat-draw',
+            'feat-pick'
+        ])
     })
 
     it('draws 1 more feat: from the deck in draw mode, 1 more tap in pick mode', () => {
