@@ -133,18 +133,18 @@ export const SCENARIOS: Record<string, Scenario> = {
     },
     'level-up': {
         description:
-            'Lydana ready to level up: one feat already at Level II, 3 XP to spend, class from the feat catalog.',
+            'Volgr ready to level up: feat names from the feat catalog, one feat at Level II, 3 XP to spend.',
         build: () => {
             const table = party()
-            table.act(Lydana, (ids) => ({
+            table.act(Volgr, (ids) => ({
                 type: 'character/progress',
                 ...ids,
-                progress: changeXp(table.character(Lydana).progress, 6),
+                progress: changeXp(table.character(Volgr).progress, 6),
                 undoKind: 'xp'
             }))
-            const { progress, template } = table.character(Lydana)
+            const { progress, template } = table.character(Volgr)
             const [feat] = progress.feats
-            if (!feat) throw new Error('Lydana has no feat.')
+            if (!feat) throw new Error('Volgr has no feat.')
             const upgraded = levelUp(
                 progress,
                 feat.slot,
@@ -152,12 +152,13 @@ export const SCENARIOS: Record<string, Scenario> = {
                 featName(feat, progress, template)
             )
             return table
-                .act(Lydana, (ids) => ({
+                .act(Volgr, (ids) => ({
                     type: 'character/progress',
                     ...ids,
                     progress: upgraded,
                     undoKind: 'level-up'
                 }))
+                .act(Volgr, (ids) => ({ type: 'character/select', ...ids }))
                 .state()
         }
     }
