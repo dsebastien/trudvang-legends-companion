@@ -10,13 +10,13 @@ import {
     returnRune,
     TEST_SIZE
 } from '../domain/bag'
-import { defaultRunesFor, logEntry } from '../domain/campaign'
+import { logEntry } from '../domain/campaign'
 import { AppContext } from '../store/app-context'
 import type { BagState, CampaignCharacter, LogEntry, LogKind } from '../types'
 import DisplayedRune from './displayed-rune'
 import OddsPanel from './odds-panel'
 import RenderDraw from './render-draw'
-import RuneCount from './rune-count'
+import BagContents from './bag-contents'
 import RuneList from './rune-list'
 import { isTyping } from './keyboard'
 import LuckPanel from './luck-panel'
@@ -107,8 +107,6 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
             window.removeEventListener('keydown', onKey)
         }
     })
-
-    const hasDefaults = defaultRunesFor(character) !== null
 
     return (
         <div className='character-board'>
@@ -252,70 +250,7 @@ const CharacterBoard = ({ campaignId, character }: Props) => {
                 headingId='luck-heading'
             />
             <ProgressPanel campaignId={campaignId} character={character} />
-            <details className='rune-panel details-panel'>
-                <summary>
-                    <span className='section-kicker'>Rune inventory</span>
-                    <span className='details-title'>Bag contents</span>
-                </summary>
-                <p className='edit-hint'>
-                    A rune you add goes in the bag. A rune you remove comes out of the bag first,
-                    then out of the drawn runes.
-                </p>
-                <div className='edit-rune-grid'>
-                    {character.runes.map((rune) => (
-                        <div key={rune.type} className='edit-rune-card'>
-                            <button
-                                type='button'
-                                className='rune-adjust-button'
-                                aria-label={`Remove ${rune.type} rune`}
-                                disabled={rune.count === 0}
-                                onClick={() => {
-                                    dispatch({
-                                        type: 'character/rune',
-                                        ...ids,
-                                        rune: rune.type,
-                                        delta: -1
-                                    })
-                                }}
-                            >
-                                <span aria-hidden='true'>−</span>
-                            </button>
-                            <div className='edit-rune-count'>
-                                <RuneCount rune={rune} size={40} />
-                                <span className='edit-rune-name'>{rune.type}</span>
-                            </div>
-                            <button
-                                type='button'
-                                className='rune-adjust-button'
-                                aria-label={`Add ${rune.type} rune`}
-                                onClick={() => {
-                                    dispatch({
-                                        type: 'character/rune',
-                                        ...ids,
-                                        rune: rune.type,
-                                        delta: 1
-                                    })
-                                }}
-                            >
-                                <span aria-hidden='true'>+</span>
-                            </button>
-                        </div>
-                    ))}
-                </div>
-                {hasDefaults && (
-                    <div className='form-footer'>
-                        <button
-                            type='button'
-                            className='button button-quiet button-small'
-                            onClick={() => {
-                                dispatch({ type: 'character/reset-runes', ...ids })
-                            }}
-                        >
-                            Reset to the default bag
-                        </button>
-                    </div>
-                )}
-            </details>
+            <BagContents campaignId={campaignId} character={character} />
             <div className='board-columns'>
                 <section className='rune-panel' aria-labelledby='log-heading'>
                     <div className='panel-heading'>

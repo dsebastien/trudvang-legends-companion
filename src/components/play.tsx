@@ -7,6 +7,7 @@ import CharacterBoard from './character-board'
 import DisplayedRune from './displayed-rune'
 import { isTyping } from './keyboard'
 import UndoButton from './undo-button'
+import EndAdventure from './end-adventure'
 import { canLevelUp, heroLevel } from '../domain/progress'
 import { useWakeLock } from './use-wake-lock'
 
@@ -156,6 +157,7 @@ const Play = () => {
                             {wakeLock.enabled ? '☀ Screen stays on' : '☾ Keep screen on'}
                         </button>
                     )}
+                    <EndAdventure campaign={campaign} />
                     <UndoButton campaign={campaign} />
                 </div>
             </div>
