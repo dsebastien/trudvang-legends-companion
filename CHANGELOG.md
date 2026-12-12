@@ -10,6 +10,7 @@ Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0
 - Target odds: the chance to get a set of runes in the next draw, with an option for Wild runes to count as any type.
 - Luck per hero and for the party: the runes drawn against the expected counts.
 - Campaign journal with sessions, quests and chapters, and story keywords.
+- Campaign notes on the play page, below the notes of the hero: the same text as on the Manage page, for the whole party.
 - Installable app that works offline after the first visit, and a switch that keeps the screen on.
 - The bag contents of each hero show the starting runes and the gained runes apart. Gain rune adds a gained rune, Remove rune takes a gained rune first, and "End adventure" removes every gained rune of the party after a confirmation.
 - Combat planning for a hero: "Start combat" puts every rune back in the bag, "Draw 3" draws with no 7-rune limit, Dark runes go to the Miss track by themselves, a tap moves any other rune to the Miss track and back, and the Miss track shows its 5 slots and its zone. A full Miss track ends planning and the runes that fit nowhere go back to the bag. The planning shows the chance of a Dark rune and the chance that the next draw fills the Miss track, and survives a reload. "Combat over" ends the combat with every rune back in the bag.

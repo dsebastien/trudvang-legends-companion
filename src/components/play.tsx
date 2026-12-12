@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { AppContext } from '../store/app-context'
 import { downloadJson, exportFile, exportFileName } from '../store/storage'
 import type { Campaign } from '../types'
+import CampaignNotes from './campaign-notes'
 import CharacterBoard from './character-board'
 import DisplayedRune from './displayed-rune'
 import { isTyping } from './keyboard'
@@ -171,6 +172,7 @@ const Play = () => {
                         character={active}
                         planning={planningOf(campaign, active.id)}
                     />
+                    <CampaignNotes campaign={campaign} />
                     <p className='shortcut-hint'>
                         Keys: <kbd>1</kbd>–<kbd>9</kbd> or <kbd>←</kbd> <kbd>→</kbd> switch hero,{' '}
                         <kbd>D</kbd> draw, <kbd>S</kbd> draw 1, <kbd>T</kbd> test, <kbd>E</kbd>{' '}

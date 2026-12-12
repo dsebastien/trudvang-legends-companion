@@ -1315,6 +1315,10 @@ kbd {
     margin-top: 13px;
 }
 
+.campaign-notes {
+    margin-top: 13px;
+}
+
 .segmented {
     display: inline-flex;
     overflow: hidden;
