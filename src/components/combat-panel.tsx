@@ -15,8 +15,10 @@ import {
 } from '../domain/combat'
 import { formatPercent } from '../domain/odds'
 import { RuneType } from '../enums'
-import type { BagState, HeroPlanning, PlacedRune } from '../types'
+import type { FeatCardView } from '../domain/feat-deck'
+import type { BagState, FeatCardId, FeatMode, HeroPlanning, PlacedRune } from '../types'
 import DisplayedRune from './displayed-rune'
+import { FeatLine } from './feat-line'
 
 const ZONE_TEXT: Record<MissZone, string> = {
     positive: 'Positive statuses trigger',
@@ -69,6 +71,114 @@ type Props = {
      * enemies defeated, each hero in the combat gains 1 XP; "Combat over" gives none.
      */
     onEnd: (end: CombatEnd) => void
+    /** The feat cards of the hero in this combat. */
+    feats: CombatFeats
+    /** A tap on a feat card in pick mode: it picks the card, or unpicks a picked one. */
+    onPickFeat: (card: FeatCardId) => void
+    /** "Draw 1 more feat": 1 more card from the deck, or 1 more tap in pick mode. */
+    onMoreFeat: () => void
+}
+
+/** What the combat panel shows of the feat cards of the hero. */
+export type CombatFeats = {
+    mode: FeatMode
+    /** The cards in hand: drawn in the app, or picked by the players. */
+    hand: FeatCardView[]
+    /** Every card of the hero, to pick from in pick mode. */
+    choices: FeatCardView[]
+    /** The cards the players may pick: 4, plus the extra feats. */
+    limit: number
+    heroClass: string | null
+    /** False in draw mode when no card is left in the deck nor in the discard pile. */
+    canDrawMore: boolean
+}
+
+type FeatHandProps = {
+    feats: CombatFeats
+    /** False once resolution has started: the cards stay as they are. */
+    open: boolean
+    onPick: (card: FeatCardId) => void
+    onMore: () => void
+}
+
+/**
+ * The feat cards of the hero: the cards in hand with their type and rune slots, the cards to pick
+ * from in pick mode, and "Draw 1 more feat" for an effect that plays a feat (FAQ p.1).
+ */
+const FeatHand = ({ feats, open, onPick, onMore }: FeatHandProps) => {
+    const { mode, hand, limit } = feats
+    const picked = (card: FeatCardId) => hand.some((view) => view.id === card)
+    const full = hand.length >= limit
+    return (
+        <section className='feat-hand' aria-label='Feat cards'>
+            <div className='feat-hand-heading'>
+                <h3>
+                    Feat cards{' '}
+                    <span className='combat-area-count'>
+                        {mode === 'pick'
+                            ? `${hand.length} / ${limit} picked`
+                            : `${hand.length} drawn in the app`}
+                    </span>
+                </h3>
+                {open && (
+                    <button
+                        type='button'
+                        className='button button-quiet button-small'
+                        disabled={!feats.canDrawMore}
+                        title={
+                            mode === 'pick'
+                                ? 'For an effect that plays a feat: pick 1 more card'
+                                : 'For an effect that plays a feat: the app draws 1 more card'
+                        }
+                        onClick={onMore}
+                    >
+                        Draw 1 more feat
+                    </button>
+                )}
+            </div>
+            {hand.length === 0 ? (
+                <p className='bag-empty'>
+                    {mode === 'pick'
+                        ? 'Tap the feat cards you drew. Draw runes before or after.'
+                        : 'No feat card left to draw.'}
+                </p>
+            ) : (
+                <ul className='feat-list'>
+                    {hand.map((view) => (
+                        <FeatLine key={view.id} view={view} heroClass={feats.heroClass} />
+                    ))}
+                </ul>
+            )}
+            {mode === 'pick' && open && (
+                <div className='feat-choices' role='group' aria-label='Pick your feat cards'>
+                    {feats.choices.map((view) => {
+                        const on = picked(view.id)
+                        return (
+                            <button
+                                key={view.id}
+                                type='button'
+                                className={`feat-choice${on ? ' is-on' : ''}`}
+                                aria-pressed={on}
+                                disabled={!on && full}
+                                title={
+                                    on
+                                        ? 'Tap to unpick'
+                                        : full
+                                          ? 'Draw 1 more feat first'
+                                          : undefined
+                                }
+                                onClick={() => {
+                                    onPick(view.id)
+                                }}
+                            >
+                                {view.name}
+                            </button>
+                        )
+                    })}
+                </div>
+            )}
+        </section>
+    )
 }
 
 type RuneProps = {
@@ -110,7 +220,10 @@ const CombatPanel = ({
     onSendBack,
     onExhaust,
     onResolve,
-    onEnd
+    onEnd,
+    feats,
+    onPickFeat,
+    onMoreFeat
 }: Props) => {
     const [confirming, setConfirming] = useState<CombatEnd | null>(null)
     const { phase } = party
@@ -220,6 +333,12 @@ const CombatPanel = ({
                     ))}
                 </p>
             )}
+            <FeatHand
+                feats={feats}
+                open={phase !== 'resolution'}
+                onPick={onPickFeat}
+                onMore={onMoreFeat}
+            />
             {!over && (
                 <div className='combat-odds' aria-label='Combat odds'>
                     <div>

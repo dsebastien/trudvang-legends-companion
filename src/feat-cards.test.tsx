@@ -1,0 +1,196 @@
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import App from './App'
+import { loadAppData } from './store/storage'
+
+type User = ReturnType<typeof userEvent.setup>
+
+const renderApp = (route: string) =>
+    render(
+        <MemoryRouter initialEntries={[route]}>
+            <App />
+        </MemoryRouter>
+    )
+
+/** A campaign with the heroes named. The first one is the active hero. */
+const start = async (heroes: string[] = ['Maelling']) => {
+    const user = userEvent.setup()
+    renderApp('/new')
+    await user.type(screen.getByLabelText('Campaign name'), 'Winter')
+    for (const name of heroes)
+        await user.click(screen.getByRole('button', { name: new RegExp(name) }))
+    await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
+    return user
+}
+
+const picker = () => screen.getByRole('region', { name: 'Start combat' })
+const planning = () => screen.getByRole('region', { name: 'Combat planning' })
+const hand = () => within(planning()).getByRole('region', { name: 'Feat cards' })
+const handNames = () =>
+    within(hand())
+        .queryAllByRole('listitem')
+        .map((item) => item.querySelector('.feat-name')?.textContent)
+const choices = () => within(planning()).getByRole('group', { name: 'Pick your feat cards' })
+const choice = (name: string, index = 0) => {
+    const button = within(choices()).getAllByRole('button', { name: new RegExp(`^${name}`) })[index]
+    if (!button) throw new Error(`No card ${name}`)
+    return button
+}
+const progress = () => screen.getByRole('region', { name: 'Experience and feats' })
+const deckLine = () => within(progress()).getByText(/in the deck/)
+
+/** Opens the picker, sets the feat mode of each hero named, and starts the combat. */
+const startCombat = async (user: User, modes: Record<string, string> = {}) => {
+    await user.click(screen.getByRole('button', { name: 'Start combat' }))
+    for (const [name, mode] of Object.entries(modes)) {
+        if (!within(picker()).getByLabelText(name).matches(':checked'))
+            await user.click(within(picker()).getByLabelText(name))
+        await user.selectOptions(within(picker()).getByLabelText(`Feat cards of ${name}`), mode)
+    }
+    await user.click(screen.getByRole('button', { name: 'Start the combat' }))
+}
+
+const endCombat = async (user: User) => {
+    await user.click(within(planning()).getByRole('button', { name: 'Combat over' }))
+    await user.click(within(planning()).getByRole('button', { name: 'Confirm combat over' }))
+}
+
+describe('feat cards of a combat', () => {
+    beforeEach(() => {
+        localStorage.clear()
+        // 0 draws the first card left in the deck pile.
+        vi.spyOn(Math, 'random').mockReturnValue(0)
+    })
+
+    it('draws 4 feat cards in the app, with their type and rune slots, and 1 more on demand', async () => {
+        const user = await start()
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        // No saved choice yet: the players pick their cards.
+        expect(within(picker()).getByLabelText('Feat cards of Maelling')).toHaveValue('pick')
+        await user.click(within(picker()).getByRole('button', { name: 'Cancel' }))
+
+        await startCombat(user, { Maelling: 'draw' })
+        expect(handNames()).toEqual(['Mighty Shot', 'Tracking', 'Crippling Shot', 'Focus'])
+        const [mightyShot] = within(hand()).getAllByRole('listitem')
+        if (!mightyShot) throw new Error('No card')
+        expect(within(mightyShot).getByText('Hero · Skill')).toBeInTheDocument()
+        expect(
+            within(mightyShot)
+                .getAllByRole('img')
+                .map((slot) => slot.getAttribute('aria-label'))
+        ).toEqual(['Earth', 'Earth or Wind'])
+        expect(deckLine()).toHaveTextContent('4 in the deck, 0 in the discard pile')
+        // The draws of runes do not wait for the cards.
+        expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toBeEnabled()
+
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 1 more feat' }))
+        expect(handNames()).toEqual([
+            'Mighty Shot',
+            'Tracking',
+            'Crippling Shot',
+            'Focus',
+            'Quick Shot'
+        ])
+        await user.click(screen.getByRole('button', { name: 'Undo Maelling: one more feat' }))
+        expect(handNames()).toHaveLength(4)
+
+        // The end of the combat discards the cards; the next combat draws from the rest.
+        await endCombat(user)
+        expect(deckLine()).toHaveTextContent('4 in the deck, 4 in the discard pile')
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        expect(within(picker()).getByLabelText('Feat cards of Maelling')).toHaveValue('draw')
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
+        expect(handNames()).toEqual(['Quick Shot', 'Quick Shot', 'Dodge', 'Dodge'])
+
+        // The deck and the cards in hand stay through a reload.
+        cleanup()
+        renderApp(`/c/${loadAppData().campaigns[0]?.id ?? ''}`)
+        expect(handNames()).toEqual(['Quick Shot', 'Quick Shot', 'Dodge', 'Dodge'])
+        expect(deckLine()).toHaveTextContent('0 in the deck, 4 in the discard pile')
+    })
+
+    it('lets the players pick the cards they drew, unpick them, and pick 1 more', async () => {
+        const user = await start()
+        await startCombat(user)
+        expect(within(hand()).getByText(/Tap the feat cards you drew/)).toBeInTheDocument()
+        // Runes before the cards: pick mode never blocks planning.
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+
+        await user.click(choice('Tracking'))
+        await user.click(choice('Quick Shot', 1))
+        await user.click(choice('Dodge'))
+        await user.click(choice('Focus'))
+        expect(handNames()).toEqual(['Tracking', 'Quick Shot', 'Dodge', 'Focus'])
+        expect(choice('Tracking')).toHaveAttribute('aria-pressed', 'true')
+        // 4 cards: the others wait for an extra feat.
+        expect(choice('Mighty Shot')).toBeDisabled()
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 1 more feat' }))
+        await user.click(choice('Mighty Shot'))
+        expect(handNames()).toHaveLength(5)
+
+        // A tap on a picked card unpicks it; Undo takes the tap back.
+        await user.click(choice('Dodge'))
+        expect(handNames()).toEqual(['Tracking', 'Quick Shot', 'Focus', 'Mighty Shot'])
+        await user.click(screen.getByRole('button', { name: 'Undo Maelling: feat card tap' }))
+        expect(handNames()).toContain('Dodge')
+
+        // Pick mode does not touch the simulated deck.
+        expect(deckLine()).toHaveTextContent('8 in the deck, 0 in the discard pile')
+        await endCombat(user)
+        expect(deckLine()).toHaveTextContent('8 in the deck, 0 in the discard pile')
+    })
+
+    it('shows the name only of a card with no catalog data, and a typed name first', async () => {
+        const user = await start(['Lydana'])
+        await user.click(within(progress()).getByRole('button', { name: 'Edit names' }))
+        await user.type(
+            within(progress()).getByRole('textbox', { name: 'Name of hero feat 1' }),
+            'Soul Shatter'
+        )
+        await user.click(within(progress()).getByRole('button', { name: 'Done' }))
+        await startCombat(user, { Lydana: 'draw' })
+        expect(handNames()).toEqual(['Soul Shatter', 'Hero feat 2', 'Hero feat 3', 'Hero feat 4'])
+        expect(within(hand()).queryAllByRole('img')).toHaveLength(0)
+    })
+
+    it('chooses the mode of each hero of a party in the picker', async () => {
+        const user = await start(['Maelling', 'Volgr'])
+        await startCombat(user, { Maelling: 'pick', Volgr: 'draw' })
+        expect(within(hand()).getByText(/Tap the feat cards you drew/)).toBeInTheDocument()
+        await user.click(
+            within(screen.getByRole('navigation', { name: 'Characters' })).getByRole('button', {
+                name: /Volgr/
+            })
+        )
+        expect(handNames()).toEqual(['Shield Bash', 'Sacrifice', 'Parry', 'Shieldwall'])
+        // One undo takes the start back for both heroes, the draw of Volgr included.
+        await user.click(screen.getByRole('button', { name: 'Undo start of combat' }))
+        expect(deckLine()).toHaveTextContent('8 in the deck, 0 in the discard pile')
+    })
+
+    it('resets the feat deck of a hero after a confirmation, and at the end of the adventure', async () => {
+        const user = await start()
+        await startCombat(user, { Maelling: 'draw' })
+        // No reset during a combat.
+        expect(within(progress()).getByRole('button', { name: 'Reset feat deck' })).toBeDisabled()
+        await endCombat(user)
+
+        await user.click(within(progress()).getByRole('button', { name: 'Reset feat deck' }))
+        const confirm = within(progress()).getByRole('group', { name: 'Reset the feat deck' })
+        await user.click(within(confirm).getByRole('button', { name: 'Keep it' }))
+        expect(deckLine()).toHaveTextContent('4 in the deck, 4 in the discard pile')
+        await user.click(within(progress()).getByRole('button', { name: 'Reset feat deck' }))
+        await user.click(within(progress()).getByRole('button', { name: 'Confirm reset' }))
+        expect(deckLine()).toHaveTextContent('8 in the deck, 0 in the discard pile')
+        expect(within(progress()).getByRole('button', { name: 'Reset feat deck' })).toBeDisabled()
+        await user.click(screen.getByRole('button', { name: 'Undo Maelling: feat deck reset' }))
+        expect(deckLine()).toHaveTextContent('4 in the deck, 4 in the discard pile')
+
+        // End adventure puts every card back in the deck, with no gained rune to remove.
+        await user.click(screen.getByRole('button', { name: 'End adventure' }))
+        await user.click(screen.getByRole('button', { name: 'Confirm end adventure' }))
+        expect(deckLine()).toHaveTextContent('8 in the deck, 0 in the discard pile')
+    })
+})

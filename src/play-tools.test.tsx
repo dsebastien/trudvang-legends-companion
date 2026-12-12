@@ -92,6 +92,7 @@ describe('play tools', () => {
         await user.keyboard('f')
         expect(within(luck).getByText('1 drawn')).toBeInTheDocument()
         await user.keyboard('c')
+        await user.keyboard('{Enter}')
         await user.keyboard('d')
         expect(within(luck).getByText('4 drawn')).toBeInTheDocument()
         expect(within(luck).getByRole('row', { name: /Dark/ })).toBeInTheDocument()

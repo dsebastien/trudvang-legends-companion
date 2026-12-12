@@ -82,8 +82,10 @@ describe('App', () => {
             expect(hint).toContain(key)
         expect(hint).not.toContain('draw 1')
 
-        // Combat: C starts it, D draws 3, E exhausts the hero card, S stops drawing.
+        // Combat: C opens the picker and Enter starts it, D draws 3, E exhausts the hero card,
+        // S stops drawing.
         await user.keyboard('c')
+        await user.keyboard('{Enter}')
         expect(planning()).toBeInTheDocument()
         // A held D draws one group of 3, not one per repeat.
         await user.keyboard('{d>3/}')

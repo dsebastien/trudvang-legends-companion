@@ -1,5 +1,5 @@
 import { useContext, useState, type SubmitEvent } from 'react'
-import { CLASSES, type RuneSlot } from '../data/feats'
+import { CLASSES } from '../data/feats'
 import { newId, nowIso } from '../domain/campaign'
 import {
     canChooseUltimate,
@@ -17,37 +17,27 @@ import {
     upgradeableFeats,
     XP_PER_LEVEL
 } from '../domain/progress'
+import { isFullFeatDeck } from '../domain/feat-deck'
 import { AppContext } from '../store/app-context'
 import type { CampaignCharacter, FeatSlot, Progress, UndoKind } from '../types'
 import ClassIcon from './class-icon'
-import DisplayedRune from './displayed-rune'
+import { RuneSlots } from './feat-line'
 import { formatDate } from './utils'
 
-type Props = { campaignId: string; character: CampaignCharacter }
+type Props = {
+    campaignId: string
+    character: CampaignCharacter
+    /** True when the hero is in a combat: the feat deck waits for its end. */
+    inCombat: boolean
+}
 
 const NEXT_LABEL = { I: 'II', II: 'Legendary', Legendary: '' } as const
 
-/** A rune slot of a feat card. A dual slot shows both runes in one frame. */
-const RuneSlotIcon = ({ slot }: { slot: RuneSlot }) => {
-    const label = slot.join(' or ')
-    return (
-        <span
-            className={`rune-slot${slot.length > 1 ? ' is-dual' : ''}`}
-            role='img'
-            aria-label={label}
-            title={label}
-        >
-            {slot.map((type) => (
-                <DisplayedRune key={type} type={type} size={18} decorative />
-            ))}
-        </span>
-    )
-}
-
 /** XP, feat levels, level ups and the Ultimate feat of one hero. */
-const ProgressPanel = ({ campaignId, character }: Props) => {
+const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
     const [, dispatch] = useContext(AppContext)
     const [editing, setEditing] = useState(false)
+    const [resetting, setResetting] = useState(false)
     const [ultimateName, setUltimateName] = useState('')
     const { progress, template } = character
     const ids = { campaignId, characterId: character.id }
@@ -205,13 +195,7 @@ const ProgressPanel = ({ campaignId, character }: Props) => {
                                     {card && ` · ${card.type}`}
                                 </span>
                             </span>
-                            {card && (
-                                <span className='rune-slots'>
-                                    {card.slots.map((slot, index) => (
-                                        <RuneSlotIcon key={index} slot={slot} />
-                                    ))}
-                                </span>
-                            )}
+                            {card && <RuneSlots slots={card.slots} />}
                             {canUpgrade && (
                                 <button
                                     type='button'
@@ -227,6 +211,60 @@ const ProgressPanel = ({ campaignId, character }: Props) => {
                     )
                 })}
             </ul>
+
+            <div className='feat-deck-row'>
+                <p className='feat-deck-line'>
+                    <span className='section-kicker'>Feat deck in the app</span>{' '}
+                    {character.featDeck.deck.length} in the deck,{' '}
+                    {character.featDeck.discard.length} in the discard pile
+                </p>
+                {resetting && !inCombat ? (
+                    <div
+                        className='feat-deck-confirm'
+                        role='group'
+                        aria-label='Reset the feat deck'
+                    >
+                        <p>Put every feat card of {character.name} back in the feat deck?</p>
+                        <div className='toolbar align-start'>
+                            <button
+                                type='button'
+                                className='button button-danger button-small'
+                                onClick={() => {
+                                    dispatch({ type: 'character/reset-feat-deck', ...ids })
+                                    setResetting(false)
+                                }}
+                            >
+                                Confirm reset
+                            </button>
+                            <button
+                                type='button'
+                                className='button button-quiet button-small'
+                                onClick={() => {
+                                    setResetting(false)
+                                }}
+                            >
+                                Keep it
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <button
+                        type='button'
+                        className='button button-quiet button-small'
+                        disabled={inCombat || isFullFeatDeck(character.featDeck, progress)}
+                        title={
+                            inCombat
+                                ? 'End the combat first'
+                                : 'Every feat card back in the deck, for example at the start of an adventure'
+                        }
+                        onClick={() => {
+                            setResetting(true)
+                        }}
+                    >
+                        Reset feat deck
+                    </button>
+                )}
+            </div>
 
             {progress.ultimate ? (
                 <p className='ultimate-line'>
