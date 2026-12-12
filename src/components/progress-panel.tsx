@@ -27,11 +27,11 @@ type Props = { campaignId: string; character: CampaignCharacter }
 const NEXT_LABEL = { I: 'II', II: 'Legendary', Legendary: '' } as const
 
 /** A rune slot of a feat card. A dual slot shows both runes in one frame. */
-const FeatSlotIcon = ({ slot }: { slot: RuneSlot }) => {
+const RuneSlotIcon = ({ slot }: { slot: RuneSlot }) => {
     const label = slot.join(' or ')
     return (
         <span
-            className={`feat-slot${slot.length > 1 ? ' is-dual' : ''}`}
+            className={`rune-slot${slot.length > 1 ? ' is-dual' : ''}`}
             role='img'
             aria-label={label}
             title={label}
@@ -199,9 +199,9 @@ const ProgressPanel = ({ campaignId, character }: Props) => {
                                 </span>
                             </span>
                             {card && (
-                                <span className='feat-slots'>
+                                <span className='rune-slots'>
                                     {card.slots.map((slot, index) => (
-                                        <FeatSlotIcon key={index} slot={slot} />
+                                        <RuneSlotIcon key={index} slot={slot} />
                                     ))}
                                 </span>
                             )}

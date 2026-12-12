@@ -2022,14 +2022,14 @@ kbd {
     text-transform: uppercase;
 }
 
-.feat-slots {
+.rune-slots {
     display: flex;
     flex: 0 0 auto;
     align-items: center;
     gap: 4px;
 }
 
-.feat-slot {
+.rune-slot {
     display: flex;
     align-items: center;
     gap: 1px;
@@ -2039,12 +2039,12 @@ kbd {
     background: rgb(0 0 0 / 22%);
 }
 
-.feat-slot.is-dual {
+.rune-slot.is-dual {
     padding: 2px 3px;
     border-color: var(--color-gold);
 }
 
-.feat-slot .rune-image {
+.rune-slot .rune-image {
     width: 18px;
     height: 18px;
 }
