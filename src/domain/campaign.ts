@@ -7,7 +7,8 @@ import type {
     Journal,
     LogEntry,
     LogKind,
-    Rune
+    Rune,
+    UndoEntry
 } from '../types'
 import { freshBag } from './bag'
 import { emptyLuck } from './luck'
@@ -15,6 +16,18 @@ import { emptyProgress } from './progress'
 
 export const MAX_LOG_ENTRIES = 30
 export const MAX_UNDO_ENTRIES = 20
+
+/**
+ * Keeps the newest undo steps within the limit. The cut never splits a group: a group that
+ * would lose its oldest steps goes as a whole, so an undo never restores only part of an action.
+ */
+export const trimUndo = (undo: UndoEntry[]): UndoEntry[] => {
+    let start = Math.max(0, undo.length - MAX_UNDO_ENTRIES)
+    // The newest step that falls out: the kept steps of its group fall out with it.
+    const cut = undo[start - 1]?.group
+    if (cut !== undefined) while (undo[start]?.group === cut) start++
+    return start === 0 ? undo : undo.slice(start)
+}
 
 export const newId = (): string => {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -37,6 +50,7 @@ export const characterFromTemplate = (template: Character): CampaignCharacter =>
         name: template.name,
         template: template.name,
         runes,
+        gained: emptyRunes(),
         bag: freshBag(runes),
         notes: '',
         log: [],
@@ -52,6 +66,7 @@ export const customCharacter = (name: string, runes: Rune[] = emptyRunes()): Cam
         name: name.trim(),
         template: null,
         runes: copied,
+        gained: emptyRunes(),
         bag: freshBag(copied),
         notes: '',
         log: [],

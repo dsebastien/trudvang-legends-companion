@@ -40,7 +40,10 @@ export type CampaignCharacter = {
     name: string
     /** The roster character this one starts from, or null for a custom character. */
     template: CharacterName | null
+    /** The starting runes: the runes of the hero card, which stay in the bag across adventures. */
     runes: Rune[]
+    /** The gained runes: added during the adventure, they leave the bag at its end. */
+    gained: Rune[]
     bag: BagState
     notes: string
     log: LogEntry[]
@@ -92,14 +95,18 @@ export type LuckStats = {
     expected: RuneTally
 }
 
-export type UndoKind = LogKind | 'edit' | 'reset-runes' | 'xp' | 'level-up' | 'ultimate'
+export type UndoKind =
+    LogKind | 'edit' | 'reset-runes' | 'xp' | 'level-up' | 'ultimate' | 'end-adventure'
 
 /** The state of one character before an action, so the action can be undone. */
 export type UndoEntry = {
     id: string
     characterId: string
     kind: UndoKind
+    /** Set when one action changed several characters: an undo restores the whole group at once. */
+    group?: string | undefined
     runes: Rune[]
+    gained: Rune[]
     bag: BagState
     log: LogEntry[]
     luck: LuckStats

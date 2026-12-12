@@ -21,7 +21,8 @@ import type {
     UndoKind
 } from '../types'
 import { freshBag, isBagConsistent } from '../domain/bag'
-import { emptyJournal, MAX_LOG_ENTRIES, MAX_UNDO_ENTRIES, newId } from '../domain/campaign'
+import { allRunes } from '../domain/bag-contents'
+import { emptyJournal, emptyRunes, MAX_LOG_ENTRIES, newId, trimUndo } from '../domain/campaign'
 import { emptyLuck } from '../domain/luck'
 import { CLASSES } from '../data/feats'
 import { emptyProgress, FEAT_SLOTS } from '../domain/progress'
@@ -43,6 +44,8 @@ type FieldName =
     | 'type'
     | 'count'
     | 'runes'
+    | 'gained'
+    | 'group'
     | 'inBag'
     | 'drawn'
     | 'mode'
@@ -93,7 +96,15 @@ const isCharacterName = (value: unknown): value is CharacterName =>
     typeof value === 'string' && (Object.values(CharacterName) as string[]).includes(value)
 
 const LOG_KINDS: LogKind[] = ['draw', 'test', 'exhaust', 'return', 'reset']
-const UNDO_KINDS: UndoKind[] = [...LOG_KINDS, 'edit', 'reset-runes', 'xp', 'level-up', 'ultimate']
+const UNDO_KINDS: UndoKind[] = [
+    ...LOG_KINDS,
+    'edit',
+    'reset-runes',
+    'xp',
+    'level-up',
+    'ultimate',
+    'end-adventure'
+]
 
 const text = (value: unknown, fallback = ''): string =>
     typeof value === 'string' ? value : fallback
@@ -122,6 +133,10 @@ const parseRunes = (value: unknown, owner: string): Rune[] => {
     }
     return runeOrder.map((type) => ({ type, count: counts.get(type) ?? 0 }))
 }
+
+/** The gained runes. A save from before gained runes has none: its runes are all starting runes. */
+const parseGained = (value: unknown, owner: string): Rune[] =>
+    value === undefined || value === null ? emptyRunes() : parseRunes(value, owner)
 
 const parseRuneList = (value: unknown): RuneType[] | null =>
     Array.isArray(value) && value.every(isRuneType) ? [...value] : null
@@ -212,39 +227,41 @@ const parseJournal = (value: unknown): Journal => {
 const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[] => {
     if (!Array.isArray(value)) return []
     const ids = new Set(characters.map((character) => character.id))
-    return value
-        .flatMap((item): UndoEntry[] => {
-            if (
-                !isRecord(item) ||
-                typeof item.characterId !== 'string' ||
-                !ids.has(item.characterId) ||
-                !UNDO_KINDS.includes(item.kind as UndoKind)
-            )
-                return []
-            try {
-                const runes = parseRunes(item.runes, 'an undo step')
-                return [
-                    {
-                        id: text(item.id) || newId(),
-                        characterId: item.characterId,
-                        kind: item.kind as UndoKind,
-                        runes,
-                        bag: parseBag(item.bag, runes),
-                        log: parseLog(item.log),
-                        luck: parseLuck(item.luck),
-                        // An undo step saved before XP tracking, or with unreadable progress,
-                        // keeps the progress the character has now.
-                        progress: isRecord(item.progress)
-                            ? parseProgress(item.progress)
-                            : (characters.find((character) => character.id === item.characterId)
-                                  ?.progress ?? emptyProgress())
-                    }
-                ]
-            } catch {
-                return []
-            }
-        })
-        .slice(-MAX_UNDO_ENTRIES)
+    const entries = value.flatMap((item): UndoEntry[] => {
+        if (
+            !isRecord(item) ||
+            typeof item.characterId !== 'string' ||
+            !ids.has(item.characterId) ||
+            !UNDO_KINDS.includes(item.kind as UndoKind)
+        )
+            return []
+        try {
+            const runes = parseRunes(item.runes, 'an undo step')
+            const gained = parseGained(item.gained, 'an undo step')
+            return [
+                {
+                    id: text(item.id) || newId(),
+                    characterId: item.characterId,
+                    kind: item.kind as UndoKind,
+                    ...(typeof item.group === 'string' ? { group: item.group } : {}),
+                    runes,
+                    gained,
+                    bag: parseBag(item.bag, allRunes(runes, gained)),
+                    log: parseLog(item.log),
+                    luck: parseLuck(item.luck),
+                    // An undo step saved before XP tracking, or with unreadable progress,
+                    // keeps the progress the character has now.
+                    progress: isRecord(item.progress)
+                        ? parseProgress(item.progress)
+                        : (characters.find((character) => character.id === item.characterId)
+                              ?.progress ?? emptyProgress())
+                }
+            ]
+        } catch {
+            return []
+        }
+    })
+    return trimUndo(entries)
 }
 
 const FEAT_LEVELS: FeatLevel[] = ['I', 'II', 'Legendary']
@@ -307,12 +324,14 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
     if (!isRecord(value)) throw new Error(`Character ${index + 1} is not valid.`)
     const name = requireText(value.name, `The name of character ${index + 1}`)
     const runes = parseRunes(value.runes, name)
+    const gained = parseGained(value.gained, `${name} (gained)`)
     return {
         id: text(value.id) || newId(),
         name,
         template: isCharacterName(value.template) ? value.template : null,
         runes,
-        bag: parseBag(value.bag, runes),
+        gained,
+        bag: parseBag(value.bag, allRunes(runes, gained)),
         notes: text(value.notes),
         log: parseLog(value.log),
         luck: parseLuck(value.luck),

@@ -1,12 +1,13 @@
 import type { RuneType } from '../enums'
-import { applyRuneChange, freshBag } from '../domain/bag'
 import {
-    defaultRunesFor,
-    MAX_LOG_ENTRIES,
-    MAX_UNDO_ENTRIES,
-    newId,
-    nowIso
-} from '../domain/campaign'
+    addStartingRune,
+    endAdventure,
+    gainRune,
+    removeRune,
+    removeStartingRune,
+    resetStartingRunes
+} from '../domain/bag-contents'
+import { defaultRunesFor, MAX_LOG_ENTRIES, newId, nowIso, trimUndo } from '../domain/campaign'
 import { addDraw } from '../domain/luck'
 import type {
     AppData,
@@ -16,6 +17,7 @@ import type {
     Journal,
     LogEntry,
     Progress,
+    UndoEntry,
     UndoKind
 } from '../types'
 
@@ -43,9 +45,13 @@ export type Action =
           campaignId: string
           characterId: string
           rune: RuneType
+          /** 1 gains a rune, -1 removes one (a gained rune first). */
           delta: 1 | -1
+          /** Set to change the starting runes (the hero card) instead. */
+          starting?: boolean | undefined
       }
     | { type: 'character/reset-runes'; campaignId: string; characterId: string }
+    | { type: 'campaign/end-adventure'; campaignId: string }
     | { type: 'campaign/journal'; campaignId: string; journal: Journal }
     | {
           type: 'character/progress'
@@ -63,6 +69,12 @@ export type Action =
           bag: BagState
           entry?: LogEntry | undefined
       }
+
+/** The change of a character/rune action: a gain or a removal, of any rune or of a starting rune. */
+const RUNE_CHANGES = {
+    [1]: { bag: gainRune, starting: addStartingRune },
+    [-1]: { bag: removeRune, starting: removeStartingRune }
+} as const
 
 const updateCampaign = (
     state: AppData,
@@ -96,6 +108,39 @@ const updateCharacter = (
         return { ...campaign, characters }
     })
 
+/** The state of a character before an action, for the undo list. */
+const snapshot = (character: CampaignCharacter, kind: UndoKind, group?: string): UndoEntry => ({
+    id: newId(),
+    characterId: character.id,
+    kind,
+    ...(group === undefined ? {} : { group }),
+    runes: character.runes,
+    gained: character.gained,
+    bag: character.bag,
+    log: character.log,
+    luck: character.luck,
+    progress: character.progress
+})
+
+const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacter => ({
+    ...current,
+    runes: entry.runes,
+    gained: entry.gained,
+    bag: entry.bag,
+    log: entry.log,
+    luck: entry.luck,
+    // Names and the class are not undo steps: keep the ones typed since the snapshot.
+    progress: {
+        ...entry.progress,
+        heroClass: current.progress.heroClass,
+        feats: entry.progress.feats.map((feat) => ({
+            ...feat,
+            customName:
+                current.progress.feats.find((item) => item.slot === feat.slot)?.customName ?? null
+        }))
+    }
+})
+
 /**
  * Updates one character and keeps its state before the change in the undo list of the campaign.
  */
@@ -123,17 +168,8 @@ const updateCharacterWithUndo = (
         ) {
             return { ...campaign, characters }
         }
-        const entry = {
-            id: newId(),
-            characterId,
-            kind,
-            runes: current.runes,
-            bag: current.bag,
-            log: current.log,
-            luck: current.luck,
-            progress: current.progress
-        }
-        return { ...campaign, characters, undo: [...campaign.undo, entry].slice(-MAX_UNDO_ENTRIES) }
+        const entry = snapshot(current, kind)
+        return { ...campaign, characters, undo: trimUndo([...campaign.undo, entry]) }
     })
 
 export const reducer = (state: AppData, action: Action): AppData => {
@@ -204,19 +240,11 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 action.campaignId,
                 action.characterId,
                 'edit',
-                (character) => {
-                    const current =
-                        character.runes.find((rune) => rune.type === action.rune)?.count ?? 0
-                    const count = current + action.delta
-                    if (count < 0 || count > 99) return character
-                    return {
-                        ...character,
-                        runes: character.runes.map((rune) =>
-                            rune.type === action.rune ? { ...rune, count } : rune
-                        ),
-                        bag: applyRuneChange(character.bag, action.rune, action.delta)
-                    }
-                }
+                (character) =>
+                    RUNE_CHANGES[action.delta][action.starting ? 'starting' : 'bag'](
+                        character,
+                        action.rune
+                    )
             )
         case 'character/reset-runes':
             return updateCharacterWithUndo(
@@ -226,9 +254,27 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 'reset-runes',
                 (character) => {
                     const runes = defaultRunesFor(character)
-                    return runes ? { ...character, runes, bag: freshBag(runes) } : character
+                    return runes ? resetStartingRunes(character, runes) : character
                 }
             )
+        case 'campaign/end-adventure':
+            return updateCampaign(state, action.campaignId, (campaign) => {
+                // One undo step for the whole party: every entry of the action shares a group.
+                const group = newId()
+                const entries: UndoEntry[] = []
+                const characters = campaign.characters.map((character) => {
+                    const next = endAdventure(character)
+                    if (next !== character)
+                        entries.push(snapshot(character, 'end-adventure', group))
+                    return next
+                })
+                if (entries.length === 0) return campaign
+                return {
+                    ...campaign,
+                    characters,
+                    undo: trimUndo([...campaign.undo, ...entries])
+                }
+            })
         case 'bag/set': {
             const { entry } = action
             return updateCharacterWithUndo(
@@ -271,34 +317,22 @@ export const reducer = (state: AppData, action: Action): AppData => {
             }))
         case 'campaign/undo':
             return updateCampaign(state, action.campaignId, (campaign) => {
-                const entry = campaign.undo.at(-1)
-                if (!entry) return campaign
-                const undo = campaign.undo.slice(0, -1)
-                const index = campaign.characters.findIndex(
-                    (character) => character.id === entry.characterId
-                )
-                const current = campaign.characters[index]
-                if (!current) return { ...campaign, undo }
-                const characters = [...campaign.characters]
-                characters[index] = {
-                    ...current,
-                    runes: entry.runes,
-                    bag: entry.bag,
-                    log: entry.log,
-                    luck: entry.luck,
-                    // Names and the class are not undo steps: keep the ones typed since the snapshot.
-                    progress: {
-                        ...entry.progress,
-                        heroClass: current.progress.heroClass,
-                        feats: entry.progress.feats.map((feat) => ({
-                            ...feat,
-                            customName:
-                                current.progress.feats.find((item) => item.slot === feat.slot)
-                                    ?.customName ?? null
-                        }))
-                    }
-                }
-                return { ...campaign, characters, undo, activeCharacterId: current.id }
+                const last = campaign.undo.at(-1)
+                if (!last) return campaign
+                let start = campaign.undo.length - 1
+                while (last.group !== undefined && campaign.undo[start - 1]?.group === last.group)
+                    start--
+                const entries = campaign.undo.slice(start)
+                const undo = campaign.undo.slice(0, start)
+                const characters = campaign.characters.map((character) => {
+                    const entry = entries.find((item) => item.characterId === character.id)
+                    return entry ? restore(character, entry) : character
+                })
+                // A single step selects its character again; a party step keeps the selection.
+                const owner = characters.find((character) => character.id === last.characterId)
+                const activeCharacterId =
+                    last.group === undefined && owner ? owner.id : campaign.activeCharacterId
+                return { ...campaign, characters, undo, activeCharacterId }
             })
     }
 }
