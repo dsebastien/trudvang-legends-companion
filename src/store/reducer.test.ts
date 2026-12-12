@@ -1413,4 +1413,79 @@ describe('reducer feat cards', () => {
             discard: []
         })
     })
+
+    it('places the runes of a draw on the slots of the cards in hand, with one undo step for the taps in a row', () => {
+        const { state, b } = party()
+        const { Dark, Earth, Water } = RuneType
+        // Maelling: Mighty Shot (Earth, Earth or Wind), Focus (Water, Earth), Quick Shot, Dodge.
+        let next = startDraw(state, b, ['hero-0', 'hero-3', 'class-0', 'class-2'])
+        next = reducer(next, { type: 'combat/draw', ...b, runes: [Earth, Dark, Water] })
+        expect(planningOf(next, b.characterId)?.toPlace.map((rune) => rune.type)).toEqual([
+            Earth,
+            Water
+        ])
+        // Stop drawing waits for the runes to place; a tap on a slot that does not fit does nothing.
+        expect(reducer(next, { type: 'combat/stop', ...b })).toBe(next)
+        const water = { from: 'toPlace' as const, index: 1 }
+        const wrong = { card: 'hero-0' as const, slot: 0 }
+        expect(reducer(next, { type: 'combat/place', ...b, source: water, to: wrong })).toBe(next)
+
+        const drawn = next
+        next = reducer(next, {
+            type: 'combat/place',
+            ...b,
+            source: water,
+            to: { card: 'hero-3', slot: 0 }
+        })
+        next = reducer(next, {
+            type: 'combat/place',
+            ...b,
+            source: { from: 'toPlace', index: 0 },
+            to: { card: 'hero-3', slot: 1 }
+        })
+        expect(planningOf(next, b.characterId)).toMatchObject({
+            toPlace: [],
+            onFeats: [
+                { type: Water, group: 1, on: { card: 'hero-3', slot: 0 } },
+                { type: Earth, group: 1, on: { card: 'hero-3', slot: 1 } }
+            ]
+        })
+        const steps = next.campaigns[0]?.undo.map((entry) => entry.kind)
+        expect(steps?.slice(-2)).toEqual(['combat-draw', 'rune-place'])
+        // One undo takes both taps back, and the runes wait again.
+        const undone = undo(next)
+        expect(planningOf(undone, b.characterId)).toEqual(planningOf(drawn, b.characterId))
+        expect(heroOf(undone, b.characterId)?.bag).toEqual(heroOf(drawn, b.characterId)?.bag)
+        // The rune of the last group moves to another free slot; Stop drawing works now.
+        next = reducer(next, {
+            type: 'combat/place',
+            ...b,
+            source: { from: 'feats', index: 1 },
+            to: { card: 'hero-0', slot: 0 }
+        })
+        expect(planningOf(next, b.characterId)?.onFeats[1]?.on).toEqual({ card: 'hero-0', slot: 0 })
+        expect(next.campaigns[0]?.undo.at(-1)?.kind).toBe('rune-place')
+        expect(next.campaigns[0]?.undo.slice(-2).map((entry) => entry.kind)).toEqual([
+            'combat-draw',
+            'rune-place'
+        ])
+        expect(
+            planningOf(reducer(next, { type: 'combat/stop', ...b }), b.characterId)?.stopped
+        ).toBe(true)
+    })
+
+    it('moves a rune to the Miss track only when a card in hand has no slot data', () => {
+        const { state, a, b } = party()
+        const { Fire, Water } = RuneType
+        // Lydana has no slot data: today's flow.
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...a })
+        next = reducer(next, { type: 'combat/draw', ...a, runes: [Fire, Water] })
+        next = reducer(next, { type: 'combat/move', ...a, from: 'feats', index: 0 })
+        expect(planningOf(next, a.characterId)?.missTrack.map((rune) => rune.type)).toEqual([Fire])
+        // Maelling with Focus: the Fire rune fits no slot and goes to the Miss track by itself.
+        let slots = startDraw(state, b, ['hero-3'])
+        slots = reducer(slots, { type: 'combat/draw', ...b, runes: [Fire, Water] })
+        expect(planningOf(slots, b.characterId)?.missTrack.map((rune) => rune.type)).toEqual([Fire])
+        expect(reducer(slots, { type: 'combat/move', ...b, from: 'miss', index: 0 })).toBe(slots)
+    })
 })

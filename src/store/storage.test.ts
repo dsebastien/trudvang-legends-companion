@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { RuneType } from '../enums'
+import { CharacterName, RuneType } from '../enums'
 import { DEFAULT_CHARACTERS } from '../k'
 import {
     characterFromTemplate,
@@ -528,7 +528,7 @@ describe('storage', () => {
     })
 
     describe('combat', () => {
-        const { Dark, Fire, Water } = RuneType
+        const { Dark, Fire, Water, Wind } = RuneType
         /** A campaign whose first hero is in a combat: 1 group drawn, Fire moved to the Miss track. */
         const inCombat = (): Campaign => {
             const campaign = sample()
@@ -939,6 +939,109 @@ describe('storage', () => {
                 characters: [{ ...hero, bag: freshBag(hero.runes) }, ...rest]
             }
             const [imported] = parseImport(JSON.stringify(broken), [])
+            expect(imported?.combats).toEqual([])
+        })
+
+        /**
+         * Volgr in a combat with feat cards drawn in the app: Fire on the first slot of Shield
+         * Bash, a Wind rune still to place, a Dark rune on the Miss track.
+         */
+        const onSlots = (): Campaign => {
+            const volgr = DEFAULT_CHARACTERS.find(
+                (character) => character.name === CharacterName.Volgr
+            )
+            if (!volgr) throw new Error('No Volgr')
+            const hero = characterFromTemplate(volgr)
+            const campaign = createCampaign('Winter', [hero])
+            const ids = { campaignId: campaign.id, characterId: hero.id }
+            let state: AppData = { campaigns: [campaign] }
+            state = reducer(state, {
+                type: 'combat/start',
+                combatId: newId(),
+                ...ids,
+                featModes: { [hero.id]: 'draw' },
+                drawnFeats: { [hero.id]: ['hero-0', 'hero-2', 'class-0', 'class-2'] }
+            })
+            state = reducer(state, { type: 'combat/draw', ...ids, runes: [Fire, Dark, Wind] })
+            state = reducer(state, {
+                type: 'combat/place',
+                ...ids,
+                source: { from: 'toPlace', index: 0 },
+                to: { card: 'hero-0', slot: 0 }
+            })
+            const result = state.campaigns[0]
+            if (!result) throw new Error('No campaign')
+            return result
+        }
+        /** The campaign with the planning of its hero changed. */
+        const withPlanning = (campaign: Campaign, change: (planning: object) => object) => ({
+            ...campaign,
+            combats: campaign.combats.map((combat) => ({
+                ...combat,
+                heroes: combat.heroes.map(change)
+            }))
+        })
+
+        it('keeps the runes on rune slots and the runes to place through a reload and an export', () => {
+            const campaign = onSlots()
+            expect(campaign.combats[0]?.heroes[0]).toMatchObject({
+                onFeats: [{ type: Fire, group: 1, on: { card: 'hero-0', slot: 0 } }],
+                toPlace: [{ type: Wind, group: 1 }]
+            })
+            saveAppData({ campaigns: [campaign] })
+            const [loaded] = loadAppData().campaigns
+            expect(loaded?.combats).toEqual(campaign.combats)
+            expect(loaded?.undo).toEqual(campaign.undo)
+            expect(loaded?.undo.at(-1)?.kind).toBe('rune-place')
+            const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
+            expect(imported?.combats).toEqual(campaign.combats)
+        })
+
+        it('reads a planning saved before rune slots: its runes stay on a feat, none to place', () => {
+            const campaign = inCombat()
+            const old = withPlanning(campaign, (planning) => {
+                const { toPlace: _toPlace, ...rest } = planning as { toPlace: unknown }
+                return rest
+            })
+            const [imported] = parseImport(JSON.stringify(old), [])
+            expect(imported?.combats[0]?.heroes[0]).toMatchObject({
+                onFeats: [{ type: Water, group: 1 }],
+                toPlace: []
+            })
+            expect(imported?.combats[0]?.heroes[0]?.onFeats[0]).not.toHaveProperty('on')
+        })
+
+        it('keeps a rune on a feat with no slot when its slot cannot be read', () => {
+            const campaign = onSlots()
+            const fire = (on: unknown) => ({ type: Fire, group: 1, on })
+            const broken = (onFeats: unknown[]) =>
+                parseImport(
+                    JSON.stringify(
+                        withPlanning(campaign, (planning) => ({ ...planning, onFeats }))
+                    ),
+                    []
+                )[0]?.combats[0]?.heroes[0]?.onFeats
+            // A slot that is not a slot, or on a card that is not in hand.
+            expect(broken([fire({ card: 'hero-0', slot: -1 })])).toEqual([{ type: Fire, group: 1 }])
+            expect(broken([fire('hero-0')])).toEqual([{ type: Fire, group: 1 }])
+            expect(broken([fire({ card: 'hero-3', slot: 0 })])).toEqual([{ type: Fire, group: 1 }])
+        })
+
+        it('drops the planning of a hero with a Dark rune to place', () => {
+            const campaign = onSlots()
+            const dark = withPlanning(campaign, (planning) => ({
+                ...planning,
+                toPlace: [{ type: Dark, group: 1 }]
+            }))
+            const hero = campaign.characters[0]
+            if (!hero) throw new Error('No hero')
+            const [imported] = parseImport(
+                JSON.stringify({
+                    ...dark,
+                    characters: [{ ...hero, bag: { ...hero.bag, drawn: [Fire, Dark, Dark] } }]
+                }),
+                []
+            )
             expect(imported?.combats).toEqual([])
         })
 

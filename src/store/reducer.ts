@@ -25,6 +25,7 @@ import {
     drawFeats,
     drawnFeatCards,
     fullFeatDeck,
+    handFeats,
     isFullFeatDeck,
     togglePickedFeat,
     withTrueFeatDeck
@@ -38,6 +39,7 @@ import {
     moveRune,
     nextCombatNumber,
     placeGroup,
+    placeRune,
     planningOf,
     sendBackToBag,
     startPlanning,
@@ -45,7 +47,8 @@ import {
     stopPlanning,
     COMBAT_END_XP,
     type CombatEnd,
-    type RunePlace
+    type RunePlace,
+    type RuneSource
 } from '../domain/combat'
 import type {
     AppData,
@@ -61,6 +64,7 @@ import type {
     LogEntry,
     LogKind,
     Progress,
+    SlotRef,
     UndoEntry,
     UndoKind
 } from '../types'
@@ -149,6 +153,17 @@ export type Action =
           from: RunePlace
           index: number
       }
+    | {
+          /**
+           * A tap that places a rune to place, or moves a rune of the last group, on a free rune
+           * slot (`to`), or "on a feat" with no known slot (`to` null).
+           */
+          type: 'combat/place'
+          campaignId: string
+          characterId: string
+          source: RuneSource
+          to: SlotRef | null
+      }
     | { type: 'combat/stop'; campaignId: string; characterId: string }
     /** A tap on a feat card in pick mode: it picks the card, or unpicks a picked one. */
     | { type: 'combat/pick-feat'; campaignId: string; characterId: string; card: FeatCardId }
@@ -207,6 +222,9 @@ export type Action =
           runes: RuneType[]
       }
     | { type: 'test/end'; campaignId: string; characterId: string }
+
+/** The undo steps of taps: the taps of one hero in a row share one step. */
+const TAP_KINDS: UndoKind[] = ['feat-pick', 'rune-place']
 
 /** The undo step of each end of a combat. */
 const END_UNDO_KINDS: Record<CombatEnd, UndoKind> = {
@@ -394,12 +412,13 @@ const updateCombatWithUndo = (
         const characters = [...campaign.characters]
         characters[index] = change.character
         const combats = withPlanning(campaign.combats, change.planning)
-        // Feat card taps of one hero in a row, in one combat, are one undo step: the top step
-        // keeps the state before the first tap, so the taps never push older steps out.
+        // Feat card taps, or rune placement taps, of one hero in a row, in one combat, are one
+        // undo step: the top step keeps the state before the first tap, so the taps never push
+        // older steps out.
         const last = campaign.undo.at(-1)
         const combatId = combatOf(campaign, characterId)?.id
         if (
-            kind === 'feat-pick' &&
+            TAP_KINDS.includes(kind) &&
             last?.kind === kind &&
             last.characterId === characterId &&
             last.combats?.some((combat) => combat.id === combatId)
@@ -691,7 +710,8 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 action.characterId,
                 'combat-draw',
                 (character, planning) => {
-                    const result = placeGroup(character.bag, planning, action.runes)
+                    const feats = handFeats(planning, character.progress, character.template)
+                    const result = placeGroup(character.bag, planning, action.runes, feats)
                     if (result.planning === planning) return null
                     return {
                         character: {
@@ -711,7 +731,36 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 action.characterId,
                 'combat-move',
                 (character, planning) => {
-                    const result = moveRune(character.bag, planning, action.from, action.index)
+                    const feats = handFeats(planning, character.progress, character.template)
+                    const result = moveRune(
+                        character.bag,
+                        planning,
+                        action.from,
+                        action.index,
+                        feats
+                    )
+                    if (result.planning === planning) return null
+                    return {
+                        character: { ...character, bag: result.bag },
+                        planning: result.planning
+                    }
+                }
+            )
+        case 'combat/place':
+            return updateCombatWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'rune-place',
+                (character, planning) => {
+                    const feats = handFeats(planning, character.progress, character.template)
+                    const result = placeRune(
+                        character.bag,
+                        planning,
+                        feats,
+                        action.source,
+                        action.to
+                    )
                     if (result.planning === planning) return null
                     return {
                         character: { ...character, bag: result.bag },

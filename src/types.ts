@@ -223,6 +223,7 @@ export type UndoKind =
     | 'combat-start'
     | 'combat-draw'
     | 'combat-move'
+    | 'rune-place'
     | 'combat-stop'
     | 'combat-return'
     | 'combat-end'

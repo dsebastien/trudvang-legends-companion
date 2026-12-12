@@ -24,6 +24,7 @@ import type {
     LuckStats,
     MissZone,
     PlacedRune,
+    SlotRef,
     Progress,
     Quest,
     Rune,
@@ -103,6 +104,9 @@ type FieldName =
     | 'heroCardMiss'
     | 'heroes'
     | 'onFeats'
+    | 'toPlace'
+    | 'on'
+    | 'card'
     | 'missTrack'
     | 'groups'
     | 'leftovers'
@@ -140,6 +144,7 @@ const UNDO_KINDS: UndoKind[] = [
     'combat-start',
     'combat-draw',
     'combat-move',
+    'rune-place',
     'combat-stop',
     'combat-return',
     'combat-end',
@@ -280,7 +285,21 @@ const parseJournal = (value: unknown): Journal => {
 const parseTest = (value: unknown): HeroTest | null =>
     isValidTest(value) ? { type: value.type, difficulty: value.difficulty } : null
 
-const parsePlaced = (value: unknown): PlacedRune[] | null => {
+/** A rune slot of a card in hand, or undefined when it cannot be read. */
+const parseSlotRef = (value: unknown): SlotRef | undefined =>
+    isRecord(value) &&
+    isFeatCardId(value.card) &&
+    typeof value.slot === 'number' &&
+    Number.isSafeInteger(value.slot) &&
+    value.slot >= 0
+        ? { card: value.card, slot: value.slot }
+        : undefined
+
+/**
+ * Reads runes on the table. With `slots`, a rune keeps its rune slot when the slot can be read and
+ * no earlier rune holds it; otherwise it is on a feat with no known slot, as in an older save.
+ */
+const parsePlaced = (value: unknown, slots = false): PlacedRune[] | null => {
     if (!Array.isArray(value)) return null
     const placed: PlacedRune[] = []
     for (const item of value) {
@@ -292,7 +311,11 @@ const parsePlaced = (value: unknown): PlacedRune[] | null => {
             item.group < 1
         )
             return null
-        placed.push({ type: item.type, group: item.group })
+        const on = slots ? parseSlotRef(item.on) : undefined
+        const taken =
+            on !== undefined &&
+            placed.some((rune) => rune.on?.card === on.card && rune.on.slot === on.slot)
+        placed.push({ type: item.type, group: item.group, ...(on && !taken ? { on } : {}) })
     }
     return placed
 }
@@ -306,8 +329,9 @@ const sameRunes = (a: RuneType[], b: RuneType[]): boolean =>
 
 /**
  * Reads the planning of one hero. Null when it is not valid: an unknown hero, a Dark rune on the
- * feats, more than 5 runes on the Miss track, or runes on the table that are not the drawn runes
- * of the live bag (when `bagOf` gives that bag).
+ * feats or to place, more than 5 runes on the Miss track, or runes on the table that are not the
+ * drawn runes of the live bag (when `bagOf` gives that bag). A planning saved before rune slots
+ * has no rune to place, and its runes stay on a feat with no slot.
  */
 const parsePlanning = (
     value: unknown,
@@ -316,16 +340,24 @@ const parsePlanning = (
 ): HeroPlanning | null => {
     if (!isRecord(value) || typeof value.characterId !== 'string' || !ids.has(value.characterId))
         return null
-    const onFeats = parsePlaced(value.onFeats)
+    const featCards = parseFeatCards(value.featCards)
+    // A rune on a slot of a card that is not in hand stays on a feat with no slot.
+    const onFeats = parsePlaced(value.onFeats, true)?.map((rune) => {
+        if (!rune.on || featCards.includes(rune.on.card)) return rune
+        const { on: _on, ...bare } = rune
+        return bare
+    })
     const missTrack = parsePlaced(value.missTrack)
+    const toPlace = value.toPlace === undefined ? [] : parsePlaced(value.toPlace)
     if (
         !onFeats ||
         !missTrack ||
+        !toPlace ||
         missTrack.length > MISS_TRACK_SIZE ||
-        onFeats.some((rune) => rune.type === RuneType.Dark)
+        [...onFeats, ...toPlace].some((rune) => rune.type === RuneType.Dark)
     )
         return null
-    const table = [...onFeats, ...missTrack]
+    const table = [...onFeats, ...missTrack, ...toPlace]
     const bag = bagOf(value.characterId)
     if (
         bag &&
@@ -339,14 +371,14 @@ const parsePlanning = (
     return {
         characterId: value.characterId,
         onFeats,
-        toPlace: [],
+        toPlace,
         missTrack,
         groups,
         leftovers: parseRuneList(value.leftovers) ?? [],
         stopped: value.stopped === true,
         // A planning saved before feat cards: the players pick their cards, none picked yet.
         featMode: parseFeatMode(value.featMode),
-        featCards: parseFeatCards(value.featCards),
+        featCards,
         extraFeats: count(value.extraFeats)
     }
 }
