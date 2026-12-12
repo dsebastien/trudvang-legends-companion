@@ -7,7 +7,10 @@ import '@fontsource/roboto/latin-600.css'
 import '@fontsource/roboto/latin-700.css'
 import App from './App.tsx'
 
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root")
+if (!root) throw new Error("The root element is missing.")
+
+createRoot(root).render(
 	<StrictMode>
 		<HashRouter>
 			<App />

@@ -1,5 +1,6 @@
-import { FormEvent, useState } from "react"
-import { CharacterName } from "../enums"
+import type { SubmitEvent } from "react"
+import { useState } from "react"
+import type { CharacterName } from "../enums"
 import { DEFAULT_CHARACTERS } from "../k"
 import RuneCount from "./rune-count"
 
@@ -21,7 +22,7 @@ export const RosterPicker = ({ selected, onToggle, unavailable = [] }: Props) =>
 						type="button"
 						className={`character-card pick-card ${isSelected ? "is-selected" : ""}`}
 						aria-pressed={isSelected}
-						onClick={() => onToggle(character.name)}
+						onClick={() => { onToggle(character.name); }}
 					>
 						<span className="character-card-heading">
 							{character.name}
@@ -44,7 +45,7 @@ export const RosterPicker = ({ selected, onToggle, unavailable = [] }: Props) =>
 /** A small form to add a character that is not in the roster. */
 export const CustomCharacterForm = ({ onAdd }: { onAdd: (name: string) => void }) => {
 	const [name, setName] = useState("")
-	const submit = (event: FormEvent) => {
+	const submit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault()
 		if (name.trim() === "") return
 		onAdd(name.trim())
@@ -59,7 +60,7 @@ export const CustomCharacterForm = ({ onAdd }: { onAdd: (name: string) => void }
 					value={name}
 					maxLength={40}
 					placeholder="Name"
-					onChange={(event) => setName(event.target.value)}
+					onChange={(event) => { setName(event.target.value); }}
 				/>
 			</label>
 			<button type="submit" className="button button-secondary" disabled={name.trim() === ""}>

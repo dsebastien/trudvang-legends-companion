@@ -1,11 +1,11 @@
 import { useContext, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
-import { CharacterName } from "../enums"
+import type { CharacterName } from "../enums"
 import { charMap } from "../k"
 import { characterFromTemplate, customCharacter } from "../domain/campaign"
 import { AppContext } from "../store/app-context"
 import { downloadJson, exportFile, exportFileName } from "../store/storage"
-import { CampaignCharacter } from "../types"
+import type { CampaignCharacter } from "../types"
 import { CustomCharacterForm, RosterPicker } from "./character-picker"
 import { CampaignNotFound } from "./play"
 
@@ -28,7 +28,7 @@ const CharacterRow = ({ campaignId, character, isFirst, isLast }: RowProps) => {
 				aria-label={`Name of ${character.name}`}
 				value={character.name}
 				maxLength={40}
-				onChange={(event) => dispatch({ type: "character/update", ...ids, changes: { name: event.target.value } })}
+				onChange={(event) => { dispatch({ type: "character/update", ...ids, changes: { name: event.target.value } }); }}
 				onBlur={(event) => {
 					if (event.target.value.trim() === "") {
 						dispatch({ type: "character/update", ...ids, changes: { name: character.template ?? "Hero" } })
@@ -41,7 +41,7 @@ const CharacterRow = ({ campaignId, character, isFirst, isLast }: RowProps) => {
 					className="button button-quiet button-small"
 					aria-label={`Move ${character.name} up`}
 					disabled={isFirst}
-					onClick={() => dispatch({ type: "character/move", ...ids, offset: -1 })}
+					onClick={() => { dispatch({ type: "character/move", ...ids, offset: -1 }); }}
 				>
 					↑
 				</button>
@@ -50,7 +50,7 @@ const CharacterRow = ({ campaignId, character, isFirst, isLast }: RowProps) => {
 					className="button button-quiet button-small"
 					aria-label={`Move ${character.name} down`}
 					disabled={isLast}
-					onClick={() => dispatch({ type: "character/move", ...ids, offset: 1 })}
+					onClick={() => { dispatch({ type: "character/move", ...ids, offset: 1 }); }}
 				>
 					↓
 				</button>
@@ -60,17 +60,17 @@ const CharacterRow = ({ campaignId, character, isFirst, isLast }: RowProps) => {
 							<button
 								type="button"
 								className="button button-danger button-small"
-								onClick={() => dispatch({ type: "character/remove", ...ids })}
+								onClick={() => { dispatch({ type: "character/remove", ...ids }); }}
 							>
 								Confirm remove
 							</button>
-							<button type="button" className="button button-quiet button-small" onClick={() => setConfirming(false)}>
+							<button type="button" className="button button-quiet button-small" onClick={() => { setConfirming(false); }}>
 								Keep
 							</button>
 						</>
 					)
 					: (
-						<button type="button" className="button button-quiet button-small" onClick={() => setConfirming(true)}>
+						<button type="button" className="button button-quiet button-small" onClick={() => { setConfirming(true); }}>
 							Remove
 						</button>
 					)}
@@ -114,7 +114,7 @@ const Manage = () => {
 						className="text-input"
 						value={campaign.name}
 						maxLength={60}
-						onChange={(event) => dispatch({ type: "campaign/update", campaignId: campaign.id, changes: { name: event.target.value } })}
+						onChange={(event) => { dispatch({ type: "campaign/update", campaignId: campaign.id, changes: { name: event.target.value } }); }}
 						onBlur={(event) => {
 							if (event.target.value.trim() === "") {
 								dispatch({ type: "campaign/update", campaignId: campaign.id, changes: { name: "Untitled campaign" } })
@@ -128,7 +128,7 @@ const Manage = () => {
 						className="text-input notes-area"
 						value={campaign.notes}
 						placeholder="Scenario, progress, rules to remember"
-						onChange={(event) => dispatch({ type: "campaign/update", campaignId: campaign.id, changes: { notes: event.target.value } })}
+						onChange={(event) => { dispatch({ type: "campaign/update", campaignId: campaign.id, changes: { notes: event.target.value } }); }}
 					/>
 				</label>
 			</section>
@@ -160,7 +160,7 @@ const Manage = () => {
 				<RosterPicker selected={[]} unavailable={inCampaign} onToggle={addFromRoster} />
 				<div className="custom-characters">
 					<CustomCharacterForm
-						onAdd={(name) => dispatch({ type: "character/add", campaignId: campaign.id, character: customCharacter(name) })}
+						onAdd={(name) => { dispatch({ type: "character/add", campaignId: campaign.id, character: customCharacter(name) }); }}
 					/>
 				</div>
 			</section>
@@ -175,7 +175,7 @@ const Manage = () => {
 					<button
 						type="button"
 						className="button button-secondary"
-						onClick={() => downloadJson(exportFileName(campaign.name), exportFile([campaign]))}
+						onClick={() => { downloadJson(exportFileName(campaign.name), exportFile([campaign])); }}
 					>
 						Export JSON
 					</button>
@@ -192,13 +192,13 @@ const Manage = () => {
 								>
 									Confirm delete
 								</button>
-								<button type="button" className="button button-quiet" onClick={() => setConfirmDelete(false)}>
+								<button type="button" className="button button-quiet" onClick={() => { setConfirmDelete(false); }}>
 									Keep
 								</button>
 							</>
 						)
 						: (
-							<button type="button" className="button button-quiet" onClick={() => setConfirmDelete(true)}>
+							<button type="button" className="button button-quiet" onClick={() => { setConfirmDelete(true); }}>
 								Delete campaign
 							</button>
 						)}

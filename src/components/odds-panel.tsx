@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { RuneType } from "../enums"
+import type { RuneType } from "../enums"
 import { formatPercent, runeOdds } from "../domain/odds"
 import DisplayedRune from "./displayed-rune"
 
@@ -30,7 +30,7 @@ const OddsPanel = ({ inBag, defaultDraws }: { inBag: RuneType[], defaultDraws: n
 							type="button"
 							className={choice === draws ? "is-active" : ""}
 							aria-pressed={choice === draws}
-							onClick={() => setDraws(choice)}
+							onClick={() => { setDraws(choice); }}
 						>
 							{choice}
 						</button>

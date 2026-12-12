@@ -1,6 +1,6 @@
-import { RuneType } from "../enums"
+import type { RuneType } from "../enums"
 import { charMap, runeOrder } from "../k"
-import { Campaign, CampaignCharacter, Character, LogEntry, LogKind, Rune } from "../types"
+import type { Campaign, CampaignCharacter, Character, LogEntry, LogKind, Rune } from "../types"
 import { freshBag } from "./bag"
 
 export const MAX_LOG_ENTRIES = 30

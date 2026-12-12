@@ -1,4 +1,4 @@
-import { RuneType } from "../enums"
+import type { RuneType } from "../enums"
 import DisplayedRune from "./displayed-rune"
 
 type Props = {
@@ -16,7 +16,7 @@ const RenderDraw = ({ runes, onReturn }: Props) => (
 						key={`drawn_${index}`}
 						type="button"
 						className={`${className} is-button`}
-						onClick={() => onReturn(index)}
+						onClick={() => { onReturn(index); }}
 						aria-label={`Put the ${rune.toLowerCase()} rune back in the bag`}
 						title="Put back in the bag"
 					>

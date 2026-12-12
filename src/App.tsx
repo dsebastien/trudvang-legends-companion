@@ -6,9 +6,9 @@ import Manage from "./components/manage"
 import NewCampaign from "./components/new-campaign"
 import Play from "./components/play"
 import { AppContextProvider } from "./store/context"
-import { AppData } from "./types"
+import type { AppData } from "./types"
 
-const App = ({ initialData }: { initialData?: AppData }) => (
+const App = ({ initialData }: { initialData?: AppData | undefined }) => (
 	<AppContextProvider initialData={initialData}>
 		<div className="app-shell">
 			<header className="site-header">

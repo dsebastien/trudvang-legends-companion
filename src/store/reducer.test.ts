@@ -3,7 +3,7 @@ import { RuneType } from "../enums"
 import { DEFAULT_CHARACTERS } from "../k"
 import { isBagConsistent } from "../domain/bag"
 import { characterFromTemplate, createCampaign, customCharacter } from "../domain/campaign"
-import { AppData } from "../types"
+import type { AppData } from "../types"
 import { reducer } from "./reducer"
 
 const setup = () => {

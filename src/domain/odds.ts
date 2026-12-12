@@ -1,4 +1,4 @@
-import { RuneType } from "../enums"
+import type { RuneType } from "../enums"
 import { runeOrder } from "../k"
 
 export const choose = (n: number, k: number): number => {

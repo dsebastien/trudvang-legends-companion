@@ -1,8 +1,9 @@
-import { ChangeEvent, useContext, useRef, useState } from "react"
+import type { ChangeEvent} from "react";
+import { useContext, useRef, useState } from "react"
 import { Link } from "react-router"
 import { AppContext } from "../store/app-context"
 import { downloadJson, exportFile, exportFileName, parseImport } from "../store/storage"
-import { Campaign } from "../types"
+import type { Campaign } from "../types"
 import { formatDate } from "./utils"
 
 type Notice = { kind: "ok" | "error", text: string }
@@ -31,7 +32,7 @@ const CampaignCard = ({ campaign }: { campaign: Campaign }) => {
 				<button
 					type="button"
 					className="button button-quiet button-small"
-					onClick={() => downloadJson(exportFileName(campaign.name), exportFile([campaign]))}
+					onClick={() => { downloadJson(exportFileName(campaign.name), exportFile([campaign])); }}
 				>
 					Export JSON
 				</button>
@@ -41,14 +42,14 @@ const CampaignCard = ({ campaign }: { campaign: Campaign }) => {
 							<button
 								type="button"
 								className="button button-danger button-small"
-								onClick={() => dispatch({ type: "campaign/delete", campaignId: campaign.id })}
+								onClick={() => { dispatch({ type: "campaign/delete", campaignId: campaign.id }); }}
 							>
 								Confirm delete
 							</button>
 							<button
 								type="button"
 								className="button button-quiet button-small"
-								onClick={() => setConfirming(false)}
+								onClick={() => { setConfirming(false); }}
 							>
 								Keep
 							</button>
@@ -58,7 +59,7 @@ const CampaignCard = ({ campaign }: { campaign: Campaign }) => {
 						<button
 							type="button"
 							className="button button-quiet button-small"
-							onClick={() => setConfirming(true)}
+							onClick={() => { setConfirming(true); }}
 						>
 							Delete
 						</button>
@@ -112,7 +113,7 @@ const Campaigns = () => {
 					type="button"
 					className="button button-quiet"
 					disabled={campaigns.length === 0}
-					onClick={() => downloadJson(exportFileName("all-campaigns"), exportFile(campaigns))}
+					onClick={() => { downloadJson(exportFileName("all-campaigns"), exportFile(campaigns)); }}
 				>
 					Export all
 				</button>

@@ -1,6 +1,6 @@
 import { CharacterName, RuneType } from "../enums"
 import { runeOrder } from "../k"
-import { AppData, BagState, Campaign, CampaignCharacter, LogEntry, LogKind, Rune } from "../types"
+import type { AppData, BagState, Campaign, CampaignCharacter, LogEntry, LogKind, Rune } from "../types"
 import { freshBag, isBagConsistent } from "../domain/bag"
 import { MAX_LOG_ENTRIES, newId } from "../domain/campaign"
 
@@ -15,7 +15,13 @@ export type ExportFile = {
 	campaigns: Campaign[],
 }
 
-type Json = Record<string, unknown>
+type FieldName =
+	| "id" | "name" | "type" | "count" | "runes" | "inBag" | "drawn" | "mode" | "at" | "kind"
+	| "template" | "bag" | "notes" | "log" | "characters" | "activeCharacterId" | "createdAt"
+	| "updatedAt" | "campaigns"
+
+/** An object read from JSON, with the fields this file knows about, each of unknown type. */
+type Json = Partial<Record<FieldName, unknown>>
 
 const isRecord = (value: unknown): value is Json =>
 	typeof value === "object" && value !== null && !Array.isArray(value)
@@ -202,7 +208,7 @@ export const downloadJson = (fileName: string, data: unknown) => {
 	document.body.appendChild(link)
 	link.click()
 	link.remove()
-	setTimeout(() => URL.revokeObjectURL(url), 0)
+	setTimeout(() => { URL.revokeObjectURL(url); }, 0)
 }
 
 export const exportFileName = (name: string, at = new Date()): string => {

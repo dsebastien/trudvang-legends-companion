@@ -2,7 +2,7 @@ import { useContext, useEffect } from "react"
 import { Link, useParams } from "react-router"
 import { AppContext } from "../store/app-context"
 import { downloadJson, exportFile, exportFileName } from "../store/storage"
-import { Campaign } from "../types"
+import type { Campaign } from "../types"
 import CharacterBoard from "./character-board"
 import DisplayedRune from "./displayed-rune"
 
@@ -25,7 +25,7 @@ const isTyping = (target: EventTarget | null) =>
 
 const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
 	const [, dispatch] = useContext(AppContext)
-	const select = (characterId: string) => dispatch({ type: "character/select", campaignId: campaign.id, characterId })
+	const select = (characterId: string) => { dispatch({ type: "character/select", campaignId: campaign.id, characterId }); }
 	const activeIndex = Math.max(0, campaign.characters.findIndex((character) => character.id === campaign.activeCharacterId))
 
 	// Shortcuts: 1 to 9 pick a character, the left and right arrows go to the previous and next one.
@@ -45,7 +45,7 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
 			}
 		}
 		window.addEventListener("keydown", onKey)
-		return () => window.removeEventListener("keydown", onKey)
+		return () => { window.removeEventListener("keydown", onKey); }
 	})
 
 	return (
@@ -58,7 +58,7 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
 						type="button"
 						className={`switch-chip ${isActive ? "is-active" : ""}`}
 						aria-pressed={isActive}
-						onClick={() => select(character.id)}
+						onClick={() => { select(character.id); }}
 						title={index < 9 ? `Shortcut: ${index + 1}` : undefined}
 					>
 						<span className="switch-name">
@@ -97,7 +97,7 @@ const Play = () => {
 					<button
 						type="button"
 						className="text-link link-button"
-						onClick={() => downloadJson(exportFileName(campaign.name), exportFile([campaign]))}
+						onClick={() => { downloadJson(exportFileName(campaign.name), exportFile([campaign])); }}
 					>
 						Export JSON
 					</button>

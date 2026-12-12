@@ -1,6 +1,7 @@
-import { FormEvent, useContext, useState } from "react"
+import type { SubmitEvent } from "react"
+import { useContext, useState } from "react"
 import { Link, useNavigate } from "react-router"
-import { CharacterName } from "../enums"
+import type { CharacterName } from "../enums"
 import { charMap } from "../k"
 import { characterFromTemplate, createCampaign, customCharacter } from "../domain/campaign"
 import { AppContext } from "../store/app-context"
@@ -22,7 +23,7 @@ const NewCampaign = () => {
 			: [...current, character])
 	}
 
-	const submit = (event: FormEvent) => {
+	const submit = (event: SubmitEvent<HTMLFormElement>) => {
 		event.preventDefault()
 		if (!canCreate) return
 		const characters = [
@@ -56,7 +57,7 @@ const NewCampaign = () => {
 						maxLength={60}
 						placeholder="The Winter of the Giants"
 						required
-						onChange={(event) => setName(event.target.value)}
+						onChange={(event) => { setName(event.target.value); }}
 					/>
 				</label>
 				<div className="roster-heading">
@@ -65,7 +66,7 @@ const NewCampaign = () => {
 				</div>
 				<RosterPicker selected={picked} onToggle={toggle} />
 				<div className="custom-characters">
-					<CustomCharacterForm onAdd={(customName) => setCustomNames((current) => [...current, customName])} />
+					<CustomCharacterForm onAdd={(customName) => { setCustomNames((current) => [...current, customName]); }} />
 					{customNames.length > 0 && (
 						<ul className="chip-list" aria-label="Custom characters">
 							{customNames.map((customName, index) => (
@@ -75,7 +76,7 @@ const NewCampaign = () => {
 										type="button"
 										className="chip-remove"
 										aria-label={`Remove ${customName}`}
-										onClick={() => setCustomNames((current) => current.filter((_, i) => i !== index))}
+										onClick={() => { setCustomNames((current) => current.filter((_, i) => i !== index)); }}
 									>
 										×
 									</button>

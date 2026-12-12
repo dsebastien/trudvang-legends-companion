@@ -14,7 +14,7 @@ const sample = () => {
 }
 
 describe("storage", () => {
-	beforeEach(() => localStorage.clear())
+	beforeEach(() => { localStorage.clear(); })
 
 	it("starts empty when nothing is saved", () => {
 		expect(loadAppData()).toEqual({ campaigns: [] })

@@ -1,5 +1,5 @@
 import { CharacterName, RuneType } from "./enums"
-import { Character } from "./types"
+import type { Character } from "./types"
 
 const lydana: Character = {
 	name: CharacterName.Lydana,

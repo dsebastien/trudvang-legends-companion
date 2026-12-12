@@ -1,7 +1,7 @@
-import { RuneType } from "../enums"
+import type { RuneType } from "../enums"
 import { applyRuneChange, freshBag } from "../domain/bag"
 import { defaultRunesFor, MAX_LOG_ENTRIES, nowIso } from "../domain/campaign"
-import { AppData, BagState, Campaign, CampaignCharacter, LogEntry } from "../types"
+import type { AppData, BagState, Campaign, CampaignCharacter, LogEntry } from "../types"
 
 export type Action =
 	| { type: "campaign/create", campaign: Campaign }
@@ -15,18 +15,21 @@ export type Action =
 	| { type: "character/update", campaignId: string, characterId: string, changes: Partial<Pick<CampaignCharacter, "name" | "notes">> }
 	| { type: "character/rune", campaignId: string, characterId: string, rune: RuneType, delta: 1 | -1 }
 	| { type: "character/reset-runes", campaignId: string, characterId: string }
-	| { type: "bag/set", campaignId: string, characterId: string, bag: BagState, entry?: LogEntry }
+	| { type: "bag/set", campaignId: string, characterId: string, bag: BagState, entry?: LogEntry | undefined }
 
-const updateCampaign = (state: AppData, campaignId: string, update: (campaign: Campaign) => Campaign): AppData => {
-	let changed = false
-	const campaigns = state.campaigns.map((campaign) => {
-		if (campaign.id !== campaignId) return campaign
-		const next = update(campaign)
-		if (next === campaign) return campaign
-		changed = true
-		return { ...next, updatedAt: nowIso() }
-	})
-	return changed ? { ...state, campaigns } : state
+const updateCampaign = (
+	state: AppData,
+	campaignId: string,
+	update: (campaign: Campaign) => Campaign,
+): AppData => {
+	const index = state.campaigns.findIndex((campaign) => campaign.id === campaignId)
+	const current = state.campaigns[index]
+	if (!current) return state
+	const next = update(current)
+	if (next === current) return state
+	const campaigns = [...state.campaigns]
+	campaigns[index] = { ...next, updatedAt: nowIso() }
+	return { ...state, campaigns }
 }
 
 const updateCharacter = (
@@ -35,14 +38,14 @@ const updateCharacter = (
 	characterId: string,
 	update: (character: CampaignCharacter) => CampaignCharacter,
 ): AppData => updateCampaign(state, campaignId, (campaign) => {
-	let changed = false
-	const characters = campaign.characters.map((character) => {
-		if (character.id !== characterId) return character
-		const next = update(character)
-		if (next !== character) changed = true
-		return next
-	})
-	return changed ? { ...campaign, characters } : campaign
+	const index = campaign.characters.findIndex((character) => character.id === characterId)
+	const current = campaign.characters[index]
+	if (!current) return campaign
+	const next = update(current)
+	if (next === current) return campaign
+	const characters = [...campaign.characters]
+	characters[index] = next
+	return { ...campaign, characters }
 })
 
 export const reducer = (state: AppData, action: Action): AppData => {

@@ -1,4 +1,4 @@
-import { CharacterName, RuneType } from "./enums"
+import type { CharacterName, RuneType } from "./enums"
 
 export type Rune = {
 	type: RuneType,
