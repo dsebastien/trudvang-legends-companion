@@ -24,7 +24,10 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'combat-victory': 'enemies defeated',
     'exhaust-card': 'exhaust hero card',
     'forced-exhaust': 'forced exhaust',
-    'refresh': 'refresh'
+    'refresh': 'refresh',
+    'test-draw': 'test draw',
+    'test-redraw': 'exhaust and draw again',
+    'test-end': 'end of test'
 }
 
 /** The text of the button: a party step names the action, a single step also names its hero. */

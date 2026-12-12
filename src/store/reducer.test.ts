@@ -667,3 +667,142 @@ describe('reducer combat', () => {
         )
     })
 })
+
+describe('reducer tests', () => {
+    const { Dark, Earth, Fire, Water, Wind } = RuneType
+    const heroOf = (state: AppData) => state.campaigns[0]?.characters[0]
+    const undo = (state: AppData, campaignId: string) =>
+        reducer(state, { type: 'campaign/undo', campaignId })
+    // Lydana: 5 Dark, 3 Water, 2 Earth, 3 Wind, 2 Fire. 15 runes.
+    const first = [Fire, Fire, Wind, Dark, Dark, Water, Earth]
+    const second = [Dark, Dark, Dark, Wind, Wind, Water, Water]
+    const strength = { type: 'Strength', difficulty: 2 } as const
+
+    it('draws 7 runes for a test, with the draw log and the luck stats, and undoes it', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        const drawn = reducer(state, { type: 'test/draw', ...ids, test: strength, runes: first })
+        expect(heroOf(drawn)?.test).toEqual(strength)
+        expect(heroOf(drawn)?.bag.drawn).toEqual(first)
+        expect(heroOf(drawn)?.bag.inBag).toHaveLength(8)
+        expect(heroOf(drawn)?.log[0]).toMatchObject({ kind: 'test', runes: first })
+        const luck = heroOf(drawn)?.luck
+        expect(luck && totalDrawn(luck)).toBe(7)
+        // 2 Fire runes of 15 before the draw of 7: 14 / 15 expected.
+        expect(luck?.expected.Fire).toBeCloseTo(14 / 15, 10)
+        expect(drawn.campaigns[0]?.undo.at(-1)?.kind).toBe('test-draw')
+
+        const undone = undo(drawn, campaign.id)
+        expect(heroOf(undone)?.test).toBeNull()
+        expect(heroOf(undone)?.bag).toEqual(hero.bag)
+        expect(heroOf(undone)?.log).toEqual([])
+        expect(heroOf(undone)?.luck).toEqual(hero.luck)
+    })
+
+    it('puts the runes of a free draw back in the bag before a test', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        const free = drawRunes(hero.bag, 3, 'draw', () => 0)
+        let next = reducer(state, {
+            type: 'bag/set',
+            ...ids,
+            bag: free.bag,
+            entry: logEntry('draw', free.drawn)
+        })
+        next = reducer(next, { type: 'test/draw', ...ids, test: strength, runes: first })
+        expect(heroOf(next)?.bag.drawn).toEqual(first)
+        expect(heroOf(next)?.log.map((entry) => entry.kind)).toEqual(['test', 'reset', 'draw'])
+        // The free mode waits for the end of the test.
+        expect(reducer(next, { type: 'bag/set', ...ids, bag: hero.bag })).toBe(next)
+    })
+
+    it('refuses a test during a combat, a second draw, and a difficulty out of 1 to 7', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        const inCombat = reducer(state, { type: 'combat/start', ...ids })
+        expect(reducer(inCombat, { type: 'test/draw', ...ids, test: strength, runes: first })).toBe(
+            inCombat
+        )
+        for (const difficulty of [0, 8, 1.5])
+            expect(
+                reducer(state, {
+                    type: 'test/draw',
+                    ...ids,
+                    test: { type: 'Strength', difficulty },
+                    runes: first
+                })
+            ).toBe(state)
+        const drawn = reducer(state, { type: 'test/draw', ...ids, test: strength, runes: first })
+        expect(reducer(drawn, { type: 'test/draw', ...ids, test: strength, runes: second })).toBe(
+            drawn
+        )
+        // No combat starts during a test.
+        expect(reducer(drawn, { type: 'combat/start', ...ids })).toBe(drawn)
+    })
+
+    it('exhausts the hero card and draws again once, then undoes it', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        const drawn = reducer(state, { type: 'test/draw', ...ids, test: strength, runes: first })
+        const again = reducer(drawn, { type: 'test/redraw', ...ids, runes: second })
+        expect(heroOf(again)?.exhausted).toBe(true)
+        expect(heroOf(again)?.bag.drawn).toEqual(second)
+        expect(heroOf(again)?.bag.inBag).toHaveLength(8)
+        expect(heroOf(again)?.test).toEqual(strength)
+        expect(heroOf(again)?.log.map((entry) => entry.kind)).toEqual(['test', 'exhaust', 'test'])
+        expect(heroOf(again)?.log[1]?.runes).toEqual(first)
+        const luck = heroOf(again)?.luck
+        expect(luck && totalDrawn(luck)).toBe(14)
+        expect(luck?.expected.Fire).toBeCloseTo(28 / 15, 10)
+        expect(again.campaigns[0]?.undo.at(-1)?.kind).toBe('test-redraw')
+        // Once: the card is exhausted now.
+        expect(reducer(again, { type: 'test/redraw', ...ids, runes: first })).toBe(again)
+
+        const undone = undo(again, campaign.id)
+        expect(heroOf(undone)).toEqual(heroOf(drawn))
+        // No redraw without a test.
+        expect(reducer(state, { type: 'test/redraw', ...ids, runes: second })).toBe(state)
+    })
+
+    it('ends a test with every rune back in the bag, and undoes it', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        const drawn = reducer(state, { type: 'test/draw', ...ids, test: strength, runes: first })
+        const ended = reducer(drawn, { type: 'test/end', ...ids })
+        expect(heroOf(ended)?.test).toBeNull()
+        expect(heroOf(ended)?.bag.drawn).toEqual([])
+        expect(heroOf(ended)?.bag.inBag).toHaveLength(15)
+        expect(heroOf(ended)?.log[0]).toMatchObject({ kind: 'reset', runes: first })
+        expect(ended.campaigns[0]?.undo.at(-1)?.kind).toBe('test-end')
+        expect(reducer(ended, { type: 'test/end', ...ids })).toBe(ended)
+
+        const undone = undo(ended, campaign.id)
+        expect(heroOf(undone)).toEqual(heroOf(drawn))
+    })
+
+    it('keeps the runes of a test on the table: only a rune in the bag can be removed', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        // Both Fire runes of Lydana are on the table; 3 of her 5 Dark runes are still in the bag.
+        const drawn = reducer(state, { type: 'test/draw', ...ids, test: strength, runes: first })
+        expect(reducer(drawn, { type: 'character/rune', ...ids, rune: Fire, delta: -1 })).toBe(
+            drawn
+        )
+        const removed = reducer(drawn, { type: 'character/rune', ...ids, rune: Dark, delta: -1 })
+        expect(heroOf(removed)?.bag.inBag).toHaveLength(7)
+        expect(heroOf(removed)?.bag.drawn).toEqual(first)
+    })
+
+    it('ends the test when the bag is reset or the adventure ends', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        const drawn = reducer(state, { type: 'test/draw', ...ids, test: strength, runes: first })
+        const reset = reducer(drawn, { type: 'character/reset-runes', ...ids })
+        expect(heroOf(reset)?.test).toBeNull()
+        expect(heroOf(reset)?.bag.drawn).toEqual([])
+        expect(heroOf(undo(reset, campaign.id))?.test).toEqual(strength)
+        const ended = reducer(drawn, { type: 'campaign/end-adventure', campaignId: campaign.id })
+        expect(heroOf(ended)?.test).toBeNull()
+        expect(heroOf(undo(ended, campaign.id))?.test).toEqual(strength)
+    })
+})

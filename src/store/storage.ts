@@ -7,6 +7,7 @@ import type {
     CampaignCharacter,
     Combat,
     HeroPlanning,
+    HeroTest,
     Journal,
     JournalSession,
     LogEntry,
@@ -30,6 +31,7 @@ import { emptyLuck } from '../domain/luck'
 import { CLASSES } from '../data/feats'
 import { emptyProgress, FEAT_SLOTS } from '../domain/progress'
 import { MISS_TRACK_SIZE } from '../domain/combat'
+import { isValidTest } from '../domain/hero-test'
 
 export const STORAGE_KEY = 'trudvang-legends-companion:data'
 export const EXPORT_APP = 'trudvang-legends-companion'
@@ -94,6 +96,7 @@ type FieldName =
     | 'leftovers'
     | 'stopped'
     | 'exhausted'
+    | 'test'
 
 /** An object read from JSON, with the fields this file knows about, each of unknown type. */
 type Json = Partial<Record<FieldName, unknown>>
@@ -125,7 +128,10 @@ const UNDO_KINDS: UndoKind[] = [
     'combat-victory',
     'exhaust-card',
     'forced-exhaust',
-    'refresh'
+    'refresh',
+    'test-draw',
+    'test-redraw',
+    'test-end'
 ]
 
 const text = (value: unknown, fallback = ''): string =>
@@ -245,6 +251,10 @@ const parseJournal = (value: unknown): Journal => {
         : []
     return { sessions, quests, keywords }
 }
+
+/** Reads a test in progress. Null for a save from before tests, or a test that is not valid. */
+const parseTest = (value: unknown): HeroTest | null =>
+    isValidTest(value) ? { type: value.type, difficulty: value.difficulty } : null
 
 const parsePlaced = (value: unknown): PlacedRune[] | null => {
     if (!Array.isArray(value)) return null
@@ -378,6 +388,8 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                             ? item.exhausted
                             : (characters.find((character) => character.id === characterId)
                                   ?.exhausted ?? false),
+                    // A step saved before tests: no test then.
+                    test: parseTest(item.test),
                     ...combat
                 }
             ]
@@ -461,7 +473,9 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
         luck: parseLuck(value.luck),
         progress: parseProgress(value.progress),
         // A save from before the exhausted hero card: the card is ready.
-        exhausted: value.exhausted === true
+        exhausted: value.exhausted === true,
+        // A save from before tests: no test in progress.
+        test: parseTest(value.test)
     }
 }
 
