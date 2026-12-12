@@ -1,0 +1,166 @@
+/**
+ * Named campaign states for visual checks. Each scenario plays the app's own actions through the
+ * reducer, so the state stays valid when the shape of the data changes. Draws use a fixed random
+ * source, so a scenario gives the same runes on every run.
+ */
+import { CharacterName, RuneType } from '../../src/enums'
+import { charMap } from '../../src/k'
+import type { Rng } from '../../src/domain/bag'
+import { characterFromTemplate, createCampaign, newId, nowIso } from '../../src/domain/campaign'
+import { drawGroup, planningOf } from '../../src/domain/combat'
+import { changeXp, featName, levelUp } from '../../src/domain/progress'
+import { reducer, type Action } from '../../src/store/reducer'
+import type { AppData, Campaign, CampaignCharacter } from '../../src/types'
+
+export { STORAGE_KEY } from '../../src/store/storage'
+
+export type ScenarioState = {
+    data: AppData
+    /** The route of the app to open, without the hash: `/c/<campaign id>`. */
+    route: string
+}
+
+export type Scenario = {
+    description: string
+    build: () => ScenarioState
+}
+
+/** A seeded random source (mulberry32): the same seed gives the same numbers. */
+export const seededRandom = (seed: number): Rng => {
+    let state = seed >>> 0
+    return () => {
+        state = (state + 0x6d2b79f5) >>> 0
+        let t = state
+        t = Math.imul(t ^ (t >>> 15), t | 1)
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
+}
+
+const hero = (name: CharacterName): CampaignCharacter => {
+    const template = charMap.get(name)
+    if (!template) throw new Error(`${name} is not in the roster.`)
+    return characterFromTemplate(template)
+}
+
+/** A campaign being played: each step dispatches an action of the app. */
+class Table {
+    data: AppData
+    readonly campaignId: string
+
+    constructor(name: string, heroes: CampaignCharacter[]) {
+        const campaign = createCampaign(name, heroes)
+        this.campaignId = campaign.id
+        this.data = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+    }
+
+    get campaign(): Campaign {
+        const campaign = this.data.campaigns.find((item) => item.id === this.campaignId)
+        if (!campaign) throw new Error('The campaign is gone.')
+        return campaign
+    }
+
+    character(name: string): CampaignCharacter {
+        const character = this.campaign.characters.find((item) => item.name === name)
+        if (!character) throw new Error(`${name} is not in the campaign.`)
+        return character
+    }
+
+    dispatch(action: Action): this {
+        this.data = reducer(this.data, action)
+        return this
+    }
+
+    /** Dispatches an action of one hero; the campaign and the hero ids are filled in. */
+    act(name: string, action: (ids: { campaignId: string; characterId: string }) => Action): this {
+        return this.dispatch(
+            action({ campaignId: this.campaignId, characterId: this.character(name).id })
+        )
+    }
+
+    /** Draws the next group of 3 in combat with a random source, as the Draw 3 button does. */
+    drawGroup(name: string, rng: Rng): this {
+        const character = this.character(name)
+        const planning = planningOf(this.campaign, character.id)
+        if (!planning) throw new Error(`${name} is not in the combat.`)
+        const { drawn } = drawGroup(character.bag, planning, rng)
+        return this.act(name, (ids) => ({ type: 'combat/draw', ...ids, runes: drawn }))
+    }
+
+    /** Places a group of runes in combat, for a scenario that needs an exact table. */
+    placeGroup(name: string, runes: RuneType[]): this {
+        return this.act(name, (ids) => ({ type: 'combat/draw', ...ids, runes }))
+    }
+
+    state(): ScenarioState {
+        return { data: this.data, route: `/c/${this.campaignId}` }
+    }
+}
+
+const { Lydana, Volgr } = CharacterName
+const { Dark, Earth, Fire, Water, Wind } = RuneType
+
+const party = () => new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
+
+export const SCENARIOS: Record<string, Scenario> = {
+    'two-heroes': {
+        description: 'A new campaign with Lydana and Volgr, nothing played yet.',
+        build: () => party().state()
+    },
+    'combat-planning': {
+        description: 'Lydana in the middle of planning: two groups of 3 drawn, planning goes on.',
+        build: () => {
+            const rng = seededRandom(31)
+            return party()
+                .act(Lydana, (ids) => ({ type: 'combat/start', ...ids }))
+                .drawGroup(Lydana, rng)
+                .drawGroup(Lydana, rng)
+                .state()
+        }
+    },
+    'combat-full': {
+        description:
+            'Lydana with a full Miss track and an exhausted hero card, after an exhaust in planning.',
+        build: () =>
+            party()
+                .act(Lydana, (ids) => ({ type: 'combat/start', ...ids }))
+                .placeGroup(Lydana, [Dark, Dark, Dark])
+                .act(Lydana, (ids) => ({ type: 'combat/exhaust', ...ids }))
+                .placeGroup(Lydana, [Dark, Dark, Water])
+                .placeGroup(Lydana, [Dark, Dark, Earth])
+                .placeGroup(Lydana, [Dark, Fire, Wind])
+                .state()
+    },
+    'level-up': {
+        description:
+            'Lydana ready to level up: one feat already at Level II, 3 XP to spend, class from the feat catalog.',
+        build: () => {
+            const table = party()
+            table.act(Lydana, (ids) => ({
+                type: 'character/progress',
+                ...ids,
+                progress: changeXp(table.character(Lydana).progress, 6),
+                undoKind: 'xp'
+            }))
+            const { progress, template } = table.character(Lydana)
+            const [feat] = progress.feats
+            if (!feat) throw new Error('Lydana has no feat.')
+            const upgraded = levelUp(
+                progress,
+                feat.slot,
+                { id: newId(), at: nowIso() },
+                featName(feat, progress, template)
+            )
+            return table
+                .act(Lydana, (ids) => ({
+                    type: 'character/progress',
+                    ...ids,
+                    progress: upgraded,
+                    undoKind: 'level-up'
+                }))
+                .state()
+        }
+    }
+}
+
+export const scenarioNames = (): string[] => Object.keys(SCENARIOS)
