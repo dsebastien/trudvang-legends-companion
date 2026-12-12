@@ -1,0 +1,119 @@
+import { useContext, useState } from 'react'
+import type { RuneType } from '../enums'
+import { runeOrder } from '../k'
+import { countOf } from '../domain/bag'
+import { defaultRunesFor } from '../domain/campaign'
+import { AppContext } from '../store/app-context'
+import type { CampaignCharacter } from '../types'
+import RuneCount from './rune-count'
+
+type Props = { campaignId: string; character: CampaignCharacter }
+
+/** The starting runes and the gained runes of a hero, per rune type, with Gain and Remove. */
+const BagContents = ({ campaignId, character }: Props) => {
+    const [, dispatch] = useContext(AppContext)
+    const [editStarting, setEditStarting] = useState(false)
+    const ids = { campaignId, characterId: character.id }
+    const hasDefaults = defaultRunesFor(character) !== null
+    const totalStarting = character.runes.reduce((sum, rune) => sum + rune.count, 0)
+    const totalGained = character.gained.reduce((sum, rune) => sum + rune.count, 0)
+
+    const change = (rune: RuneType, delta: 1 | -1) => {
+        dispatch({ type: 'character/rune', ...ids, rune, delta, starting: editStarting })
+    }
+
+    return (
+        <details className='rune-panel details-panel'>
+            <summary>
+                <span className='section-kicker'>Rune inventory</span>
+                <span className='details-title'>Bag contents</span>
+                <span className='bag-contents-total'>
+                    {totalStarting} starting · {totalGained} gained
+                </span>
+            </summary>
+            <p className='edit-hint'>
+                {editStarting
+                    ? 'You edit the starting runes of the hero card. They stay in the bag from one adventure to the next.'
+                    : 'Gain puts a gained rune in the bag. Remove takes a gained rune first, then a starting rune, out of the bag first, then off the table. Gained runes leave the bag at the end of the adventure.'}
+            </p>
+            <div className='edit-rune-grid'>
+                {runeOrder.map((type) => {
+                    const starting = countOf(character.runes, type)
+                    const gained = countOf(character.gained, type)
+                    return (
+                        <div
+                            key={type}
+                            className='edit-rune-card'
+                            role='group'
+                            aria-label={`${type} runes`}
+                        >
+                            <button
+                                type='button'
+                                className='rune-adjust-button'
+                                aria-label={
+                                    editStarting
+                                        ? `Remove starting ${type} rune`
+                                        : `Remove ${type} rune`
+                                }
+                                disabled={editStarting ? starting === 0 : starting + gained === 0}
+                                onClick={() => {
+                                    change(type, -1)
+                                }}
+                            >
+                                <span aria-hidden='true'>−</span>
+                            </button>
+                            <div className='edit-rune-count'>
+                                <RuneCount rune={{ type, count: starting + gained }} size={40} />
+                                <span className='edit-rune-name'>{type}</span>
+                                <span className='edit-rune-split'>
+                                    <span>{starting} starting</span>
+                                    <span className={gained > 0 ? 'is-gained' : undefined}>
+                                        {gained} gained
+                                    </span>
+                                </span>
+                            </div>
+                            <button
+                                type='button'
+                                className='rune-adjust-button'
+                                aria-label={
+                                    editStarting ? `Add starting ${type} rune` : `Gain ${type} rune`
+                                }
+                                onClick={() => {
+                                    change(type, 1)
+                                }}
+                            >
+                                <span aria-hidden='true'>+</span>
+                            </button>
+                        </div>
+                    )
+                })}
+            </div>
+            <div className='form-footer'>
+                <button
+                    type='button'
+                    className={`button button-quiet button-small ${editStarting ? 'is-on' : ''}`}
+                    aria-pressed={editStarting}
+                    onClick={() => {
+                        setEditStarting((value) => !value)
+                    }}
+                >
+                    Edit starting runes
+                </button>
+                {hasDefaults && (
+                    <button
+                        type='button'
+                        className='button button-quiet button-small'
+                        title='Sets the starting runes back to the hero card. Gained runes stay.'
+                        onClick={() => {
+                            dispatch({ type: 'character/reset-runes', ...ids })
+                        }}
+                    >
+                        Reset to the default bag
+                    </button>
+                )}
+            </div>
+        </details>
+    )
+}
+
+export default BagContents
