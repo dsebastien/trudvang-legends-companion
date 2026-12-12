@@ -54,3 +54,11 @@ When the combat is over, the heroes return their runes to the bag and discard th
 ## Solo game
 
 In a solo game, a hired hand (a second hero) supports the hero. The hired hand's feats get runes from the token pool, not from a bag, and its feats are upgraded once per adventure played (R p.33). The app does not model the hired hand yet.
+
+## In the app
+
+- The app does not model feat slots: it records each rune as "on a feat" or "on the Miss track". A rune that is not a Dark rune fits a feat by default.
+- A drawn Dark rune goes to the Miss track by itself. When the Miss track is full, the Dark runes of that draw that find no free slot go back to the bag. Then a tap on another rune of that draw, on the feats, puts it back in the bag too: it fits no feat.
+- A tap moves a rune between the feats and the Miss track only while planning goes on. After a stop or a full Miss track, Undo takes a wrong tap back.
+- The chance that the next draw fills the Miss track counts only Dark runes: the other runes go to the Miss track only by the choice of the player.
+- The combat belongs to the campaign and is saved with it. "Combat over" ends it with no XP and puts every rune back in the bag. "End adventure" waits for the end of the combat.
