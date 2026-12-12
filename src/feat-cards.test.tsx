@@ -130,11 +130,11 @@ describe('feat cards of a combat', () => {
         await user.click(choice('Mighty Shot'))
         expect(handNames()).toHaveLength(5)
 
-        // A tap on a picked card unpicks it; Undo takes the tap back.
+        // A tap on a picked card unpicks it; Undo takes back the taps made in a row.
         await user.click(choice('Dodge'))
         expect(handNames()).toEqual(['Tracking', 'Quick Shot', 'Focus', 'Mighty Shot'])
         await user.click(screen.getByRole('button', { name: 'Undo Maelling: feat card tap' }))
-        expect(handNames()).toContain('Dodge')
+        expect(handNames()).toEqual(['Tracking', 'Quick Shot', 'Dodge', 'Focus'])
 
         // Pick mode does not touch the simulated deck.
         expect(deckLine()).toHaveTextContent('8 in the deck, 0 in the discard pile')

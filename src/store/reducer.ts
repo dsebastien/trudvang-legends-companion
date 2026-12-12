@@ -392,13 +392,20 @@ const updateCombatWithUndo = (
         if (!change) return campaign
         const characters = [...campaign.characters]
         characters[index] = change.character
+        const combats = withPlanning(campaign.combats, change.planning)
+        // Feat card taps of one hero in a row, in one combat, are one undo step: the top step
+        // keeps the state before the first tap, so the taps never push older steps out.
+        const last = campaign.undo.at(-1)
+        const combatId = combatOf(campaign, characterId)?.id
+        if (
+            kind === 'feat-pick' &&
+            last?.kind === kind &&
+            last.characterId === characterId &&
+            last.combats?.some((combat) => combat.id === combatId)
+        )
+            return { ...campaign, characters, combats }
         const entry: UndoEntry = { ...snapshot(current, kind), combats: campaign.combats }
-        return {
-            ...campaign,
-            characters,
-            combats: withPlanning(campaign.combats, change.planning),
-            undo: trimUndo([...campaign.undo, entry])
-        }
+        return { ...campaign, characters, combats, undo: trimUndo([...campaign.undo, entry]) }
     })
 
 const withLog = (character: CampaignCharacter, entry: LogEntry): LogEntry[] =>
