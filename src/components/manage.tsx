@@ -3,12 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router'
 import type { CharacterName } from '../enums'
 import { charMap } from '../k'
 import { characterFromTemplate, customCharacter } from '../domain/campaign'
-import { classOf } from '../domain/progress'
 import { AppContext } from '../store/app-context'
 import { downloadJson, exportFile, exportFileName } from '../store/storage'
 import type { CampaignCharacter } from '../types'
 import { CustomCharacterForm, RosterPicker } from './character-picker'
-import ClassIcon from './class-icon'
+import { HeroClassIcon } from './class-icon'
 import { CampaignNotFound } from './play'
 
 type RowProps = {
@@ -25,7 +24,7 @@ const CharacterRow = ({ campaignId, character, isFirst, isLast }: RowProps) => {
 
     return (
         <li className='manage-row'>
-            <ClassIcon heroClass={classOf(character.progress, character.template)} size={24} />
+            <HeroClassIcon character={character} size={24} />
             <input
                 className='text-input'
                 aria-label={`Name of ${character.name}`}

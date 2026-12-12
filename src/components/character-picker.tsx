@@ -1,7 +1,7 @@
 import type { SubmitEvent } from 'react'
 import { useState } from 'react'
 import type { CharacterName } from '../enums'
-import { HERO_FEATS } from '../data/feats'
+import { catalogClass } from '../domain/progress'
 import { DEFAULT_CHARACTERS } from '../k'
 import ClassIcon from './class-icon'
 import RuneCount from './rune-count'
@@ -31,9 +31,7 @@ export const RosterPicker = ({ selected, onToggle, unavailable = [] }: Props) =>
                         >
                             <span className='character-card-heading'>
                                 <span className='hero-with-class'>
-                                    <ClassIcon
-                                        heroClass={HERO_FEATS[character.name]?.heroClass ?? null}
-                                    />
+                                    <ClassIcon heroClass={catalogClass(character.name)} />
                                     {character.name}
                                 </span>
                                 <span className='pick-mark' aria-hidden='true'>

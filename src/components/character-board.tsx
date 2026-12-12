@@ -26,8 +26,8 @@ import RuneList from './rune-list'
 import { isTyping } from './keyboard'
 import LuckPanel from './luck-panel'
 import ProgressPanel from './progress-panel'
-import { changeXp, classOf, heroLevel } from '../domain/progress'
-import ClassIcon from './class-icon'
+import { changeXp, heroLevel } from '../domain/progress'
+import { HeroClassIcon } from './class-icon'
 import { formatTime } from './utils'
 
 const LOG_LABELS: Record<LogKind, string> = {
@@ -169,10 +169,7 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
                         {character.template ? 'Hero of the roster' : 'Custom hero'}
                     </p>
                     <div className='hero-title'>
-                        <ClassIcon
-                            heroClass={classOf(character.progress, character.template)}
-                            size={32}
-                        />
+                        <HeroClassIcon character={character} size={32} />
                         <h1>{character.name}</h1>
                     </div>
                 </div>

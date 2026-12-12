@@ -335,21 +335,11 @@ h2 {
     overflow-wrap: anywhere;
 }
 
-.hero-title .class-icon {
-    width: clamp(28px, 6vw, 38px);
-    height: clamp(28px, 6vw, 38px);
-}
-
 .hero-with-class {
     display: inline-flex;
     min-width: 0;
     align-items: center;
     gap: 7px;
-}
-
-.feat-source .class-icon {
-    margin-right: 4px;
-    vertical-align: -2px;
 }
 
 .draw-summary {
@@ -2058,6 +2048,11 @@ kbd {
     font-size: 0.62rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+}
+
+.feat-source .class-icon {
+    margin-right: 4px;
+    vertical-align: -2px;
 }
 
 .rune-slots {
