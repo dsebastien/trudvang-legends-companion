@@ -16,7 +16,8 @@ Trudvang Legends is a board game by CMON. This project is not affiliated with CM
 - Resume a campaign at any time. Each change is saved in the local storage of your browser.
 - Export a campaign, or all campaigns, to a JSON file. Import the file on another device or browser.
 - Switch between the characters of the campaign with one tap or one key. Each character keeps its own bag and its own drawn runes.
-- Play a combat as the rulebook does: "Start combat" picks the heroes of the region who fight together when more than one hero can fight, and puts every rune of those heroes back in the bag. Each hero draws 3 runes at a time with no 7-rune limit. Dark runes go to the Miss track by themselves, a tap moves any other rune to the Miss track and back, and a full Miss track or "Stop drawing" ends planning. Once every hero of the combat is done, "Start resolution" shows the effect of each Miss track. "Enemies defeated" gives 1 XP to each hero in the combat; "Combat over" gives none.
+- Play a combat as the rulebook does: "Start combat" picks the heroes of the region who fight together, and puts every rune of those heroes back in the bag. Each hero draws 3 runes at a time with no 7-rune limit. Dark runes go to the Miss track by themselves, a tap moves any other rune to the Miss track and back, and a full Miss track or "Stop drawing" ends planning. Once every hero of the combat is done, "Start resolution" shows the effect of each Miss track. "Enemies defeated" gives 1 XP to each hero in the combat; "Combat over" gives none.
+- Get the 4 feat cards of each hero in a combat: tap the physical cards the players drew, or let the app draw them from a simulated feat deck with its discard pile. The combat panel shows each card with its type and rune slots, and "Draw 1 more feat" serves the effects that play a feat. "Reset feat deck" puts every card back in the deck.
 - Exhaust the hero card in a combat to return the last runes drawn, or with "Forced exhaust" for an effect. "Refresh" flips the card back.
 - Run a test: pick the test type (Charisma, Agility, Intelligence or Strength) and the difficulty, read the exact chance of success, draw 7 runes and see the successes and the result. "Exhaust and draw again" uses the hero card to draw 7 more.
 - Make a free draw for a card effect: pick how many runes with − and + or type the number, with no 7-rune limit, draw them, then put them back one by one with a tap, or all at once. A free draw waits for the end of a combat or a test.
@@ -33,21 +34,21 @@ Trudvang Legends is a board game by CMON. This project is not affiliated with CM
 
 On the campaign page:
 
-| Key         | Action                                                                       |
-| ----------- | ---------------------------------------------------------------------------- |
-| `1` to `9`  | Select a character                                                           |
-| `←` and `→` | Select the previous or the next character                                    |
-| `C`         | Start a combat. When more than one hero can fight, open the picker of heroes |
-| `Escape`    | Close the picker of heroes                                                   |
-| `D`         | In a combat, draw 3 runes. In a test, draw the 7 runes of the test           |
-| `S`         | In a combat, stop drawing                                                    |
-| `E`         | In a combat, exhaust the hero card. In a test, exhaust and draw again        |
-| `V`         | In a combat, start resolution once every hero of the combat is done          |
-| `T`         | Open a test, then draw its 7 runes once the test type is picked              |
-| `F`         | Free draw of the chosen number of runes                                      |
-| `R`         | Put the runes of the free draw back in the bag                               |
-| `X`         | Add 1 XP                                                                     |
-| `U`         | Undo (also `Ctrl+Z` or `Cmd+Z`)                                              |
+| Key         | Action                                                                |
+| ----------- | --------------------------------------------------------------------- |
+| `1` to `9`  | Select a character                                                    |
+| `←` and `→` | Select the previous or the next character                             |
+| `C`         | Open the picker of a new combat. `Enter` then starts the combat       |
+| `Escape`    | Close the picker of heroes                                            |
+| `D`         | In a combat, draw 3 runes. In a test, draw the 7 runes of the test    |
+| `S`         | In a combat, stop drawing                                             |
+| `E`         | In a combat, exhaust the hero card. In a test, exhaust and draw again |
+| `V`         | In a combat, start resolution once every hero of the combat is done   |
+| `T`         | Open a test, then draw its 7 runes once the test type is picked       |
+| `F`         | Free draw of the chosen number of runes                               |
+| `R`         | Put the runes of the free draw back in the bag                        |
+| `X`         | Add 1 XP                                                              |
+| `U`         | Undo (also `Ctrl+Z` or `Cmd+Z`)                                       |
 
 The keys do nothing while you type in a text field. A held key acts once. While the picker of heroes is open, only `Escape`, `X` and `U` act.
 
