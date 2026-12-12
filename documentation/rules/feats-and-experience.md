@@ -50,5 +50,10 @@ A defeated hero adds a Wyrd card to the feat deck. A Wyrd card has 3 rune slots.
 ## In the app
 
 - The app tracks XP, the level of each of the 8 feats, the Ultimate feat and the history of level ups. The level of a hero is 1 plus the number of feat upgrades.
-- The app does not draw feat cards. Players use their physical feat and upgrade decks, then record the upgrade in the app.
+- The app does not draw upgrade cards. Players use their physical upgrade decks, then record the upgrade in the app.
+- In a combat, the app can draw the feat cards of a hero from a simulated feat deck, or the players pick their physical cards in the app. See [Combat](combat.md).
+- The simulated feat deck holds the 8 feats of the hero, and the Ultimate feat once the hero takes it (R p.32). A card is a feat of the hero, not a level: it shows the feat at its current level, so a level up changes no card.
+- The deck and the discard pile have no order: a draw takes cards at random from the deck. When the deck holds fewer cards than the draw, every card of the deck is drawn, the discard pile becomes the new deck and the rest comes from it (R p.25).
+- The end of a combat puts the cards drawn in the app in the discard pile (R p.27). "End adventure" puts every card of every hero back in the deck (R p.10). "Reset feat deck" does the same for one hero, out of a combat, after a confirmation. Both are undoable.
+- A save from before the simulated deck loads with every card in the deck. The app does not model Wyrd cards: it does not track the defeat of a hero.
 - The feat list shows the name, the type and the rune slots of the Level I feats the catalog knows: today the feats of Volgr and Maelling, and the class feats of the Warrior and the Ranger, for any hero of these classes. The catalog holds Level I cards only, so an upgraded feat shows its name only. For the other feats, players type the names from their cards, and a typed name always wins over the catalog. See [Heroes and classes](heroes-and-classes.md).
