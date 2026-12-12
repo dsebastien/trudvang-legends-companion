@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CharacterName } from '../enums'
+import { CharacterName, RuneType } from '../enums'
 import type { Progress } from '../types'
 import {
     canChooseUltimate,
@@ -8,6 +8,7 @@ import {
     chooseUltimate,
     classOf,
     emptyProgress,
+    featCard,
     featName,
     heroLevel,
     levelUp,
@@ -104,5 +105,132 @@ describe('progress', () => {
         expect(classOf(progress, CharacterName.Maelling)).toBe('Ranger')
         expect(classOf({ ...progress, heroClass: 'Rogue' }, CharacterName.Maelling)).toBe('Rogue')
         expect(classOf(progress, null)).toBeNull()
+    })
+
+    describe('feat catalog', () => {
+        const { Earth, Fire, Water, Wind } = RuneType
+        const names = (progress: Progress, template: CharacterName | null) =>
+            progress.feats.map((feat) => featName(feat, progress, template))
+
+        it('names the Level I feats of Volgr and of the Warrior class', () => {
+            expect(names(emptyProgress(), CharacterName.Volgr)).toEqual([
+                'Shield Bash',
+                'Sacrifice',
+                'Parry',
+                'Shieldwall',
+                'Crush',
+                'Crush',
+                'Defense',
+                'Defense'
+            ])
+        })
+
+        it('names the Level I feats of Maelling and of the Ranger class', () => {
+            expect(names(emptyProgress(), CharacterName.Maelling)).toEqual([
+                'Mighty Shot',
+                'Tracking',
+                'Crippling Shot',
+                'Focus',
+                'Quick Shot',
+                'Quick Shot',
+                'Dodge',
+                'Dodge'
+            ])
+        })
+
+        it('gives the type and the rune slots of a Level I feat, dual slots included', () => {
+            const progress = emptyProgress()
+            const card = (slot: string, template: CharacterName) => {
+                const feat = progress.feats.find((item) => item.slot === slot)
+                if (!feat) throw new Error('No feat')
+                return featCard(feat, progress, template)
+            }
+            expect(card('hero-1', CharacterName.Volgr)).toEqual({
+                name: 'Sacrifice',
+                type: 'Attack',
+                slots: [[Water], [Earth, Water]]
+            })
+            expect(card('hero-2', CharacterName.Volgr)).toEqual({
+                name: 'Parry',
+                type: 'Block',
+                slots: [[Wind], [Earth]]
+            })
+            expect(card('hero-0', CharacterName.Maelling)).toEqual({
+                name: 'Mighty Shot',
+                type: 'Skill',
+                slots: [[Earth], [Earth, Wind]]
+            })
+            expect(card('class-3', CharacterName.Volgr)).toEqual({
+                name: 'Defense',
+                type: 'Block',
+                slots: [[Earth], [Earth, Fire]]
+            })
+            expect(card('class-0', CharacterName.Maelling)).toEqual({
+                name: 'Quick Shot',
+                type: 'Attack',
+                slots: [[Earth], [Fire]]
+            })
+        })
+
+        it('fills the class slots of any hero of the class, a custom hero included', () => {
+            const ranger = { ...emptyProgress(), heroClass: 'Ranger' }
+            expect(names(ranger, null)).toEqual([
+                'Hero feat 1',
+                'Hero feat 2',
+                'Hero feat 3',
+                'Hero feat 4',
+                'Quick Shot',
+                'Quick Shot',
+                'Dodge',
+                'Dodge'
+            ])
+            const warrior = { ...emptyProgress(), heroClass: 'Warrior' }
+            expect(names(warrior, CharacterName.Briya).slice(4)).toEqual([
+                'Crush',
+                'Crush',
+                'Defense',
+                'Defense'
+            ])
+        })
+
+        it('keeps the placeholders for heroes and classes with no data', () => {
+            const progress = emptyProgress()
+            expect(names(progress, CharacterName.Briya)).toEqual([
+                'Hero feat 1',
+                'Hero feat 2',
+                'Hero feat 3',
+                'Hero feat 4',
+                'Class feat 1',
+                'Class feat 2',
+                'Class feat 3',
+                'Class feat 4'
+            ])
+            expect(
+                progress.feats.map((feat) => featCard(feat, progress, CharacterName.Briya))
+            ).toEqual(Array(8).fill(null))
+        })
+
+        it('lets a typed name win and finds its card in the catalog of the hero', () => {
+            let progress = renameFeat(emptyProgress(), 'hero-0', 'focus')
+            progress = renameFeat(progress, 'hero-1', 'Longbow')
+            const [first, second] = progress.feats
+            if (!first || !second) throw new Error('No feat')
+            expect(featName(first, progress, CharacterName.Maelling)).toBe('focus')
+            expect(featCard(first, progress, CharacterName.Maelling)).toEqual({
+                name: 'Focus',
+                type: 'Skill',
+                slots: [[Water], [Earth]]
+            })
+            expect(featName(second, progress, CharacterName.Maelling)).toBe('Longbow')
+            expect(featCard(second, progress, CharacterName.Maelling)).toBeNull()
+        })
+
+        it('keeps the name of an upgraded feat but gives no Level I slots for it', () => {
+            const progress = levelUp(withXp(3), 'hero-0', entry, 'Shield Bash')
+            const [feat] = progress.feats
+            if (!feat) throw new Error('No feat')
+            expect(featName(feat, progress, CharacterName.Volgr)).toBe('Shield Bash')
+            expect(featCard(feat, progress, CharacterName.Volgr)).toBeNull()
+        })
     })
 })

@@ -1,5 +1,5 @@
 import type { CharacterName } from '../enums'
-import { CLASS_FEATS, HERO_FEATS } from '../data/feats'
+import { CLASS_FEATS, HERO_FEATS, type FeatCard } from '../data/feats'
 import type { Feat, FeatLevel, FeatSlot, LevelUp, Progress } from '../types'
 
 /** XP tokens a hero spends to upgrade one feat. */
@@ -39,6 +39,21 @@ export const isHeroSlot = (slot: FeatSlot): boolean => slot.startsWith('hero-')
 export const classOf = (progress: Progress, template: CharacterName | null): string | null =>
     progress.heroClass ?? (template ? (HERO_FEATS[template]?.heroClass ?? null) : null)
 
+/** The Level I card the catalog has for the slot of a feat, whatever name the players typed. */
+const slotCard = (
+    feat: Feat,
+    progress: Progress,
+    template: CharacterName | null
+): FeatCard | null => {
+    const index = slotIndex(feat.slot)
+    const cards = isHeroSlot(feat.slot)
+        ? template
+            ? HERO_FEATS[template]?.feats
+            : undefined
+        : CLASS_FEATS[classOf(progress, template) ?? '']?.feats
+    return cards?.[index] ?? null
+}
+
 /** The name to show for a feat: typed by the players, else from the catalog, else a placeholder. */
 export const featName = (
     feat: Feat,
@@ -46,14 +61,34 @@ export const featName = (
     template: CharacterName | null
 ): string => {
     if (feat.customName) return feat.customName
+    const fromCatalog = slotCard(feat, progress, template)
+    if (fromCatalog) return fromCatalog.name
     const index = slotIndex(feat.slot)
-    const fromCatalog = isHeroSlot(feat.slot)
-        ? template
-            ? HERO_FEATS[template]?.feats[index]
-            : null
-        : CLASS_FEATS[classOf(progress, template) ?? '']?.feats[index]
-    if (fromCatalog) return fromCatalog
     return isHeroSlot(feat.slot) ? `Hero feat ${index + 1}` : `Class feat ${index + 1}`
+}
+
+const sameName = (a: string, b: string): boolean =>
+    a.trim().toLowerCase() === b.trim().toLowerCase()
+
+/**
+ * The type and rune slots to show for a feat. The catalog holds Level I cards only, so an upgraded
+ * feat has none. A typed name points to the card of that name among the feats of the hero and of the
+ * class (players may have typed their cards in another order); a name the catalog does not know has
+ * none.
+ */
+export const featCard = (
+    feat: Feat,
+    progress: Progress,
+    template: CharacterName | null
+): FeatCard | null => {
+    if (feat.level !== 'I') return null
+    if (!feat.customName) return slotCard(feat, progress, template)
+    const typed = feat.customName
+    const known = [
+        ...(template ? (HERO_FEATS[template]?.feats ?? []) : []),
+        ...(CLASS_FEATS[classOf(progress, template) ?? '']?.feats ?? [])
+    ]
+    return known.find((card) => card !== null && sameName(card.name, typed)) ?? null
 }
 
 export const ultimateChoices = (progress: Progress, template: CharacterName | null): string[] =>

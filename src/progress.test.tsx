@@ -1,11 +1,11 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { loadAppData } from './store/storage'
 
-const start = async () => {
+const start = async (hero: 'Maelling' | 'Volgr' | { custom: string } = 'Maelling') => {
     const user = userEvent.setup()
     render(
         <MemoryRouter initialEntries={['/new']}>
@@ -13,10 +13,31 @@ const start = async () => {
         </MemoryRouter>
     )
     await user.type(screen.getByLabelText('Campaign name'), 'Winter')
-    await user.click(screen.getByRole('button', { name: /Maelling/ }))
+    if (typeof hero === 'string') {
+        await user.click(screen.getByRole('button', { name: new RegExp(hero) }))
+    } else {
+        await user.type(screen.getByLabelText('Custom character'), hero.custom)
+        await user.click(screen.getByRole('button', { name: 'Add' }))
+    }
     await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
     return user
 }
+
+const featRows = () => {
+    const panel = screen.getByRole('region', { name: 'Experience and feats' })
+    return within(within(panel).getByRole('list', { name: 'Feats' })).getAllByRole('listitem')
+}
+
+const rowOf = (name: string) => {
+    const row = featRows().find((item) => within(item).queryByText(name) !== null)
+    if (!row) throw new Error(`No feat row for ${name}`)
+    return row
+}
+
+const slotsOf = (row: HTMLElement) =>
+    within(row)
+        .queryAllByRole('img')
+        .map((slot) => slot.getAttribute('aria-label'))
 
 describe('experience and feats', () => {
     beforeEach(() => {
@@ -63,5 +84,72 @@ describe('experience and feats', () => {
         expect(loadAppData().campaigns[0]?.characters[0]?.progress.feats[0]?.customName).toBe(
             'Longbow'
         )
+    })
+
+    it('shows the name, type and rune slots of the Level I feats of Maelling', async () => {
+        await start('Maelling')
+        expect(
+            featRows().map(
+                (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+            )
+        ).toEqual([
+            'Mighty Shot',
+            'Tracking',
+            'Crippling Shot',
+            'Focus',
+            'Quick Shot',
+            'Quick Shot',
+            'Dodge',
+            'Dodge'
+        ])
+        const mightyShot = rowOf('Mighty Shot')
+        expect(within(mightyShot).getByText('Hero · Skill')).toBeInTheDocument()
+        expect(slotsOf(mightyShot)).toEqual(['Earth', 'Earth or Wind'])
+        const dodge = rowOf('Dodge')
+        expect(within(dodge).getByText('Ranger · Block')).toBeInTheDocument()
+        expect(slotsOf(dodge)).toEqual(['Earth', 'Earth or Wind'])
+        expect(slotsOf(rowOf('Tracking'))).toEqual(['Fire or Water', 'Fire or Water'])
+    })
+
+    it('shows the feats of Volgr and of the Warrior class', async () => {
+        await start('Volgr')
+        expect(within(rowOf('Shield Bash')).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(rowOf('Parry'))).toEqual(['Wind', 'Earth'])
+        expect(within(rowOf('Shieldwall')).getByText('Hero · Skill')).toBeInTheDocument()
+        expect(slotsOf(rowOf('Sacrifice'))).toEqual(['Water', 'Earth or Water'])
+        const crush = featRows().filter((row) => within(row).queryByText('Crush') !== null)
+        expect(crush).toHaveLength(2)
+    })
+
+    it('gives the class feats to a custom hero once the players pick the class', async () => {
+        const user = await start({ custom: 'Hild' })
+        const panel = screen.getByRole('region', { name: 'Experience and feats' })
+        expect(within(panel).getByText('Class feat 1')).toBeInTheDocument()
+        await user.selectOptions(within(panel).getByRole('combobox'), 'Ranger')
+        expect(within(panel).getAllByText('Quick Shot')).toHaveLength(2)
+        expect(within(panel).getAllByText('Dodge')).toHaveLength(2)
+        expect(within(panel).getByText('Hero feat 1')).toBeInTheDocument()
+        expect(slotsOf(rowOf('Hero feat 1'))).toEqual([])
+    })
+
+    it('keeps typed names over the catalog after a reload', async () => {
+        const user = await start('Volgr')
+        const panel = screen.getByRole('region', { name: 'Experience and feats' })
+        await user.click(within(panel).getByRole('button', { name: 'Edit names' }))
+        await user.type(
+            within(panel).getByRole('textbox', { name: 'Name of hero feat 1' }),
+            'Longbow'
+        )
+        cleanup()
+        render(
+            <MemoryRouter initialEntries={[`/c/${loadAppData().campaigns[0]?.id ?? ''}`]}>
+                <App />
+            </MemoryRouter>
+        )
+        const longbow = rowOf('Longbow')
+        expect(slotsOf(longbow)).toEqual([])
+        expect(within(longbow).getByText('Hero')).toBeInTheDocument()
+        expect(screen.queryByText('Shield Bash')).not.toBeInTheDocument()
+        expect(rowOf('Sacrifice')).toBeInTheDocument()
     })
 })
