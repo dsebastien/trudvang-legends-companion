@@ -1,0 +1,3 @@
+# Combat and tests replace the free draw mode
+
+The first version of the app had one free draw mode: Draw 3 up to a limit of 7 runes, Test 7 and Exhaust 3. That mode mixed two rules of the game. A combat draws runes 3 at a time with no 7-rune limit, until the player stops or the Miss track is full. A test draws exactly 7 runes and counts successes. We replace the free mode with a combat flow (planning with the Miss track, exhaust, resolution, end of combat) and a test flow (type, difficulty, chance of success, 7 runes). Only a small free draw stays, for card effects that draw runes outside these flows. Saved runes on the table go back to the rune bag when the app updates, so old saves stay valid.
