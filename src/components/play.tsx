@@ -80,6 +80,11 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
                         <span className='switch-name'>
                             {index < 9 && <kbd aria-hidden='true'>{index + 1}</kbd>}
                             {character.name}
+                            {character.exhausted && (
+                                <span className='exhausted-mark' title='Hero card exhausted'>
+                                    Exhausted
+                                </span>
+                            )}
                         </span>
                         <span className='switch-status'>
                             {character.bag.inBag.length} in bag · {character.bag.drawn.length} drawn
