@@ -146,6 +146,10 @@ export const withTrueFeatDeck = (
 /** The cards the players may pick: 4, plus 1 for each extra feat. */
 export const pickLimit = (planning: HeroPlanning): number => FEAT_HAND_SIZE + planning.extraFeats
 
+/** True while 1 more pick makes sense: the limit is below the number of cards of the hero. */
+export const canPickMore = (planning: HeroPlanning, progress: Progress): boolean =>
+    pickLimit(planning) < heroFeatCards(progress).length
+
 /**
  * A tap on a feat card when the players pick their physical cards: it picks the card, or unpicks
  * a picked one. A card beyond the limit, or a card the hero does not have, is not picked.

@@ -1336,6 +1336,16 @@ describe('reducer feat cards', () => {
         expect(planningOf(picked, b.characterId)?.featCards).toHaveLength(5)
     })
 
+    it('stops extra feats in pick mode once every card of the hero can be picked', () => {
+        const { state, a } = party()
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...a })
+        for (let extra = 0; extra < 4; extra++)
+            next = reducer(next, { type: 'combat/more-feat', ...a })
+        // 4 + 4: the 8 cards of the hero.
+        expect(planningOf(next, a.characterId)?.extraFeats).toBe(4)
+        expect(reducer(next, { type: 'combat/more-feat', ...a })).toBe(next)
+    })
+
     it('locks picks and extra feats once resolution has started', () => {
         const { state, a } = party()
         let next = reducer(state, { type: 'combat/start', combatId: newId(), ...a })

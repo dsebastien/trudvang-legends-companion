@@ -89,7 +89,10 @@ export type CombatFeats = {
     /** The cards the players may pick: 4, plus the extra feats. */
     limit: number
     heroClass: string | null
-    /** False in draw mode when no card is left in the deck nor in the discard pile. */
+    /**
+     * False in draw mode when no card is left in the deck nor in the discard pile, and in pick
+     * mode when every card of the hero can already be picked.
+     */
     canDrawMore: boolean
 }
 

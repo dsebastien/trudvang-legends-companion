@@ -3,6 +3,7 @@ import { CharacterName, RuneType } from '../enums'
 import type { FeatCardId, FeatDeck, HeroPlanning, Progress } from '../types'
 import { newPlanning } from './combat'
 import {
+    canPickMore,
     chooseFeats,
     discardFeats,
     drawFeats,
@@ -163,6 +164,14 @@ describe('feat deck', () => {
         ])
         const drawn = { ...pickPlanning(['hero-0']), featMode: 'draw' as const }
         expect(togglePickedFeat(drawn, 'hero-0', progress)).toBe(drawn)
+    })
+
+    it('lets the players pick 1 more card only while some card of the hero is left', () => {
+        expect(canPickMore(pickPlanning([], 3), emptyProgress())).toBe(true)
+        expect(canPickMore(pickPlanning([], 4), emptyProgress())).toBe(false)
+        // The Ultimate feat is a ninth card.
+        expect(canPickMore(pickPlanning([], 4), withUltimate())).toBe(true)
+        expect(canPickMore(pickPlanning([], 5), withUltimate())).toBe(false)
     })
 
     it('shows a card with the name, type and rune slots of the catalog, at its level', () => {

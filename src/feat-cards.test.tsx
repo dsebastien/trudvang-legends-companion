@@ -142,6 +142,15 @@ describe('feat cards of a combat', () => {
         expect(deckLine()).toHaveTextContent('8 in the deck, 0 in the discard pile')
     })
 
+    it('turns Draw 1 more feat off in pick mode once every card of the hero can be picked', async () => {
+        const user = await start()
+        await startCombat(user)
+        const more = () => within(planning()).getByRole('button', { name: 'Draw 1 more feat' })
+        for (let extra = 0; extra < 4; extra++) await user.click(more())
+        expect(within(hand()).getByText('0 / 8 picked')).toBeInTheDocument()
+        expect(more()).toBeDisabled()
+    })
+
     it('shows the name only of a card with no catalog data, and a typed name first', async () => {
         const user = await start(['Lydana'])
         await user.click(within(progress()).getByRole('button', { name: 'Edit names' }))
