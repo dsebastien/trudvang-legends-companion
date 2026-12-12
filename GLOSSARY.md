@@ -37,8 +37,11 @@ The first step of a combat. Each hero draws 4 feat cards, then draws runes 3 at 
 The second step of a combat. The Miss track triggers its effect, then heroes use their feats and items and the enemies attack.
 
 **Miss track**:
-The 5 slots of the hero dashboard that take the runes that fit no feat slot. With 3 runes or fewer, the positive statuses of the hero trigger; with 4, nothing happens; with 5, the negative statuses trigger.
+The 5 slots of the hero dashboard that take the runes that fit no feat slot. With 3 runes or fewer, the positive statuses of the hero trigger; with 4, nothing happens; with 5, the negative statuses trigger, and so does the Miss effect when the hero card is exhausted.
 _Avoid_: Miss pile, fail track
+
+**Miss effect**:
+The effect printed on the hero card that triggers at the start of resolution when the hero card is exhausted and the Miss track is full.
 
 **Exhaust**:
 To flip the hero card to its exhausted side. A player may exhaust the hero card in a combat or a test to return the last runes drawn to the rune bag.
