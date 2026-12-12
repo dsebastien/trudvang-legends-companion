@@ -8,16 +8,8 @@ export const useWakeLock = () => {
     const supported = typeof navigator !== 'undefined' && 'wakeLock' in navigator
     const [enabled, setEnabled] = useState(false)
     const sentinel = useRef<WakeLockSentinel | null>(null)
-
-    const request = useCallback(async (): Promise<boolean> => {
-        try {
-            sentinel.current = await navigator.wakeLock.request('screen')
-            return true
-        } catch (error) {
-            console.warn('Could not keep the screen on.', error)
-            return false
-        }
-    }, [])
+    /** True while the user wants the screen on. A request that ends after a switch-off releases its lock. */
+    const wanted = useRef(false)
 
     const release = useCallback(async () => {
         const current = sentinel.current
@@ -25,23 +17,49 @@ export const useWakeLock = () => {
         await current?.release()
     }, [])
 
+    const request = useCallback(async (): Promise<boolean> => {
+        try {
+            await release()
+            const lock = await navigator.wakeLock.request('screen')
+            if (!wanted.current) {
+                await lock.release()
+                return false
+            }
+            sentinel.current = lock
+            return true
+        } catch (error) {
+            console.warn('Could not keep the screen on.', error)
+            return false
+        }
+    }, [release])
+
     const toggle = useCallback(async () => {
         if (enabled) {
-            await release()
+            wanted.current = false
             setEnabled(false)
-        } else if (await request()) {
-            setEnabled(true)
+            await release()
+            return
         }
+        wanted.current = true
+        if (await request()) setEnabled(true)
+        else wanted.current = false
     }, [enabled, release, request])
 
     useEffect(() => {
         if (!enabled) return
         const onVisible = () => {
-            if (document.visibilityState === 'visible') void request()
+            if (document.visibilityState !== 'visible') return
+            void request().then((ok) => {
+                if (!ok && wanted.current) {
+                    wanted.current = false
+                    setEnabled(false)
+                }
+            })
         }
         document.addEventListener('visibilitychange', onVisible)
         return () => {
             document.removeEventListener('visibilitychange', onVisible)
+            wanted.current = false
             void release()
         }
     }, [enabled, release, request])
