@@ -4,16 +4,24 @@
  * Run it with `npm run snapshot -- --help`.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { createServer as createNetServer } from 'node:net'
-import { tmpdir } from 'node:os'
+import { createServer as createHttpServer } from 'node:http'
+import { constants, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
-import { createServer, runnerImport, type ViteDevServer } from 'vite'
+import { createServer, runnerImport } from 'vite'
 import { launchBrowser, type Browser, type Cdp } from './browser.ts'
 import { measure, settle, type Measure } from './in-page.ts'
 import { HELP, parseOptions, shotFileName, type SnapshotOptions } from './options.ts'
 import type * as ScenarioModule from './scenarios.ts'
+
+/** The signals that stop the tool: Ctrl+C, a kill, a closed terminal (Ctrl+Break on Windows). */
+const SIGNALS: NodeJS.Signals[] = [
+    'SIGINT',
+    'SIGTERM',
+    'SIGHUP',
+    ...(process.platform === 'win32' ? (['SIGBREAK'] as const) : [])
+]
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -30,30 +38,41 @@ const loadScenarios = async (): Promise<typeof ScenarioModule> =>
         )
     ).module
 
-const freePort = (): Promise<number> =>
-    new Promise((resolvePort, reject) => {
-        const server = createNetServer()
-        server.once('error', reject)
-        server.listen(0, '127.0.0.1', () => {
-            const address = server.address()
-            server.close(() => {
-                if (address && typeof address === 'object') resolvePort(address.port)
-                else reject(new Error('No free port.'))
-            })
-        })
-    })
+type DevServer = { url: string; close: () => Promise<void> }
 
-/** Starts the dev server of this checkout in this process, so it stops with the tool. */
-const startDevServer = async (): Promise<{ server: ViteDevServer; url: string }> => {
-    const port = await freePort()
-    const server = await createServer({
+/**
+ * Starts the dev server of this checkout in this process, so it stops with the tool. Vite runs
+ * in middleware mode behind a plain HTTP server: a listening Vite server ends the process on
+ * SIGTERM itself, before the tool can end Chrome.
+ */
+const startDevServer = async (): Promise<DevServer> => {
+    const vite = await createServer({
         root: repoRoot,
         logLevel: 'warn',
         clearScreen: false,
-        server: { host: '127.0.0.1', port, strictPort: true, watch: null }
+        server: { middlewareMode: true, hmr: false, watch: null }
     })
-    await server.listen()
-    return { server, url: `http://127.0.0.1:${port}${server.config.base}` }
+    const http = createHttpServer(vite.middlewares)
+    try {
+        // Port 0: the system picks a free port.
+        await new Promise<void>((resolveListen, reject) => {
+            http.once('error', reject)
+            http.listen(0, '127.0.0.1', resolveListen)
+        })
+    } catch (error) {
+        await vite.close()
+        throw error
+    }
+    const address = http.address()
+    const port = address !== null && typeof address === 'object' ? address.port : 0
+    return {
+        url: `http://127.0.0.1:${String(port)}${vite.config.base}`,
+        close: async () => {
+            http.closeAllConnections()
+            await new Promise((resolveClose) => http.close(resolveClose))
+            await vite.close()
+        }
+    }
 }
 
 type Evaluated<T> = {
@@ -233,30 +252,36 @@ const snapshot = async (options: SnapshotOptions) => {
     const state = scenario?.build() ?? null
     mkdirSync(options.out, { recursive: true })
 
-    let server: ViteDevServer | undefined
+    // Set as soon as each starts, so a signal during a start still stops it.
+    let starting: Promise<DevServer> | undefined
     let browser: Browser | undefined
-    const stop = async () => {
-        try {
-            await browser?.close()
-        } finally {
-            browser = undefined
-            await server?.close()
-            server = undefined
-        }
+    let stopped: Promise<void> | undefined
+    const stop = () =>
+        (stopped ??= (async () => {
+            try {
+                await browser?.close()
+            } finally {
+                const server = await starting?.catch(() => undefined)
+                await server?.close()
+            }
+        })())
+    let stopping = false
+    const onSignal = (signal: NodeJS.Signals) => {
+        // A second Ctrl+C while the cleanup runs must not cut it short.
+        if (stopping) return
+        stopping = true
+        console.error(`${signal}: stopping Chrome and the dev server.`)
+        void stop().finally(() => process.exit(128 + constants.signals[signal]))
     }
-    const interrupt = () => {
-        void stop().finally(() => process.exit(130))
-    }
-    process.once('SIGINT', interrupt)
+    for (const signal of SIGNALS) process.on(signal, onSignal)
     try {
         let base = options.url
         if (base === null) {
-            const dev = await startDevServer()
-            server = dev.server
-            base = dev.url
+            starting = startDevServer()
+            base = (await starting).url
         }
-        browser = await launchBrowser()
-        const { page } = browser
+        browser = launchBrowser()
+        const page = await browser.page
         const errors: string[] = []
         page.on('Runtime.exceptionThrown', (params) => {
             const { exceptionDetails } = params as Evaluated<unknown> & {
@@ -286,7 +311,7 @@ const snapshot = async (options: SnapshotOptions) => {
         }
         if (errors.length > 0) console.log(`Errors in the page:\n  ${errors.join('\n  ')}`)
     } finally {
-        process.off('SIGINT', interrupt)
+        for (const signal of SIGNALS) process.off(signal, onSignal)
         await stop()
     }
 }

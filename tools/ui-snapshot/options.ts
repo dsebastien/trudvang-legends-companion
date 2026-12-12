@@ -37,7 +37,8 @@ npm run snapshot -- [options]
   --list              list the scenarios
   --help              show this help
 
-Chrome or Edge is found in the usual places; CHROME_PATH sets another browser.`
+Chrome or Edge is found in the usual places; CHROME_PATH sets another browser.
+CHROME_FLAGS adds flags to the browser, separated by spaces, e.g. CHROME_FLAGS="--no-sandbox".`
 
 const VALUE_FLAGS = ['scenario', 'route', 'region', 'selector', 'widths', 'scale', 'out', 'url']
 
@@ -110,12 +111,11 @@ const slug = (text: string): string =>
 export const shotFileName = (scenario: string | null, target: string | null, width: number) =>
     `${scenario ?? 'app'}-${target === null ? 'page' : slug(target)}-${width}.png`
 
-/** The places to look for Chrome or Edge, in order. CHROME_PATH comes first. */
+/** The usual places of Chrome or Edge, in the order to try them. */
 export const chromeCandidates = (
     platform: NodeJS.Platform,
     env: Record<string, string | undefined>
 ): string[] => {
-    const fromEnv = env['CHROME_PATH'] ? [env['CHROME_PATH']] : []
     if (platform === 'win32') {
         const roots = [env['PROGRAMFILES'], env['PROGRAMFILES(X86)'], env['LOCALAPPDATA']].filter(
             (root): root is string => Boolean(root)
@@ -124,25 +124,46 @@ export const chromeCandidates = (
             ['Google', 'Chrome', 'Application', 'chrome.exe'],
             ['Microsoft', 'Edge', 'Application', 'msedge.exe']
         ]
-        return [...fromEnv, ...apps.flatMap((app) => roots.map((root) => win32.join(root, ...app)))]
+        return apps.flatMap((app) => roots.map((root) => win32.join(root, ...app)))
     }
-    if (platform === 'darwin')
-        return [
-            ...fromEnv,
-            ...['Google Chrome', 'Chromium', 'Microsoft Edge'].map(
-                (name) => `/Applications/${name}.app/Contents/MacOS/${name}`
-            )
-        ]
+    if (platform === 'darwin') {
+        const home = env['HOME']
+        const folders = ['/Applications', ...(home ? [posix.join(home, 'Applications')] : [])]
+        return ['Google Chrome', 'Chromium', 'Microsoft Edge'].flatMap((name) =>
+            folders.map((folder) => `${folder}/${name}.app/Contents/MacOS/${name}`)
+        )
+    }
     const folders = (env['PATH'] ?? '/usr/bin').split(':').filter(Boolean)
     const commands = [
         'google-chrome',
         'google-chrome-stable',
         'chromium',
         'chromium-browser',
-        'microsoft-edge'
+        'microsoft-edge',
+        'microsoft-edge-stable'
     ]
-    return [
-        ...fromEnv,
-        ...commands.flatMap((command) => folders.map((folder) => posix.join(folder, command)))
-    ]
+    return commands.flatMap((command) => folders.map((folder) => posix.join(folder, command)))
 }
+
+/**
+ * The browser to run: CHROME_PATH when it is set (it must be a file: no fallback hides a typo),
+ * else the first usual place that holds one.
+ */
+export const findChromeIn = (
+    platform: NodeJS.Platform,
+    env: Record<string, string | undefined>,
+    isFile: (path: string) => boolean
+): string => {
+    const fromEnv = env['CHROME_PATH']
+    if (fromEnv) {
+        if (!isFile(fromEnv)) throw new Error(`CHROME_PATH is not a file: ${fromEnv}`)
+        return fromEnv
+    }
+    const found = chromeCandidates(platform, env).find(isFile)
+    if (!found) throw new Error('Chrome or Edge not found. Set CHROME_PATH to its executable.')
+    return found
+}
+
+/** The extra flags of CHROME_FLAGS, separated by spaces (no quotes). */
+export const chromeFlags = (value: string | undefined): string[] =>
+    (value ?? '').split(/\s+/).filter(Boolean)
