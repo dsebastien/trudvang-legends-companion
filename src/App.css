@@ -1587,6 +1587,16 @@ kbd {
         display: block;
     }
 
+    .odds-panel .odds-rune {
+        gap: 5px;
+    }
+
+    .odds-panel .odds-rune .rune-image {
+        display: block;
+        width: 18px;
+        height: 18px;
+    }
+
     .shortcut-hint {
         display: none;
     }

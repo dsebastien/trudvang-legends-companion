@@ -82,6 +82,9 @@ describe('App', () => {
         const darkRow = within(odds).getByRole('row', { name: /Dark/ })
         // Lydana has 5 dark runes out of 15: 1 in 3 for the next rune.
         expect(within(darkRow).getByText('33%')).toBeInTheDocument()
+        // The row header shows the rune icon next to its name.
+        const darkHeader = within(darkRow).getByRole('rowheader')
+        expect(within(darkHeader).getByRole('img', { name: 'dark rune' })).toBeInTheDocument()
         await user.click(within(odds).getByRole('button', { name: '1' }))
         expect(within(odds).getByText(/If you draw 1 rune from the 15/)).toBeInTheDocument()
     })
