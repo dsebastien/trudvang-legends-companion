@@ -52,6 +52,9 @@ An exhaust that an effect causes. The hero card flips, but no rune returns to th
 **Refresh**:
 To flip an exhausted hero card back. Only an effect with the refresh keyword refreshes a hero card.
 
+**Draw power**:
+The standard number of feat cards and runes a hero draws, printed on the hero dashboard: 4 feat cards and 3 runes at a time in a combat, 7 runes in a test.
+
 **Free draw**:
 A draw of runes outside a combat or a test, for a card effect that tells a hero to draw runes.
 

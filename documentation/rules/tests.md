@@ -15,7 +15,7 @@ Each test type has one rune (R p.21, read from the rune icons of the page):
 
 ## How a test works
 
-1. Each hero who takes part draws 7 runes from the rune bag (R p.21).
+1. Each hero who takes part draws 7 runes from the rune bag (R p.21). The number 7 is the draw power of the hero dashboard, the same for every hero (R p.7).
 2. Each rune of the test type counts as 1 success. A Wild rune always counts as a success. A Dark rune never counts, unless an effect says otherwise (R p.21).
 3. The hero succeeds when the successes reach the difficulty of the test (R p.21).
 4. After every hero has drawn, the players check which outcome applies and follow it (R p.21).

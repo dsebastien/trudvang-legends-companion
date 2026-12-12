@@ -2,7 +2,13 @@
 
 ## The hero card
 
-A hero card shows the class, the starting health, the starting runes, the draw power, an exhaust effect and a Miss effect (R p.8). The draw power is the number of feat cards the hero draws in combat, and the number of runes drawn in combats and tests (R p.7). The Miss effect triggers when the hero card is exhausted and the Miss track is full (R p.20).
+A hero card shows the class, the starting health, the starting runes, an exhaust effect and a Miss effect (R p.8). The Miss effect triggers when the hero card is exhausted and the Miss track is full (R p.20).
+
+## Draw power
+
+The draw power is printed on the hero dashboard, not on the hero card (R p.7). It is the standard number of feat cards and runes that a hero draws: in a combat, 4 feat cards once and 3 runes at a time; in a test, 7 runes once (R p.7, p.21, p.25). Every hero dashboard prints the same numbers, so the draw power does not change from one hero to another.
+
+Card effects can add to these numbers. For example, an item with the "play a Feat" instant effect draws more feat cards in planning, in addition to the 4 (FAQ p.1).
 
 ## Classes
 
