@@ -10,6 +10,7 @@ Trudvang Legends Companion is a browser app for the Trudvang Legends board game.
 - `documentation/`: technical documentation for contributors and coding agents.
     - `adr/`: architecture decision records, `0001-slug.md`, one short paragraph each.
     - `plans/`: specs and plans.
+    - `rules/`: summaries of the game rules that the app models, with page references to the rulebook and the FAQ.
 
 ## Commands
 

@@ -1,0 +1,14 @@
+# Game rules for the app
+
+These files summarize the rules of Trudvang Legends that the app models. They are a summary for contributors, written in our own words. They are not a copy of the rulebook. When a summary and the rulebook disagree, the rulebook is correct.
+
+Each statement gives the page of the source. "R" is the rulebook and "FAQ" is the FAQ version 1.0 (see [Sources](sources.md)).
+
+- [Runes and the rune bag](runes-and-bag.md): rune types, starting runes, gained runes, the bag across an adventure.
+- [Combat](combat.md): planning, the Miss track, statuses, exhaust, resolution, the end of a combat.
+- [Tests](tests.md): test types and their runes, difficulty, successes.
+- [Feats and experience](feats-and-experience.md): feat levels, feat types, XP, level ups, Ultimate feats, Wyrd cards.
+- [Heroes and classes](heroes-and-classes.md): the classes, the confirmed class of each hero, what is still unknown.
+- [Sources](sources.md): the documents behind these summaries, and how reliable each one is.
+
+The domain terms are in [GLOSSARY.md](../../GLOSSARY.md). The decisions about how the app models these rules are in [adr/](../adr/).

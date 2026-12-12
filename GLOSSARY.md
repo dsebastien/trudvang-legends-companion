@@ -79,7 +79,7 @@ The version of a feat: Level I at the start, then Level II, then Legendary.
 One of the 2 bonus feats of a class. A hero takes 1 of them once every Level I feat is upgraded.
 
 **XP**:
-Experience tokens. A hero gains 1 XP when a combat frees the region of enemies, and from adventures.
+Experience tokens. A hero gains 1 XP when a combat frees the region of enemies, and from other game effects.
 _Avoid_: Experience points, EXP
 
 **Level up**:

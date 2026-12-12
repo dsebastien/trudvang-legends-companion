@@ -1,0 +1,56 @@
+# Heroes and classes
+
+## The hero card
+
+A hero card shows the class, the starting health, the starting runes, the draw power, an exhaust effect and a Miss effect (R p.8). The draw power is the number of feat cards the hero draws in combat, and the number of runes drawn in combats and tests (R p.7). The Miss effect triggers when the hero card is exhausted and the Miss track is full (R p.20).
+
+## Classes
+
+Each hero has a class. A class gives a starting item, 4 class feats and 2 Ultimate feats, and it changes some tests and some damage (R p.8). Only 1 hero of each class can play in a game (R p.8).
+
+The core box has 6 classes (R p.8):
+
+| Class         | Strength in the rules                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| Bard          | Insights about places and people. Good at Charisma tests.                                   |
+| Vitner Weaver | Spellcasters. Insights about enchantments, and their own Intelligence tests to cast spells. |
+| Dimwalker     | Priests of the gods. They often reduce damage and heal heroes.                              |
+| Warrior       | Strength tests.                                                                             |
+| Ranger        | Pathfinders and hunters.                                                                    |
+| Rogue         | Stealth. Good at Agility tests.                                                             |
+
+The Wildland and Westmark rules add the Warlord, Warlock and Sentinel classes. For game conditions, a Warlord counts as a Warrior, a Warlock as a Vitner Weaver and a Sentinel as a Ranger (expansion rules, as reported by the research of 2026-12-12; to check against the expansion books).
+
+## Confirmed classes of the heroes
+
+| Hero     | Class         | Box  | Confidence                                                |
+| -------- | ------------- | ---- | --------------------------------------------------------- |
+| Volgr    | Warrior       | Core | High: CMON Kickstarter class spotlight                    |
+| Maelling | Ranger        | Core | High: CMON Kickstarter class spotlight, rulebook examples |
+| Lydana   | Dimwalker     | Core | High: CMON Kickstarter class spotlight                    |
+| Kattly   | Vitner Weaver | Core | High: CMON Kickstarter class spotlight                    |
+| Briya    | Rogue         | Core | High: CMON Kickstarter class spotlight                    |
+| Felerion | Bard          | Core | High: CMON Kickstarter class spotlight                    |
+
+Secondary sources (artist portfolio labels, update titles) suggest these classes, but no rulebook or card confirms them. The app does not use them:
+
+| Hero     | Suggested class | Source                                          |
+| -------- | --------------- | ----------------------------------------------- |
+| Mordhan  | Bard            | Artist portfolio, Lost Stories heroes           |
+| Valvoja  | Dimwalker       | Artist portfolio, Lost Stories heroes           |
+| Snorri   | Warrior         | Artist portfolio, Lost Stories heroes           |
+| Tolgjar  | Vitner Weaver   | Artist portfolio, Lost Stories heroes           |
+| Ivor     | Ranger          | Artist portfolio ("Yvor, dwarf ranger")         |
+| Waldkarl | Warrior         | Artist portfolio ("Wardkarl")                   |
+| Ketil    | Dimwalker       | Kickstarter update title "The Cursed Dimwalker" |
+
+No source gives the class of Yrvvi, Agnarbork, Hjalamr (spelled "Hjalmar" in the Kickstarter updates), Dora, Mell or Iona.
+
+## Feat names
+
+No source gives the final names of the feats of each hero:
+
+- The 2019 Kickstarter class spotlights show prototype hands of 2 hero cards and 2 class cards per hero, for example Maelling's Longbow, Forsaken Sword, Hunter Traps and Concentration.
+- The rulebook examples use other names. Maelling has Tracking, Dodge, Focus, Quick Shot, Mighty Shot and Crippling Shot, and Lydana has Soul Shatter, Lindwurm's Blood, Troll's Strength and Silence (R p.25, p.32, p.33).
+- So the 2019 names are not the final card names. The app keeps no feat names in its catalog: players type the names from their cards.
+- The naming of the Legendary versions is not confirmed.

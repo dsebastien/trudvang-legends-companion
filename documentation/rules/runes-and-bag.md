@@ -1,0 +1,28 @@
+# Runes and the rune bag
+
+## Rune types
+
+There are 6 rune types: Water, Fire, Earth, Wind, Dark and Wild (R p.18).
+
+- A Wild rune fits any feat slot (R p.19). It counts as a success in every test (R p.21).
+- A Dark rune fits no feat slot, unless a card effect says otherwise (R p.19). It never counts as a success in a test (R p.21). A Dark rune drawn in combat goes to the Miss track (R p.19, p.25).
+- Each of the other 4 types belongs to one test type. See [Tests](tests.md).
+
+## The rune bag
+
+Each hero has a personal rune bag. Heroes draw runes from it in combats and in tests (R p.18).
+
+- The starting runes are printed on the hero card. They make up the bag at the start (R p.8, p.18).
+- During an adventure, effects add runes to the bag and remove runes from it (R p.18).
+- A removal is mandatory. A gain is optional, except for a Dark rune, which the hero must take (R p.18).
+- When a gain shows two rune types in one icon, the player chooses one of the two (R p.18).
+- When no token of the type is left in the box, the hero does not get the rune (R p.18).
+
+## Across an adventure
+
+At the end of an adventure, the players remove every rune that is not a starting rune from the bag. Then they store the bag with the hero (R p.33, "Adventure's end"). The next adventure starts again from the starting runes. The bag is not prepared again from the box (R p.33).
+
+## In the app
+
+- The default bag of each roster hero is the set of starting runes from the original Rune Draw app.
+- The app keeps the starting runes apart from the gained runes. "End adventure" removes the gained runes (decision of the combat grill, 2026-12-12).
