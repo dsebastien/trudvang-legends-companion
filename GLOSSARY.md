@@ -1,0 +1,95 @@
+# Trudvang Legends Companion
+
+The companion follows the rules of the Trudvang Legends board game. These terms come from the official rulebook and FAQ, and the app uses them with the same meaning.
+
+## Runes
+
+**Rune**:
+A token of one of 6 types: Water, Fire, Earth, Wind, Dark or Wild. Heroes draw runes to fill feat slots in combat and to score successes in tests.
+_Avoid_: Token, stone
+
+**Rune bag**:
+The bag of one hero, which holds every rune the hero owns during an adventure.
+_Avoid_: Pool, deck
+
+**Starting runes**:
+The runes printed on the hero card. They form the rune bag at the start of each adventure.
+
+**Gained rune**:
+A rune that a hero adds to the rune bag during an adventure. Gained runes leave the bag at the end of the adventure.
+
+**Wild rune**:
+A rune that fits any feat slot and counts as a success in every test.
+
+**Dark rune**:
+A rune that fits no feat slot and never counts as a success. A drawn Dark rune goes to the Miss track.
+
+## Combat
+
+**Combat**:
+A fight between the heroes and the enemies of their region. A combat has 2 steps: planning, then resolution.
+_Avoid_: Battle, fight
+
+**Planning**:
+The first step of a combat. Each hero draws 4 feat cards, then draws runes 3 at a time and places each rune on a feat slot or on the Miss track, until the hero stops or the Miss track is full.
+
+**Resolution**:
+The second step of a combat. The Miss track triggers its effect, then heroes use their feats and items and the enemies attack.
+
+**Miss track**:
+The 5 slots of the hero dashboard that take the runes that fit no feat slot. With 3 runes or fewer, the positive statuses of the hero trigger; with 4, nothing happens; with 5, the negative statuses trigger.
+_Avoid_: Miss pile, fail track
+
+**Exhaust**:
+To flip the hero card to its exhausted side. A player may exhaust the hero card in a combat or a test to return the last runes drawn to the rune bag.
+
+**Refresh**:
+To flip an exhausted hero card back. Only an effect with the refresh keyword refreshes a hero card.
+
+## Tests
+
+**Test**:
+A check of one type in which each participating hero draws 7 runes. A test succeeds when the successes reach the difficulty.
+
+**Test type**:
+The kind of test and its rune: Charisma (Wind), Agility (Earth), Intelligence (Water) or Strength (Fire).
+
+**Difficulty**:
+The number of successes a test needs.
+
+**Success**:
+A drawn rune that matches the test type, or a Wild rune.
+
+## Feats and experience
+
+**Feat**:
+An ability card that a hero uses in combat once each of its rune slots holds a rune. A feat is a Skill, an Attack or a Block.
+_Avoid_: Ability card, skill card
+
+**Feat deck**:
+The feat cards of the hero at their current level, from which the hero draws 4 cards at each combat.
+
+**Feat level**:
+The version of a feat: Level I at the start, then Level II, then Legendary.
+
+**Ultimate feat**:
+One of the 2 bonus feats of a class. A hero takes 1 of them once every Level I feat is upgraded.
+
+**XP**:
+Experience tokens. A hero gains 1 XP when a combat frees the region of enemies, and from adventures.
+_Avoid_: Experience points, EXP
+
+**Level up**:
+The spending of 3 XP to upgrade 1 feat to its next level.
+_Avoid_: Upgrade (alone)
+
+**Class**:
+The role of a hero, such as Warrior or Bard. A class gives 4 feats, 2 Ultimate feats and a starting item.
+
+## Campaign
+
+**Adventure**:
+One chapter of the campaign, played over several rounds. Gained runes leave the rune bag at its end.
+
+**Campaign**:
+A series of adventures that one party plays, saved by the app.
