@@ -10,6 +10,7 @@ import {
     missCount,
     missTrackEffect,
     missZone,
+    type CombatEnd,
     type MissZone,
     type RunePlace
 } from '../domain/combat'
@@ -30,8 +31,6 @@ const RESOLUTION_TEXT: Record<MissZone, string> = {
     neutral: 'Nothing happens',
     negative: 'Negative statuses trigger, the permanent one included'
 }
-
-type CombatEnd = 'victory' | 'over'
 
 const END_TEXT: Record<CombatEnd, { button: string; question: string }> = {
     victory: {
@@ -66,7 +65,7 @@ type Props = {
      * Ends the combat: every rune goes back in the bag. With the enemies defeated, each hero in
      * the combat gains 1 XP; "Combat over" gives none.
      */
-    onEnd: (enemiesDefeated: boolean) => void
+    onEnd: (end: CombatEnd) => void
 }
 
 type RuneProps = {
@@ -288,7 +287,7 @@ const CombatPanel = ({
                             className={`button button-small ${confirming === 'victory' ? 'button-primary' : 'button-danger'}`}
                             onClick={() => {
                                 setConfirming(null)
-                                onEnd(confirming === 'victory')
+                                onEnd(confirming)
                             }}
                         >
                             Confirm {END_TEXT[confirming].button.toLowerCase()}

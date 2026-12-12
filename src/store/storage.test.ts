@@ -364,7 +364,7 @@ describe('storage', () => {
             const campaign = inCombat()
             const ended = reducer(
                 { campaigns: [campaign] },
-                { type: 'combat/end', campaignId: campaign.id }
+                { type: 'combat/end', campaignId: campaign.id, end: 'over' }
             ).campaigns[0]
             if (!ended) throw new Error('No campaign')
             saveAppData({ campaigns: [ended] })
@@ -379,7 +379,7 @@ describe('storage', () => {
             const campaign = inCombat()
             const ended = reducer(
                 { campaigns: [campaign] },
-                { type: 'combat/end', campaignId: campaign.id, enemiesDefeated: true }
+                { type: 'combat/end', campaignId: campaign.id, end: 'victory' }
             ).campaigns[0]
             if (!ended) throw new Error('No campaign')
             expect(ended.characters[0]?.progress.xp).toBe(1)
@@ -463,7 +463,7 @@ describe('storage', () => {
             let state: AppData = { campaigns: [campaign] }
             state = reducer(state, { type: 'combat/draw', ...ids, runes: [Dark, Dark, Fire] })
             state = reducer(state, { type: 'combat/exhaust', ...ids })
-            state = reducer(state, { type: 'combat/end', campaignId: campaign.id })
+            state = reducer(state, { type: 'combat/end', campaignId: campaign.id, end: 'over' })
             state = reducer(state, { type: 'character/refresh', ...ids })
             state = reducer(state, { type: 'character/exhaust', ...ids })
             const [exhausted] = state.campaigns
