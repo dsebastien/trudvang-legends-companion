@@ -955,6 +955,21 @@ describe('reducer party combat', () => {
         )
     })
 
+    it('blocks a test for the heroes in a combat only, and a combat for a hero in a test', () => {
+        const { state, a, b, c } = party()
+        const test = { type: 'Strength', difficulty: 2 } as const
+        const seven = [Dark, Dark, Dark, Fire, Fire, Water, Water]
+        let next = reducer(state, { type: 'combat/start', ...a })
+        expect(reducer(next, { type: 'test/draw', ...a, test, runes: seven })).toBe(next)
+        next = reducer(next, { type: 'test/draw', ...b, test, runes: seven })
+        expect(characterOf(next, b.characterId)?.test).toEqual(test)
+        // B is in a test: a combat of B and C starts for C only.
+        next = reducer(next, { type: 'combat/start', ...c, others: [b.characterId] })
+        expect(combatsOf(next)[1]?.heroes.map((planning) => planning.characterId)).toEqual([
+            c.characterId
+        ])
+    })
+
     it('starts resolution when the last hero still planning leaves the party', () => {
         const { state, a, b } = party()
         let next = reducer(state, { type: 'combat/start', ...a, others: [b.characterId] })
