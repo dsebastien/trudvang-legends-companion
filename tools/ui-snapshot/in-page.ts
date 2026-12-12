@@ -1,0 +1,94 @@
+/**
+ * Functions that run inside the page, through Runtime.callFunctionOn. Each is self-contained:
+ * the tool sends its source text, so it must not use anything from outside its body.
+ */
+
+export type Offender = { element: string; right: number }
+
+export type Measure = {
+    /** The box of the element in document coordinates, in CSS pixels. */
+    box: { x: number; y: number; width: number; height: number }
+    page: { overflows: boolean; scrollWidth: number; clientWidth: number; scrollHeight: number }
+    element: { overflows: boolean; scrollWidth: number; clientWidth: number }
+    /** Descendants that stick out past the right edge of the element, or of the page. */
+    offenders: Offender[]
+}
+
+/** Measures `this` (an element) and the horizontal overflow of the page and of the element. */
+export function measure(this: Element): Measure {
+    const root = document.documentElement
+    const isPage = this === root
+    const rect = this.getBoundingClientRect()
+    const limit = isPage ? root.clientWidth : Math.min(rect.right, root.clientWidth)
+    const left = isPage ? 0 : Math.max(rect.left, 0)
+    // A descendant inside a box that clips or scrolls does not stick out of the page.
+    const clipped = (element: Element): boolean => {
+        for (let node = element.parentElement; node && node !== this; node = node.parentElement)
+            if (getComputedStyle(node).overflowX !== 'visible') return true
+        return false
+    }
+    const describe = (element: Element): string => {
+        const classes = [...element.classList].slice(0, 2).map((name) => `.${name}`)
+        const text = (element.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30)
+        return `${element.tagName.toLowerCase()}${classes.join('')}${text ? ` "${text}"` : ''}`
+    }
+    const sticking: Element[] = []
+    for (const element of this.querySelectorAll('*')) {
+        const box = element.getBoundingClientRect()
+        if (box.width === 0 || box.height === 0) continue
+        if ((box.right > limit + 1 || box.left < left - 1) && !clipped(element))
+            sticking.push(element)
+    }
+    // The deepest ones name the cause: their ancestors only stick out because of them.
+    const offenders: Offender[] = sticking
+        .filter(
+            (element) => !sticking.some((other) => other !== element && element.contains(other))
+        )
+        .slice(0, 5)
+        .map((element) => ({
+            element: describe(element),
+            right: Math.round(element.getBoundingClientRect().right)
+        }))
+    const elementOverflows =
+        this.scrollWidth > this.clientWidth + 1 ||
+        rect.right > root.clientWidth + 1 ||
+        rect.left < -1 ||
+        offenders.length > 0
+    return {
+        box: {
+            x: Math.max(0, rect.left + window.scrollX),
+            y: Math.max(0, rect.top + window.scrollY),
+            width: Math.ceil(isPage ? root.clientWidth : Math.min(rect.width, root.clientWidth)),
+            height: Math.ceil(isPage ? root.scrollHeight : rect.height)
+        },
+        page: {
+            overflows: root.scrollWidth > root.clientWidth + 1,
+            scrollWidth: root.scrollWidth,
+            clientWidth: root.clientWidth,
+            scrollHeight: root.scrollHeight
+        },
+        element: {
+            overflows: elementOverflows,
+            scrollWidth: this.scrollWidth,
+            clientWidth: this.clientWidth
+        },
+        offenders
+    }
+}
+
+/** Waits for the web fonts and the images of the page, then for two frames. */
+export async function settle(): Promise<void> {
+    await document.fonts.ready
+    await Promise.all(
+        [...document.images]
+            .filter((image) => !image.complete)
+            .map(
+                (image) =>
+                    new Promise((resolve) => {
+                        image.addEventListener('load', resolve, { once: true })
+                        image.addEventListener('error', resolve, { once: true })
+                    })
+            )
+    )
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+}
