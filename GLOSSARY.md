@@ -72,6 +72,12 @@ A drawn rune that matches the test type, or a Wild rune.
 An ability card that a hero uses in combat once each of its rune slots holds a rune. A feat is a Skill, an Attack or a Block.
 _Avoid_: Ability card, skill card
 
+**Rune slot**:
+A place on a feat card that takes one rune of a given type.
+
+**Dual slot**:
+A rune slot that takes a rune of either of 2 types.
+
 **Feat deck**:
 The feat cards of the hero at their current level, from which the hero draws 4 cards at each combat.
 
