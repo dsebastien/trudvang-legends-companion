@@ -9,7 +9,8 @@ import DisplayedRune from './displayed-rune'
 import { isTyping } from './keyboard'
 import UndoButton from './undo-button'
 import EndAdventure from './end-adventure'
-import { canLevelUp, heroLevel } from '../domain/progress'
+import { canLevelUp, classOf, heroLevel } from '../domain/progress'
+import ClassIcon from './class-icon'
 import { planningOf } from '../domain/combat'
 import { useWakeLock } from './use-wake-lock'
 
@@ -79,6 +80,10 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
                     >
                         <span className='switch-name'>
                             {index < 9 && <kbd aria-hidden='true'>{index + 1}</kbd>}
+                            <ClassIcon
+                                heroClass={classOf(character.progress, character.template)}
+                                size={18}
+                            />
                             {character.name}
                             {character.exhausted && (
                                 <span className='exhausted-mark' title='Hero card exhausted'>
