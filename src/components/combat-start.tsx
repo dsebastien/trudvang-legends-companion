@@ -38,6 +38,16 @@ const CombatStart = ({ heroes, activeId, onStart, onCancel }: Props) => {
                         <span>{hero.name}</span>
                     </label>
                 ))}
+                <button
+                    type='button'
+                    className='button button-quiet button-small'
+                    title='Pick every hero who is in no combat'
+                    onClick={() => {
+                        setPicked(heroes.map((hero) => hero.id))
+                    }}
+                >
+                    Whole party
+                </button>
             </div>
             <div className='toolbar'>
                 <button

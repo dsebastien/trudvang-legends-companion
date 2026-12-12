@@ -74,6 +74,10 @@ describe('party combat', () => {
         expect(within(picker()).getByLabelText('Lydana')).toBeChecked()
         expect(within(picker()).getByLabelText('Maelling')).not.toBeChecked()
         expect(within(picker()).getByLabelText('Kattly')).not.toBeChecked()
+        // Whole party checks every free hero.
+        await user.click(within(picker()).getByRole('button', { name: 'Whole party' }))
+        expect(within(picker()).getByLabelText('Maelling')).toBeChecked()
+        expect(within(picker()).getByLabelText('Kattly')).toBeChecked()
         // Cancel starts nothing.
         await user.click(screen.getByRole('button', { name: 'Cancel' }))
         expect(screen.queryByRole('region', { name: 'Combat planning' })).toBeNull()
