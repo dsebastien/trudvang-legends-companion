@@ -53,6 +53,16 @@ export type CampaignCharacter = {
     exhausted: boolean
 }
 
+/** The kind of a test. Each test type has its rune: see TEST_RUNE in src/domain/hero-test.ts. */
+export type TestType = 'Charisma' | 'Agility' | 'Intelligence' | 'Strength'
+
+/** A test of one hero, from the draw of its runes to its end. */
+export type HeroTest = {
+    type: TestType
+    /** The number of successes the test needs. */
+    difficulty: number
+}
+
 export type FeatLevel = 'I' | 'II' | 'Legendary'
 
 /** One of the 8 feat slots of a hero: 4 of the hero (hero-0 to hero-3), 4 of the class (class-0 to class-3). */
