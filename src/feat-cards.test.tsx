@@ -33,11 +33,8 @@ const handNames = () =>
         .queryAllByRole('listitem')
         .map((item) => item.querySelector('.feat-name')?.textContent)
 const choices = () => within(planning()).getByRole('group', { name: 'Pick your feat cards' })
-const choice = (name: string, index = 0) => {
-    const button = within(choices()).getAllByRole('button', { name: new RegExp(`^${name}`) })[index]
-    if (!button) throw new Error(`No card ${name}`)
-    return button
-}
+/** A card to pick, by its accessible name: a second copy of a card says "copy 2". */
+const choice = (name: string) => within(choices()).getByRole('button', { name })
 const progress = () => screen.getByRole('region', { name: 'Experience and feats' })
 const deckLine = () => within(progress()).getByText(/in the deck/)
 
@@ -119,11 +116,14 @@ describe('feat cards of a combat', () => {
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
 
         await user.click(choice('Tracking'))
-        await user.click(choice('Quick Shot', 1))
+        await user.click(choice('Quick Shot, copy 2'))
         await user.click(choice('Dodge'))
         await user.click(choice('Focus'))
         expect(handNames()).toEqual(['Tracking', 'Quick Shot', 'Dodge', 'Focus'])
         expect(choice('Tracking')).toHaveAttribute('aria-pressed', 'true')
+        // The 2 copies of a class card have their own names; the first copy keeps the card name.
+        expect(choice('Quick Shot')).toHaveAttribute('aria-pressed', 'false')
+        expect(choice('Dodge, copy 2')).toHaveTextContent('Dodge')
         // 4 cards: the others wait for an extra feat.
         expect(choice('Mighty Shot')).toBeDisabled()
         await user.click(within(planning()).getByRole('button', { name: 'Draw 1 more feat' }))
