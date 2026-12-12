@@ -4,10 +4,12 @@ import ranger from '../assets/classes/ranger.svg'
 import rogue from '../assets/classes/rogue.svg'
 import vitnerWeaver from '../assets/classes/vitner-weaver.svg'
 import warrior from '../assets/classes/warrior.svg'
+import { classOf } from '../domain/progress'
+import type { CampaignCharacter } from '../types'
 
 /**
- * The official icons of the core classes (rulebook, p. 8). The expansion classes have no icon in
- * an official source at hand, so they show none.
+ * The official icons of the core classes (rulebook, p. 8). The expansion classes (Warlord,
+ * Warlock, Sentinel) have no icon.
  */
 const ICONS: Partial<Record<string, string>> = {
     'Bard': bard,
@@ -18,7 +20,7 @@ const ICONS: Partial<Record<string, string>> = {
     'Warrior': warrior
 }
 
-type Props = { heroClass: string | null; size?: number }
+type Props = { heroClass: string | null; size?: number | undefined }
 
 /** The icon of a class, named "Warrior class". Nothing for a hero with no class or no icon. */
 const ClassIcon = ({ heroClass, size = 20 }: Props) => {
@@ -36,5 +38,14 @@ const ClassIcon = ({ heroClass, size = 20 }: Props) => {
         />
     )
 }
+
+/** The class icon of a hero: the class the players chose, else the one of the catalog. */
+export const HeroClassIcon = ({
+    character,
+    size
+}: {
+    character: CampaignCharacter
+    size?: number
+}) => <ClassIcon heroClass={classOf(character.progress, character.template)} size={size} />
 
 export default ClassIcon

@@ -35,9 +35,13 @@ const slotIndex = (slot: FeatSlot): number => Number(slot.slice(-1))
 
 export const isHeroSlot = (slot: FeatSlot): boolean => slot.startsWith('hero-')
 
+/** The class the catalog gives a hero of the roster, if any. */
+export const catalogClass = (template: CharacterName | null): string | null =>
+    template ? (HERO_FEATS[template]?.heroClass ?? null) : null
+
 /** The class of a hero: the one the players chose, else the one of the catalog. */
 export const classOf = (progress: Progress, template: CharacterName | null): string | null =>
-    progress.heroClass ?? (template ? (HERO_FEATS[template]?.heroClass ?? null) : null)
+    progress.heroClass ?? catalogClass(template)
 
 /** The Level I cards the catalog has for the hero (hero slots) or for its class (class slots). */
 const catalogCards = (
