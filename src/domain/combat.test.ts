@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { RuneType } from '../enums'
-import type { BagState, Combat, HeroPlanning, PlacedRune } from '../types'
+import type { BagState, Campaign, Combat, HeroPlanning, PlacedRune } from '../types'
+import { createCampaign, customCharacter } from './campaign'
 import { freshBag } from './bag'
 import { emptyProgress } from './progress'
 import {
@@ -19,8 +20,10 @@ import {
     moveRune,
     placeGroup,
     sendBackToBag,
+    canJoinCombat,
     canStartResolution,
     combatPhase,
+    nextCombatNumber,
     resolutionOf,
     startPlanning,
     startResolution,
@@ -417,6 +420,7 @@ describe('party combat', () => {
     it('waits for every hero in the combat to stop or fill the Miss track', () => {
         const combat: Combat = {
             id: 'region',
+            number: 1,
             heroes: [planningWith('lydana', 2, true), planningWith('ulf', 1, false)]
         }
         expect(stillPlanning(combat)).toEqual(['ulf'])
@@ -429,6 +433,7 @@ describe('party combat', () => {
         const full = placeGroup(bagOf(Dark, Dark), planningWith('ulf', 3, false), [Dark, Dark])
         const combat: Combat = {
             id: 'region',
+            number: 1,
             heroes: [planningWith('lydana', 2, true), full.planning]
         }
         expect(stillPlanning(combat)).toEqual([])
@@ -440,6 +445,7 @@ describe('party combat', () => {
     it('gives the phase of each hero: planning, waiting for the others, ready, resolution', () => {
         const combat: Combat = {
             id: 'region',
+            number: 1,
             heroes: [planningWith('lydana', 2, true), planningWith('ulf', 1, false)]
         }
         expect(combatPhase(combat, 'lydana')).toBe('waiting')
@@ -456,8 +462,39 @@ describe('party combat', () => {
         expect(canStartResolution(started)).toBe(false)
     })
 
+    it('gives a new combat the lowest number no running combat holds', () => {
+        const numbered = (...numbers: number[]): Combat[] =>
+            numbers.map((number) => ({ id: `c${number}`, number, heroes: [] }))
+        expect(nextCombatNumber([])).toBe(1)
+        expect(nextCombatNumber(numbered(1, 2))).toBe(3)
+        expect(nextCombatNumber(numbered(2, 3))).toBe(1)
+        expect(nextCombatNumber(numbered(1, 3))).toBe(2)
+    })
+
+    it('lets a hero join a new combat only when in no combat and in no test', () => {
+        const [lydana, ulf, brann] = ['Lydana', 'Ulf', 'Brann'].map((name) => customCharacter(name))
+        if (!lydana || !ulf || !brann) throw new Error('No hero')
+        const campaign: Campaign = {
+            ...createCampaign('Winter', [
+                lydana,
+                ulf,
+                { ...brann, test: { type: 'Strength', difficulty: 2 } }
+            ]),
+            combats: [{ id: 'region', number: 1, heroes: [planningWith(lydana.id, 0, false)] }]
+        }
+        expect(campaign.characters.map((hero) => canJoinCombat(campaign, hero))).toEqual([
+            false,
+            true,
+            false
+        ])
+    })
+
     it('keeps the effect frozen once resolution has started', () => {
-        const combat: Combat = { id: 'region', heroes: [planningWith('lydana', 3, true)] }
+        const combat: Combat = {
+            id: 'region',
+            number: 1,
+            heroes: [planningWith('lydana', 3, true)]
+        }
         const started = startResolution(combat, ready)
         // A later exhaust or refresh does not change the effect shown.
         expect(startResolution(started, () => true)).toBe(started)

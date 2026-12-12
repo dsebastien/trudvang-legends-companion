@@ -2,6 +2,7 @@ import { RuneType } from '../enums'
 import type {
     BagState,
     Campaign,
+    CampaignCharacter,
     Combat,
     HeroPlanning,
     MissTrackEffect,
@@ -81,6 +82,17 @@ export const combatOf = (campaign: Campaign, characterId: string): Combat | unde
         combat.heroes.some((planning) => planning.characterId === characterId)
     )
 
+/** True when a hero may start or join a new combat: the hero is in no combat and in no test. */
+export const canJoinCombat = (campaign: Campaign, character: CampaignCharacter): boolean =>
+    !combatOf(campaign, character.id) && !character.test
+
+/** The number of a new combat: the lowest number that no running combat holds, from 1. */
+export const nextCombatNumber = (combats: Combat[]): number => {
+    let number = 1
+    while (combats.some((combat) => combat.number === number)) number++
+    return number
+}
+
 /** The planning of a hero in a combat of the campaign, or undefined when the hero is in none. */
 export const planningOf = (campaign: Campaign, characterId: string): HeroPlanning | undefined =>
     combatOf(campaign, characterId)?.heroes.find((planning) => planning.characterId === characterId)
@@ -138,7 +150,7 @@ export const combatPhase = (combat: Combat, characterId: string): CombatPhase =>
 /** What a hero's combat panel shows about the combat the hero is in. */
 export type CombatParty = {
     combatId: string
-    /** The place of the combat among the combats of the campaign, from 1. */
+    /** The number of the combat, kept while it runs. */
     number: number
     /** The names of the heroes in the combat. */
     heroes: string[]
@@ -157,7 +169,7 @@ export const combatParty = (campaign: Campaign, characterId: string): CombatPart
         campaign.characters.find((character) => character.id === id)?.name ?? ''
     return {
         combatId: combat.id,
-        number: campaign.combats.indexOf(combat) + 1,
+        number: combat.number,
         heroes: combat.heroes.map((planning) => nameOf(planning.characterId)),
         stillPlanning: stillPlanning(combat).map(nameOf),
         phase: combatPhase(combat, characterId),

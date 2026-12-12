@@ -8,7 +8,8 @@ import {
     createCampaign,
     customCharacter,
     logEntry,
-    MAX_UNDO_ENTRIES
+    MAX_UNDO_ENTRIES,
+    newId
 } from '../domain/campaign'
 import { totalDrawn } from '../domain/luck'
 import { changeXp, levelUp, renameFeat } from '../domain/progress'
@@ -421,7 +422,7 @@ describe('reducer combat', () => {
             bag: result.bag,
             entry: logEntry('draw', result.drawn)
         })
-        next = reducer(next, { type: 'combat/start', ...ids })
+        next = reducer(next, { type: 'combat/start', combatId: newId(), ...ids })
         expect(heroOf(next)?.bag.drawn).toEqual([])
         expect(heroOf(next)?.bag.inBag).toHaveLength(15)
         expect(heroOf(next)?.log[0]?.kind).toBe('reset')
@@ -432,7 +433,7 @@ describe('reducer combat', () => {
     it('places a combat draw and adds it to the draw log and the luck stats', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }
-        let next = reducer(state, { type: 'combat/start', ...ids })
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...ids })
         next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
         const planning = combatOf(next)?.heroes[0]
         expect(planning?.missTrack.map((rune) => rune.type)).toEqual([Dark])
@@ -448,7 +449,7 @@ describe('reducer combat', () => {
     it('moves a rune to the Miss track and stops drawing', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }
-        let next = reducer(state, { type: 'combat/start', ...ids })
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...ids })
         next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
         next = reducer(next, { type: 'combat/move', ...ids, from: 'feats', index: 0 })
         expect(combatOf(next)?.heroes[0]?.missTrack.map((rune) => rune.type)).toEqual([Dark, Fire])
@@ -461,7 +462,7 @@ describe('reducer combat', () => {
     it('undoes each combat action, the combat with the hero', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }
-        const started = reducer(state, { type: 'combat/start', ...ids })
+        const started = reducer(state, { type: 'combat/start', combatId: newId(), ...ids })
         const drawn = reducer(started, {
             type: 'combat/draw',
             ...ids,
@@ -484,7 +485,7 @@ describe('reducer combat', () => {
     it('keeps the combat when an action that does not touch it is undone', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }
-        let next = reducer(state, { type: 'combat/start', ...ids })
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...ids })
         next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
         next = reducer(next, { type: 'character/rune', ...ids, rune: Fire, delta: 1 })
         next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
@@ -494,7 +495,7 @@ describe('reducer combat', () => {
     it('keeps the runes of a hero in combat in line with the planning', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }
-        let next = reducer(state, { type: 'combat/start', ...ids })
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...ids })
         next = reducer(next, { type: 'combat/draw', ...ids, runes: [Fire, Fire, Water] })
         // Both Fire runes are on the table: the free mode and the bag reset must not take them.
         expect(reducer(next, { type: 'character/rune', ...ids, rune: Fire, delta: -1 })).toBe(next)
@@ -510,7 +511,7 @@ describe('reducer combat', () => {
     it('drops a removed hero from the combat', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }
-        let next = reducer(state, { type: 'combat/start', ...ids })
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...ids })
         next = reducer(next, { type: 'character/remove', ...ids })
         expect(combatOf(next)).toBeNull()
     })
@@ -518,7 +519,7 @@ describe('reducer combat', () => {
     it('sends a rune of the last group back to the bag once the Miss track is full', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }
-        let next = reducer(state, { type: 'combat/start', ...ids })
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...ids })
         next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Dark, Dark] })
         next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Dark, Fire] })
         const sent = reducer(next, { type: 'combat/send-back', ...ids, index: 0 })
@@ -533,7 +534,7 @@ describe('reducer combat', () => {
     it('ends a combat with every rune back in the bag, as one undo step', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }
-        let next = reducer(state, { type: 'combat/start', ...ids })
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...ids })
         next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
         const ended = end(next, 'over')
         expect(combatOf(ended)).toBeNull()
@@ -559,7 +560,12 @@ describe('reducer combat', () => {
             progress: changeXp(hero.progress, 2),
             undoKind: 'xp'
         })
-        next = reducer(next, { type: 'combat/start', ...ids, others: [other.id] })
+        next = reducer(next, {
+            type: 'combat/start',
+            combatId: newId(),
+            ...ids,
+            others: [other.id]
+        })
         next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
         next = reducer(next, { type: 'combat/stop', ...ids })
         next = reducer(next, { type: 'combat/stop', ...otherIds })
@@ -595,7 +601,7 @@ describe('reducer combat', () => {
     it('exhausts the hero card in planning: the last group returns to the bag', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }
-        let next = reducer(state, { type: 'combat/start', ...ids })
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...ids })
         next = reducer(next, { type: 'combat/draw', ...ids, runes: [Fire, Water, Dark] })
         const drawn = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Dark, Fire] })
         const exhausted = reducer(drawn, { type: 'combat/exhaust', ...ids })
@@ -622,11 +628,11 @@ describe('reducer combat', () => {
     it('keeps the exhausted card across combats until a refresh, each step undoable', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }
-        let next = reducer(state, { type: 'combat/start', ...ids })
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...ids })
         next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
         next = reducer(next, { type: 'combat/exhaust', ...ids })
         next = end(next, 'over')
-        next = reducer(next, { type: 'combat/start', ...ids })
+        next = reducer(next, { type: 'combat/start', combatId: newId(), ...ids })
         expect(heroOf(next)?.exhausted).toBe(true)
         next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
         expect(reducer(next, { type: 'combat/exhaust', ...ids })).toBe(next)
@@ -644,7 +650,7 @@ describe('reducer combat', () => {
     it('flips the hero card on a forced exhaust, with no rune back to the bag', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }
-        let next = reducer(state, { type: 'combat/start', ...ids })
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...ids })
         next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
         const forced = reducer(next, { type: 'character/exhaust', ...ids })
         expect(heroOf(forced)?.exhausted).toBe(true)
@@ -662,7 +668,7 @@ describe('reducer combat', () => {
     it('does not end the adventure during a combat', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }
-        let next = reducer(state, { type: 'combat/start', ...ids })
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...ids })
         next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Fire, Water] })
         expect(reducer(next, { type: 'campaign/end-adventure', campaignId: campaign.id })).toBe(
             next
@@ -721,7 +727,7 @@ describe('reducer tests', () => {
     it('refuses a test during a combat, a second draw, and a difficulty out of 1 to 7', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }
-        const inCombat = reducer(state, { type: 'combat/start', ...ids })
+        const inCombat = reducer(state, { type: 'combat/start', combatId: newId(), ...ids })
         expect(reducer(inCombat, { type: 'test/draw', ...ids, test: strength, runes: first })).toBe(
             inCombat
         )
@@ -739,7 +745,7 @@ describe('reducer tests', () => {
             drawn
         )
         // No combat starts during a test.
-        expect(reducer(drawn, { type: 'combat/start', ...ids })).toBe(drawn)
+        expect(reducer(drawn, { type: 'combat/start', combatId: newId(), ...ids })).toBe(drawn)
     })
 
     it('exhausts the hero card and draws again once, then undoes it', () => {
@@ -838,7 +844,12 @@ describe('reducer party combat', () => {
 
     it('starts one combat for several heroes of a region, as one undo step', () => {
         const { state, a, b } = party()
-        const started = reducer(state, { type: 'combat/start', ...a, others: [b.characterId] })
+        const started = reducer(state, {
+            type: 'combat/start',
+            combatId: newId(),
+            ...a,
+            others: [b.characterId]
+        })
         expect(combatsOf(started)).toHaveLength(1)
         expect(combatsOf(started)[0]?.heroes.map((planning) => planning.characterId)).toEqual([
             a.characterId,
@@ -849,16 +860,26 @@ describe('reducer party combat', () => {
         expect(steps[1]?.group).toBe(steps[0]?.group)
         expect(steps[0]?.group).toBeDefined()
         // A hero is in one combat at most: no second start, no join.
-        expect(reducer(started, { type: 'combat/start', ...b })).toBe(started)
-        expect(reducer(started, { type: 'combat/start', ...a, others: [b.characterId] })).toBe(
-            started
-        )
+        expect(reducer(started, { type: 'combat/start', combatId: newId(), ...b })).toBe(started)
+        expect(
+            reducer(started, {
+                type: 'combat/start',
+                combatId: newId(),
+                ...a,
+                others: [b.characterId]
+            })
+        ).toBe(started)
         expect(combatsOf(undo(started))).toEqual([])
     })
 
     it('keeps the planning of each hero on its own', () => {
         const { state, a, b } = party()
-        let next = reducer(state, { type: 'combat/start', ...a, others: [b.characterId] })
+        let next = reducer(state, {
+            type: 'combat/start',
+            combatId: newId(),
+            ...a,
+            others: [b.characterId]
+        })
         next = reducer(next, { type: 'combat/draw', ...a, runes: [Dark, Fire, Water] })
         next = reducer(next, { type: 'combat/draw', ...b, runes: [Dark, Dark, Dark] })
         next = reducer(next, { type: 'combat/stop', ...a })
@@ -873,7 +894,12 @@ describe('reducer party combat', () => {
 
     it('starts resolution on demand once every hero of the combat is done, then locks it', () => {
         const { state, a, b } = party()
-        let next = reducer(state, { type: 'combat/start', ...a, others: [b.characterId] })
+        let next = reducer(state, {
+            type: 'combat/start',
+            combatId: newId(),
+            ...a,
+            others: [b.characterId]
+        })
         next = reducer(next, { type: 'combat/draw', ...a, runes: [Dark, Fire, Water] })
         next = reducer(next, { type: 'combat/draw', ...b, runes: [Dark, Dark, Dark] })
         next = reducer(next, { type: 'combat/stop', ...a })
@@ -908,8 +934,13 @@ describe('reducer party combat', () => {
 
     it('runs two combats at once and ends each on its own', () => {
         const { state, a, b, c } = party()
-        let next = reducer(state, { type: 'combat/start', ...a })
-        next = reducer(next, { type: 'combat/start', ...b, others: [c.characterId] })
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...a })
+        next = reducer(next, {
+            type: 'combat/start',
+            combatId: newId(),
+            ...b,
+            others: [c.characterId]
+        })
         next = reducer(next, { type: 'combat/draw', ...a, runes: [Dark, Fire, Water] })
         next = reducer(next, { type: 'combat/draw', ...b, runes: [Dark, Fire, Water] })
         next = reducer(next, { type: 'combat/draw', ...c, runes: [Dark, Fire, Water] })
@@ -972,16 +1003,42 @@ describe('reducer party combat', () => {
         )
     })
 
+    it('gives each combat the lowest free number, kept while it runs', () => {
+        const { state, a, b, c } = party()
+        let next = reducer(state, { type: 'combat/start', combatId: 'first', ...a })
+        next = reducer(next, { type: 'combat/start', combatId: 'second', ...b })
+        expect(combatsOf(next).map((combat) => [combat.id, combat.number])).toEqual([
+            ['first', 1],
+            ['second', 2]
+        ])
+        // A combat id already in use starts nothing.
+        expect(reducer(next, { type: 'combat/start', combatId: 'second', ...c })).toBe(next)
+        next = reducer(next, {
+            type: 'combat/end',
+            campaignId: a.campaignId,
+            combatId: 'first',
+            end: 'over'
+        })
+        expect(combatsOf(next).map((combat) => combat.number)).toEqual([2])
+        next = reducer(next, { type: 'combat/start', combatId: 'third', ...c })
+        expect(combatsOf(next).map((combat) => combat.number)).toEqual([2, 1])
+    })
+
     it('blocks a test for the heroes in a combat only, and a combat for a hero in a test', () => {
         const { state, a, b, c } = party()
         const test = { type: 'Strength', difficulty: 2 } as const
         const seven = [Dark, Dark, Dark, Fire, Fire, Water, Water]
-        let next = reducer(state, { type: 'combat/start', ...a })
+        let next = reducer(state, { type: 'combat/start', combatId: newId(), ...a })
         expect(reducer(next, { type: 'test/draw', ...a, test, runes: seven })).toBe(next)
         next = reducer(next, { type: 'test/draw', ...b, test, runes: seven })
         expect(characterOf(next, b.characterId)?.test).toEqual(test)
         // B is in a test: a combat of B and C starts for C only.
-        next = reducer(next, { type: 'combat/start', ...c, others: [b.characterId] })
+        next = reducer(next, {
+            type: 'combat/start',
+            combatId: newId(),
+            ...c,
+            others: [b.characterId]
+        })
         expect(combatsOf(next)[1]?.heroes.map((planning) => planning.characterId)).toEqual([
             c.characterId
         ])
@@ -989,7 +1046,12 @@ describe('reducer party combat', () => {
 
     it('lets resolution start when the last hero still planning leaves the party', () => {
         const { state, a, b } = party()
-        let next = reducer(state, { type: 'combat/start', ...a, others: [b.characterId] })
+        let next = reducer(state, {
+            type: 'combat/start',
+            combatId: newId(),
+            ...a,
+            others: [b.characterId]
+        })
         next = reducer(next, { type: 'combat/draw', ...a, runes: [Dark, Fire, Water] })
         next = reducer(next, { type: 'combat/stop', ...a })
         next = reducer(next, { type: 'character/remove', ...b })

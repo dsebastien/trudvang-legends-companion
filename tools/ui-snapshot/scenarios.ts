@@ -117,7 +117,7 @@ export const SCENARIOS: Record<string, Scenario> = {
         build: () => {
             const rng = seededRandom(31)
             return party()
-                .act(Lydana, (ids) => ({ type: 'combat/start', ...ids }))
+                .act(Lydana, (ids) => ({ type: 'combat/start', combatId: newId(), ...ids }))
                 .drawGroup(Lydana, rng)
                 .drawGroup(Lydana, rng)
                 .state()
@@ -128,7 +128,7 @@ export const SCENARIOS: Record<string, Scenario> = {
             'Lydana with a full Miss track and an exhausted hero card, after an exhaust in planning.',
         build: () =>
             party()
-                .act(Lydana, (ids) => ({ type: 'combat/start', ...ids }))
+                .act(Lydana, (ids) => ({ type: 'combat/start', combatId: newId(), ...ids }))
                 .placeGroup(Lydana, [Dark, Dark, Dark])
                 .act(Lydana, (ids) => ({ type: 'combat/exhaust', ...ids }))
                 .placeGroup(Lydana, [Dark, Dark, Water])
