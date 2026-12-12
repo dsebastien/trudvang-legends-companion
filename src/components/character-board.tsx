@@ -1,17 +1,5 @@
 import { useContext, useEffect, useState } from 'react'
-import {
-    canDraw,
-    canExhaust,
-    canTest,
-    DRAW_SIZE,
-    drawRunes,
-    exhaust,
-    pickRunes,
-    regularDrawSize,
-    returnAll,
-    returnRune,
-    TEST_SIZE
-} from '../domain/bag'
+import { canFreeDraw, DRAW_SIZE, freeDrawSize, pickRunes, TEST_SIZE } from '../domain/bag'
 import {
     canDrawGroup,
     canJoinCombat,
@@ -20,16 +8,16 @@ import {
     type RunePlace
 } from '../domain/combat'
 import { testDrawSize } from '../domain/hero-test'
-import { logEntry, newId } from '../domain/campaign'
+import { newId } from '../domain/campaign'
 import { AppContext } from '../store/app-context'
-import type { BagState, CampaignCharacter, HeroPlanning, LogEntry, LogKind } from '../types'
+import type { CampaignCharacter, HeroPlanning, LogKind } from '../types'
 import CombatPanel from './combat-panel'
 import TestPanel, { type TestChoice } from './test-panel'
 import CombatStart from './combat-start'
+import FreeDrawPanel from './free-draw-panel'
 import HeroCard from './hero-card'
 import DisplayedRune from './displayed-rune'
 import OddsPanel from './odds-panel'
-import RenderDraw from './render-draw'
 import BagContents from './bag-contents'
 import RuneList from './rune-list'
 import { isTyping } from './keyboard'
@@ -65,54 +53,41 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
     const [picking, setPicking] = useState(false)
     const campaign = state.campaigns.find((item) => item.id === campaignId)
     // The heroes who can start a combat: a hero is in one combat at most, and not in a test.
-    const free = (campaign?.characters ?? []).filter(
+    const available = (campaign?.characters ?? []).filter(
         (item) => campaign && canJoinCombat(campaign, item)
     )
     const { bag } = character
     const ids = { campaignId, characterId: character.id }
-    const drawSize = regularDrawSize(bag)
     const { test: heroTest } = character
     // The test the player sets up before the draw: open, and its type and difficulty (the last used).
     const [choosing, setChoosing] = useState(false)
     const [choice, setChoice] = useState<TestChoice>({ type: null, difficulty: 1 })
     const mode: BoardMode = planning ? 'combat' : heroTest !== null || choosing ? 'test' : 'free'
+    // The number of runes of the next free draw, kept within the runes in the bag.
+    const [freeCount, setFreeCount] = useState(1)
+    const freeSize = freeDrawSize(bag, freeCount)
+    // The free draw is there only out of a combat and a test.
+    const freeOpen = mode === 'free'
 
-    const commit = (next: BagState, entry?: LogEntry) => {
-        dispatch({ type: 'bag/set', ...ids, bag: next, entry })
+    // The draw is random, so it happens here; the reducer moves the runes it receives.
+    const freeDraw = () => {
+        if (!freeOpen || !canFreeDraw(bag, freeSize)) return
+        dispatch({ type: 'free/draw', ...ids, runes: pickRunes(bag.inBag, freeSize).picked })
     }
 
-    const draw = (amount: number) => {
-        if (!canDraw(bag, amount)) return
-        const result = drawRunes(bag, amount, 'free')
-        commit(result.bag, logEntry('draw', result.drawn))
+    const freeReturn = (index: number) => {
+        if (!freeOpen || bag.drawn[index] === undefined) return
+        dispatch({ type: 'free/return', ...ids, index })
     }
 
-    const test = () => {
-        if (!canTest(bag)) return
-        const result = drawRunes(bag, TEST_SIZE, 'test')
-        commit(result.bag, logEntry('test', result.drawn))
-    }
-
-    const onExhaust = () => {
-        if (!canExhaust(bag)) return
-        const result = exhaust(bag)
-        commit(result.bag, logEntry('exhaust', result.returned))
-    }
-
-    const onReturnAll = () => {
-        if (bag.drawn.length === 0) return
-        const result = returnAll(bag)
-        commit(result.bag, logEntry('reset', result.returned))
-    }
-
-    const onReturnOne = (index: number) => {
-        const result = returnRune(bag, index)
-        if (result.returned.length > 0) commit(result.bag, logEntry('return', result.returned))
+    const freeReturnAll = () => {
+        if (!freeOpen || bag.drawn.length === 0) return
+        dispatch({ type: 'free/return-all', ...ids })
     }
 
     // With other heroes free to fight, the player picks the heroes of the region first.
     const startCombat = () => {
-        if (free.some((item) => item.id !== character.id)) setPicking(true)
+        if (available.some((item) => item.id !== character.id)) setPicking(true)
         else dispatch({ type: 'combat/start', ...ids, combatId: newId() })
     }
 
@@ -160,7 +135,8 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
     }
 
     const startResolution = () => {
-        if (party) dispatch({ type: 'combat/resolve', campaignId, combatId: party.combatId })
+        if (party?.phase === 'ready')
+            dispatch({ type: 'combat/resolve', campaignId, combatId: party.combatId })
     }
 
     const endCombat = (end: CombatEnd) => {
@@ -186,13 +162,19 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
         dispatch({ type: 'test/redraw', ...ids, runes: testPick() })
     }
 
+    // A test closes the picker of a combat: one flow at a time.
+    const openTest = () => {
+        setPicking(false)
+        setChoosing(true)
+    }
+
     const testEnd = () => {
         dispatch({ type: 'test/end', ...ids })
         setChoosing(false)
     }
 
     const drawPanel = () => {
-        if (planning && party)
+        if (mode === 'combat' && planning && party)
             return (
                 <CombatPanel
                     bag={bag}
@@ -225,40 +207,38 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                 />
             )
         return (
-            <section className='rune-panel drawn-panel' aria-label='Drawn runes'>
-                <div className='panel-heading'>
-                    <div>
-                        <span className='section-kicker'>
-                            {bag.mode === 'test' ? 'Test' : 'Your turn'}
-                        </span>
-                        <h2>Drawn runes</h2>
-                    </div>
-                    <span className='panel-count'>{bag.drawn.length} / 7</span>
-                </div>
-                {bag.drawn.length === 0 ? (
-                    <div className='empty-runes'>
-                        <span className='empty-runes-mark' aria-hidden='true'>
-                            ✧
-                        </span>
-                        <p>Your runes will appear here</p>
-                        <span>Choose Draw or Test to begin</span>
-                    </div>
-                ) : bag.mode === 'test' ? (
-                    <RuneList runes={bag.drawn} size={48} />
-                ) : (
-                    <>
-                        <RenderDraw runes={bag.drawn} onReturn={onReturnOne} />
-                        <p className='edit-hint'>Tap a rune to put it back in the bag.</p>
-                    </>
-                )}
-            </section>
+            <FreeDrawPanel
+                bag={bag}
+                count={freeSize}
+                onCount={setFreeCount}
+                onDraw={freeDraw}
+                onReturn={freeReturn}
+                onReturnAll={freeReturnAll}
+            />
         )
     }
 
-    // Shortcuts for the table: D draws, S draws one, T tests, E exhausts, R puts all back.
+    // Shortcuts for the table. Out of a combat and a test: C starts a combat (or opens the picker
+    // of heroes), T opens a test, F makes a free draw, R puts it back. While the picker is open,
+    // only Escape (close it, checked first) and X act. In a combat: D draws 3, S stops, E exhausts the hero card,
+    // V starts resolution. In a test: D or T draws, E exhausts and draws again. X adds 1 XP.
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
-            if (event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return
+            // Escape closes the picker of heroes, also after a tap on one of its check boxes.
+            if (picking && event.key === 'Escape') {
+                event.preventDefault()
+                setPicking(false)
+                return
+            }
+            // A held key repeats its keydown: one press is one action, so a held F or D draws once.
+            if (
+                event.repeat ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.altKey ||
+                isTyping(event.target)
+            )
+                return
             const addXp = () => {
                 dispatch({
                     type: 'character/progress',
@@ -267,25 +247,20 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     undoKind: 'xp'
                 })
             }
-            // In a combat, D draws the next group of 3 and the free draw keys do nothing.
-            // In a test, D draws the test runes and E exhausts the hero card to draw again.
-            const keys: Record<BoardMode, Record<string, () => void>> = {
-                combat: { d: combatDraw, e: combatExhaust, x: addXp },
-                test: { d: testDraw, e: testRedraw, x: addXp },
-                free: {
-                    d: () => {
-                        draw(drawSize)
-                    },
-                    s: () => {
-                        draw(1)
-                    },
-                    t: test,
-                    e: onExhaust,
-                    r: onReturnAll,
+            const keys: Record<BoardMode | 'picking', Record<string, () => void>> = {
+                combat: {
+                    d: combatDraw,
+                    s: combatStop,
+                    e: combatExhaust,
+                    v: startResolution,
                     x: addXp
-                }
+                },
+                test: { d: testDraw, t: testDraw, e: testRedraw, x: addXp },
+                free: { c: startCombat, t: openTest, f: freeDraw, r: freeReturnAll, x: addXp },
+                picking: { x: addXp }
             }
-            const action = keys[mode][event.key.toLowerCase()]
+            const action =
+                keys[mode === 'free' && picking ? 'picking' : mode][event.key.toLowerCase()]
             if (action) {
                 event.preventDefault()
                 action()
@@ -318,7 +293,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                         <span>Drawn</span>
                         <strong>
                             {bag.drawn.length}
-                            {mode !== 'combat' && <small> / 7</small>}
+                            {mode === 'test' && <small> / {TEST_SIZE}</small>}
                         </strong>
                     </div>
                     <div>
@@ -363,75 +338,26 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     <div className='action-buttons'>
                         <button
                             type='button'
-                            className='button button-secondary'
+                            className='button button-primary'
                             onClick={startCombat}
+                            title='Shortcut: C'
                         >
                             <span aria-hidden='true'>⚔</span> Start combat
                         </button>
                         <button
                             type='button'
                             className='button button-secondary'
-                            onClick={() => {
-                                setChoosing(true)
-                            }}
-                        >
-                            <span aria-hidden='true'>◈</span> Test
-                        </button>
-                        <button
-                            type='button'
-                            className='button button-primary'
-                            disabled={!canDraw(bag, drawSize)}
-                            onClick={() => {
-                                draw(drawSize)
-                            }}
-                            title='Shortcut: D'
-                        >
-                            <span aria-hidden='true'>✦</span> Draw {drawSize === 0 ? 3 : drawSize}
-                        </button>
-                        <button
-                            type='button'
-                            className='button button-secondary'
-                            disabled={!canDraw(bag, 1)}
-                            onClick={() => {
-                                draw(1)
-                            }}
-                            title='Shortcut: S'
-                        >
-                            Draw 1
-                        </button>
-                        <button
-                            type='button'
-                            className='button button-secondary'
-                            disabled={!canTest(bag)}
-                            onClick={test}
+                            onClick={openTest}
                             title='Shortcut: T'
                         >
-                            Test 7
-                        </button>
-                        <button
-                            type='button'
-                            className='button button-quiet'
-                            disabled={!canExhaust(bag)}
-                            onClick={onExhaust}
-                            title='Shortcut: E'
-                        >
-                            <span aria-hidden='true'>↶</span> Exhaust 3
-                        </button>
-                        <button
-                            type='button'
-                            className='button button-quiet'
-                            disabled={bag.drawn.length === 0}
-                            onClick={onReturnAll}
-                            title='Shortcut: R'
-                        >
-                            Put all back
+                            <span aria-hidden='true'>◈</span> Test
                         </button>
                     </div>
                 </section>
             )}
             {mode === 'free' && picking && (
                 <CombatStart
-                    heroes={free}
+                    heroes={available}
                     activeId={character.id}
                     onStart={startCombatWith}
                     onCancel={() => {
@@ -459,7 +385,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
             <OddsPanel
                 key={`${character.id}-${mode}`}
                 inBag={bag.inBag}
-                defaultDraws={{ combat: DRAW_SIZE, test: TEST_SIZE, free: drawSize }[mode]}
+                defaultDraws={{ combat: DRAW_SIZE, test: TEST_SIZE, free: freeSize }[mode]}
             />
             <LuckPanel
                 luck={character.luck}
@@ -471,7 +397,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
             <BagContents
                 campaignId={campaignId}
                 character={character}
-                lockedBy={mode === 'free' ? undefined : mode}
+                lockedBy={planning ? 'combat' : heroTest !== null ? 'test' : undefined}
             />
             <div className='board-columns'>
                 <section className='rune-panel' aria-labelledby='log-heading'>

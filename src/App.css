@@ -2187,6 +2187,42 @@ kbd {
     padding-top: 13px;
 }
 
+/* The free draw: the number of runes, Draw and Put all back on one row. */
+.free-draw-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 0 6px;
+}
+
+.free-draw-actions .target-stepper {
+    padding: 5px 6px;
+    border: 1px solid rgb(255 255 255 / 5%);
+    border-radius: 12px;
+    background: rgb(0 0 0 / 13%);
+}
+
+/* The typed number of runes, between − and +. */
+.free-draw-count {
+    width: 3.4em;
+    height: 32px;
+    padding: 0 4px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 9px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.free-draw-count:focus-visible {
+    outline: 2px solid var(--color-gold-bright);
+    outline-offset: 1px;
+}
+
 .combat-status {
     margin: 12px 0 0;
     color: var(--color-muted);

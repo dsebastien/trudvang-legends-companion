@@ -1,10 +1,6 @@
 import type { RuneType } from '../enums'
 import { runeOrder } from '../k'
-import type { BagState, DrawMode, Rune } from '../types'
-
-/** The old free mode: at most 7 runes on the table, Exhaust 3 returns 3. */
-export const MAX_DRAWN = 7
-export const EXHAUST_SIZE = 3
+import type { BagState, Rune } from '../types'
 
 /** The runes a combat draw takes at a time. */
 export const DRAW_SIZE = 3
@@ -24,22 +20,6 @@ export const freshBag = (runes: Rune[]): BagState => ({
     drawn: [],
     mode: null
 })
-
-/** How many runes a regular draw takes right now (up to three, within the seven-rune limit). */
-export const regularDrawSize = (bag: BagState): number =>
-    Math.max(0, Math.min(DRAW_SIZE, MAX_DRAWN - bag.drawn.length))
-
-export const canDraw = (bag: BagState, amount: number): boolean =>
-    amount > 0 &&
-    bag.mode !== 'test' &&
-    bag.drawn.length + amount <= MAX_DRAWN &&
-    bag.inBag.length >= amount
-
-export const canTest = (bag: BagState): boolean =>
-    bag.drawn.length === 0 && bag.inBag.length >= TEST_SIZE
-
-export const canExhaust = (bag: BagState): boolean =>
-    bag.mode !== 'test' && bag.mode !== null && bag.drawn.length >= EXHAUST_SIZE
 
 /** Removes each rune of `runes` from `pool` once. Null when one of them is not in the pool. */
 export const takeOut = (pool: RuneType[], runes: RuneType[]): RuneType[] | null => {
@@ -89,38 +69,6 @@ export const freeDraw = (bag: BagState, runes: RuneType[]): BagState | null => {
     const inBag = takeOut(bag.inBag, runes)
     if (!inBag) return null
     return { inBag, drawn: [...bag.drawn, ...runes], mode: 'free' }
-}
-
-export const drawRunes = (
-    bag: BagState,
-    amount: number,
-    mode: DrawMode,
-    rng: Rng = Math.random
-): { bag: BagState; drawn: RuneType[] } => {
-    const count = Math.max(0, Math.min(amount, MAX_DRAWN - bag.drawn.length))
-    const { picked: drawn, left: pool } = pickRunes(bag.inBag, count, rng)
-    return {
-        bag: {
-            inBag: pool,
-            drawn: [...bag.drawn, ...drawn],
-            mode: drawn.length > 0 ? mode : bag.mode
-        },
-        drawn
-    }
-}
-
-/** Puts the last three drawn runes back in the bag. */
-export const exhaust = (bag: BagState): { bag: BagState; returned: RuneType[] } => {
-    const returned = bag.drawn.slice(-EXHAUST_SIZE)
-    const drawn = bag.drawn.slice(0, -EXHAUST_SIZE)
-    return {
-        bag: {
-            inBag: [...bag.inBag, ...returned],
-            drawn,
-            mode: drawn.length > 0 ? bag.mode : null
-        },
-        returned
-    }
 }
 
 /** Puts one drawn rune back in the bag. */

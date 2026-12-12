@@ -134,6 +134,17 @@ export const SCENARIOS: Record<string, Scenario> = {
         description: 'A new campaign with Lydana and Volgr, nothing played yet.',
         build: () => party().state()
     },
+    'free-draw': {
+        description: 'Lydana after a free draw of 9 runes for a card effect: no 7-rune limit.',
+        build: () =>
+            party()
+                .act(Lydana, (ids) => ({
+                    type: 'free/draw',
+                    ...ids,
+                    runes: [Earth, Fire, Water, Wind, Dark, Dark, Water, Wind, Fire]
+                }))
+                .state()
+    },
     'combat-planning': {
         description: 'Lydana in the middle of planning: two groups of 3 drawn, planning goes on.',
         build: () => {

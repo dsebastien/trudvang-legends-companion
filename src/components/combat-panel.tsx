@@ -201,7 +201,12 @@ const CombatPanel = ({
                         Start resolution when the whole party is ready: the effects of the Miss
                         tracks are kept then.
                     </p>
-                    <button type='button' className='button button-primary' onClick={onResolve}>
+                    <button
+                        type='button'
+                        className='button button-primary'
+                        onClick={onResolve}
+                        title='Shortcut: V'
+                    >
                         Start resolution
                     </button>
                 </div>

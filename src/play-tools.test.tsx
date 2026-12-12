@@ -20,7 +20,7 @@ const start = async (heroes: string[]) => {
 }
 
 const drawnCount = () =>
-    within(screen.getByRole('region', { name: 'Drawn runes' })).queryAllByRole('img').length
+    within(screen.getByRole('region', { name: 'Free draw' })).queryAllByRole('img').length
 
 describe('play tools', () => {
     beforeEach(() => {
@@ -33,21 +33,32 @@ describe('play tools', () => {
         const undo = screen.getByRole('button', { name: /Undo/ })
         expect(undo).toBeDisabled()
 
-        await user.keyboard('d')
-        await user.keyboard('s')
-        expect(drawnCount()).toBe(4)
-        expect(screen.getByRole('button', { name: 'Undo Lydana: draw' })).toBeEnabled()
+        // Two free draws of 1 rune, with the F key.
+        await user.keyboard('f')
+        await user.keyboard('f')
+        expect(drawnCount()).toBe(2)
+        expect(screen.getByRole('button', { name: 'Undo Lydana: free draw' })).toBeEnabled()
 
-        await user.click(screen.getByRole('button', { name: 'Undo Lydana: draw' }))
-        expect(drawnCount()).toBe(3)
+        await user.click(screen.getByRole('button', { name: 'Undo Lydana: free draw' }))
+        expect(drawnCount()).toBe(1)
         await user.keyboard('u')
         expect(drawnCount()).toBe(0)
         expect(screen.getByRole('button', { name: /Undo/ })).toBeDisabled()
     })
 
+    it('undoes once for a held U or a held Ctrl+Z', async () => {
+        const user = await start(['Lydana'])
+        await user.keyboard('fff')
+        expect(drawnCount()).toBe(3)
+        await user.keyboard('{u>3/}')
+        expect(drawnCount()).toBe(2)
+        await user.keyboard('{Control>}{z>3/}{/Control}')
+        expect(drawnCount()).toBe(1)
+    })
+
     it('goes back to the hero of the undone action', async () => {
         const user = await start(['Lydana', 'Volgr'])
-        await user.keyboard('d')
+        await user.keyboard('f')
         await user.keyboard('2')
         expect(screen.getByRole('heading', { level: 1, name: 'Volgr' })).toBeInTheDocument()
         await user.keyboard('{Control>}z{/Control}')
@@ -60,7 +71,10 @@ describe('play tools', () => {
         const odds = screen.getByRole('region', { name: 'Odds' })
         expect(within(odds).getByText('Pick the runes you need.')).toBeInTheDocument()
         await user.click(within(odds).getByRole('button', { name: 'Need one Dark rune more' }))
-        // Lydana: 5 dark runes of 15. No dark in 3 draws: C(10,3) / C(15,3) = 120 / 455.
+        // Lydana: 5 dark runes of 15. The free draw takes 1 rune: 5 / 15.
+        expect(within(odds).getByText('33%', { selector: 'strong' })).toBeInTheDocument()
+        await user.click(within(odds).getByRole('button', { name: '3' }))
+        // No dark in 3 draws: C(10,3) / C(15,3) = 120 / 455.
         expect(within(odds).getByText('74%', { selector: 'strong' })).toBeInTheDocument()
         await user.click(within(odds).getByRole('button', { name: '1' }))
         expect(within(odds).getByText('33%', { selector: 'strong' })).toBeInTheDocument()
@@ -74,8 +88,12 @@ describe('play tools', () => {
         const user = await start(['Lydana'])
         const luck = screen.getByRole('region', { name: 'Luck' })
         expect(within(luck).getByText(/No draw yet/)).toBeInTheDocument()
+        // A free draw of 1 rune, then a combat draw of 3: both count.
+        await user.keyboard('f')
+        expect(within(luck).getByText('1 drawn')).toBeInTheDocument()
+        await user.keyboard('c')
         await user.keyboard('d')
-        expect(within(luck).getByText('3 drawn')).toBeInTheDocument()
+        expect(within(luck).getByText('4 drawn')).toBeInTheDocument()
         expect(within(luck).getByRole('row', { name: /Dark/ })).toBeInTheDocument()
     })
 

@@ -121,7 +121,7 @@ describe('class icons', () => {
 
     it('shows the class icon in the luck per hero table of the journal', async () => {
         const user = await start()
-        await user.keyboard('d')
+        await user.keyboard('f')
         await user.click(screen.getByRole('link', { name: 'Journal' }))
         const table = screen.getByRole('region', { name: 'Luck per hero' })
         const [volgr, astrid] = within(table).getAllByRole('rowheader')

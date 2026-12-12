@@ -243,3 +243,71 @@ describe('party combat', () => {
         expect(xpShown()).toBe('0 / 3')
     })
 })
+
+describe('party combat keys', () => {
+    beforeEach(() => {
+        localStorage.clear()
+        vi.spyOn(Math, 'random').mockReturnValue(0)
+    })
+
+    const freeDrawn = () =>
+        within(screen.getByRole('region', { name: 'Free draw' })).queryAllByRole('img').length
+
+    it('opens the picker with C, and F, T, R and C do nothing while it is open', async () => {
+        const user = await start()
+        await user.keyboard('c')
+        expect(within(picker()).getByLabelText('Lydana')).toBeChecked()
+        await user.keyboard('ftrc')
+        expect(screen.getByRole('region', { name: 'Start combat' })).toBeInTheDocument()
+        expect(screen.queryByRole('region', { name: 'Test' })).not.toBeInTheDocument()
+        expect(freeDrawn()).toBe(0)
+        expect(screen.getByRole('button', { name: /Undo/ })).toBeDisabled()
+
+        // Escape closes the picker; then the keys act again.
+        await user.keyboard('{Escape}')
+        expect(screen.queryByRole('region', { name: 'Start combat' })).not.toBeInTheDocument()
+        await user.keyboard('f')
+        expect(freeDrawn()).toBe(1)
+    })
+
+    it('closes the picker with Escape after a tap on a hero', async () => {
+        const user = await start()
+        await user.keyboard('c')
+        await user.click(within(picker()).getByLabelText('Maelling'))
+        expect(within(picker()).getByLabelText('Maelling')).toBeChecked()
+        await user.keyboard('{Escape}')
+        expect(screen.queryByRole('region', { name: 'Start combat' })).not.toBeInTheDocument()
+    })
+
+    it('closes the picker when the player opens a test', async () => {
+        const user = await start()
+        await user.keyboard('c')
+        await user.click(screen.getByRole('button', { name: 'Test' }))
+        expect(screen.getByRole('region', { name: 'Test' })).toBeInTheDocument()
+        await user.click(
+            within(screen.getByRole('region', { name: 'Test' })).getByRole('button', {
+                name: 'Cancel'
+            })
+        )
+        expect(screen.queryByRole('region', { name: 'Start combat' })).not.toBeInTheDocument()
+    })
+
+    it('starts resolution with V once every hero of the combat is done', async () => {
+        const user = await start()
+        await startCombat(user, ['Maelling'])
+        await user.keyboard('d')
+        await user.keyboard('s')
+        // Maelling still plans: V does nothing yet.
+        await user.keyboard('v')
+        expect(resolution()).toBeNull()
+        await user.click(chip('Maelling'))
+        await user.keyboard('d')
+        await user.keyboard('s')
+        expect(
+            within(planning()).getByRole('button', { name: 'Start resolution' })
+        ).toHaveAttribute('title', expect.stringContaining('Shortcut: V'))
+        await user.keyboard('v')
+        expect(resolution()).not.toBeNull()
+        expect(screen.getByRole('button', { name: 'Undo start of resolution' })).toBeEnabled()
+    })
+})

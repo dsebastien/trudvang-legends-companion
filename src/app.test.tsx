@@ -12,8 +12,12 @@ const renderApp = (path = '/') =>
         </MemoryRouter>
     )
 
-const drawnCount = () =>
-    within(screen.getByRole('region', { name: 'Drawn runes' })).queryAllByRole('img').length
+const freeDraw = () => screen.getByRole('region', { name: 'Free draw' })
+const drawnCount = () => within(freeDraw()).queryAllByRole('img').length
+const planning = () => screen.getByRole('region', { name: 'Combat planning' })
+const onFeats = () =>
+    within(planning()).getByRole('region', { name: 'On feats' }).querySelectorAll('img').length
+const heroCard = () => screen.getByRole('region', { name: 'Hero card' })
 
 describe('App', () => {
     beforeEach(() => {
@@ -32,7 +36,10 @@ describe('App', () => {
         await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
 
         expect(screen.getByRole('heading', { level: 1, name: 'Lydana' })).toBeInTheDocument()
-        await user.click(screen.getByRole('button', { name: /Draw 3/ }))
+        // A free draw of 3 runes.
+        await user.click(within(freeDraw()).getByRole('button', { name: 'More runes' }))
+        await user.click(within(freeDraw()).getByRole('button', { name: 'More runes' }))
+        await user.click(within(freeDraw()).getByRole('button', { name: 'Draw 3' }))
         expect(drawnCount()).toBe(3)
 
         const switcher = screen.getByRole('navigation', { name: 'Characters' })
@@ -49,23 +56,73 @@ describe('App', () => {
         expect(campaign?.characters.map((character) => character.bag.drawn.length)).toEqual([3, 0])
     })
 
-    it('draws, exhausts and puts runes back with the keyboard', async () => {
+    it('plays a combat, a test and a free draw with the keyboard', async () => {
         const user = userEvent.setup()
         renderApp('/new')
         await user.type(screen.getByLabelText('Campaign name'), 'Keys')
-        await user.click(screen.getByRole('button', { name: /Kattly/ }))
+        await user.click(screen.getByRole('button', { name: /Lydana/ }))
         await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
 
+        // The hint lists the keys of the combat, the test and the free draw.
+        const hint = document.querySelector('.shortcut-hint')?.textContent ?? ''
+        for (const key of [
+            '1–9 or ← → switch hero',
+            'C start combat',
+            'Esc close the picker',
+            'D draw',
+            'S stop drawing',
+            'E exhaust hero card',
+            'V start resolution',
+            'T test',
+            'F free draw',
+            'R put it back',
+            'X add XP',
+            'U undo'
+        ])
+            expect(hint).toContain(key)
+        expect(hint).not.toContain('draw 1')
+
+        // Combat: C starts it, D draws 3, E exhausts the hero card, S stops drawing.
+        await user.keyboard('c')
+        expect(planning()).toBeInTheDocument()
+        // A held D draws one group of 3, not one per repeat.
+        await user.keyboard('{d>3/}')
+        expect(onFeats()).toBe(3)
+        await user.keyboard('e')
+        expect(onFeats()).toBe(0)
+        expect(within(heroCard()).getByText('Exhausted')).toBeInTheDocument()
         await user.keyboard('d')
         await user.keyboard('s')
-        expect(drawnCount()).toBe(4)
+        expect(within(planning()).getByText(/You stopped drawing/)).toBeInTheDocument()
+        // F and R do nothing in a combat.
+        await user.keyboard('f')
+        await user.keyboard('r')
+        expect(onFeats()).toBe(3)
+        await user.click(within(planning()).getByRole('button', { name: 'Combat over' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Confirm combat over' }))
+
+        // Test: T opens it, then T draws 7 once the type is picked; E exhausts and draws again.
+        await user.keyboard('t')
+        const test = screen.getByRole('region', { name: 'Test' })
+        await user.click(within(test).getByRole('button', { name: 'Strength' }))
+        await user.keyboard('t')
+        expect(within(test).getByRole('status')).toHaveTextContent(/1 needed/)
+        await user.click(within(heroCard()).getByRole('button', { name: 'Refresh' }))
         await user.keyboard('e')
-        expect(drawnCount()).toBe(1)
+        expect(within(heroCard()).getByText('Exhausted')).toBeInTheDocument()
+        expect(
+            screen.getByRole('button', { name: 'Undo Lydana: exhaust and draw again' })
+        ).toBeEnabled()
+        await user.click(within(test).getByRole('button', { name: 'End test' }))
+
+        // Free draw: F draws the chosen number of runes, R puts them all back, U undoes.
+        await user.keyboard('f')
+        await user.keyboard('f')
+        expect(drawnCount()).toBe(2)
         await user.keyboard('r')
         expect(drawnCount()).toBe(0)
-        await user.keyboard('t')
-        expect(drawnCount()).toBe(7)
-        expect(screen.getByRole('button', { name: /Draw 1/ })).toBeDisabled()
+        await user.keyboard('u')
+        expect(drawnCount()).toBe(2)
     })
 
     it('shows the odds of the bag', async () => {
@@ -76,6 +133,11 @@ describe('App', () => {
         await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
 
         const odds = screen.getByRole('region', { name: 'Odds' })
+        // Out of a combat and a test, the odds follow the number of runes of the free draw: 1.
+        expect(
+            within(odds).getByText(/If you draw 1 rune from the 15 in the bag/)
+        ).toBeInTheDocument()
+        await user.click(within(odds).getByRole('button', { name: '3' }))
         expect(
             within(odds).getByText(/If you draw 3 runes from the 15 in the bag/)
         ).toBeInTheDocument()

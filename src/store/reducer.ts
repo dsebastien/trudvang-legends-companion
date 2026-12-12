@@ -107,13 +107,6 @@ export type Action =
     /** Puts every rune of a free draw back in the bag. */
     | { type: 'free/return-all'; campaignId: string; characterId: string }
     | {
-          type: 'bag/set'
-          campaignId: string
-          characterId: string
-          bag: BagState
-          entry?: LogEntry | undefined
-      }
-    | {
           type: 'combat/start'
           campaignId: string
           /** The id of the new combat, made outside the reducer. */
@@ -559,30 +552,6 @@ export const reducer = (state: AppData, action: Action): AppData => {
             return updateFreeDraw(state, action, (character) =>
                 putBackFree(character, action.type, returnAll(character.bag))
             )
-        case 'bag/set': {
-            // The free draw mode does not apply to a hero in a combat or a test.
-            if (
-                isInCombat(state, action.campaignId, action.characterId) ||
-                isInTest(state, action.campaignId, action.characterId)
-            )
-                return state
-            const { entry } = action
-            return updateCharacterWithUndo(
-                state,
-                action.campaignId,
-                action.characterId,
-                entry?.kind ?? 'reset',
-                (character) => ({
-                    ...character,
-                    bag: action.bag,
-                    log: entry ? withLog(character, entry) : character.log,
-                    luck:
-                        entry && (entry.kind === 'draw' || entry.kind === 'test')
-                            ? addDraw(character.luck, character.bag.inBag, entry.runes)
-                            : character.luck
-                })
-            )
-        }
         case 'character/progress': {
             const update = (character: CampaignCharacter) =>
                 character.progress === action.progress
