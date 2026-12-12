@@ -44,7 +44,8 @@ const LOG_LABELS: Record<LogKind, string> = {
     test: 'Tested',
     exhaust: 'Exhausted',
     return: 'Put back',
-    reset: 'Put all back'
+    reset: 'Put all back',
+    free: 'Free draw'
 }
 
 /** What the board shows: the planning of a combat, a test, or the free draw. */
@@ -82,7 +83,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
 
     const draw = (amount: number) => {
         if (!canDraw(bag, amount)) return
-        const result = drawRunes(bag, amount, 'draw')
+        const result = drawRunes(bag, amount, 'free')
         commit(result.bag, logEntry('draw', result.drawn))
     }
 

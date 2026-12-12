@@ -1,14 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { RuneType } from '../enums'
 import { DEFAULT_CHARACTERS } from '../k'
-import { characterFromTemplate, createCampaign, customCharacter } from '../domain/campaign'
-import { drawRunes, freshBag } from '../domain/bag'
+import {
+    characterFromTemplate,
+    createCampaign,
+    customCharacter,
+    logEntry
+} from '../domain/campaign'
+import { freeDraw, freshBag, isBagConsistent, pickRunes, takeOut } from '../domain/bag'
 import { gainRune } from '../domain/bag-contents'
-import { emptyLuck } from '../domain/luck'
+import { addDraw, emptyLuck } from '../domain/luck'
 import { MAX_UNDO_ENTRIES, newId } from '../domain/campaign'
 import { reducer } from './reducer'
 import { emptyProgress } from '../domain/progress'
-import type { AppData, Campaign } from '../types'
+import type { AppData, Campaign, CampaignCharacter } from '../types'
 import {
     exportFile,
     exportFileName,
@@ -22,7 +27,7 @@ const sample = () => {
     const [first, second] = DEFAULT_CHARACTERS
     if (!first || !second) throw new Error('The roster is empty')
     const hero = characterFromTemplate(first)
-    hero.bag = drawRunes(hero.bag, 3, 'draw', () => 0).bag
+    hero.bag = freeDraw(hero.bag, pickRunes(hero.bag.inBag, 3, () => 0).picked) ?? hero.bag
     return createCampaign('Winter', [hero, characterFromTemplate(second), customCharacter('Ulf')])
 }
 
@@ -315,6 +320,202 @@ describe('storage', () => {
         expect(
             parseImport(JSON.stringify(odd), [])[0]?.characters[0]?.progress.heroClass
         ).toBeNull()
+    })
+
+    describe('free draw and the old free mode', () => {
+        const { Dark, Earth, Fire, Water, Wind } = RuneType
+        /** Lydana: 2 Earth, 2 Fire, 3 Water, 3 Wind, 5 Dark. */
+        const lydana = () => {
+            const [first] = DEFAULT_CHARACTERS
+            if (!first) throw new Error('The roster is empty')
+            return characterFromTemplate(first)
+        }
+        /** A bag of the old free mode: runes on the table with no combat and no test. */
+        const oldFreeMode = (
+            hero: CampaignCharacter,
+            mode: 'draw' | 'test',
+            drawn: RuneType[]
+        ) => ({
+            ...hero,
+            bag: { inBag: takeOut(hero.bag.inBag, drawn) ?? [], drawn, mode }
+        })
+
+        it('puts the runes of an old Draw 3 or Test 7 back in the bag on load and on import', () => {
+            const [, second] = DEFAULT_CHARACTERS
+            if (!second) throw new Error('The roster is empty')
+            const other = characterFromTemplate(second)
+            const old = createCampaign('Winter', [
+                oldFreeMode(lydana(), 'draw', [Dark, Fire, Water]),
+                oldFreeMode(other, 'test', other.bag.inBag.slice(0, 7))
+            ])
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            for (const campaign of [
+                loadAppData().campaigns[0],
+                parseImport(JSON.stringify(exportFile([old])), [])[0]
+            ]) {
+                for (const hero of campaign?.characters ?? []) {
+                    expect(hero.bag.drawn).toEqual([])
+                    expect(hero.bag.mode).toBeNull()
+                }
+                expect(campaign?.characters[0]?.bag.inBag).toHaveLength(15)
+                // The log stays as it was: the return is not a draw of the players.
+                expect(campaign?.characters[0]?.log).toEqual([])
+            }
+        })
+
+        it('keeps the runes of a saved combat and of a saved test on the table', () => {
+            const heroes = DEFAULT_CHARACTERS.slice(0, 3).map(characterFromTemplate)
+            const [fighter, drawer, tester] = heroes
+            if (!fighter || !drawer || !tester) throw new Error('No heroes')
+            const campaign = createCampaign('Winter', heroes)
+            const ids = (characterId: string) => ({ campaignId: campaign.id, characterId })
+            let state: AppData = { campaigns: [campaign] }
+            state = reducer(state, { type: 'combat/start', combatId: newId(), ...ids(fighter.id) })
+            state = reducer(state, {
+                type: 'combat/draw',
+                ...ids(fighter.id),
+                runes: [Dark, Earth, Wind]
+            })
+            state = reducer(state, {
+                type: 'test/draw',
+                ...ids(tester.id),
+                test: { type: 'Agility', difficulty: 2 },
+                runes: tester.bag.inBag.slice(0, 7)
+            })
+            const played = state.campaigns[0]
+            if (!played) throw new Error('No campaign')
+            // The second hero has runes of the old free mode on the table.
+            const old = {
+                ...played,
+                characters: played.characters.map((hero) =>
+                    hero.id === drawer.id
+                        ? oldFreeMode(hero, 'draw', hero.bag.inBag.slice(0, 2))
+                        : hero
+                )
+            }
+            saveAppData({ campaigns: [old] })
+            const [loaded] = loadAppData().campaigns
+            const [a, b, c] = loaded?.characters ?? []
+            expect(a?.bag).toEqual(played.characters[0]?.bag)
+            expect(loaded?.combats).toEqual(played.combats)
+            expect(b?.bag.drawn).toEqual([])
+            expect(b?.bag.inBag).toHaveLength(drawer.bag.inBag.length)
+            expect(c?.bag).toEqual(played.characters[2]?.bag)
+            expect(c?.test).toEqual({ type: 'Agility', difficulty: 2 })
+        })
+
+        it.each([
+            {
+                kind: 'reset' as const,
+                mode: 'draw' as const,
+                before: [Earth, Earth, Fire],
+                after: [] as RuneType[]
+            },
+            {
+                kind: 'exhaust' as const,
+                mode: 'draw' as const,
+                before: [Water, Earth, Earth, Fire],
+                after: [Water]
+            },
+            {
+                kind: 'reset' as const,
+                mode: 'test' as const,
+                before: [Earth, Earth, Fire, Fire, Water, Water, Water],
+                after: [] as RuneType[]
+            }
+        ])(
+            'undoes an old $kind step whose bag holds runes of the old $mode mode',
+            ({ kind, mode, before, after }) => {
+                // The old free mode: a draw, then Put all back or Exhaust 3, saved with its undo step.
+                const fresh = lydana()
+                const drew = oldFreeMode(fresh, mode, before)
+                const drawLog = logEntry(mode === 'test' ? 'test' : 'draw', before)
+                const luck = addDraw(emptyLuck(), fresh.bag.inBag, before)
+                const returned = before.slice(after.length)
+                const hero = {
+                    ...oldFreeMode(fresh, mode, after),
+                    log: [logEntry(kind, returned), drawLog],
+                    luck
+                }
+                const old = {
+                    ...createCampaign('Winter', [hero]),
+                    undo: [
+                        {
+                            id: 'u1',
+                            characterId: hero.id,
+                            kind,
+                            runes: hero.runes,
+                            gained: hero.gained,
+                            bag: drew.bag,
+                            log: [drawLog],
+                            luck,
+                            progress: hero.progress,
+                            exhausted: false
+                        }
+                    ]
+                }
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+                const [loaded] = loadAppData().campaigns
+                if (!loaded) throw new Error('No campaign')
+                // The runes of the old mode on the table go back in the bag; the undo step stays.
+                expect(loaded.characters[0]?.bag.drawn).toEqual([])
+                expect(loaded.undo.map((entry) => entry.kind)).toEqual([kind])
+
+                const ids = { campaignId: loaded.id, characterId: hero.id }
+                const undone = reducer(
+                    { campaigns: [loaded] },
+                    { type: 'campaign/undo', campaignId: loaded.id }
+                )
+                const back = undone.campaigns[0]?.characters[0]
+                expect(back?.bag).toEqual(drew.bag)
+                expect(back?.log).toEqual([drawLog])
+                expect(back?.luck).toEqual(luck)
+                expect(back && isBagConsistent(back.bag, back.runes)).toBe(true)
+
+                // The runes on the table act as a free draw: Put all back takes them.
+                const putBack = reducer(undone, { type: 'free/return-all', ...ids })
+                const clean = putBack.campaigns[0]?.characters[0]
+                expect(clean?.bag.drawn).toEqual([])
+                expect(clean?.bag.inBag).toHaveLength(15)
+                expect(clean?.log[0]).toEqual(expect.objectContaining({ kind: 'reset' }))
+                expect(clean?.log[0]?.runes).toEqual(before)
+
+                // A reload puts them back too.
+                saveAppData(undone)
+                const reloaded = loadAppData().campaigns[0]?.characters[0]
+                expect(reloaded?.bag.drawn).toEqual([])
+                expect(reloaded?.bag.inBag).toHaveLength(15)
+                expect(reloaded?.log).toEqual([drawLog])
+            }
+        )
+
+        it('keeps a free draw and its undo steps through a reload and an export', () => {
+            const hero = lydana()
+            const campaign = createCampaign('Winter', [hero])
+            const ids = { campaignId: campaign.id, characterId: hero.id }
+            let state: AppData = { campaigns: [campaign] }
+            // 9 runes: no 7-rune limit.
+            const runes = [Earth, Earth, Fire, Fire, Water, Water, Water, Wind, Dark]
+            state = reducer(state, { type: 'free/draw', ...ids, runes })
+            state = reducer(state, { type: 'free/return', ...ids, index: 0 })
+            const [played] = state.campaigns
+            if (!played) throw new Error('No campaign')
+
+            saveAppData(state)
+            const [loaded] = loadAppData().campaigns
+            expect(loaded?.characters[0]?.bag).toEqual(played.characters[0]?.bag)
+            expect(loaded?.characters[0]?.bag.drawn).toHaveLength(8)
+            expect(loaded?.characters[0]?.log.map((entry) => entry.kind)).toEqual([
+                'return',
+                'free'
+            ])
+            expect(loaded?.undo).toEqual(played.undo)
+            expect(loaded?.undo.map((entry) => entry.kind)).toEqual(['free', 'return'])
+
+            const [imported] = parseImport(JSON.stringify(exportFile([played])), [])
+            expect(imported?.characters[0]?.bag).toEqual(played.characters[0]?.bag)
+            expect(imported?.characters[0]?.log).toEqual(played.characters[0]?.log)
+        })
     })
 
     describe('combat', () => {

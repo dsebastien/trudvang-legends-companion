@@ -2,10 +2,14 @@ import type { RuneType } from '../enums'
 import { runeOrder } from '../k'
 import type { BagState, DrawMode, Rune } from '../types'
 
+/** The old free mode: at most 7 runes on the table, Exhaust 3 returns 3. */
 export const MAX_DRAWN = 7
-export const DRAW_SIZE = 3
-export const TEST_SIZE = 7
 export const EXHAUST_SIZE = 3
+
+/** The runes a combat draw takes at a time. */
+export const DRAW_SIZE = 3
+/** The runes a test draws. */
+export const TEST_SIZE = 7
 
 export type Rng = () => number
 
@@ -35,7 +39,7 @@ export const canTest = (bag: BagState): boolean =>
     bag.drawn.length === 0 && bag.inBag.length >= TEST_SIZE
 
 export const canExhaust = (bag: BagState): boolean =>
-    bag.mode === 'draw' && bag.drawn.length >= EXHAUST_SIZE
+    bag.mode !== 'test' && bag.mode !== null && bag.drawn.length >= EXHAUST_SIZE
 
 /** Removes each rune of `runes` from `pool` once. Null when one of them is not in the pool. */
 export const takeOut = (pool: RuneType[], runes: RuneType[]): RuneType[] | null => {
@@ -63,6 +67,28 @@ export const pickRunes = (
         if (rune !== undefined) picked.push(rune)
     }
     return { picked, left }
+}
+
+/**
+ * The number of runes of a free draw for a wanted number: a whole number from 1 to the runes in
+ * the bag. With an empty bag it is 1, and canFreeDraw says no.
+ */
+export const freeDrawSize = (bag: BagState, wanted: number): number =>
+    Math.max(1, Math.min(Number.isFinite(wanted) ? Math.floor(wanted) : 1, bag.inBag.length))
+
+/** A free draw takes 1 rune or more, up to every rune of the bag: it has no 7-rune limit. */
+export const canFreeDraw = (bag: BagState, amount: number): boolean =>
+    Number.isSafeInteger(amount) && amount >= 1 && amount <= bag.inBag.length
+
+/**
+ * A free draw, for a card effect: `runes` (drawn at random outside) come out of the bag and join
+ * the runes on the table. Null when the draw is empty or holds a rune that is not in the bag.
+ */
+export const freeDraw = (bag: BagState, runes: RuneType[]): BagState | null => {
+    if (runes.length === 0) return null
+    const inBag = takeOut(bag.inBag, runes)
+    if (!inBag) return null
+    return { inBag, drawn: [...bag.drawn, ...runes], mode: 'free' }
 }
 
 export const drawRunes = (

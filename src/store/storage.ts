@@ -6,6 +6,7 @@ import type {
     Campaign,
     CampaignCharacter,
     Combat,
+    DrawMode,
     HeroPlanning,
     HeroTest,
     HeroResolution,
@@ -26,13 +27,13 @@ import type {
     UndoEntry,
     UndoKind
 } from '../types'
-import { freshBag, isBagConsistent } from '../domain/bag'
+import { freshBag, isBagConsistent, returnAll } from '../domain/bag'
 import { allRunes } from '../domain/bag-contents'
 import { emptyJournal, emptyRunes, MAX_LOG_ENTRIES, newId, trimUndo } from '../domain/campaign'
 import { emptyLuck } from '../domain/luck'
 import { CLASSES } from '../data/feats'
 import { emptyProgress, FEAT_SLOTS } from '../domain/progress'
-import { isPlanningOver, MISS_TRACK_SIZE, nextCombatNumber } from '../domain/combat'
+import { isPlanningOver, MISS_TRACK_SIZE, nextCombatNumber, planningOf } from '../domain/combat'
 import { isValidTest } from '../domain/hero-test'
 
 export const STORAGE_KEY = 'trudvang-legends-companion:data'
@@ -117,7 +118,7 @@ const isRuneType = (value: unknown): value is RuneType =>
 const isCharacterName = (value: unknown): value is CharacterName =>
     typeof value === 'string' && (Object.values(CharacterName) as string[]).includes(value)
 
-const LOG_KINDS: LogKind[] = ['draw', 'test', 'exhaust', 'return', 'reset']
+const LOG_KINDS: LogKind[] = ['draw', 'test', 'exhaust', 'return', 'reset', 'free']
 const UNDO_KINDS: UndoKind[] = [
     ...LOG_KINDS,
     'edit',
@@ -177,12 +178,14 @@ const parseGained = (value: unknown, owner: string): Rune[] =>
 const parseRuneList = (value: unknown): RuneType[] | null =>
     Array.isArray(value) && value.every(isRuneType) ? [...value] : null
 
+const DRAW_MODES: DrawMode[] = ['draw', 'test', 'free']
+
 const parseBag = (value: unknown, runes: Rune[]): BagState => {
     if (!isRecord(value)) return freshBag(runes)
     const inBag = parseRuneList(value.inBag)
     const drawn = parseRuneList(value.drawn)
     if (!inBag || !drawn) return freshBag(runes)
-    const mode = value.mode === 'draw' || value.mode === 'test' ? value.mode : null
+    const mode = DRAW_MODES.includes(value.mode as DrawMode) ? (value.mode as DrawMode) : null
     const bag: BagState = { inBag, drawn, mode: drawn.length > 0 ? (mode ?? 'draw') : null }
     return isBagConsistent(bag, runes) ? bag : freshBag(runes)
 }
@@ -570,7 +573,7 @@ export const parseCampaign = (value: unknown): Campaign => {
         ? (value.activeCharacterId as string)
         : (characters[0]?.id ?? null)
     const createdAt = text(value.createdAt) || new Date().toISOString()
-    return {
+    const campaign: Campaign = {
         id: text(value.id) || newId(),
         name,
         createdAt,
@@ -587,7 +590,21 @@ export const parseCampaign = (value: unknown): Campaign => {
                 (id) => characters.find((character) => character.id === id)?.bag ?? null
             ) ?? []
     }
+    return { ...campaign, characters: characters.map((hero) => withOldDrawsBack(campaign, hero)) }
 }
+
+/**
+ * The runes on the table belong to a combat, a test or a free draw. A save from before the free
+ * draw can hold runes of the old free mode (Draw 3, Test 7) with no combat and no test: they go
+ * back in the bag (ADR 0001). The undo steps keep their bags as saved.
+ */
+const withOldDrawsBack = (campaign: Campaign, hero: CampaignCharacter): CampaignCharacter =>
+    hero.bag.drawn.length === 0 ||
+    hero.bag.mode === 'free' ||
+    hero.test !== null ||
+    planningOf(campaign, hero.id) !== undefined
+        ? hero
+        : { ...hero, bag: returnAll(hero.bag).bag }
 
 export const parseAppData = (value: unknown): AppData => {
     if (!isRecord(value) || !Array.isArray(value.campaigns))

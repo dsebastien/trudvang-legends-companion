@@ -9,6 +9,7 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'exhaust': 'exhaust',
     'return': 'put back',
     'reset': 'put all back',
+    'free': 'free draw',
     'edit': 'bag change',
     'reset-runes': 'bag reset',
     'xp': 'XP',
