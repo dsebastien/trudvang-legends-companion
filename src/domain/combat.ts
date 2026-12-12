@@ -1,6 +1,7 @@
 import { RuneType } from '../enums'
 import type { BagState, Campaign, HeroPlanning, PlacedRune, Progress } from '../types'
-import { DRAW_SIZE, pickRunes, returnAll, type Rng } from './bag'
+import { DRAW_SIZE, pickRunes, returnAll, takeOut, type Rng } from './bag'
+import { voluntaryExhaust, type HeroCard } from './hero-card'
 import { atLeastChance } from './odds'
 import { changeXp } from './progress'
 
@@ -66,15 +67,40 @@ export const lastGroupOnTable = (planning: HeroPlanning): RuneType[] =>
 export const lastGroup = (planning: HeroPlanning): RuneType[] =>
     planning.groups === 0 ? [] : [...lastGroupOnTable(planning), ...planning.leftovers]
 
-/** Removes each rune of `runes` from `pool` once. Null when one of them is not in the pool. */
-const takeOut = (pool: RuneType[], runes: RuneType[]): RuneType[] | null => {
-    const left = [...pool]
-    for (const rune of runes) {
-        const index = left.indexOf(rune)
-        if (index === -1) return null
-        left.splice(index, 1)
+/**
+ * True when the hero can exhaust the hero card in planning: the card is ready and runes of the
+ * last group are still on the table. A stop does not prevent it: the rules set no time limit.
+ */
+export const canExhaustInPlanning = (planning: HeroPlanning, exhausted: boolean): boolean =>
+    !exhausted && lastGroupOnTable(planning).length > 0
+
+/**
+ * "Exhaust hero card" in planning: the card flips and the last group drawn returns to the bag,
+ * the runes on the Miss track included (R p.19). The runes of that group that already went back
+ * to the bag stay there. Planning opens again, after a stop or a full Miss track too: the hero
+ * may draw again or stop again. The group number is kept, so a second exhaust never returns an
+ * older group.
+ */
+export const exhaustInPlanning = <T extends HeroCard & { bag: BagState }>(
+    hero: T,
+    planning: HeroPlanning
+): { hero: T; planning: HeroPlanning; returned: RuneType[] } | null => {
+    // An exhausted card, or no rune of the last group on the table: no exhaust.
+    const result = voluntaryExhaust(hero, lastGroupOnTable(planning))
+    if (!result) return null
+    const older = (rune: PlacedRune) => !isLastGroup(planning, rune)
+    const next: HeroPlanning = {
+        ...planning,
+        onFeats: planning.onFeats.filter(older),
+        missTrack: planning.missTrack.filter(older),
+        leftovers: [],
+        stopped: false
     }
-    return left
+    return {
+        hero: { ...result.hero, bag: { ...result.hero.bag, drawn: tableRunes(next) } },
+        planning: next,
+        returned: result.returned
+    }
 }
 
 /**

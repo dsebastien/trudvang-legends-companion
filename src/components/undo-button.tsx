@@ -20,7 +20,10 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'combat-move': 'rune move',
     'combat-stop': 'stop drawing',
     'combat-return': 'rune back to the bag',
-    'combat-end': 'combat over'
+    'combat-end': 'combat over',
+    'exhaust-card': 'exhaust hero card',
+    'forced-exhaust': 'forced exhaust',
+    'refresh': 'refresh'
 }
 
 /** The text of the button: a party step names the action, a single step also names its hero. */

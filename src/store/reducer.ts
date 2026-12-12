@@ -16,8 +16,10 @@ import {
     trimUndo
 } from '../domain/campaign'
 import { addDraw } from '../domain/luck'
+import { exhaustHeroCard, refreshHeroCard } from '../domain/hero-card'
 import {
     endCombatForHero,
+    exhaustInPlanning,
     moveRune,
     placeGroup,
     planningOf,
@@ -112,6 +114,11 @@ export type Action =
           index: number
       }
     | { type: 'combat/end'; campaignId: string }
+    /** "Exhaust hero card" in planning: the card flips and the last group returns to the bag. */
+    | { type: 'combat/exhaust'; campaignId: string; characterId: string }
+    /** A forced exhaust: an effect flips the hero card, and no rune returns to the bag. */
+    | { type: 'character/exhaust'; campaignId: string; characterId: string }
+    | { type: 'character/refresh'; campaignId: string; characterId: string }
 
 /** The change of a character/rune action: a gain or a removal, of any rune or of a starting rune. */
 const RUNE_CHANGES = {
@@ -162,7 +169,8 @@ const snapshot = (character: CampaignCharacter, kind: UndoKind, group?: string):
     bag: character.bag,
     log: character.log,
     luck: character.luck,
-    progress: character.progress
+    progress: character.progress,
+    exhausted: character.exhausted
 })
 
 const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacter => ({
@@ -172,6 +180,7 @@ const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacte
     bag: entry.bag,
     log: entry.log,
     luck: entry.luck,
+    exhausted: entry.exhausted,
     // Names and the class are not undo steps: keep the ones typed since the snapshot.
     progress: {
         ...entry.progress,
@@ -536,6 +545,41 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     undo: trimUndo([...campaign.undo, ...entries])
                 }
             })
+        case 'combat/exhaust':
+            return updateCombatWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'exhaust-card',
+                (character, planning) => {
+                    if (!planning) return null
+                    const result = exhaustInPlanning(character, planning)
+                    if (!result) return null
+                    return {
+                        character: {
+                            ...result.hero,
+                            log: withLog(character, logEntry('exhaust', result.returned))
+                        },
+                        planning: result.planning
+                    }
+                }
+            )
+        case 'character/exhaust':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'forced-exhaust',
+                exhaustHeroCard
+            )
+        case 'character/refresh':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'refresh',
+                refreshHeroCard
+            )
         case 'campaign/journal':
             return updateCampaign(state, action.campaignId, (campaign) => ({
                 ...campaign,

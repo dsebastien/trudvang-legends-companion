@@ -93,6 +93,7 @@ type FieldName =
     | 'groups'
     | 'leftovers'
     | 'stopped'
+    | 'exhausted'
 
 /** An object read from JSON, with the fields this file knows about, each of unknown type. */
 type Json = Partial<Record<FieldName, unknown>>
@@ -120,7 +121,10 @@ const UNDO_KINDS: UndoKind[] = [
     'combat-move',
     'combat-stop',
     'combat-return',
-    'combat-end'
+    'combat-end',
+    'exhaust-card',
+    'forced-exhaust',
+    'refresh'
 ]
 
 const text = (value: unknown, fallback = ''): string =>
@@ -367,6 +371,12 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                         ? parseProgress(item.progress)
                         : (characters.find((character) => character.id === item.characterId)
                               ?.progress ?? emptyProgress()),
+                    // A step saved before the exhausted hero card keeps the card the hero has now.
+                    exhausted:
+                        typeof item.exhausted === 'boolean'
+                            ? item.exhausted
+                            : (characters.find((character) => character.id === characterId)
+                                  ?.exhausted ?? false),
                     ...combat
                 }
             ]
@@ -448,7 +458,9 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
         notes: text(value.notes),
         log: parseLog(value.log),
         luck: parseLuck(value.luck),
-        progress: parseProgress(value.progress)
+        progress: parseProgress(value.progress),
+        // A save from before the exhausted hero card: the card is ready.
+        exhausted: value.exhausted === true
     }
 }
 
