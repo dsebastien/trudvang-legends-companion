@@ -266,6 +266,8 @@ const snapshot = async (options: SnapshotOptions) => {
             }
         })())
     let stopping = false
+    // Read through a function: the type checker cannot see that a signal handler sets it.
+    const isStopping = () => stopping
     const onSignal = (signal: NodeJS.Signals) => {
         // A second Ctrl+C while the cleanup runs must not cut it short.
         if (stopping) return
@@ -280,6 +282,8 @@ const snapshot = async (options: SnapshotOptions) => {
             starting = startDevServer()
             base = (await starting).url
         }
+        // A signal during the start of the dev server: stop() has run, Chrome must not start.
+        if (isStopping()) throw new Error('Stopped before Chrome started.')
         browser = launchBrowser()
         const page = await browser.page
         const errors: string[] = []
@@ -311,8 +315,9 @@ const snapshot = async (options: SnapshotOptions) => {
         }
         if (errors.length > 0) console.log(`Errors in the page:\n  ${errors.join('\n  ')}`)
     } finally {
-        for (const signal of SIGNALS) process.off(signal, onSignal)
         await stop()
+        // Only now: a signal during the cleanup must still hit the guard, not end the process.
+        for (const signal of SIGNALS) process.off(signal, onSignal)
     }
 }
 
