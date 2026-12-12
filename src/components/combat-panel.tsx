@@ -197,12 +197,8 @@ const CombatPanel = ({
                 <section className={`combat-resolution is-${zone}`} aria-label='Resolution'>
                     <h3>Resolution</h3>
                     <ul className='resolution-effects'>
-                        <li className='resolution-statuses'>{RESOLUTION_TEXT[effect.zone]}</li>
-                        {effect.heroCardMiss && (
-                            <li className='resolution-card'>
-                                The Miss effect of the hero card triggers
-                            </li>
-                        )}
+                        <li>{RESOLUTION_TEXT[effect.zone]}</li>
+                        {effect.heroCardMiss && <li>The Miss effect of the hero card triggers</li>}
                     </ul>
                     <p className='resolution-hint'>
                         Use your feats and items, and let the enemies attack, at the table. Then end
@@ -273,9 +269,11 @@ const CombatPanel = ({
                             )
                         })}
                     </div>
-                    <p className='miss-zone'>
-                        At resolution: <strong>{ZONE_TEXT[zone]}</strong>
-                    </p>
+                    {!over && (
+                        <p className='miss-zone'>
+                            At resolution: <strong>{ZONE_TEXT[zone]}</strong>
+                        </p>
+                    )}
                 </section>
             </div>
             {confirming ? (

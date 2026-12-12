@@ -86,7 +86,7 @@ describe('combat planning', () => {
         // Dark, Dark, Wind: the first Dark rune fills the track, the second one fits nowhere.
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
         expect(within(missTrack()).getByText('5 / 5')).toBeInTheDocument()
-        expect(within(missTrack()).getByText(/Negative statuses trigger/)).toBeInTheDocument()
+        expect(within(resolution()).getByText(/Negative statuses trigger/)).toBeInTheDocument()
         expect(within(planning()).getByText(/1 rune fit nowhere/)).toBeInTheDocument()
         expect(within(planning()).getByText(/The Miss track is full/)).toBeInTheDocument()
         expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toBeDisabled()
@@ -316,12 +316,15 @@ describe('resolution and end of combat', () => {
         random.mockReturnValue(0.99)
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
         expect(within(planning()).queryByRole('region', { name: 'Resolution' })).toBeNull()
+        expect(within(missTrack()).getByText(/At resolution/)).toBeInTheDocument()
 
         await user.click(within(planning()).getByRole('button', { name: 'Stop drawing' }))
         expect(
             within(resolution()).getByText('Positive statuses trigger, the permanent one included')
         ).toBeInTheDocument()
         expect(within(resolution()).queryByText(/Miss effect of the hero card/)).toBeNull()
+        // The Resolution box shows the effect: the Miss track does not repeat it.
+        expect(within(missTrack()).queryByText(/At resolution/)).toBeNull()
 
         await endCombat(user, 'Enemies defeated')
         expect(screen.queryByRole('region', { name: 'Combat planning' })).not.toBeInTheDocument()
