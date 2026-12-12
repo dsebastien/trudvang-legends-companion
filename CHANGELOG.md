@@ -17,7 +17,7 @@ Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0
 - Exhaust and refresh the hero card: "Exhaust hero card" in planning returns the last runes drawn to the bag and flips the card, "Forced exhaust" flips it with no rune back, and "Refresh" flips it back. The exhausted card is saved, stays across combats, and shows in the hero switcher.
 - The feat list shows the name, the type and the rune slots of the Level I feats of Volgr and Maelling, and of the Warrior and Ranger class feats for any hero of these classes. Dual slots show both runes. Typed names still win.
 - Resolution and end of combat: once planning is over, the combat panel shows the effect of the Miss track (positive statuses, nothing, or negative statuses) and the Miss effect of an exhausted hero card on a full track. "Enemies defeated" gives 1 XP to each hero in the combat, and "Combat over" gives none. Both put every rune back in the bag after a short confirmation, and one undo takes the whole end back.
-- The official class icon of each hero shows in the hero switcher, the hero header, the class picker and the class feats, the roster, and the party list of the Manage page. A hero with no class, or an expansion class, shows no icon.
+- The official class icon of each hero shows in the hero switcher, the hero header, the class picker and the class feats, the roster, the party list of the Manage page, the luck per hero table of the journal, and the campaign list. A hero with no class, or an expansion class, shows no icon.
 
 ## [2.0.0] - 2026-12-12
 
