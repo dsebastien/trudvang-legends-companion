@@ -1559,3 +1559,238 @@ kbd {
         display: none;
     }
 }
+
+/* Undo, keep screen on, target odds, luck and journal */
+
+.campaign-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: -8px 0 12px;
+}
+
+.campaign-bar .campaign-title {
+    margin: 0;
+}
+
+.campaign-bar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.button.is-on {
+    border-color: var(--color-gold);
+    color: var(--color-gold-bright);
+}
+
+.undo-button {
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.target-odds {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid rgb(255 255 255 / 6%);
+}
+
+.target-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.target-heading h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+.target-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.target-cell {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
+    border: 1px solid rgb(255 255 255 / 5%);
+    border-radius: 12px;
+    background: rgb(0 0 0 / 13%);
+}
+
+.target-stepper {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.target-stepper button {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--color-border);
+    border-radius: 9px;
+    background: var(--color-surface-raised);
+    color: var(--color-gold-bright);
+    cursor: pointer;
+    font-size: 1rem;
+}
+
+.target-stepper button:disabled {
+    cursor: not-allowed;
+    opacity: 0.35;
+}
+
+.target-stepper span {
+    min-width: 18px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.check-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.check-field input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--color-gold);
+}
+
+.target-result {
+    margin: 12px 0 0;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+.target-result strong {
+    color: var(--color-gold-bright);
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.luck-panel {
+    margin-top: 13px;
+}
+
+.luck-table td.is-more {
+    color: #9fd89a;
+}
+
+.luck-table td.is-less {
+    color: #f0a495;
+}
+
+.session-list,
+.quest-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.session-item {
+    border: 1px solid rgb(255 255 255 / 6%);
+    border-radius: 12px;
+    background: rgb(0 0 0 / 12%);
+}
+
+.session-summary {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 12px;
+    border: 0;
+    background: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+}
+
+.session-date {
+    flex: 0 0 auto;
+    color: var(--color-gold);
+    font-size: 0.75rem;
+}
+
+.session-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.session-toggle {
+    color: var(--color-dim);
+}
+
+.session-body {
+    padding: 0 12px 12px;
+}
+
+.session-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 170px) minmax(0, 1fr);
+    gap: 10px;
+}
+
+.journal-form {
+    margin-top: 12px;
+}
+
+.quest-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 4px 4px 10px;
+    border: 1px solid rgb(255 255 255 / 5%);
+    border-radius: 10px;
+}
+
+.quest-item .check-field {
+    margin: 0;
+    color: var(--color-text);
+    font-size: 0.9rem;
+}
+
+.quest-item.is-done .check-field span {
+    color: var(--color-dim);
+    text-decoration: line-through;
+}
+
+@media (max-width: 619px) {
+    .target-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .session-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .undo-button {
+        max-width: 100%;
+    }
+}

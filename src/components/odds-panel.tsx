@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { RuneType } from '../enums'
 import { formatPercent, runeOdds } from '../domain/odds'
 import DisplayedRune from './displayed-rune'
+import TargetOdds from './target-odds'
 
 const DRAW_CHOICES = [1, 2, 3, 7]
 
@@ -86,6 +87,7 @@ const OddsPanel = ({ inBag, defaultDraws }: { inBag: RuneType[]; defaultDraws: n
                             </tbody>
                         </table>
                     </div>
+                    <TargetOdds inBag={inBag} draws={draws} />
                 </>
             )}
         </section>
