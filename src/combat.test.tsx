@@ -156,3 +156,116 @@ describe('combat planning', () => {
         expect(screen.getByRole('button', { name: 'Reset to the default bag' })).toBeEnabled()
     })
 })
+
+describe('hero card', () => {
+    // Lydana's bag, in the order of the bag: 2 Earth, 2 Fire, 3 Water, 3 Wind, 5 Dark.
+    let random: MockInstance<() => number>
+    const switcher = () => screen.getByRole('navigation', { name: 'Characters' })
+    const heroCard = () => screen.getByRole('region', { name: 'Hero card' })
+    const exhaustButton = () =>
+        within(planning()).getByRole('button', { name: 'Exhaust hero card' })
+
+    beforeEach(() => {
+        localStorage.clear()
+        random = vi.spyOn(Math, 'random').mockReturnValue(0)
+    })
+
+    it('exhausts the hero card in planning, keeps the mark until a refresh', async () => {
+        const user = await start()
+        expect(within(heroCard()).getByText('Ready')).toBeInTheDocument()
+        expect(within(switcher()).queryByText('Exhausted')).not.toBeInTheDocument()
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        // No rune drawn yet: nothing to return.
+        expect(exhaustButton()).toBeDisabled()
+        // Earth, Earth, Fire on the feats, then 3 Dark runes on the Miss track.
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        random.mockReturnValue(0.99)
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        expect(within(missTrack()).getByText('3 / 5')).toBeInTheDocument()
+        expect(inBag()).toBe(9)
+
+        // The last group goes back to the bag, the first one stays on the feats.
+        await user.click(exhaustButton())
+        expect(within(missTrack()).getByText('0 / 5')).toBeInTheDocument()
+        expect(runesIn(onFeats())).toBe(3)
+        expect(inBag()).toBe(12)
+        const log = screen.getByRole('region', { name: 'Recent draws' })
+        expect(within(log).getByText('Exhausted')).toBeInTheDocument()
+        expect(within(heroCard()).getByText('Exhausted')).toBeInTheDocument()
+        expect(within(switcher()).getByText('Exhausted')).toBeInTheDocument()
+        // Not twice; the hero may draw again.
+        expect(exhaustButton()).toBeDisabled()
+        expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toBeEnabled()
+
+        // Undo puts the runes and the ready card back.
+        await user.click(screen.getByRole('button', { name: 'Undo Lydana: exhaust hero card' }))
+        expect(within(missTrack()).getByText('3 / 5')).toBeInTheDocument()
+        expect(inBag()).toBe(9)
+        expect(within(switcher()).queryByText('Exhausted')).not.toBeInTheDocument()
+        await user.keyboard('e')
+        expect(within(missTrack()).getByText('0 / 5')).toBeInTheDocument()
+
+        // The mark stays through a reload and the end of the combat.
+        const id = loadAppData().campaigns[0]?.id ?? ''
+        cleanup()
+        render(
+            <MemoryRouter initialEntries={[`/c/${id}`]}>
+                <App />
+            </MemoryRouter>
+        )
+        expect(within(switcher()).getByText('Exhausted')).toBeInTheDocument()
+        expect(exhaustButton()).toBeDisabled()
+        await user.click(within(planning()).getByRole('button', { name: 'Combat over' }))
+        expect(within(heroCard()).getByText('Exhausted')).toBeInTheDocument()
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        expect(exhaustButton()).toBeDisabled()
+
+        // Refresh flips the card back, in a combat too.
+        await user.click(within(heroCard()).getByRole('button', { name: 'Refresh' }))
+        expect(within(heroCard()).getByText('Ready')).toBeInTheDocument()
+        expect(within(switcher()).queryByText('Exhausted')).not.toBeInTheDocument()
+        expect(exhaustButton()).toBeEnabled()
+        await user.click(screen.getByRole('button', { name: 'Undo Lydana: refresh' }))
+        expect(within(switcher()).getByText('Exhausted')).toBeInTheDocument()
+    })
+
+    it('exhausts after Stop drawing and opens planning again', async () => {
+        const user = await start()
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        // 3 Dark runes, then Earth, Earth, Fire: a tap puts 1 Earth rune on the Miss track too.
+        random.mockReturnValue(0.99)
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        random.mockReturnValue(0)
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        const [earth] = within(onFeats()).getAllByRole('button', {
+            name: 'Move the earth rune to the Miss track'
+        })
+        if (!earth) throw new Error('No Earth rune on the feats')
+        await user.click(earth)
+        expect(within(missTrack()).getByText('4 / 5')).toBeInTheDocument()
+        await user.click(within(planning()).getByRole('button', { name: 'Stop drawing' }))
+        expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toBeDisabled()
+
+        await user.click(exhaustButton())
+        expect(within(missTrack()).getByText('3 / 5')).toBeInTheDocument()
+        expect(runesIn(onFeats())).toBe(0)
+        expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toBeEnabled()
+        expect(within(planning()).getByRole('button', { name: 'Stop drawing' })).toBeEnabled()
+    })
+
+    it('flips the hero card on a forced exhaust, with no rune back to the bag', async () => {
+        const user = await start()
+        await user.keyboard('d')
+        expect(inBag()).toBe(12)
+        await user.click(within(heroCard()).getByRole('button', { name: 'Forced exhaust' }))
+        expect(within(heroCard()).getByText('Exhausted')).toBeInTheDocument()
+        expect(within(switcher()).getByText('Exhausted')).toBeInTheDocument()
+        expect(inBag()).toBe(12)
+        expect(
+            within(heroCard()).queryByRole('button', { name: 'Forced exhaust' })
+        ).not.toBeInTheDocument()
+        await user.click(screen.getByRole('button', { name: 'Undo Lydana: forced exhaust' }))
+        expect(within(heroCard()).getByText('Ready')).toBeInTheDocument()
+    })
+})

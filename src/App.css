@@ -2055,6 +2055,49 @@ kbd {
     }
 }
 
+.hero-card-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 14px;
+    padding: 8px 8px 8px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: rgb(255 255 255 / 2%);
+}
+
+.hero-card-bar .section-kicker {
+    margin: 0;
+}
+
+.hero-card-state {
+    flex: 1 1 auto;
+    color: var(--color-gold-bright);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.hero-card-bar.is-exhausted {
+    border-color: var(--color-miss-negative-border);
+    background: var(--color-miss-negative-fill);
+}
+
+.hero-card-bar.is-exhausted .hero-card-state,
+.exhausted-mark {
+    color: var(--color-miss-negative);
+}
+
+.exhausted-mark {
+    padding: 1px 6px;
+    border: 1px solid var(--color-miss-negative-border);
+    border-radius: 999px;
+    font-size: 0.6rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
 .combat-actions {
     display: flex;
     flex-wrap: wrap;

@@ -1,6 +1,7 @@
 import { DRAW_SIZE } from '../domain/bag'
 import {
     canDrawGroup,
+    canExhaustInPlanning,
     canSendBack,
     combatOdds,
     isPlanningOver,
@@ -29,11 +30,15 @@ const SLOT_ZONES: MissZone[] = Array.from({ length: MISS_TRACK_SIZE }, (_, index
 type Props = {
     bag: BagState
     planning: HeroPlanning
+    /** True when the hero card is exhausted. */
+    exhausted: boolean
     onDraw: () => void
     onStop: () => void
     onMove: (from: RunePlace, index: number) => void
     /** Sends a rune of the last group from the feats back to the bag, once the Miss track is full. */
     onSendBack: (index: number) => void
+    /** "Exhaust hero card": the card flips and the last group drawn goes back to the bag. */
+    onExhaust: () => void
     /** Ends the combat with no XP: every rune goes back in the bag. */
     onEnd: () => void
 }
@@ -66,7 +71,17 @@ const TableRune = ({ rune, recent, moveLabel, onMove }: RuneProps) => {
 }
 
 /** The planning of one hero in a combat: draws of 3, the feats and the Miss track. */
-const CombatPanel = ({ bag, planning, onDraw, onStop, onMove, onSendBack, onEnd }: Props) => {
+const CombatPanel = ({
+    bag,
+    planning,
+    exhausted,
+    onDraw,
+    onStop,
+    onMove,
+    onSendBack,
+    onExhaust,
+    onEnd
+}: Props) => {
     const over = isPlanningOver(planning)
     const misses = missCount(planning)
     const zone = missZone(misses)
@@ -106,6 +121,15 @@ const CombatPanel = ({ bag, planning, onDraw, onStop, onMove, onSendBack, onEnd 
                     onClick={onStop}
                 >
                     Stop drawing
+                </button>
+                <button
+                    type='button'
+                    className='button button-quiet'
+                    disabled={!canExhaustInPlanning(planning, exhausted)}
+                    onClick={onExhaust}
+                    title='Shortcut: E. The hero card flips and the last runes drawn go back to the bag'
+                >
+                    <span aria-hidden='true'>↶</span> Exhaust hero card
                 </button>
                 <button
                     type='button'

@@ -17,6 +17,7 @@ import { logEntry } from '../domain/campaign'
 import { AppContext } from '../store/app-context'
 import type { BagState, CampaignCharacter, HeroPlanning, LogEntry, LogKind } from '../types'
 import CombatPanel from './combat-panel'
+import HeroCard from './hero-card'
 import DisplayedRune from './displayed-rune'
 import OddsPanel from './odds-panel'
 import RenderDraw from './render-draw'
@@ -104,6 +105,18 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
         dispatch({ type: 'combat/send-back', ...ids, index })
     }
 
+    const combatExhaust = () => {
+        dispatch({ type: 'combat/exhaust', ...ids })
+    }
+
+    const forcedExhaust = () => {
+        dispatch({ type: 'character/exhaust', ...ids })
+    }
+
+    const refresh = () => {
+        dispatch({ type: 'character/refresh', ...ids })
+    }
+
     const combatOver = () => {
         dispatch({ type: 'combat/end', campaignId })
     }
@@ -122,7 +135,7 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
             }
             // In a combat, D draws the next group of 3 and the free draw keys do nothing.
             const actions: Record<string, () => void> = planning
-                ? { d: combatDraw, x: addXp }
+                ? { d: combatDraw, e: combatExhaust, x: addXp }
                 : {
                       d: () => {
                           draw(drawSize)
@@ -181,6 +194,11 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
                     </div>
                 </div>
             </header>
+            <HeroCard
+                exhausted={character.exhausted}
+                onForcedExhaust={forcedExhaust}
+                onRefresh={refresh}
+            />
             {!planning && (
                 <section className='draw-controls' aria-label='Rune actions'>
                     <div className='action-copy'>
@@ -252,10 +270,12 @@ const CharacterBoard = ({ campaignId, character, planning }: Props) => {
                     <CombatPanel
                         bag={bag}
                         planning={planning}
+                        exhausted={character.exhausted}
                         onDraw={combatDraw}
                         onStop={combatStop}
                         onMove={combatMove}
                         onSendBack={combatSendBack}
+                        onExhaust={combatExhaust}
                         onEnd={combatOver}
                     />
                 ) : (
