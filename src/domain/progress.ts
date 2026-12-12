@@ -39,20 +39,27 @@ export const isHeroSlot = (slot: FeatSlot): boolean => slot.startsWith('hero-')
 export const classOf = (progress: Progress, template: CharacterName | null): string | null =>
     progress.heroClass ?? (template ? (HERO_FEATS[template]?.heroClass ?? null) : null)
 
+/** The Level I cards the catalog has for the hero (hero slots) or for its class (class slots). */
+const catalogCards = (
+    kind: 'hero' | 'class',
+    progress: Progress,
+    template: CharacterName | null
+): readonly (FeatCard | null)[] =>
+    kind === 'hero'
+        ? template
+            ? (HERO_FEATS[template]?.feats ?? [])
+            : []
+        : (CLASS_FEATS[classOf(progress, template) ?? '']?.feats ?? [])
+
 /** The Level I card the catalog has for the slot of a feat, whatever name the players typed. */
 const slotCard = (
     feat: Feat,
     progress: Progress,
     template: CharacterName | null
-): FeatCard | null => {
-    const index = slotIndex(feat.slot)
-    const cards = isHeroSlot(feat.slot)
-        ? template
-            ? HERO_FEATS[template]?.feats
-            : undefined
-        : CLASS_FEATS[classOf(progress, template) ?? '']?.feats
-    return cards?.[index] ?? null
-}
+): FeatCard | null =>
+    catalogCards(isHeroSlot(feat.slot) ? 'hero' : 'class', progress, template)[
+        slotIndex(feat.slot)
+    ] ?? null
 
 /** The name to show for a feat: typed by the players, else from the catalog, else a placeholder. */
 export const featName = (
@@ -91,8 +98,8 @@ export const featCard = (
     if (!feat.customName) return slotCard(feat, progress, template)
     const typed = feat.customName
     const known = [
-        ...(template ? (HERO_FEATS[template]?.feats ?? []) : []),
-        ...(CLASS_FEATS[classOf(progress, template) ?? '']?.feats ?? [])
+        ...catalogCards('hero', progress, template),
+        ...catalogCards('class', progress, template)
     ]
     return known.find((card) => card !== null && sameName(card.name, typed)) ?? null
 }
