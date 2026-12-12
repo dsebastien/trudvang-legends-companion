@@ -114,6 +114,27 @@ describe('UI snapshot scenarios', () => {
         expect(hero.progress.levelUps).toHaveLength(1)
     })
 
+    it('combat-feats: Maelling with 5 feat cards drawn in the app, Volgr picking his', () => {
+        const campaign = onlyCampaign('combat-feats')
+        const hero = campaign.characters.find((item) => item.id === campaign.activeCharacterId)
+        if (!hero) throw new Error('No active hero')
+        expect(hero.name).toBe('Maelling')
+        expect(planningOf(campaign, hero.id)).toMatchObject({ featMode: 'draw', extraFeats: 1 })
+        expect(planningOf(campaign, hero.id)?.featCards).toHaveLength(5)
+        expect(hero.featDeck.deck).toHaveLength(3)
+        const volgr = campaign.characters.find((item) => item.name === 'Volgr')
+        expect(volgr && planningOf(campaign, volgr.id)).toMatchObject({
+            featMode: 'pick',
+            featCards: ['hero-0', 'class-2']
+        })
+    })
+
+    it('combat-feats-pick: the same combat, with Volgr active', () => {
+        const campaign = onlyCampaign('combat-feats-pick')
+        const hero = campaign.characters.find((item) => item.id === campaign.activeCharacterId)
+        expect(hero?.name).toBe('Volgr')
+    })
+
     describe('a step that changes nothing stops the scenario', () => {
         const table = () => {
             const template = charMap.get(CharacterName.Lydana)
