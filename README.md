@@ -1,41 +1,68 @@
-# Trudvang Legends Rune Draw
+# Trudvang Legends Companion
 
-A small browser application for drawing and managing rune bags in the Trudvang Legends board game.
+A browser companion for the Trudvang Legends board game. It keeps your campaigns, the rune bag of each hero, and the odds of each draw.
+
+Live version: https://dsebastien.github.io/trudvang-legends-companion/
+
+## Credits
+
+This project is a fork of [Trudvang Legends Rune Draw](https://github.com/paoloiulita/trudvang-legends-rune-draw) by [Paolo Iulita](https://github.com/paoloiulita). The rune draw rules, the roster of characters with their default rune bags, the rune artwork, and the visual design come from his work. Thank you, Paolo.
+
+Trudvang Legends is a board game by CMON. This project is not affiliated with CMON.
 
 ## Features
 
-- Choose a character and draw runes from its bag.
-- Draw three runes at a time, or draw seven for a test.
-- Exhaust the last three drawn runes back into the bag.
-- Edit or reset a character's rune counts.
-- Rune count changes are saved in the current browser's local storage.
+- Create a campaign: give it a name and pick its characters from the roster. You can also add custom characters.
+- Resume a campaign at any time. Each change is saved in the local storage of your browser.
+- Export a campaign, or all campaigns, to a JSON file. Import the file on another device or browser.
+- Switch between the characters of the campaign with one tap or one key. Each character keeps its own bag and its own drawn runes.
+- Draw 3, draw 1, test 7, exhaust 3, or put the runes back in the bag. Tap a drawn rune to put only that rune back.
+- See the contents of the bag and the odds for each rune type: the next rune, at least one and at least two in the next draw, and the expected count.
+- Change the rune bag of a character, or reset it to the default bag of the roster.
+- Keep notes per character and per campaign, and read the recent draws of each character.
+
+### Keyboard shortcuts
+
+On the campaign page:
+
+| Key | Action |
+| --- | --- |
+| `1` to `9` | Select a character |
+| `←` and `→` | Select the previous or the next character |
+| `D` | Draw 3 |
+| `S` | Draw 1 |
+| `T` | Test 7 |
+| `E` | Exhaust 3 |
+| `R` | Put all drawn runes back |
 
 ## Development
 
-Use Node.js 24 or newer.
+Use Node.js 24 or newer (see `.nvmrc`).
 
 ```sh
 npm ci
+npm run setup
 npm run dev
 ```
+
+`npm run setup` activates the Git hooks of the repository (Git 2.54 or newer). The pre-commit hook formats the staged files with Prettier. The commit-msg hook checks the message against [Conventional Commits](https://www.conventionalcommits.org/) with commitlint. Use `npm run commit` to write a commit message with a guided prompt.
 
 ## Checks
 
 ```sh
-npm test
+npm run tsc
 npm run lint
+npm run format:check
+npm test
 npm run build
 ```
 
-Use `npm run preview` to serve the production build locally after building.
+`npm run validate` runs the type check, the linter, the format check and the tests in sequence. `npm run format` formats every file. Use `npm run preview` to serve the production build on your computer after `npm run build`.
+
+The type check uses TypeScript 7 with a strict configuration. ESLint uses TypeScript 6 through typescript-eslint, which does not support TypeScript 7 yet.
 
 ## Deployment
 
-The production build is configured for the GitHub Pages project URL
-`https://paoloiulita.github.io/trudvang-legends-rune-draw/`.
+Each push to `main` runs the checks in GitHub Actions and deploys the build to GitHub Pages. Pull requests run the same checks without a deployment.
 
-```sh
-npm run deploy
-```
-
-The deploy script builds the app and publishes `dist/` with `gh-pages`. Update the Vite `base` setting if deploying under a different URL path.
+The Vite `base` setting is `/trudvang-legends-companion/`. Change it if you deploy under a different URL path.
