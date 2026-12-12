@@ -35,10 +35,18 @@ export type HeroFeats = {
 
 const { Earth, Fire, Water, Wind } = RuneType
 
+/** The one order of the runes inside a dual slot, so every card reads the same way. */
+const DUAL_SLOT_ORDER: readonly RuneType[] = [Earth, Fire, Water, Wind]
+
+const ordered = (slot: RuneSlot): RuneSlot =>
+    slot.length === 2 && DUAL_SLOT_ORDER.indexOf(slot[0]) > DUAL_SLOT_ORDER.indexOf(slot[1])
+        ? [slot[1], slot[0]]
+        : slot
+
 const card = (name: string, type: FeatType, ...slots: RuneSlot[]): FeatCard => ({
     name,
     type,
-    slots
+    slots: slots.map(ordered)
 })
 
 /** The classes of the core box, and the expansion classes the Wildland and Westmark rules name. */
@@ -81,7 +89,7 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
         feats: [
             card('Mighty Shot', 'Skill', [Earth], [Earth, Wind]),
             card('Tracking', 'Skill', [Fire, Water], [Fire, Water]),
-            card('Crippling Shot', 'Attack', [Wind], [Wind, Earth]),
+            card('Crippling Shot', 'Attack', [Wind], [Earth, Wind]),
             card('Focus', 'Skill', [Water], [Earth])
         ]
     },

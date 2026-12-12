@@ -48,7 +48,7 @@ No source gives the class of Yrvvi, Agnarbork, Hjalamr (spelled "Hjalmar" in the
 
 ## Feat names
 
-The owner's Level I feat cards of Volgr and Maelling, photographed on 2026-12-12, give the final names, types and rune slots of their feats and of the Warrior and Ranger class feats. The class feats are 2 different cards in 2 copies each. The app keeps the name, the type and the rune slots of each card, never its text. A dual slot takes either rune.
+The owner's Level I feat cards of Volgr and Maelling, photographed on 2026-12-12, give the final names, types and rune slots of their feats and of the Warrior and Ranger class feats. The class feats are 2 different cards in 2 copies each. The app keeps the name, the type and the rune slots of each card, never its text. A dual slot takes either rune. The app shows the 2 runes of a dual slot in one order for every card: Earth, Fire, Water, Wind.
 
 | Feat            | Owner    | Type   | Slot 1        | Slot 2         |
 | --------------- | -------- | ------ | ------------- | -------------- |
@@ -60,7 +60,7 @@ The owner's Level I feat cards of Volgr and Maelling, photographed on 2026-12-12
 | Defense (x2)    | Warrior  | Block  | Earth         | Earth or Fire  |
 | Mighty Shot     | Maelling | Skill  | Earth         | Earth or Wind  |
 | Tracking        | Maelling | Skill  | Fire or Water | Fire or Water  |
-| Crippling Shot  | Maelling | Attack | Wind          | Wind or Earth  |
+| Crippling Shot  | Maelling | Attack | Wind          | Earth or Wind  |
 | Focus           | Maelling | Skill  | Water         | Earth          |
 | Quick Shot (x2) | Ranger   | Attack | Earth         | Fire           |
 | Dodge (x2)      | Ranger   | Block  | Earth         | Earth or Wind  |
