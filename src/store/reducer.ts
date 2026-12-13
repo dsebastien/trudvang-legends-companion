@@ -426,6 +426,51 @@ const withAttackDeck = (campaign: Campaign, kind: UndoKind, attackDeck: AttackDe
     return { ...campaign, attackDeck, undo: trimUndo([...campaign.undo, entry]) }
 }
 
+/**
+ * The undo steps without those of a removed hero. A step that holds the enemy attack deck belongs
+ * to the campaign, so it stays: it joins a remaining step of its group, or goes to the first
+ * remaining hero, with the state that hero has when the step is undone (taken from its next
+ * step, or from now). With no hero left, it goes.
+ */
+const withoutHeroSteps = (
+    campaign: Campaign,
+    heroes: CampaignCharacter[],
+    removedId: string
+): UndoEntry[] => {
+    const owner = heroes[0]
+    const kept = campaign.undo.map((entry) => ({ ...entry }))
+    const result: UndoEntry[] = []
+    campaign.undo.forEach((entry, index) => {
+        if (entry.characterId !== removedId) {
+            const copy = kept[index]
+            if (copy) result.push(copy)
+            return
+        }
+        if (!entry.attackDeck || !owner) return
+        const sibling =
+            entry.group === undefined
+                ? undefined
+                : kept.find(
+                      (other) => other.group === entry.group && other.characterId !== removedId
+                  )
+        if (sibling) {
+            sibling.attackDeck = entry.attackDeck
+            return
+        }
+        const next = campaign.undo.slice(index + 1).find((other) => other.characterId === owner.id)
+        const base = next ?? snapshot(owner, entry.kind)
+        result.push({
+            ...base,
+            id: entry.id,
+            characterId: owner.id,
+            kind: entry.kind,
+            ...(entry.group === undefined ? {} : { group: entry.group }),
+            attackDeck: entry.attackDeck
+        })
+    })
+    return result
+}
+
 const isInCombat = (state: AppData, campaignId: string, characterId: string): boolean => {
     const campaign = state.campaigns.find((item) => item.id === campaignId)
     return campaign !== undefined && planningOf(campaign, characterId) !== undefined
@@ -600,9 +645,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     campaign.activeCharacterId === action.characterId
                         ? (characters[0]?.id ?? null)
                         : campaign.activeCharacterId
-                const undo = campaign.undo.filter(
-                    (entry) => entry.characterId !== action.characterId
-                )
+                const undo = withoutHeroSteps(campaign, characters, action.characterId)
                 const combats = keepKnownHeroes(campaign.combats, characters)
                 return { ...campaign, characters, activeCharacterId, undo, combats }
             })
