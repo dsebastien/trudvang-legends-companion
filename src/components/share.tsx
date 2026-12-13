@@ -1,5 +1,5 @@
 import qrcode from 'qrcode-generator'
-import { useContext, useEffect, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { AppContext } from '../store/app-context'
 import { decodeShare, encodeShare, parseShared, shareUrl } from '../store/share'
@@ -8,6 +8,11 @@ import { HeroClassIcon } from './class-icon'
 import { CampaignNotFound } from './play'
 
 const PRIVACY = 'Anyone with this link can read the campaign.'
+/**
+ * Import replaces the entry of the link in the history of the tab, but the browser keeps the
+ * address in its global history, payload included.
+ */
+const HISTORY = 'The link stays in the browser history.'
 
 /** The quiet zone around a QR code: 4 modules (ISO/IEC 18004). */
 const QR_MARGIN = 4
@@ -81,6 +86,8 @@ const SharePanel = ({ campaign }: { campaign: Campaign }) => {
 
     const copy = async () => {
         if (link === null) return
+        // Empty first: a screen reader announces the message again on each copy.
+        setCopied(null)
         try {
             await navigator.clipboard.writeText(link)
             setCopied('Link copied.')
@@ -127,8 +134,9 @@ const SharePanel = ({ campaign }: { campaign: Campaign }) => {
                             Copy link
                         </button>
                     </div>
+                    <p className='odds-caption'>{`${link.length.toLocaleString()} characters`}</p>
                     <p className='odds-caption' role='status'>
-                        {copied ?? `${String(link.length)} characters`}
+                        {copied}
                     </p>
                 </>
             )}
@@ -173,6 +181,8 @@ export const SharedCampaign = () => {
     const [state, dispatch] = useContext(AppContext)
     const navigate = useNavigate()
     const [decoded, setDecoded] = useState<Decoded>(null)
+    const imported = useRef(false)
+    const [importing, setImporting] = useState(false)
 
     useEffect(() => {
         let current = true
@@ -192,21 +202,20 @@ export const SharedCampaign = () => {
         }
     }, [payload])
 
-    // Parsed on each render, with the ids of this device: a campaign whose id is in use shows
-    // with the new name it gets.
-    const result = ((): { campaign: Campaign } | { error: string } | null => {
+    const campaignIds = useMemo(
+        () => state.campaigns.map((campaign) => campaign.id),
+        [state.campaigns]
+    )
+    // Parsed with the ids of this device: a campaign whose id is in use shows with the new name
+    // it gets on import.
+    const result = useMemo((): { campaign: Campaign } | { error: string } | null => {
         if (decoded === null || 'error' in decoded) return decoded
         try {
-            return {
-                campaign: parseShared(
-                    decoded.raw,
-                    state.campaigns.map((campaign) => campaign.id)
-                )
-            }
+            return { campaign: parseShared(decoded.raw, campaignIds) }
         } catch (error) {
             return { error: error instanceof Error ? error.message : 'The link is not valid.' }
         }
-    })()
+    }, [decoded, campaignIds])
 
     return (
         <main className='page-content'>
@@ -244,15 +253,23 @@ export const SharedCampaign = () => {
                             </li>
                         ))}
                     </ul>
-                    <p className='share-privacy'>{PRIVACY}</p>
-                    <div className='share-link-row'>
+                    <p className='share-privacy'>
+                        {PRIVACY} {HISTORY}
+                    </p>
+                    <div className='share-link-row share-actions'>
                         <button
                             type='button'
                             className='button button-primary'
+                            disabled={importing}
                             onClick={() => {
+                                // Once: a double click must not import the campaign twice.
+                                if (imported.current) return
+                                imported.current = true
+                                setImporting(true)
                                 const { campaign } = result
                                 dispatch({ type: 'campaign/import', campaigns: [campaign] })
-                                // Replace: the link leaves the history of this tab.
+                                // Replace: the link leaves the history of this tab (not the
+                                // global history of the browser).
                                 void navigate(`/c/${campaign.id}`, { replace: true })
                             }}
                         >
