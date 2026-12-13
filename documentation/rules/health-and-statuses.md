@@ -19,7 +19,7 @@ Chronicle points are the currency of the game. Heroes gain them when they succee
 - Chronicle points go from 0 to 12. A gain or a loss stops at these limits (R p.12).
 - An effect that shows "X Chronicle points:" costs X Chronicle points. The activation is optional, and only possible with enough Chronicle points (R p.12).
 - Only the hero who uses the effect pays. Heroes cannot lend Chronicle points to each other, even in a party. When a location asks for Chronicle points, each hero in the region decides alone (R p.12).
-- A Wyrd card gives 1 Chronicle point when the hero uses it (R p.33).
+- A Wyrd card gives a Chronicle point when the hero uses it (R p.33).
 
 ## Defeat
 
@@ -29,6 +29,8 @@ A hero is defeated when the health of the hero reaches 0 (R p.33).
 2. At the start of the next round, the hero comes back with 6 health, whatever the maximum health of the hero card.
 3. If the feat deck of the hero holds no Wyrd card, the hero adds 1 Wyrd card at random to the feat deck and shuffles it. See [Feats and experience](feats-and-experience.md).
 4. If no Darkness card (a World card) is in the stories area of the Adventure board, the players sleeve card CS156 there.
+
+A hero defeated in a combat leaves that combat and the current round, and resolves the Defeat card of the stories area (R p.27). That card is in place from the first adventure (R p.9).
 
 ## Statuses
 
@@ -77,7 +79,7 @@ Some effects give status tokens to enemies, for attack strength or defense. A to
 
 ### Across an adventure
 
-At the end of an adventure, the players return every remaining token to the box (R p.33). The next adventure starts with empty status slots.
+At the end of an adventure, the players return every remaining token to the box (R p.33). So the next adventure starts with empty status slots.
 
 ## In the app
 
