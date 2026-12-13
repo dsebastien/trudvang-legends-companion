@@ -53,6 +53,25 @@ export type Title = {
     mandatory: boolean
 }
 
+/**
+ * A starting item of the catalog (src/data/items.ts), named by the class that gives it (R p.8):
+ * its name, cost, Instant flag and effect lines come from the catalog.
+ */
+export type StartingItem = { id: string; kind: 'starting'; heroClass: string }
+
+/** An item the players type: a name, a cost in Chronicle points, the Instant flag, short lines. */
+export type TypedItem = {
+    id: string
+    kind: 'typed'
+    name: string
+    cost: number
+    instant: boolean
+    effects: string[]
+}
+
+/** An item of the Items deck of a hero (R p.14). */
+export type Item = StartingItem | TypedItem
+
 export type CampaignCharacter = {
     id: string
     name: string
