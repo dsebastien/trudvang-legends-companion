@@ -13,7 +13,7 @@ import {
     newId,
     nowIso
 } from '../../src/domain/campaign'
-import { drawGroup, planningOf } from '../../src/domain/combat'
+import { canDrawGroup, drawGroup, planningOf } from '../../src/domain/combat'
 import { chooseFeats, FEAT_HAND_SIZE } from '../../src/domain/feat-deck'
 import { changeXp, featName, levelUp } from '../../src/domain/progress'
 import { reducer, type Action } from '../../src/store/reducer'
@@ -109,7 +109,7 @@ export class Table {
     }
 }
 
-const { Lydana, Maelling, Volgr } = CharacterName
+const { Kattly, Lydana, Maelling, Volgr } = CharacterName
 const { Dark, Earth, Fire, Water, Wind } = RuneType
 
 const party = () => new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
@@ -214,6 +214,74 @@ const healthTracks = (): Table => {
     for (let i = 0; i < 8; i++) tap(Lydana, 'character/health', -1)
     tap(Lydana, 'character/chronicle', 1)
     return table.act(Volgr, (ids) => ({ type: 'character/select', ...ids }))
+}
+
+/**
+ * A campaign of 4 heroes after 3 combats won together, with their XP, then a 4th combat in its
+ * planning and a journal: the size of a real campaign, for the share link and its QR code.
+ */
+const sharedCampaign = (): Table => {
+    const rng = seededRandom(5)
+    const heroes = [Lydana, Volgr, Maelling, Kattly]
+    const table = new Table('Winter of Giants', heroes.map(hero))
+    const others = heroes.slice(1).map((name) => table.character(name).id)
+    const plan = (name: string, groups: number) => {
+        for (let index = 0; index < groups; index++) {
+            const character = table.character(name)
+            const planning = planningOf(table.campaign, character.id)
+            if (!planning || !canDrawGroup(character.bag, planning)) return
+            table.drawGroup(name, rng)
+        }
+        const planning = planningOf(table.campaign, table.character(name).id)
+        if (planning && !planning.stopped && planning.missTrack.length < 5)
+            table.act(name, (ids) => ({ type: 'combat/stop', ...ids }))
+    }
+    for (let round = 0; round < 3; round++) {
+        table.act(Lydana, (ids) => ({ type: 'combat/start', combatId: newId(), ...ids, others }))
+        for (const name of heroes) plan(name, 2 + (round % 2))
+        const [combat] = table.campaign.combats
+        if (!combat) throw new Error('No combat.')
+        table
+            .dispatch({ type: 'combat/resolve', campaignId: table.campaignId, combatId: combat.id })
+            .dispatch({
+                type: 'combat/end',
+                campaignId: table.campaignId,
+                combatId: combat.id,
+                end: 'victory'
+            })
+    }
+    table.act(Lydana, (ids) => ({
+        type: 'combat/start',
+        combatId: newId(),
+        ...ids,
+        others: [table.character(Volgr).id]
+    }))
+    table.drawGroup(Lydana, rng).drawGroup(Volgr, rng)
+    return table
+        .dispatch({
+            type: 'campaign/update',
+            campaignId: table.campaignId,
+            changes: { notes: 'The giants of the north wake. Keep the runes of the old king.' }
+        })
+        .dispatch({
+            type: 'campaign/journal',
+            campaignId: table.campaignId,
+            journal: {
+                sessions: [
+                    {
+                        id: newId(),
+                        date: '2026-12-12',
+                        title: 'The frozen pass',
+                        notes: 'Three fights in the snow. Volgr held the line; Kattly found a map.'
+                    }
+                ],
+                quests: [
+                    { id: newId(), title: 'Find the old king', done: false },
+                    { id: newId(), title: 'Cross the frozen pass', done: true }
+                ],
+                keywords: ['Map', 'Oath']
+            }
+        })
 }
 
 export const SCENARIOS: Record<string, Scenario> = {
@@ -349,6 +417,14 @@ export const SCENARIOS: Record<string, Scenario> = {
                 }))
                 .act(Volgr, (ids) => ({ type: 'character/select', ...ids }))
                 .state()
+        }
+    },
+    'share-campaign': {
+        description:
+            'Share page of 4 heroes after 3 combats won, with a combat in planning and a journal.',
+        build: () => {
+            const table = sharedCampaign()
+            return { ...table.state(), route: `/c/${table.campaignId}/share` }
         }
     }
 }
