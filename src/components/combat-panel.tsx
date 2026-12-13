@@ -25,6 +25,7 @@ import type { FeatCardView } from '../domain/feat-deck'
 import type { BagState, FeatCardId, FeatMode, HeroPlanning, PlacedRune, SlotRef } from '../types'
 import DisplayedRune from './displayed-rune'
 import { FeatLine, RuneSlotIcon } from './feat-line'
+import { statusEffectLines } from './status-text'
 
 const ZONE_TEXT: Record<MissZone, string> = {
     positive: 'Positive statuses trigger',
@@ -63,6 +64,8 @@ type Props = {
     party: CombatParty
     /** True when the hero card is exhausted. */
     exhausted: boolean
+    /** True when the app tracks the health of the hero: its max health is known. */
+    healthTracked: boolean
     onDraw: () => void
     onStop: () => void
     onMove: (from: RunePlace, index: number) => void
@@ -345,6 +348,7 @@ const CombatPanel = ({
     planning,
     party,
     exhausted,
+    healthTracked,
     onDraw,
     onStop,
     onMove,
@@ -429,6 +433,12 @@ const CombatPanel = ({
     const zone = missZone(misses)
     // The effect of the Miss track, kept when the players start resolution.
     const effect = phase === 'resolution' ? party.resolution : undefined
+    // The status effects kept at the start of resolution (none in a combat saved before them).
+    const totals = effect?.statuses
+    const statusLines = totals ? statusEffectLines(totals, healthTracked) : []
+    const moved =
+        totals !== undefined && ((totals.health !== 0 && healthTracked) || totals.chronicle !== 0)
+    const modifiers = totals !== undefined && (totals.attack !== 0 || totals.defense !== 0)
     const canExhaust = !effect && canExhaustInPlanning(planning, exhausted)
     const canPutBack = planning.onFeats.some((rune) => canSendBack(planning, rune))
     const odds = combatOdds(bag.inBag, planning, hand)
@@ -602,8 +612,22 @@ const CombatPanel = ({
                     <h3>Resolution</h3>
                     <ul className='resolution-effects'>
                         <li>{RESOLUTION_TEXT[effect.zone]}</li>
+                        {statusLines.map((line) => (
+                            <li key={line}>{line}</li>
+                        ))}
                         {effect.heroCardMiss && <li>The Miss effect of the hero card triggers</li>}
                     </ul>
+                    {moved && (
+                        <p className='resolution-hint'>
+                            Health and Chronicle points are already on the tracks.
+                        </p>
+                    )}
+                    {modifiers && (
+                        <p className='resolution-hint'>
+                            Attack and defense count for Attacks and Blocks only, not for
+                            Personalities, Companions or Items.
+                        </p>
+                    )}
                     <p className='resolution-hint'>
                         Use your feats and items, and let the enemies attack, at the table. Then end
                         the combat.

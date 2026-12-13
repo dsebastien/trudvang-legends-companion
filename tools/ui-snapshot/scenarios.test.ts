@@ -199,6 +199,39 @@ describe('UI snapshot scenarios', () => {
         expect(maxHealthOf(hero('Ulf'))).toBeNull()
     })
 
+    it('statuses: Volgr with a full track and active, Lydana with 1 token, Maelling with none', () => {
+        const campaign = onlyCampaign('statuses')
+        const byName = (name: string) => campaign.characters.find((item) => item.name === name)
+        expect(
+            campaign.characters.find((item) => item.id === campaign.activeCharacterId)?.name
+        ).toBe('Volgr')
+        expect(byName('Volgr')?.statuses).toEqual([
+            { aspect: 'attack', side: 'positive' },
+            { aspect: 'health', side: 'negative' },
+            { aspect: 'defense', side: 'positive' }
+        ])
+        expect(byName('Lydana')?.statuses).toHaveLength(1)
+        expect(byName('Maelling')?.statuses).toEqual([])
+    })
+
+    it('statuses-resolution: the status effects of both heroes, applied to the tracks', () => {
+        const campaign = onlyCampaign('statuses-resolution')
+        const byName = (name: string) => campaign.characters.find((item) => item.name === name)
+        const [combat] = campaign.combats
+        const effectOf = (name: string) =>
+            combat?.resolution?.find((item) => item.characterId === byName(name)?.id)?.statuses
+        expect(effectOf('Volgr')).toEqual({ health: -3, chronicle: 0, attack: 0, defense: -1 })
+        expect(effectOf('Lydana')).toEqual({ health: 0, chronicle: 2, attack: 1, defense: 0 })
+        const volgr = byName('Volgr')
+        const lydana = byName('Lydana')
+        if (!volgr || !lydana) throw new Error('No hero')
+        expect(healthOf(volgr)).toBe(8)
+        expect(lydana.chroniclePoints).toBe(2)
+        expect(
+            campaign.characters.find((item) => item.id === campaign.activeCharacterId)?.name
+        ).toBe('Volgr')
+    })
+
     it('health-defeated: the same campaign with Lydana active', () => {
         const campaign = onlyCampaign('health-defeated')
         const active = campaign.characters.find((item) => item.id === campaign.activeCharacterId)

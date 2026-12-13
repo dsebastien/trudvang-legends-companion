@@ -9,6 +9,7 @@ import {
     type RuneSource
 } from '../domain/combat'
 import { testDrawSize } from '../domain/hero-test'
+import { maxHealthOf } from '../domain/health'
 import { newId } from '../domain/campaign'
 import { AppContext } from '../store/app-context'
 import type {
@@ -33,6 +34,7 @@ import CombatStart from './combat-start'
 import FreeDrawPanel from './free-draw-panel'
 import HeroCard from './hero-card'
 import HealthPanel from './health-panel'
+import StatusPanel from './status-panel'
 import DisplayedRune from './displayed-rune'
 import OddsPanel from './odds-panel'
 import BagContents from './bag-contents'
@@ -224,6 +226,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     planning={planning}
                     party={party}
                     exhausted={character.exhausted}
+                    healthTracked={maxHealthOf(character) !== null}
                     onDraw={combatDraw}
                     onStop={combatStop}
                     onMove={combatMove}
@@ -378,6 +381,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                 onRefresh={refresh}
             />
             <HealthPanel campaignId={campaignId} character={character} />
+            <StatusPanel key={character.id} campaignId={campaignId} character={character} />
             {mode === 'combat' && (
                 <div className='test-lock'>
                     <button
