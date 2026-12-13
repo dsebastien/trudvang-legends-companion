@@ -31,6 +31,8 @@ import {
 import CombatPanel from './combat-panel'
 import TestPanel, { type TestChoice } from './test-panel'
 import CombatStart from './combat-start'
+import CombatEnemies from './combat-enemies'
+import { enemiesLeftIn, type EnemyPick } from '../domain/enemies'
 import FreeDrawPanel from './free-draw-panel'
 import HeroCard from './hero-card'
 import HealthPanel from './health-panel'
@@ -112,7 +114,11 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
     }
 
     // The draws of feat cards are random, so they happen here; the reducer takes the cards drawn.
-    const startCombatWith = (characterIds: string[], featModes: Record<string, FeatMode>) => {
+    const startCombatWith = (
+        characterIds: string[],
+        featModes: Record<string, FeatMode>,
+        enemies: EnemyPick[]
+    ) => {
         const [first, ...others] = characterIds
         setPicking(false)
         if (!first) return
@@ -128,7 +134,8 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
             characterId: first,
             others,
             featModes,
-            drawnFeats
+            drawnFeats,
+            enemies
         })
     }
 
@@ -268,6 +275,10 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                             resolution={party.phase === 'resolution'}
                         />
                     }
+                    enemies={
+                        campaign && <CombatEnemies campaign={campaign} combatId={party.combatId} />
+                    }
+                    enemiesLeft={campaign ? enemiesLeftIn(campaign, party.combatId) : undefined}
                 />
             )
         if (mode === 'test')
@@ -440,6 +451,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
             {mode === 'free' && picking && (
                 <CombatStart
                     heroes={available}
+                    enemyKinds={campaign?.enemyKinds ?? []}
                     activeId={character.id}
                     onStart={startCombatWith}
                     onCancel={() => {

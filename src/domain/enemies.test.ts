@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Combat, Enemy, EnemyKind } from '../types'
 import {
+    abilityLine,
     areAllEnemiesDefeated,
     attackDamage,
     defeatEnemy,
     enemiesFor,
+    enemiesLeftIn,
     enemyKindFrom,
     enemyViews,
     healthLeft,
@@ -60,6 +62,15 @@ describe('enemy kinds', () => {
         expect(enemyKindFrom({ ...draugr, attack: -1 })).toBeNull()
         expect(enemyKindFrom({ ...draugr, defense: MAX_ENEMY_STAT + 1 })).toBeNull()
         expect(enemyKindFrom({ ...draugr, attack: 0, defense: 0 })).not.toBeNull()
+    })
+
+    it('shows the words of each ability the kind has', () => {
+        expect(abilityLine(draugr)).toBe('Ability 1: Poison')
+        expect(abilityLine({ ability1: '', ability2: 'Fear' })).toBe('Ability 2: Fear')
+        expect(abilityLine({ ability1: 'Poison', ability2: 'Fear' })).toBe(
+            'Ability 1: Poison · Ability 2: Fear'
+        )
+        expect(abilityLine({ ability1: '', ability2: '' })).toBe('')
     })
 
     it('knows a kind that an enemy of a combat uses', () => {
@@ -175,5 +186,23 @@ describe('the enemies the combat panel shows', () => {
         )
         // A combat with no enemy has no last enemy.
         expect(areAllEnemiesDefeated([], [draugr])).toBe(false)
+    })
+
+    it('counts the enemies still standing in a combat, or none for a combat with no enemy', () => {
+        const campaign = {
+            enemyKinds: [draugr],
+            combats: [
+                {
+                    id: 'c1',
+                    number: 1,
+                    heroes: [],
+                    enemies: [fresh('draugr', 'a'), defeatEnemy(fresh('draugr', 'b'))]
+                },
+                { id: 'c2', number: 2, heroes: [] }
+            ]
+        }
+        expect(enemiesLeftIn(campaign, 'c1')).toBe(1)
+        expect(enemiesLeftIn(campaign, 'c2')).toBeUndefined()
+        expect(enemiesLeftIn(campaign, 'nope')).toBeUndefined()
     })
 })

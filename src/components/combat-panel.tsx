@@ -91,6 +91,13 @@ type Props = {
     onMoreFeat: () => void
     /** The active item of the hero and its "Use" button, under the feat cards. */
     items?: ReactNode
+    /** The enemies of the combat, with "Attack" and "Defeat", above the end of the combat. */
+    enemies?: ReactNode
+    /**
+     * The enemies of the combat still standing. Undefined for a combat with no enemy in the app:
+     * the players end it at the table. Above 0, the region is not free yet (R p.27).
+     */
+    enemiesLeft?: number | undefined
 }
 
 /** What the combat panel shows of the feat cards of the hero. */
@@ -359,7 +366,9 @@ const CombatPanel = ({
     feats,
     onPickFeat,
     onMoreFeat,
-    items
+    items,
+    enemies,
+    enemiesLeft
 }: Props) => {
     const [confirming, setConfirming] = useState<CombatEnd | null>(null)
     const [chosen, setChosen] = useState<RuneSource | null>(null)
@@ -729,6 +738,13 @@ const CombatPanel = ({
                     )}
                 </section>
             </div>
+            {enemies}
+            {enemiesLeft === 0 && !confirming && (
+                <p className='combat-free' role='status'>
+                    Every enemy is defeated: the region is free. End the combat with Enemies
+                    defeated: each hero in the combat gains 1 XP.
+                </p>
+            )}
             {confirming ? (
                 <div className='combat-end-confirm' role='group' aria-label='End the combat'>
                     <p>{END_TEXT[confirming].question}</p>
@@ -756,16 +772,19 @@ const CombatPanel = ({
                 </div>
             ) : (
                 <div className='combat-end' role='group' aria-label='End of the combat'>
-                    <button
-                        type='button'
-                        className={`button ${effect ? 'button-primary' : 'button-secondary'}`}
-                        title='The region is free of enemies: each hero in the combat gains 1 XP'
-                        onClick={() => {
-                            setConfirming('victory')
-                        }}
-                    >
-                        Enemies defeated
-                    </button>
+                    {/* While an enemy of the app stands, the region is not free (R p.27). */}
+                    {(enemiesLeft === undefined || enemiesLeft === 0) && (
+                        <button
+                            type='button'
+                            className={`button ${effect || enemiesLeft === 0 ? 'button-primary' : 'button-secondary'}`}
+                            title='The region is free of enemies: each hero in the combat gains 1 XP'
+                            onClick={() => {
+                                setConfirming('victory')
+                            }}
+                        >
+                            Enemies defeated
+                        </button>
+                    )}
                     <button
                         type='button'
                         className='button button-quiet'

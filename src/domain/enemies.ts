@@ -1,4 +1,4 @@
-import type { Combat, Enemy, EnemyKind } from '../types'
+import type { Campaign, Combat, Enemy, EnemyKind } from '../types'
 
 /** The highest health, attack or defense the players can type for an enemy kind. */
 export const MAX_ENEMY_STAT = 99
@@ -40,6 +40,12 @@ export const enemyKindFrom = (input: Partial<Record<keyof EnemyKindInput, unknow
     }
     return kind
 }
+
+/** "Ability 1: Poison · Ability 2: Fear", or an empty line when the kind has no ability. */
+export const abilityLine = (kind: Pick<EnemyKind, 'ability1' | 'ability2'>): string =>
+    [kind.ability1 && `Ability 1: ${kind.ability1}`, kind.ability2 && `Ability 2: ${kind.ability2}`]
+        .filter(Boolean)
+        .join(' · ')
 
 /** The enemies of a combat: none in a combat with no enemy, or saved before enemies. */
 export const enemiesOf = (combat: Combat): Enemy[] => combat.enemies ?? []
@@ -134,4 +140,17 @@ export const enemyViews = (enemies: Enemy[], kinds: EnemyKind[]): EnemyView[] =>
 export const areAllEnemiesDefeated = (enemies: Enemy[], kinds: EnemyKind[]): boolean => {
     const views = enemyViews(enemies, kinds)
     return views.length > 0 && views.every((view) => view.defeated)
+}
+
+/**
+ * The enemies of a combat still standing, or undefined when the combat has no enemy in the app:
+ * the players then end it at the table, as before enemies.
+ */
+export const enemiesLeftIn = (
+    campaign: Pick<Campaign, 'combats' | 'enemyKinds'>,
+    combatId: string
+): number | undefined => {
+    const combat = campaign.combats.find((item) => item.id === combatId)
+    const views = combat ? enemyViews(enemiesOf(combat), campaign.enemyKinds) : []
+    return views.length === 0 ? undefined : views.filter((view) => !view.defeated).length
 }
