@@ -256,6 +256,7 @@ type SlotsProps = {
     name: string
     /** The rune chosen to place or to move, and where it may go. */
     selection: RuneSource | null
+    hand: readonly HandFeat[]
     targets: PlaceTargets
     /** True when a rune of the last group on a slot may move to another slot. */
     canMoveFrom: (index: number) => boolean
@@ -273,13 +274,14 @@ const PlanningSlots = ({
     planning,
     name,
     selection,
+    hand,
     targets,
     canMoveFrom,
     onSelect,
     onPlace
 }: SlotsProps) => {
     if (!view.card) return null
-    const chosen = selection ? movableRune(planning, selection) : undefined
+    const chosen = selection ? movableRune(planning, hand, selection) : undefined
     return (
         <span className='rune-slots'>
             {view.card.slots.map((accepts, slot) => {
@@ -368,7 +370,7 @@ const CombatPanel = ({
     const waiting = planning.toPlace
     // The rune chosen to place or to move: the rune tapped last, else the first rune to place.
     const selection: RuneSource | null =
-        chosen && movableRune(planning, chosen)
+        chosen && movableRune(planning, hand, chosen)
             ? chosen
             : waiting.length > 0
               ? { from: 'toPlace', index: 0 }
@@ -382,7 +384,7 @@ const CombatPanel = ({
         onPlace(selection, to)
     }
     const canMoveFrom = (index: number) =>
-        !over && movableRune(planning, { from: 'feats', index }) !== undefined
+        !over && movableRune(planning, hand, { from: 'feats', index }) !== undefined
     // The feats with no known slot: a rune with no slot, or on a slot of a card no longer known.
     const looseRunes = planning.onFeats
         .map((rune, index) => ({ rune, index }))
@@ -416,6 +418,7 @@ const CombatPanel = ({
             planning={planning}
             name={names.get(view.id) ?? view.name}
             selection={selection}
+            hand={hand}
             targets={targets}
             canMoveFrom={canMoveFrom}
             onSelect={setChosen}
@@ -565,8 +568,8 @@ const CombatPanel = ({
                                 place(null)
                             }}
                         >
-                            Put the {movableRune(planning, selection)?.type.toLowerCase()} rune on a
-                            feat with no slot data
+                            Put the {movableRune(planning, hand, selection)?.type.toLowerCase()}{' '}
+                            rune on a feat with no slot data
                         </button>
                     )}
                 </div>

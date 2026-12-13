@@ -384,22 +384,29 @@ const NO_TARGET: PlaceTargets = { slots: [], onFeat: false }
 
 /**
  * The rune of a source that may move to a slot: a rune to place, a rune of the last group on a
- * slot, or a rune "on a feat" with no slot that went there with no card in hand, of any group,
- * while planning goes on. That rune was on no card, so R p.19 does not keep it there. A rune that
- * went "on a feat" with a card in hand sits on that card: it stays.
+ * slot of a card in hand with slot data, or a rune "on a feat" with no slot that went there with
+ * no card in hand, of any group, while planning goes on. That rune was on no card, so R p.19 does
+ * not keep it there. A rune that went "on a feat" with a card in hand sits on that card: it stays.
+ * So does a rune on a slot of a card that lost its slot data (a level up, a typed name).
  */
-export const movableRune = (planning: HeroPlanning, source: RuneSource): PlacedRune | undefined => {
+export const movableRune = (
+    planning: HeroPlanning,
+    feats: readonly HandFeat[],
+    source: RuneSource
+): PlacedRune | undefined => {
     if (source.from === 'toPlace') return planning.toPlace[source.index]
     if (isPlanningOver(planning)) return undefined
     const rune = planning.onFeats[source.index]
     if (!rune) return undefined
-    const movable = rune.on ? isLastGroup(planning, rune) : !rune.stays
+    const movable = rune.on
+        ? isLastGroup(planning, rune) && slotAt(feats, rune.on) !== undefined
+        : !rune.stays
     return movable ? rune : undefined
 }
 
 /**
- * Where a tap may put a rune to place, or a rune of the last group on a slot (R p.19: an older
- * rune stays). A slot is offered when it is free, the rune fits it, and every other rune to place
+ * Where a tap may put a rune to place, or a rune of the last group on a slot of a card with slot
+ * data (R p.19: an older rune stays, see movableRune). A slot is offered when it is free, the rune fits it, and every other rune to place
  * still fits a free slot after the move: so no tap strands a rune, and the runes that go to the
  * Miss track never depend on the order of the taps. "On a feat" is offered for a rune to place
  * when a card in hand has no slot data, or when the rune has no free slot left: a card can lose
@@ -410,7 +417,7 @@ export const placeTargets = (
     feats: readonly HandFeat[],
     source: RuneSource
 ): PlaceTargets => {
-    const rune = movableRune(planning, source)
+    const rune = movableRune(planning, feats, source)
     if (!rune) return NO_TARGET
     const others = planning.toPlace
         .filter((_, index) => source.from !== 'toPlace' || index !== source.index)
@@ -443,7 +450,7 @@ export const placeRune = (
     source: RuneSource,
     to: SlotRef | null
 ): { bag: BagState; planning: HeroPlanning } => {
-    const rune = movableRune(planning, source)
+    const rune = movableRune(planning, feats, source)
     const targets = placeTargets(planning, feats, source)
     const allowed = to ? targets.slots.some((slot) => sameSlot(slot, to)) : targets.onFeat
     if (!rune || !allowed) return { bag, planning }
