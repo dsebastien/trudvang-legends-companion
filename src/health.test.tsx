@@ -114,4 +114,42 @@ describe('health and Chronicle points', () => {
         expect(within(track('Chronicle points')).getByText('0 / 12')).toBeInTheDocument()
         expect(within(chip('Volgr')).getByText(/Health 11\/11 · Chronicle 0\/12/)).toBeVisible()
     })
+
+    it('moves the keyboard focus through the max health form', async () => {
+        const user = await start({ custom: 'Ulf' })
+        await user.click(button('Set max health'))
+        const input = within(panel()).getByRole('spinbutton', { name: 'Max health' })
+        expect(input).toHaveFocus()
+        await user.type(input, '9')
+        await user.click(button('Save max health'))
+        expect(button('Change max health')).toHaveFocus()
+
+        await user.click(button('Change max health'))
+        expect(within(panel()).getByRole('spinbutton', { name: 'Max health' })).toHaveFocus()
+        await user.click(button('Cancel'))
+        expect(button('Change max health')).toHaveFocus()
+
+        await user.click(button('Change max health'))
+        await user.keyboard('{Escape}')
+        expect(within(panel()).queryByRole('spinbutton', { name: 'Max health' })).toBeNull()
+        expect(button('Change max health')).toHaveFocus()
+    })
+
+    it('gives no health to a defeated hero, and focuses Lose 1 health after Back in the game', async () => {
+        const user = await start('Maelling')
+        for (let tap = 0; tap < 10; tap++) await user.click(button('Lose 1 health'))
+        expect(button('Gain 1 health')).toBeDisabled()
+        await user.click(button('Back in the game'))
+        expect(button('Lose 1 health')).toHaveFocus()
+        expect(button('Gain 1 health')).toBeEnabled()
+    })
+
+    it('announces the value of each track politely', async () => {
+        await start('Maelling')
+        expect(within(track('Health')).getByText('10 / 10')).toHaveAttribute('aria-live', 'polite')
+        expect(within(track('Chronicle points')).getByText('0 / 12')).toHaveAttribute(
+            'aria-live',
+            'polite'
+        )
+    })
 })
