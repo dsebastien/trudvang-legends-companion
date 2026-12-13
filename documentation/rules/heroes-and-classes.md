@@ -67,28 +67,65 @@ No source gives the class of Yrvvi, Agnarbork, Hjalamr (spelled "Hjalmar" in the
 
 ## Feat names
 
-The owner's Level I feat cards of Volgr and Maelling, photographed on 2026-12-12, give the final names, types and rune slots of their feats and of the Warrior and Ranger class feats. The class feats are 2 different cards in 2 copies each. The app keeps the name, the type and the rune slots of each card, never its text. A dual slot takes either rune. The app shows the 2 runes of a dual slot in one order for every card: Earth, Fire, Water, Wind.
+The owner's feat cards, photographed on 2026-12-12 and 2026-12-13, give the final names, types, rune slots and values of the feats of Volgr, Maelling and Felerion, and of the Warrior, Ranger and Bard class feats and Ultimate feats, at every level. The class feats are 2 different cards in 2 copies each, at every level. The app keeps the name, the type, the rune slots and the numbers of each card, never its text. A dual slot takes either rune. The app shows the 2 runes of a dual slot in one order for every card: Earth, Fire, Water, Wind.
 
-| Feat            | Owner    | Type   | Slot 1        | Slot 2         |
-| --------------- | -------- | ------ | ------------- | -------------- |
-| Shield Bash     | Volgr    | Attack | Fire or Water | Fire or Water  |
-| Sacrifice       | Volgr    | Attack | Water         | Earth or Water |
-| Parry           | Volgr    | Block  | Wind          | Earth          |
-| Shieldwall      | Volgr    | Skill  | Earth or Fire | Earth or Fire  |
-| Crush (x2)      | Warrior  | Attack | Fire          | Fire or Wind   |
-| Defense (x2)    | Warrior  | Block  | Earth         | Earth or Fire  |
-| Mighty Shot     | Maelling | Skill  | Earth         | Earth or Wind  |
-| Tracking        | Maelling | Skill  | Fire or Water | Fire or Water  |
-| Crippling Shot  | Maelling | Attack | Wind          | Earth or Wind  |
-| Focus           | Maelling | Skill  | Water         | Earth          |
-| Quick Shot (x2) | Ranger   | Attack | Earth         | Fire           |
-| Dodge (x2)      | Ranger   | Block  | Earth         | Earth or Wind  |
+The Level II card of every feat keeps the rune slots of its Level I card. The Legendary card is named "Legendary <feat>" and the Ultimate cards "Ultimate <name>". A card may show several times in the owner's photos: that is its number of copies in the box.
 
-These names match the rulebook examples for Maelling (R p.25, p.32, p.33).
+Slots (Level I and II; Legendary where it differs):
 
-For the other heroes and classes, no source gives the final names of the feats:
+| Feat              | Owner    | Type   | Slot 1        | Slot 2         | Legendary                               |
+| ----------------- | -------- | ------ | ------------- | -------------- | --------------------------------------- |
+| Shield Bash       | Volgr    | Attack | Fire or Water | Fire or Water  | same                                    |
+| Sacrifice         | Volgr    | Attack | Water         | Earth or Water | Water; Earth; Earth or Water            |
+| Parry             | Volgr    | Block  | Wind          | Earth          | same                                    |
+| Shieldwall        | Volgr    | Skill  | Earth or Fire | Earth or Fire  | same                                    |
+| Crush (x2)        | Warrior  | Attack | Fire          | Fire or Wind   | same                                    |
+| Defense (x2)      | Warrior  | Block  | Earth         | Earth or Fire  | Earth; Earth or Fire; Earth or Fire     |
+| Mighty Shot       | Maelling | Skill  | Earth         | Earth or Wind  | 3 x Earth or Wind                       |
+| Tracking          | Maelling | Skill  | Fire or Water | Fire or Water  | same                                    |
+| Crippling Shot    | Maelling | Attack | Wind          | Earth or Wind  | Wind; Earth; Earth or Wind              |
+| Focus             | Maelling | Skill  | Water         | Earth          | Water; Earth; Earth or Water            |
+| Quick Shot (x2)   | Ranger   | Attack | Earth         | Fire           | Earth; Fire; Earth or Fire              |
+| Dodge (x2)        | Ranger   | Block  | Earth         | Earth or Wind  | same                                    |
+| Gods' Hymn        | Felerion | Skill  | Earth         | Wind           | Earth; Wind; Earth or Wind              |
+| Mocking Song      | Felerion | Skill  | Earth         | Earth or Wind  | same                                    |
+| Brave Ballad      | Felerion | Skill  | Wind          | Water or Wind  | Wind; Earth or Wind (changed slot type) |
+| Sweet Melody      | Felerion | Skill  | Water         | Water or Wind  | Water; Wind; Water or Wind              |
+| Strike (x2)       | Bard     | Attack | Fire          | Fire or Wind   | Fire; Wind; Fire or Wind                |
+| Battle Chant (x2) | Bard     | Block  | Earth         | Earth or Water | same                                    |
+
+9 Legendary cards have 3 slots (Sacrifice, Defense, Mighty Shot, Crippling Shot, Focus, Quick Shot, Gods' Hymn, Sweet Melody and Strike). Every Ultimate card has 3 dual slots:
+
+| Ultimate card           | Class   | Type   | Slots              | Values kept            |
+| ----------------------- | ------- | ------ | ------------------ | ---------------------- |
+| Ultimate Charged Strike | Warrior | Attack | 3 x Earth or Fire  | 3 damage, varies       |
+| Ultimate Charged Block  | Warrior | Block  | 3 x Earth or Fire  | Block 5, varies        |
+| Ultimate Multi-Shot     | Ranger  | Attack | 3 x Earth or Fire  | 2 damage, varies       |
+| Ultimate Charged Shot   | Ranger  | Attack | 3 x Earth or Water | Fast, 6 damage, varies |
+| Ultimate Sonata         | Bard    | Skill  | 3 x Earth or Wind  | varies                 |
+| Ultimate Resting Song   | Bard    | Skill  | 3 x Earth or Wind  | varies                 |
+
+## Feat values
+
+Numbers per level (damage, block; "thorns" is the damage to the attacker):
+
+| Feat           | Level I           | Level II          | Legendary         |
+| -------------- | ----------------- | ----------------- | ----------------- |
+| Crush          | 4 damage          | 5 damage          | 6 damage, varies  |
+| Defense        | Block 2           | Block 3           | Block 4           |
+| Quick Shot     | Fast, 3 damage    | Fast, 4 damage    | Fast, 5 damage    |
+| Dodge          | Block 2           | Block 3           | Block 4           |
+| Parry          | Block 1, thorns 2 | Block 2, thorns 3 | Block 3, thorns 5 |
+| Sacrifice      | 2 damage, varies  | 3 damage, varies  | 3 damage, varies  |
+| Shield Bash    | varies            | varies            | varies            |
+| Crippling Shot | 3 damage, varies  | 4 damage, varies  | 5 damage, varies  |
+| Strike         | 3 damage          | 4 damage          | 5 damage          |
+| Battle Chant   | Block 2           | Block 3           | Block 5           |
+
+The Skills (Shieldwall, Mighty Shot, Tracking, Focus, Gods' Hymn, Mocking Song, Brave Ballad, Sweet Melody) have no value in the catalog: their effects are card text. "Varies" marks a damage or a block that depends on a choice or a condition (health lost, the amount blocked, a bonus when a token is discarded or Chronicle points are spent). The number kept is the base or per-unit one. The Ultimate cards are always "varies".
+
+For the other heroes and classes, no card is in the catalog yet:
 
 - The 2019 Kickstarter class spotlights show prototype hands of 2 hero cards and 2 class cards per hero. Their names differ from the final cards of Maelling, so the app does not use them.
 - The rulebook examples name 4 feats of Lydana: Soul Shatter, Lindwurm's Blood, Troll's Strength and Silence (R p.25, p.32, p.33). They do not say which are hero feats and which are class feats, so the app does not use them yet.
-- The app keeps no feat names for these heroes and classes: players type the names from their cards.
-- The Level II and Legendary cards, and the Ultimate feats, are not in the catalog yet. The naming of the Legendary versions is not confirmed.
+- Lydana, Kattly and Briya, and the Dimwalker, Vitner Weaver and Rogue classes, wait for the owner's photos: players type the names from their cards.
