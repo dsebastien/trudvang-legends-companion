@@ -218,6 +218,15 @@ const isLastGroup = (planning: HeroPlanning, rune: PlacedRune): boolean =>
     planning.groups > 0 && rune.group === planning.groups
 
 /**
+ * A rune that goes "on a feat" with no slot. With a feat card in hand, it sits on a card and stays
+ * there (R p.19). With no card in hand, it is on no card yet: it may take a free slot later.
+ */
+const onFeat = (rune: PlacedRune, feats: readonly HandFeat[]): PlacedRune => {
+    const { on: _on, stays: _stays, ...bare } = rune
+    return feats.length > 0 ? { ...bare, stays: true } : bare
+}
+
+/**
  * The runes of the last group drawn that are still on the table (on the feats, on the Miss track
  * or waiting to be placed). An exhaust returns them to the bag.
  */
@@ -274,7 +283,7 @@ export const exhaustInPlanning = <T extends HeroCard & { bag: BagState }>(
  *   (R p.25). When several runes want the last slots, the earlier runes of the draw win them.
  * - With slot data on every card, a rune that fits no free slot goes to the Miss track by itself.
  * - With a card with no slot data, or no card, such a rune goes "on a feat": the player may move
- *   it to the Miss track with a tap.
+ *   it to the Miss track with a tap. With a card in hand, it sits on that card (see onFeat).
  * A rune for the Miss track that finds it full fits nowhere: it goes back to the bag (R p.25,
  * note).
  */
@@ -304,7 +313,7 @@ export const placeGroup = (
     group.forEach((type, index) => {
         const placed: PlacedRune = { type, group: number }
         if (placeable.has(index)) toPlace.push(placed)
-        else if (type !== RuneType.Dark && kind !== 'known') onFeats.push(placed)
+        else if (type !== RuneType.Dark && kind !== 'known') onFeats.push(onFeat(placed, feats))
         else if (missTrack.length < MISS_TRACK_SIZE) missTrack.push(placed)
         else leftovers.push(type)
     })
@@ -340,8 +349,8 @@ export type RunePlace = 'feats' | 'miss'
  * Moves one rune between the feats and the Miss track, with a tap. A Dark rune fits no feat, so it
  * stays on the Miss track. A rune on a rune slot stays on the slots (see placeRune). A rune on the
  * Miss track goes back "on a feat" only when a card in hand has no slot data, or no card is known:
- * with slot data on every card, it fits no free slot. Only while planning goes on: Undo takes a
- * wrong tap back.
+ * with slot data on every card, it fits no free slot. With a card in hand, it sits on that card
+ * (see onFeat). Only while planning goes on: Undo takes a wrong tap back.
  */
 export const moveRune = (
     bag: BagState,
@@ -356,10 +365,12 @@ export const moveRune = (
     if (!rune || rune.type === RuneType.Dark || rune.on) return { bag, planning }
     if (from === 'miss' && handKind(feats) === 'known') return { bag, planning }
     const rest = source.filter((_, i) => i !== index)
+    // On the Miss track, a rune is on no card.
+    const { stays: _stays, ...toMiss } = rune
     const next: HeroPlanning =
         from === 'feats'
-            ? { ...planning, onFeats: rest, missTrack: [...planning.missTrack, rune] }
-            : { ...planning, onFeats: [...planning.onFeats, rune], missTrack: rest }
+            ? { ...planning, onFeats: rest, missTrack: [...planning.missTrack, toMiss] }
+            : { ...planning, onFeats: [...planning.onFeats, onFeat(rune, feats)], missTrack: rest }
     return { bag: { ...bag, drawn: tableRunes(next) }, planning: next }
 }
 
@@ -373,16 +384,17 @@ const NO_TARGET: PlaceTargets = { slots: [], onFeat: false }
 
 /**
  * The rune of a source that may move to a slot: a rune to place, a rune of the last group on a
- * slot, or a rune "on a feat" with no slot, of any group, while planning goes on. A rune with no
- * slot was never on a real slot (it came before the cards, or the card had no slot data), so
- * R p.19 does not keep it there.
+ * slot, or a rune "on a feat" with no slot that went there with no card in hand, of any group,
+ * while planning goes on. That rune was on no card, so R p.19 does not keep it there. A rune that
+ * went "on a feat" with a card in hand sits on that card: it stays.
  */
 export const movableRune = (planning: HeroPlanning, source: RuneSource): PlacedRune | undefined => {
     if (source.from === 'toPlace') return planning.toPlace[source.index]
     if (isPlanningOver(planning)) return undefined
     const rune = planning.onFeats[source.index]
     if (!rune) return undefined
-    return !rune.on || isLastGroup(planning, rune) ? rune : undefined
+    const movable = rune.on ? isLastGroup(planning, rune) : !rune.stays
+    return movable ? rune : undefined
 }
 
 /**
@@ -435,8 +447,10 @@ export const placeRune = (
     const targets = placeTargets(planning, feats, source)
     const allowed = to ? targets.slots.some((slot) => sameSlot(slot, to)) : targets.onFeat
     if (!rune || !allowed) return { bag, planning }
-    const { on: _from, ...bare } = rune
-    const placed: PlacedRune = to ? { ...bare, on: { card: to.card, slot: to.slot } } : bare
+    const { on: _from, stays: _stays, ...bare } = rune
+    const placed: PlacedRune = to
+        ? { ...bare, on: { card: to.card, slot: to.slot } }
+        : onFeat(bare, feats)
     const next: HeroPlanning =
         source.from === 'toPlace'
             ? {
