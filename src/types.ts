@@ -228,6 +228,13 @@ export type HeroPlanning = {
     featMode: FeatMode
     /** The feat cards of the hero in this combat: drawn in the app, or picked by the players. */
     featCards: FeatCardId[]
+    /**
+     * The level each feat card in hand had when it was drawn or picked. A card keeps the slots
+     * and values of that level until the combat ends: the upgraded card joins the feat deck, not
+     * the hand (R p.32). Absent for a card with no stored level (a combat saved before it): the
+     * current level applies.
+     */
+    featLevels?: Partial<Record<FeatSlot, FeatLevel>>
     /** The extra feat cards that effects gave on top of the 4 (FAQ p.1). */
     extraFeats: number
 }

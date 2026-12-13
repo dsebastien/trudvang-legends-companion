@@ -636,6 +636,41 @@ describe('storage', () => {
             })
         })
 
+        it('keeps the level of each card in hand, and reads a planning with none as the current level', () => {
+            const campaign = inCombat()
+            const withLevels = (featLevels: unknown) => ({
+                ...campaign,
+                combats: campaign.combats.map((combat) => ({
+                    ...combat,
+                    heroes: combat.heroes.map((planning) => ({
+                        ...planning,
+                        featMode: 'draw',
+                        featCards: ['hero-1', 'class-3'],
+                        featLevels
+                    }))
+                }))
+            })
+            const [kept] = parseImport(
+                JSON.stringify(withLevels({ 'hero-1': 'II', 'class-3': 'Legendary' })),
+                []
+            )
+            expect(kept?.combats[0]?.heroes[0]?.featLevels).toEqual({
+                'hero-1': 'II',
+                'class-3': 'Legendary'
+            })
+            // A level it cannot read, a card not in hand, and a value that is no record: dropped.
+            const [cleaned] = parseImport(
+                JSON.stringify(withLevels({ 'hero-1': 'III', 'hero-2': 'II', 'class-3': 'I' })),
+                []
+            )
+            expect(cleaned?.combats[0]?.heroes[0]?.featLevels).toEqual({ 'class-3': 'I' })
+            const [none] = parseImport(JSON.stringify(withLevels('II')), [])
+            expect(none?.combats[0]?.heroes[0]).not.toHaveProperty('featLevels')
+            // A save from before the levels has none.
+            const [old] = parseImport(JSON.stringify(withLevels(undefined)), [])
+            expect(old?.combats[0]?.heroes[0]).not.toHaveProperty('featLevels')
+        })
+
         it('reads heroes saved before feat decks: a full deck, the Ultimate feat in it, pick mode', () => {
             const campaign = sample()
             const old = {

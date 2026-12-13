@@ -278,6 +278,39 @@ describe('feat deck', () => {
         ])
     })
 
+    it('stores the level of a picked card, and a card in hand keeps it after a level up', () => {
+        const progress = emptyProgress()
+        const levelTwo: Progress = {
+            ...progress,
+            feats: progress.feats.map((feat) =>
+                feat.slot === 'hero-2' ? { ...feat, level: 'II' as const } : feat
+            )
+        }
+        const picked = togglePickedFeat(pickPlanning([]), 'hero-2', levelTwo)
+        expect(picked.featLevels).toEqual({ 'hero-2': 'II' })
+        // The feat reaches Legendary while the card is in hand: the card keeps Level II.
+        const legendary: Progress = {
+            ...levelTwo,
+            feats: levelTwo.feats.map((feat) =>
+                feat.slot === 'hero-2' ? { ...feat, level: 'Legendary' as const } : feat
+            )
+        }
+        const view = featCardView(
+            'hero-2',
+            legendary,
+            CharacterName.Volgr,
+            picked.featLevels?.['hero-2']
+        )
+        expect(view.level).toBe('II')
+        expect(view.card?.name).toBe('Parry II')
+        // Without a stored level, the current level applies.
+        expect(featCardView('hero-2', legendary, CharacterName.Volgr).card?.name).toBe(
+            'Legendary Parry'
+        )
+        // Putting the card back drops its level.
+        expect(togglePickedFeat(picked, 'hero-2', legendary).featLevels).toEqual({})
+    })
+
     it('keeps a picked card that holds a rune, or while runes wait to be placed', () => {
         const progress = emptyProgress()
         const rune = { type: RuneType.Wind, group: 1 }
