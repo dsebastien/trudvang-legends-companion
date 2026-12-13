@@ -30,6 +30,7 @@ Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0
 - Dev tool for visual checks: `npm run snapshot` seeds a campaign from a named scenario, opens the app in headless Chrome and saves a screenshot of the page or of one region at each width, with a report of horizontal overflow.
 - Combat and tests replace the free draw mode (ADR 0001): the Draw 3, Draw 1, Test 7 and Exhaust 3 buttons are gone, with their keys. Old saves and old export files load with the runes of that mode back in the bag. The runes of a saved combat or a saved test stay on the table.
 - The board of a hero shows "Start combat" and "Test" as the actions of a turn, and the free draw in its own panel.
+- New campaign: "Add" and Enter in the custom character field add the character and keep the page, with the campaign name and the picked heroes. Before, the page reloaded and lost them.
 
 ## [2.0.0] - 2026-12-12
 
