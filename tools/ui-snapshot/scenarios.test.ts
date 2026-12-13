@@ -293,6 +293,34 @@ describe('UI snapshot scenarios', () => {
         expect(briya?.chroniclePoints).toBe(1)
     })
 
+    it('combat-enemies: 3 enemies, one hit for 4, one defeated, and an unused Boss kind', () => {
+        const campaign = onlyCampaign('combat-enemies')
+        expect(campaign.enemyKinds.map((kind) => [kind.name, kind.boss, kind.elite])).toEqual([
+            ['Draugr', false, false],
+            ['Draugr chief', false, true],
+            ['Frost giant', true, false]
+        ])
+        const [combat] = campaign.combats
+        expect(combat?.heroes).toHaveLength(2)
+        expect(combat?.enemies?.map((enemy) => [enemy.damage, enemy.defeated])).toEqual([
+            [4, false],
+            [0, true],
+            [0, false]
+        ])
+        expect(
+            campaign.characters.find((item) => item.id === campaign.activeCharacterId)?.name
+        ).toBe('Lydana')
+    })
+
+    it('combat-enemies-free: every enemy of the combat has fallen', () => {
+        const [combat] = onlyCampaign('combat-enemies-free').combats
+        expect(combat?.enemies?.map((enemy) => [enemy.damage, enemy.defeated])).toEqual([
+            [5, false],
+            [0, true],
+            [8, false]
+        ])
+    })
+
     it('statuses-resolution: the status effects of both heroes, applied to the tracks', () => {
         const campaign = onlyCampaign('statuses-resolution')
         const byName = (name: string) => campaign.characters.find((item) => item.name === name)

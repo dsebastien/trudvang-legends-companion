@@ -195,6 +195,66 @@ const slotsCombat = (): Table => {
     return place(0, 'hero-1', 0)
 }
 
+/** The id of the only combat of a table. */
+const combatIdOf = (table: Table): string => {
+    const [combat] = table.campaign.combats
+    if (!combat) throw new Error('No combat.')
+    return combat.id
+}
+
+const enemiesOfCombat = (table: Table) => table.campaign.combats[0]?.enemies ?? []
+
+/**
+ * Lydana and Volgr against 2 Draugr and an Elite Draugr chief, with a Boss kind that no enemy
+ * uses. Draugr 1 took 4 damage (attack total 6 against defense 2), Draugr 2 is defeated.
+ */
+const enemiesCombat = (): Table => {
+    const table = party()
+    const kind = (
+        name: string,
+        health: number,
+        attack: number,
+        defense: number,
+        more: { ability1?: string; ability2?: string; boss?: boolean; elite?: boolean } = {}
+    ) =>
+        table.dispatch({
+            type: 'enemy-kind/add',
+            campaignId: table.campaignId,
+            kind: {
+                name,
+                health,
+                attack,
+                defense,
+                ability1: more.ability1 ?? '',
+                ability2: more.ability2 ?? '',
+                boss: more.boss ?? false,
+                elite: more.elite ?? false
+            }
+        })
+    kind('Draugr', 5, 3, 2, { ability1: 'Fear' })
+    kind('Draugr chief', 8, 4, 2, { ability1: 'Fear', ability2: 'Summon', elite: true })
+    kind('Frost giant', 12, 5, 3, { ability2: 'Stomp', boss: true })
+    const [draugr, chief] = table.campaign.enemyKinds
+    if (!draugr || !chief) throw new Error('No enemy kinds.')
+    const volgr = table.character(Volgr).id
+    table.act(Lydana, (ids) => ({
+        type: 'combat/start',
+        combatId: newId(),
+        ...ids,
+        others: [volgr],
+        enemies: [
+            { kindId: draugr.id, count: 2 },
+            { kindId: chief.id, count: 1 }
+        ]
+    }))
+    const [first, second] = enemiesOfCombat(table)
+    if (!first || !second) throw new Error('The combat has no enemies.')
+    const ids = { campaignId: table.campaignId, combatId: combatIdOf(table) }
+    return table
+        .dispatch({ type: 'enemy/attack', ...ids, enemyId: first.id, total: 6 })
+        .dispatch({ type: 'enemy/defeat', ...ids, enemyId: second.id })
+}
+
 /**
  * Health and Chronicle points: Volgr (max health 11) lost 2 health and has 3 Chronicle points,
  * Lydana (max health 8) is defeated, Maelling is at max health, and the custom hero Ulf has no max
@@ -620,6 +680,30 @@ export const SCENARIOS: Record<string, Scenario> = {
             return table
                 .act(Briya, (ids) => ({ type: 'item/use', ...ids, itemId: tools.id }))
                 .state()
+        }
+    },
+    'combat-enemies': {
+        description:
+            'Enemies: Lydana (active) and Volgr fight 2 Draugr and an Elite Draugr chief; Draugr 1 took 4 damage, Draugr 2 is defeated. A Boss kind waits unused.',
+        build: () => enemiesCombat().state()
+    },
+    'combat-enemies-free': {
+        description: 'The same combat once the last enemy fell: the panel offers Enemies defeated.',
+        build: () => {
+            const table = enemiesCombat()
+            const [first, , chief] = enemiesOfCombat(table)
+            if (!first || !chief) throw new Error('The combat has no enemies.')
+            const hit = (enemyId: string, total: number) =>
+                table.dispatch({
+                    type: 'enemy/attack',
+                    campaignId: table.campaignId,
+                    combatId: combatIdOf(table),
+                    enemyId,
+                    total
+                })
+            hit(first.id, 9)
+            hit(chief.id, 12)
+            return table.state()
         }
     },
     'share-campaign': {
