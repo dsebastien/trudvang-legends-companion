@@ -20,6 +20,8 @@ import {
     planningOf
 } from '../domain/combat'
 import { useWakeLock } from './use-wake-lock'
+import { healthOf, isDefeated, MAX_CHRONICLE_POINTS, maxHealthOf } from '../domain/health'
+import type { CampaignCharacter } from '../types'
 
 export const CampaignNotFound = () => (
     <main className='page-content'>
@@ -37,6 +39,15 @@ export const CampaignNotFound = () => (
         </div>
     </main>
 )
+
+/** The short line of the switcher: "Health 7/9 · Chronicle 3/12". */
+const tracksLine = (character: CampaignCharacter): string => {
+    const max = maxHealthOf(character)
+    const health = healthOf(character)
+    const healthText =
+        max === null || health === null ? 'Health not set' : `Health ${health}/${max}`
+    return `${healthText} · Chronicle ${character.chroniclePoints}/${MAX_CHRONICLE_POINTS}`
+}
 
 const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
     const [, dispatch] = useContext(AppContext)
@@ -96,7 +107,13 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
                                     Exhausted
                                 </span>
                             )}
+                            {isDefeated(character) && (
+                                <span className='defeated-mark' title='No health left'>
+                                    Defeated
+                                </span>
+                            )}
                         </span>
+                        <span className='switch-health'>{tracksLine(character)}</span>
                         <span className='switch-status'>
                             {character.bag.inBag.length} in bag · {character.bag.drawn.length} drawn
                             {' · '}Lv {heroLevel(character.progress)}

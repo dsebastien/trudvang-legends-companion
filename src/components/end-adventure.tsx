@@ -1,19 +1,25 @@
 import { useContext, useState } from 'react'
 import { canEndAdventure } from '../domain/bag-contents'
 import { isFullFeatDeck } from '../domain/feat-deck'
+import { canResetTracks } from '../domain/health'
 import { AppContext } from '../store/app-context'
 import type { Campaign } from '../types'
 
 /**
- * Ends the adventure for the whole party: every gained rune leaves the bags and every rune
- * goes back in the bag. It asks for a confirmation first.
+ * Ends the adventure for the whole party: every gained rune leaves the bags, every rune goes back
+ * in the bag, health goes back to the max and Chronicle points to 0. It asks for a confirmation
+ * first.
  */
 const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
     const [, dispatch] = useContext(AppContext)
     const [confirming, setConfirming] = useState(false)
-    // A gained rune, a rune on the table, or a feat card out of the deck.
+    // A gained rune, a rune on the table, a feat card out of the deck, health lost or
+    // Chronicle points.
     const hasWork = campaign.characters.some(
-        (hero) => canEndAdventure(hero) || !isFullFeatDeck(hero.featDeck, hero.progress)
+        (hero) =>
+            canEndAdventure(hero) ||
+            !isFullFeatDeck(hero.featDeck, hero.progress) ||
+            canResetTracks(hero)
     )
     // The end of an adventure would break the planning of a combat.
     const inCombat = campaign.combats.length > 0
@@ -31,8 +37,8 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
                         inCombat
                             ? lock
                             : hasWork
-                              ? 'Remove every gained rune, put every rune back in the bag and every feat card back in the deck'
-                              : 'No gained rune, no rune on the table and no feat card out of the deck'
+                              ? 'Remove every gained rune, put every rune back in the bag and every feat card back in the deck, health back to the max and Chronicle points to 0'
+                              : 'No gained rune, no rune on the table, no feat card out of the deck, no health lost and no Chronicle point'
                     }
                     onClick={() => {
                         setConfirming(true)
@@ -52,7 +58,8 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
         <div className='end-adventure-confirm' role='group' aria-label='End the adventure'>
             <p>
                 End the adventure? Every gained rune leaves the bags of the party, every rune goes
-                back in the bag, and every feat card goes back in the feat deck.
+                back in the bag, every feat card goes back in the feat deck, health goes back to the
+                max and Chronicle points to 0.
             </p>
             <div className='toolbar'>
                 <button

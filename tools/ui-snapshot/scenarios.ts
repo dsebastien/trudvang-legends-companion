@@ -6,7 +6,13 @@
 import { CharacterName, RuneType } from '../../src/enums'
 import { charMap } from '../../src/k'
 import type { Rng } from '../../src/domain/bag'
-import { characterFromTemplate, createCampaign, newId, nowIso } from '../../src/domain/campaign'
+import {
+    characterFromTemplate,
+    createCampaign,
+    customCharacter,
+    newId,
+    nowIso
+} from '../../src/domain/campaign'
 import { drawGroup, planningOf } from '../../src/domain/combat'
 import { chooseFeats, FEAT_HAND_SIZE } from '../../src/domain/feat-deck'
 import { changeXp, featName, levelUp } from '../../src/domain/progress'
@@ -189,6 +195,27 @@ const slotsCombat = (): Table => {
     return place(0, 'hero-1', 0)
 }
 
+/**
+ * Health and Chronicle points: Volgr (max health 11) lost 2 health and has 3 Chronicle points,
+ * Lydana (max health 8) is defeated, Maelling is at max health, and the custom hero Ulf has no max
+ * health yet. Volgr is active.
+ */
+const healthTracks = (): Table => {
+    const table = new Table('Winter of Giants', [
+        hero(Lydana),
+        hero(Volgr),
+        hero(Maelling),
+        customCharacter('Ulf')
+    ])
+    const tap = (name: string, type: 'character/health' | 'character/chronicle', delta: 1 | -1) =>
+        table.act(name, (ids) => ({ type, ...ids, delta }))
+    for (let i = 0; i < 2; i++) tap(Volgr, 'character/health', -1)
+    for (let i = 0; i < 3; i++) tap(Volgr, 'character/chronicle', 1)
+    for (let i = 0; i < 8; i++) tap(Lydana, 'character/health', -1)
+    tap(Lydana, 'character/chronicle', 1)
+    return table.act(Volgr, (ids) => ({ type: 'character/select', ...ids }))
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
     'two-heroes': {
         description: 'A new campaign with Lydana and Volgr, nothing played yet.',
@@ -279,6 +306,18 @@ export const SCENARIOS: Record<string, Scenario> = {
                     source: { from: 'toPlace', index: 0 },
                     to: { card: 'hero-3', slot: 0 }
                 }))
+                .state()
+    },
+    'health': {
+        description:
+            'Health and Chronicle points: Volgr hurt with 3 points, Lydana defeated, Ulf with no max health.',
+        build: () => healthTracks().state()
+    },
+    'health-defeated': {
+        description: 'health with Lydana active: Defeated and Back in the game.',
+        build: () =>
+            healthTracks()
+                .act(Lydana, (ids) => ({ type: 'character/select', ...ids }))
                 .state()
     },
     'level-up': {
