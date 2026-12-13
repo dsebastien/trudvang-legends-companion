@@ -40,7 +40,7 @@ export const STARTING_ITEMS: Partial<Record<string, ItemCard>> = {
         name: "Dimwalker's Texts",
         cost: 2,
         instant: false,
-        values: { damage: 3, effects: ['If the target is a Draugr: gain 1 Chronicle point'] }
+        values: { damage: 3, effects: ['1 Chronicle point if the target is a Draugr'] }
     },
     'Vitner Weaver': {
         name: "Vitner Weaver's Spells",

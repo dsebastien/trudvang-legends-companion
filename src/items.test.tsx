@@ -59,7 +59,7 @@ describe('Items deck', () => {
             expect(within(row).getByText('2 Chronicle points')).toBeInTheDocument()
             expect(within(row).getByText('3 damage')).toBeInTheDocument()
             expect(
-                within(row).getByText('If the target is a Draugr: gain 1 Chronicle point')
+                within(row).getByText('1 Chronicle point if the target is a Draugr')
             ).toBeInTheDocument()
         })
     })
