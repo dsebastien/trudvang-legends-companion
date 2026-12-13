@@ -10,6 +10,7 @@ import {
     isStatusToken,
     removeStatus,
     STATUS_SLOTS,
+    statusMoves,
     statusTotals,
     triggeredStatuses
 } from './statuses'
@@ -200,5 +201,27 @@ describe('the health and Chronicle point effects', () => {
         expect(applyStatusTotals(same, { health: 1, chronicle: 1, attack: 2, defense: 0 })).toBe(
             same
         )
+    })
+})
+
+describe('what the statuses really moved', () => {
+    it('is the change of each track, after the limits', () => {
+        const hurt = hero({ health: 1, chroniclePoints: 12 })
+        const after = applyStatusTotals(hurt, { health: -3, chronicle: 1, attack: 0, defense: 0 })
+        expect(statusMoves(hurt, after)).toEqual({ health: -1, chronicle: 0 })
+        const full = hero({ chroniclePoints: 3 })
+        const gained = applyStatusTotals(full, { health: 1, chronicle: 2, attack: 0, defense: 0 })
+        expect(statusMoves(full, gained)).toEqual({ health: 0, chronicle: 2 })
+    })
+
+    it('gives no health move while the max health is unknown', () => {
+        const unknown = hero({ maxHealth: null })
+        const after = applyStatusTotals(unknown, {
+            health: -2,
+            chronicle: 1,
+            attack: 0,
+            defense: 0
+        })
+        expect(statusMoves(unknown, after)).toEqual({ health: null, chronicle: 1 })
     })
 })

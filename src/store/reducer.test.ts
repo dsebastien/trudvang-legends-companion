@@ -10,6 +10,7 @@ import {
     MAX_UNDO_ENTRIES,
     newId
 } from '../domain/campaign'
+import { isDefeated } from '../domain/health'
 import { totalDrawn } from '../domain/luck'
 import { changeXp, levelUp, renameFeat } from '../domain/progress'
 import type { AppData, FeatCardId, StatusToken } from '../types'
@@ -984,13 +985,15 @@ describe('reducer party combat', () => {
                 characterId: a.characterId,
                 zone: 'positive',
                 heroCardMiss: false,
-                statuses: { health: 0, chronicle: 1, attack: 0, defense: 0 }
+                statuses: { health: 0, chronicle: 1, attack: 0, defense: 0 },
+                moved: { health: 0, chronicle: 1 }
             },
             {
                 characterId: b.characterId,
                 zone: 'negative',
                 heroCardMiss: false,
-                statuses: { health: -2, chronicle: 0, attack: 0, defense: 0 }
+                statuses: { health: -2, chronicle: 0, attack: 0, defense: 0 },
+                moved: { health: -2, chronicle: 0 }
             }
         ])
         const steps = resolved.campaigns[0]?.undo.slice(-2) ?? []
@@ -1757,6 +1760,11 @@ describe('reducer status tokens', () => {
             { health: -3, chronicle: 0, attack: -1, defense: 0 },
             { health: 1, chronicle: 2, attack: 0, defense: 1 }
         ])
+        // What really moved: Ulf has no health track.
+        expect(next.campaigns[0]?.combats[0]?.resolution?.map((item) => item.moved)).toEqual([
+            { health: -3, chronicle: 0 },
+            { health: null, chronicle: 2 }
+        ])
         // The tokens stay on the track.
         expect(heroOf(next, hero.id)?.statuses).toHaveLength(3)
         expect(next.campaigns[0]?.undo).toHaveLength(steps + 2)
@@ -1768,6 +1776,56 @@ describe('reducer status tokens', () => {
         const undone = undo(next)
         expect(undone.campaigns[0]?.characters).toEqual(ready.campaigns[0]?.characters)
         expect(undone.campaigns[0]?.combats).toEqual(ready.campaigns[0]?.combats)
+    })
+
+    it('defeats a hero at 2 health on a full Miss track, who stays in the combat until undo', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        // Lydana: max health 8, down to 2.
+        let next = state
+        for (let tap = 0; tap < 6; tap++)
+            next = reducer(next, { type: 'character/health', ...ids, delta: -1 })
+        next = reducer(next, { type: 'combat/start', combatId: 'c1', ...ids })
+        next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Dark, Dark] })
+        next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Dark] })
+        const ready = next
+        next = reducer(next, { type: 'combat/resolve', campaignId: campaign.id, combatId: 'c1' })
+        const lydana = heroOf(next, hero.id)
+        expect(lydana?.health).toBe(0)
+        expect(lydana && isDefeated(lydana)).toBe(true)
+        // Lose 2 health triggered, and 2 really moved.
+        expect(next.campaigns[0]?.combats[0]?.resolution?.[0]).toMatchObject({
+            statuses: { health: -2 },
+            moved: { health: -2, chronicle: 0 }
+        })
+        expect(next.campaigns[0]?.combats[0]?.heroes.map((item) => item.characterId)).toEqual([
+            hero.id
+        ])
+        next = undo(next)
+        expect(heroOf(next, hero.id)?.health).toBe(2)
+        expect(next.campaigns[0]?.combats).toEqual(ready.campaigns[0]?.combats)
+    })
+
+    it('keeps what really moved when a limit stops the statuses', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        // Lydana at 1 health with a Lose 1 health token: Lose 3 triggers, 1 moves.
+        let next = state
+        for (let tap = 0; tap < 7; tap++)
+            next = reducer(next, { type: 'character/health', ...ids, delta: -1 })
+        next = reducer(next, {
+            type: 'character/status-add',
+            ...ids,
+            token: token('health', 'negative')
+        })
+        next = reducer(next, { type: 'combat/start', combatId: 'c1', ...ids })
+        next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Dark, Dark] })
+        next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Dark] })
+        next = reducer(next, { type: 'combat/resolve', campaignId: campaign.id, combatId: 'c1' })
+        expect(next.campaigns[0]?.combats[0]?.resolution?.[0]).toMatchObject({
+            statuses: { health: -3 },
+            moved: { health: -1, chronicle: 0 }
+        })
     })
 
     it('clears every token at the end of an adventure, in its undo step (R p.33)', () => {

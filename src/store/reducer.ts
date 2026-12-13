@@ -30,7 +30,8 @@ import {
     applyStatusTotals,
     clearStatuses,
     isStatusToken,
-    removeStatus
+    removeStatus,
+    statusMoves
 } from '../domain/statuses'
 import { drawForTest, endTest, isValidTest, redrawForTest } from '../domain/hero-test'
 import {
@@ -79,6 +80,7 @@ import type {
     LogKind,
     Progress,
     SlotRef,
+    StatusMoves,
     StatusToken,
     UndoEntry,
     UndoKind
@@ -995,16 +997,30 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const started = startResolution(combat, isExhausted, statusesOf)
                 // The health and Chronicle point effects of the statuses move the markers at once
                 // (FAQ p.1), in the same undo step.
+                // The combat keeps what really moved, after the limits of the tracks.
+                const moves = new Map<string, StatusMoves>()
                 const characters = campaign.characters.map((character) => {
                     const totals = started.resolution?.find(
                         (item) => item.characterId === character.id
                     )?.statuses
-                    return totals ? applyStatusTotals(character, totals) : character
+                    if (!totals) return character
+                    const next = applyStatusTotals(character, totals)
+                    moves.set(character.id, statusMoves(character, next))
+                    return next
                 })
+                const resolved: Combat = {
+                    ...started,
+                    ...(started.resolution && {
+                        resolution: started.resolution.map((effect) => {
+                            const moved = moves.get(effect.characterId)
+                            return moved ? { ...effect, moved } : effect
+                        })
+                    })
+                }
                 return {
                     ...campaign,
                     characters,
-                    combats: campaign.combats.map((item) => (item === combat ? started : item)),
+                    combats: campaign.combats.map((item) => (item === combat ? resolved : item)),
                     undo: trimUndo([...campaign.undo, ...entries])
                 }
             })

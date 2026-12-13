@@ -28,6 +28,7 @@ import type {
     Progress,
     Quest,
     Rune,
+    StatusMoves,
     StatusToken,
     StatusTotals,
     UndoEntry,
@@ -44,6 +45,7 @@ import { isValidTest } from '../domain/hero-test'
 import { fullFeatDeck, withTrueFeatDeck } from '../domain/feat-deck'
 import {
     BACK_IN_THE_GAME_HEALTH,
+    HEALTH_TRACK_TOP,
     isValidMaxHealth,
     MAX_CHRONICLE_POINTS,
     maxHealthOf
@@ -115,6 +117,7 @@ type FieldName =
     | 'resolution'
     | 'zone'
     | 'heroCardMiss'
+    | 'moved'
     | 'heroes'
     | 'onFeats'
     | 'toPlace'
@@ -461,6 +464,22 @@ const parseStatusTotals = (value: unknown): StatusTotals | undefined => {
 }
 
 /**
+ * Reads what the statuses really moved at the start of resolution. Undefined when a value is not a
+ * whole number (health may be null: no health track then); a whole number comes into the size of
+ * the tracks.
+ */
+const parseStatusMoves = (value: unknown): StatusMoves | undefined => {
+    if (!isRecord(value)) return undefined
+    const { health, chronicle } = value as Record<string, unknown>
+    const whole = (amount: unknown): amount is number =>
+        typeof amount === 'number' && Number.isSafeInteger(amount)
+    if (!whole(chronicle) || (health !== null && !whole(health))) return undefined
+    const within = (amount: number) =>
+        Math.min(Math.max(amount, -HEALTH_TRACK_TOP), HEALTH_TRACK_TOP)
+    return { health: health === null ? null : within(health), chronicle: within(chronicle) }
+}
+
+/**
  * Reads the effects kept at the start of resolution. Undefined when they are not valid: a hero of
  * the combat still plans, or a hero has no effect.
  */
@@ -474,12 +493,14 @@ const parseResolution = (value: unknown, heroes: HeroPlanning[]): HeroResolution
         if (!isRecord(item) || !isMissZone(item.zone) || typeof item.heroCardMiss !== 'boolean')
             return []
         const statuses = parseStatusTotals(item.statuses)
+        const moved = parseStatusMoves(item.moved)
         return [
             {
                 characterId,
                 zone: item.zone,
                 heroCardMiss: item.heroCardMiss,
-                ...(statuses ? { statuses } : {})
+                ...(statuses ? { statuses } : {}),
+                ...(moved ? { moved } : {})
             }
         ]
     })

@@ -178,8 +178,13 @@ export const startResolution = (
 export const resolutionOf = (combat: Combat, characterId: string): MissTrackEffect | undefined => {
     const effect = combat.resolution?.find((item) => item.characterId === characterId)
     if (!effect) return undefined
-    const { zone, heroCardMiss, statuses } = effect
-    return statuses ? { zone, heroCardMiss, statuses } : { zone, heroCardMiss }
+    const { zone, heroCardMiss, statuses, moved } = effect
+    return {
+        zone,
+        heroCardMiss,
+        ...(statuses ? { statuses } : {}),
+        ...(moved ? { moved } : {})
+    }
 }
 
 /**
