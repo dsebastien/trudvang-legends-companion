@@ -60,6 +60,17 @@ describe('New campaign', () => {
         expectStillOnNewCampaign()
     })
 
+    it('does nothing on Enter in an empty custom character field', async () => {
+        const user = userEvent.setup()
+        renderApp('/new')
+        await user.type(screen.getByLabelText('Campaign name'), 'Winter')
+        await user.click(screen.getByRole('button', { name: /Volgr/ }))
+        await user.type(customField(), '{Enter}')
+        expect(screen.getByRole('heading', { level: 1, name: 'New campaign' })).toBeInTheDocument()
+        expect(screen.queryByRole('list', { name: 'Custom characters' })).not.toBeInTheDocument()
+        expect(loadAppData().campaigns).toHaveLength(0)
+    })
+
     it('starts the campaign with the roster heroes and the custom characters', async () => {
         const user = await fillIn()
         await user.click(screen.getByRole('button', { name: 'Add' }))
