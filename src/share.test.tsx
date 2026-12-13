@@ -62,9 +62,10 @@ describe('Share a campaign', () => {
         expect(link.value).toMatch(/^http:\/\/localhost(:\d+)?\/#\/share\/1\.[A-Za-z0-9_-]+$/)
         expect(within(panel).getByRole('img', { name: 'QR code of the share link' })).toBeVisible()
         expect(within(panel).getByText(PRIVACY)).toBeInTheDocument()
-        expect(
-            within(panel).getByText(`${link.value.length.toLocaleString()} characters`)
-        ).toBeInTheDocument()
+        // Testing Library turns every space of the text into a plain one, and some locales group
+        // the thousands with a narrow no-break space: the expected text gets the same treatment.
+        const length = `${link.value.length.toLocaleString()} characters`.replace(/\s+/g, ' ')
+        expect(within(panel).getByText(length)).toBeInTheDocument()
         // The live region holds only the copy message, so a screen reader reads that alone.
         const status = within(panel).getByRole('status')
         expect(status).toBeEmptyDOMElement()
