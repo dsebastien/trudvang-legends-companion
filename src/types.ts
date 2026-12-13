@@ -420,6 +420,11 @@ export type UndoKind =
     | 'item-move'
     | 'item-use'
     | 'item-remove'
+    | 'enemy-kind-add'
+    | 'enemy-kind-edit'
+    | 'enemy-kind-remove'
+    | 'enemy-damage'
+    | 'enemy-defeat'
 
 /** The state of one character before an action, so the action can be undone. */
 export type UndoEntry = {
@@ -456,6 +461,8 @@ export type UndoEntry = {
     combats?: Combat[]
     /** The enemy attack deck of the campaign before the action. Absent: the action left it alone. */
     attackDeck?: AttackDeck
+    /** The enemy kinds of the campaign before the action. Absent: the action left them alone. */
+    enemyKinds?: EnemyKind[]
 }
 
 export type JournalSession = {
@@ -492,6 +499,8 @@ export type Campaign = {
     combats: Combat[]
     /** The enemy attack deck, shared by all enemies. */
     attackDeck: AttackDeck
+    /** The enemy kinds the players typed, for the enemies of the combats. */
+    enemyKinds: EnemyKind[]
 }
 
 export type AppData = {

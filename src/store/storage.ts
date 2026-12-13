@@ -6,6 +6,8 @@ import type {
     Campaign,
     CampaignCharacter,
     Combat,
+    Enemy,
+    EnemyKind,
     DrawMode,
     HeroPlanning,
     HeroTest,
@@ -56,6 +58,7 @@ import { classOf, emptyProgress, FEAT_SLOTS } from '../domain/progress'
 import { isPlanningOver, MISS_TRACK_SIZE, nextCombatNumber, planningOf } from '../domain/combat'
 import { isValidTest } from '../domain/hero-test'
 import { fullAttackDeck, isAttackCardKind, isValidReveal } from '../domain/attack-deck'
+import { enemyKindFrom, MAX_ENEMIES_IN_COMBAT, MAX_ENEMY_KINDS } from '../domain/enemies'
 import { fullFeatDeck, withTrueFeatDeck } from '../domain/feat-deck'
 import {
     BACK_IN_THE_GAME_HEALTH,
@@ -168,6 +171,11 @@ type FieldName =
     | 'statuses'
     | 'aspect'
     | 'side'
+    | 'enemyKinds'
+    | 'enemies'
+    | 'kindId'
+    | 'damage'
+    | 'defeated'
 
 /** An object read from JSON, with the fields this file knows about, each of unknown type. */
 type Json = Partial<Record<FieldName, unknown>>
@@ -222,7 +230,12 @@ const UNDO_KINDS: UndoKind[] = [
     'item-add',
     'item-move',
     'item-use',
-    'item-remove'
+    'item-remove',
+    'enemy-kind-add',
+    'enemy-kind-edit',
+    'enemy-kind-remove',
+    'enemy-damage',
+    'enemy-defeat'
 ]
 
 const text = (value: unknown, fallback = ''): string =>
@@ -681,6 +694,47 @@ const parseResolution = (value: unknown, heroes: HeroPlanning[]): HeroResolution
 }
 
 /**
+ * Reads the enemy kinds of a campaign or of an undo step. A save from before enemies has none. A
+ * kind with no name, no health or a stat out of range is dropped; a repeated id gets a new one.
+ */
+const parseEnemyKinds = (value: unknown): EnemyKind[] => {
+    if (!Array.isArray(value)) return []
+    const ids = new Set<string>()
+    return value.slice(0, MAX_ENEMY_KINDS).flatMap((item): EnemyKind[] => {
+        if (!isRecord(item)) return []
+        const kind = enemyKindFrom(item)
+        if (!kind) return []
+        const id = text(item.id) && !ids.has(text(item.id)) ? text(item.id) : newId()
+        ids.add(id)
+        return [{ id, ...kind }]
+    })
+}
+
+/** The most damage an enemy can hold. */
+const MAX_ENEMY_DAMAGE = 999
+
+/**
+ * Reads the enemies of a combat. An enemy of an unknown kind (when `kindIds` is set), or with a
+ * damage that is not a whole number from 0, is dropped; a repeated id gets a new one.
+ */
+const parseEnemies = (value: unknown, kindIds: Set<string> | null): Enemy[] => {
+    if (!Array.isArray(value)) return []
+    const ids = new Set<string>()
+    return value
+        .flatMap((item): Enemy[] => {
+            if (!isRecord(item) || typeof item.kindId !== 'string') return []
+            if (kindIds && !kindIds.has(item.kindId)) return []
+            const { damage } = item
+            if (typeof damage !== 'number' || !Number.isInteger(damage)) return []
+            if (damage < 0 || damage > MAX_ENEMY_DAMAGE) return []
+            const id = text(item.id) && !ids.has(text(item.id)) ? text(item.id) : newId()
+            ids.add(id)
+            return [{ id, kindId: item.kindId, damage, defeated: item.defeated === true }]
+        })
+        .slice(0, MAX_ENEMIES_IN_COMBAT)
+}
+
+/**
  * Reads a combat. A hero whose planning is not valid, or who is already in another combat
  * (`seen`), leaves the combat; with no hero left, no combat.
  */
@@ -688,7 +742,8 @@ const parseCombat = (
     value: unknown,
     ids: Set<string>,
     bagOf: (characterId: string) => BagState | null,
-    seen: Set<string>
+    seen: Set<string>,
+    kindIds: Set<string> | null
 ): Combat | null => {
     if (!isRecord(value) || !Array.isArray(value.heroes)) return null
     const heroes = value.heroes.flatMap((item): HeroPlanning[] => {
@@ -699,12 +754,14 @@ const parseCombat = (
     })
     if (heroes.length === 0) return null
     const resolution = parseResolution(value.resolution, heroes)
+    const enemies = parseEnemies(value.enemies, kindIds)
     return {
         id: text(value.id) || newId(),
         // 0 for a combat saved without a number: parseCombats gives it one.
         number: count(value.number),
         heroes,
-        ...(resolution ? { resolution } : {})
+        ...(resolution ? { resolution } : {}),
+        ...(enemies.length > 0 ? { enemies } : {})
     }
 }
 
@@ -715,7 +772,9 @@ const parseCombat = (
 const parseCombats = (
     value: Json,
     ids: Set<string>,
-    bagOf: (characterId: string) => BagState | null
+    bagOf: (characterId: string) => BagState | null,
+    /** The enemy kinds an enemy may have; null in an undo step, whose kinds may be gone since. */
+    kindIds: Set<string> | null
 ): Combat[] | undefined => {
     const list: unknown[] | undefined = Array.isArray(value.combats)
         ? value.combats
@@ -726,7 +785,7 @@ const parseCombats = (
     const seen = new Set<string>()
     const combatIds = new Set<string>()
     const combats = list.flatMap((item): Combat[] => {
-        const combat = parseCombat(item, ids, bagOf, seen)
+        const combat = parseCombat(item, ids, bagOf, seen, kindIds)
         if (!combat) return []
         if (combatIds.has(combat.id)) combat.id = newId()
         combatIds.add(combat.id)
@@ -775,7 +834,7 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
             const { characterId } = item
             // The live bag of the other heroes may have changed since this step: only the
             // runes of the hero of the step are checked.
-            const before = parseCombats(item, ids, (id) => (id === characterId ? bag : null))
+            const before = parseCombats(item, ids, (id) => (id === characterId ? bag : null), null)
             // The step restores the deck of its hero: the marks follow that deck.
             const itemsOf = (id: string) =>
                 id === characterId
@@ -824,6 +883,10 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                     // A step that changed the attack deck keeps the deck before the action.
                     ...(isRecord(item.attackDeck)
                         ? { attackDeck: parseAttackDeck(item.attackDeck) }
+                        : {}),
+                    // A step that changed the enemy kinds keeps the kinds before the action.
+                    ...(Array.isArray(item.enemyKinds)
+                        ? { enemyKinds: parseEnemyKinds(item.enemyKinds) }
                         : {}),
                     ...combats
                 }
@@ -987,6 +1050,8 @@ export const parseCampaign = (value: unknown): Campaign => {
         ? (value.activeCharacterId as string)
         : (characters[0]?.id ?? null)
     const createdAt = text(value.createdAt) || new Date().toISOString()
+    // A save from before enemies has no enemy kind.
+    const enemyKinds = parseEnemyKinds(value.enemyKinds)
     const campaign: Campaign = {
         id: text(value.id) || newId(),
         name,
@@ -1001,11 +1066,13 @@ export const parseCampaign = (value: unknown): Campaign => {
             parseCombats(
                 value,
                 ids,
-                (id) => characters.find((character) => character.id === id)?.bag ?? null
+                (id) => characters.find((character) => character.id === id)?.bag ?? null,
+                new Set(enemyKinds.map((kind) => kind.id))
             ) ?? [],
             (id) => characters.find((character) => character.id === id)?.items ?? []
         ),
-        attackDeck: parseAttackDeck(value.attackDeck)
+        attackDeck: parseAttackDeck(value.attackDeck),
+        enemyKinds
     }
     return {
         ...campaign,
