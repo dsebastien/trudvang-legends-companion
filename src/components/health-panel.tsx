@@ -1,4 +1,12 @@
-import { useContext, useState, type SubmitEvent } from 'react'
+import {
+    useContext,
+    useEffect,
+    useRef,
+    useState,
+    type KeyboardEvent,
+    type Ref,
+    type SubmitEvent
+} from 'react'
 import {
     HEALTH_TRACK_TOP,
     healthOf,
@@ -18,15 +26,20 @@ type Props = {
 type CounterProps = {
     value: number
     top: number
+    /** True when a gain is not possible below the top: a defeated hero gains no health. */
+    noGain?: boolean
+    /** The minus button, for the focus after Back in the game. */
+    minusRef?: Ref<HTMLButtonElement>
     /** The words of the buttons: "Lose 1 health", "Gain 1 health". */
     unit: string
     onChange: (delta: 1 | -1) => void
 }
 
 /** A minus button, the value as "7 / 9", and a plus button. Each button stops at its limit. */
-const Counter = ({ value, top, unit, onChange }: CounterProps) => (
+const Counter = ({ value, top, noGain = false, minusRef, unit, onChange }: CounterProps) => (
     <div className='track-counter'>
         <button
+            ref={minusRef}
             type='button'
             className='rune-adjust-button'
             aria-label={`Lose 1 ${unit}`}
@@ -37,14 +50,14 @@ const Counter = ({ value, top, unit, onChange }: CounterProps) => (
         >
             <span aria-hidden='true'>−</span>
         </button>
-        <strong className='track-value'>
+        <strong className='track-value' aria-live='polite'>
             {value} / {top}
         </strong>
         <button
             type='button'
             className='rune-adjust-button'
             aria-label={`Gain 1 ${unit}`}
-            disabled={value >= top}
+            disabled={noGain || value >= top}
             onClick={() => {
                 onChange(1)
             }}
@@ -64,10 +77,35 @@ const HealthPanel = ({ campaignId, character }: Props) => {
     // The form of the max health: open or closed, and the value typed.
     const [editing, setEditing] = useState(false)
     const [typed, setTyped] = useState('')
+    const input = useRef<HTMLInputElement>(null)
+    const toggle = useRef<HTMLButtonElement>(null)
+    const loseHealth = useRef<HTMLButtonElement>(null)
+    // The element to focus after the next render: the form opens or closes, or the hero is back.
+    const focusNext = useRef<'input' | 'toggle' | 'lose' | null>(null)
+
+    useEffect(() => {
+        const next = focusNext.current
+        if (!next) return
+        focusNext.current = null
+        const targets = { input, toggle, lose: loseHealth }
+        targets[next].current?.focus()
+    })
 
     const openForm = () => {
         setTyped(max === null ? '' : String(max))
         setEditing(true)
+        focusNext.current = 'input'
+    }
+
+    const closeForm = () => {
+        setEditing(false)
+        focusNext.current = 'toggle'
+    }
+
+    const onFormKey = (event: KeyboardEvent<HTMLFormElement>) => {
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        closeForm()
     }
 
     const saveMax = (event: SubmitEvent<HTMLFormElement>) => {
@@ -75,7 +113,7 @@ const HealthPanel = ({ campaignId, character }: Props) => {
         const value = Number(typed)
         if (!isValidMaxHealth(value)) return
         dispatch({ type: 'character/max-health', ...ids, maxHealth: value })
-        setEditing(false)
+        closeForm()
     }
 
     return (
@@ -89,6 +127,8 @@ const HealthPanel = ({ campaignId, character }: Props) => {
                     <Counter
                         value={health}
                         top={max}
+                        noGain={defeated}
+                        minusRef={loseHealth}
                         unit='health'
                         onChange={(delta) => {
                             dispatch({ type: 'character/health', ...ids, delta })
@@ -106,6 +146,7 @@ const HealthPanel = ({ campaignId, character }: Props) => {
                             title='At the start of the next round, the hero returns with 6 health'
                             onClick={() => {
                                 dispatch({ type: 'character/back-in-game', ...ids })
+                                focusNext.current = 'lose'
                             }}
                         >
                             Back in the game
@@ -114,6 +155,7 @@ const HealthPanel = ({ campaignId, character }: Props) => {
                 )}
                 {!editing && (
                     <button
+                        ref={toggle}
                         type='button'
                         className={`button button-small ${max === null ? 'button-secondary' : 'button-quiet'}`}
                         onClick={openForm}
@@ -122,10 +164,11 @@ const HealthPanel = ({ campaignId, character }: Props) => {
                     </button>
                 )}
                 {editing && (
-                    <form className='max-health-form' onSubmit={saveMax}>
+                    <form className='max-health-form' onSubmit={saveMax} onKeyDown={onFormKey}>
                         <label className='max-health-field'>
                             <span>Max health</span>
                             <input
+                                ref={input}
                                 className='text-input'
                                 type='number'
                                 inputMode='numeric'
@@ -145,9 +188,7 @@ const HealthPanel = ({ campaignId, character }: Props) => {
                         <button
                             type='button'
                             className='button button-quiet button-small'
-                            onClick={() => {
-                                setEditing(false)
-                            }}
+                            onClick={closeForm}
                         >
                             Cancel
                         </button>

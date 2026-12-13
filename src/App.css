@@ -2238,6 +2238,13 @@ kbd {
     margin: 0;
 }
 
+/* On a phone the tracks stack: a fixed label width lines up the two counters. */
+@media (max-width: 619px) {
+    .hero-track .section-kicker {
+        min-width: 9.5rem;
+    }
+}
+
 .track-counter {
     display: flex;
     align-items: center;
