@@ -1479,7 +1479,9 @@ describe('storage', () => {
             undo: campaign.undo.map(({ statuses: _statuses, ...entry }) => entry),
             combats: campaign.combats.map((combat) => ({
                 ...combat,
-                resolution: combat.resolution?.map(({ statuses: _statuses, ...effect }) => effect)
+                resolution: combat.resolution?.map(
+                    ({ statuses: _statuses, moved: _moved, ...effect }) => effect
+                )
             }))
         })
 
@@ -1603,6 +1605,58 @@ describe('storage', () => {
                 chronicle: 5,
                 attack: 0,
                 defense: 0
+            })
+        })
+
+        it('keeps the zone of a combat in resolution saved with no statuses key', () => {
+            const campaign = played()
+            const old = {
+                ...campaign,
+                combats: campaign.combats.map((combat) => ({
+                    ...combat,
+                    resolution: combat.resolution?.map(
+                        ({ statuses: _statuses, moved: _moved, ...effect }) => effect
+                    )
+                }))
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            expect(loaded?.combats[0]?.resolution).toEqual([
+                {
+                    characterId: campaign.characters[1]?.id,
+                    zone: 'negative',
+                    heroCardMiss: false
+                }
+            ])
+        })
+
+        it('keeps what really moved, and drops a move that is not valid', () => {
+            const campaign = played()
+            expect(campaign.combats[0]?.resolution?.[0]?.moved).toEqual({
+                health: -3,
+                chronicle: 0
+            })
+            const odd = (moved: unknown) =>
+                parseImport(
+                    JSON.stringify({
+                        ...campaign,
+                        combats: campaign.combats.map((combat) => ({
+                            ...combat,
+                            resolution: combat.resolution?.map((effect) => ({ ...effect, moved }))
+                        }))
+                    }),
+                    []
+                )[0]?.combats[0]?.resolution?.[0]
+            expect(odd({ health: null, chronicle: 2 })?.moved).toEqual({
+                health: null,
+                chronicle: 2
+            })
+            expect(odd({ health: -1.5, chronicle: 0 })).not.toHaveProperty('moved')
+            expect(odd({ health: -1 })).not.toHaveProperty('moved')
+            expect(odd('x')).not.toHaveProperty('moved')
+            expect(odd({ health: -40, chronicle: 30 })?.moved).toEqual({
+                health: -12,
+                chronicle: 12
             })
         })
 

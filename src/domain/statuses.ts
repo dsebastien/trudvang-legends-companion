@@ -2,6 +2,7 @@ import type {
     CampaignCharacter,
     MissZone,
     StatusAspect,
+    StatusMoves,
     StatusSide,
     StatusToken,
     StatusTotals
@@ -9,12 +10,13 @@ import type {
 import {
     changeChroniclePoints,
     changeHealth,
+    healthOf,
     type HeroTracks,
     type MaxHealthCatalog
 } from './health'
 import { HERO_MAX_HEALTH } from '../data/health'
 
-export type { StatusAspect, StatusSide, StatusToken, StatusTotals }
+export type { StatusAspect, StatusMoves, StatusSide, StatusToken, StatusTotals }
 
 /** The number of slots of the status track of the hero dashboard (R p.20). */
 export const STATUS_SLOTS = 3
@@ -116,4 +118,21 @@ export const applyStatusTotals = <T extends HeroTracks>(
     for (let i = 0; i < Math.abs(totals.chronicle); i++)
         next = changeChroniclePoints(next, step(totals.chronicle))
     return next
+}
+
+/**
+ * What the statuses really moved: the change of each track from `before` to `after`. Health is
+ * null when the max health is unknown: the app tracks no health then.
+ */
+export const statusMoves = (
+    before: HeroTracks,
+    after: HeroTracks,
+    catalog: MaxHealthCatalog = HERO_MAX_HEALTH
+): StatusMoves => {
+    const from = healthOf(before, catalog)
+    const to = healthOf(after, catalog)
+    return {
+        health: from === null || to === null ? null : to - from,
+        chronicle: after.chroniclePoints - before.chroniclePoints
+    }
 }

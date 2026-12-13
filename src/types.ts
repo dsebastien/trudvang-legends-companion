@@ -232,7 +232,18 @@ export type MissTrackEffect = {
      * the app did not know them then.
      */
     statuses?: StatusTotals
+    /**
+     * What the statuses really moved on the tracks, after their limits. Absent in a combat saved
+     * before it: the app shows the sum that triggered only.
+     */
+    moved?: StatusMoves
 }
+
+/**
+ * The change of the health and Chronicle point tracks at the start of resolution: -1 is 1 space
+ * lost. Health is null when the app tracked no health then (no max health known).
+ */
+export type StatusMoves = { health: number | null; chronicle: number }
 
 /** The effect of the Miss track of one hero, as it was when resolution started. */
 export type HeroResolution = MissTrackEffect & { characterId: string }
