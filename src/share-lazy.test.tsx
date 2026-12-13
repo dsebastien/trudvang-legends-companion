@@ -16,9 +16,8 @@ describe('Share pages that cannot load', () => {
                 <App />
             </MemoryRouter>
         )
-        expect(await screen.findByRole('alert')).toHaveTextContent(
-            'This page could not load. Check the network, then reload.'
-        )
+        // The words for each kind of error: see components/lazy-page.test.tsx.
+        expect(await screen.findByRole('alert')).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
         expect(screen.getByRole('link', { name: 'Trudvang Legends Companion home' })).toBeVisible()
     })
