@@ -72,6 +72,10 @@ describe('Titles', () => {
         await addTitle(user, 'Bound', { mandatory: true })
         expect(inBag()).toBe(17)
         expect(screen.getByRole('button', { name: 'Bound active' })).toBeDisabled()
+        // The reason is visible text that the button points to.
+        expect(screen.getByRole('button', { name: 'Bound active' })).toHaveAccessibleDescription(
+            'A mandatory Title stays active (R p.15).'
+        )
 
         await user.click(screen.getByRole('button', { name: 'Oathsworn active' }))
         expect(inBag()).toBe(16)
@@ -87,6 +91,7 @@ describe('Titles', () => {
         await user.click(screen.getByRole('button', { name: 'Confirm remove' }))
         expect(inBag()).toBe(16)
         expect(screen.queryByRole('button', { name: 'Oathsworn active' })).toBeNull()
+        expect(screen.getByLabelText('Title name')).toHaveFocus()
     })
 
     it('adds the fifth Title inactive and offers no toggle with a rune on the table', async () => {

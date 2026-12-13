@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react'
+import { useContext, useRef, useState } from 'react'
 import type { RuneType } from '../enums'
 import { runeOrder } from '../k'
 import { activeTitles, canToggleTitle, MAX_ACTIVE_TITLES } from '../domain/titles'
@@ -26,17 +26,27 @@ const toggleBlock = (
     if (character.bag.drawn.length > 0) return 'Put the runes on the table back in the bag first.'
     if (!canToggleTitle(character, title.id))
         return title.active
-            ? ''
+            ? 'This Title cannot be turned off now.'
             : `A hero has ${MAX_ACTIVE_TITLES} active Titles at most: turn another one off first.`
     return null
 }
 
-const TitleRow = ({ campaignId, character, title, lockedBy }: Props & { title: Title }) => {
+const REMOVE_BLOCK = 'Not now: the runes of the bag are in use. Turn it off later.'
+
+const TitleRow = ({
+    campaignId,
+    character,
+    title,
+    lockedBy,
+    onRemoved
+}: Props & { title: Title; onRemoved: () => void }) => {
     const [, dispatch] = useContext(AppContext)
     const [confirming, setConfirming] = useState(false)
     const ids = { campaignId, characterId: character.id, titleId: title.id }
     const block = toggleBlock(character, title, lockedBy)
     const removeBlocked = title.active && (lockedBy !== undefined || character.bag.drawn.length > 0)
+    const reasonId = `title-reason-${title.id}`
+    const reason = block ?? (removeBlocked ? REMOVE_BLOCK : null)
     return (
         <li className='manage-row title-row'>
             <div className='title-info'>
@@ -61,7 +71,7 @@ const TitleRow = ({ campaignId, character, title, lockedBy }: Props & { title: T
                     aria-pressed={title.active}
                     aria-label={`${title.name} active`}
                     disabled={block !== null}
-                    title={block ?? undefined}
+                    aria-describedby={block ? reasonId : undefined}
                     onClick={() => {
                         dispatch({ type: 'title/toggle', ...ids })
                     }}
@@ -75,6 +85,7 @@ const TitleRow = ({ campaignId, character, title, lockedBy }: Props & { title: T
                             className='button button-danger button-small'
                             onClick={() => {
                                 dispatch({ type: 'title/remove', ...ids })
+                                onRemoved()
                             }}
                         >
                             Confirm remove
@@ -95,11 +106,7 @@ const TitleRow = ({ campaignId, character, title, lockedBy }: Props & { title: T
                         className='button button-quiet button-small'
                         aria-label={`Remove ${title.name}`}
                         disabled={removeBlocked}
-                        title={
-                            removeBlocked
-                                ? 'Not now: the runes of the bag are in use. Turn it off later.'
-                                : undefined
-                        }
+                        aria-describedby={removeBlocked ? reasonId : undefined}
                         onClick={() => {
                             setConfirming(true)
                         }}
@@ -108,6 +115,11 @@ const TitleRow = ({ campaignId, character, title, lockedBy }: Props & { title: T
                     </button>
                 )}
             </div>
+            {reason && (
+                <span id={reasonId} className='lock-note title-reason'>
+                    {reason}
+                </span>
+            )}
         </li>
     )
 }
@@ -119,6 +131,8 @@ const TitlesPanel = ({ campaignId, character, lockedBy }: Props) => {
     const [runes, setRunes] = useState<RuneType[]>([])
     const [mandatory, setMandatory] = useState(false)
     const [fromGained, setFromGained] = useState(false)
+    // After a removal the row is gone: focus goes to the name field of the add form.
+    const nameInput = useRef<HTMLInputElement>(null)
     const active = activeTitles(character.titles).length
     const willBeActive = active < MAX_ACTIVE_TITLES
 
@@ -166,6 +180,9 @@ const TitlesPanel = ({ campaignId, character, lockedBy }: Props) => {
                             character={character}
                             title={title}
                             lockedBy={lockedBy}
+                            onRemoved={() => {
+                                nameInput.current?.focus()
+                            }}
                         />
                     ))}
                 </ul>
@@ -181,6 +198,7 @@ const TitlesPanel = ({ campaignId, character, lockedBy }: Props) => {
                 <label className='form-field'>
                     <span>Title name</span>
                     <input
+                        ref={nameInput}
                         className='text-input'
                         value={name}
                         maxLength={80}

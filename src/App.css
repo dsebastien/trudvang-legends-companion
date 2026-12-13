@@ -3122,10 +3122,14 @@ kbd {
 
 .title-info {
     display: flex;
-    flex: 1;
+    flex: 1 1 14rem;
     flex-direction: column;
     gap: 4px;
     min-width: 0;
+}
+
+.title-reason {
+    flex-basis: 100%;
 }
 
 .title-name {
@@ -3134,6 +3138,7 @@ kbd {
 }
 
 .title-flag {
+    white-space: nowrap;
     color: var(--color-muted);
     font-size: 0.75rem;
     font-weight: 400;

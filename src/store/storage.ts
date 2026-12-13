@@ -37,8 +37,8 @@ import type {
     UndoEntry,
     UndoKind
 } from '../types'
-import { freshBag, isBagConsistent, returnAll } from '../domain/bag'
-import { allRunes } from '../domain/bag-contents'
+import { countOf, freshBag, isBagConsistent, returnAll } from '../domain/bag'
+import { allRunes, MAX_RUNES_OF_A_TYPE } from '../domain/bag-contents'
 import { MAX_ACTIVE_TITLES, titleRunes } from '../domain/titles'
 import { emptyJournal, emptyRunes, MAX_LOG_ENTRIES, newId, trimUndo } from '../domain/campaign'
 import { emptyLuck } from '../domain/luck'
@@ -244,8 +244,10 @@ const MAX_TITLE_RUNES = 10
 /**
  * Reads the Titles of a hero. A save from before Titles has none. A Title with no name or an
  * invalid id is dropped, the rune types that do not exist are dropped, and at most 4 stay active.
+ * Titles past the 50 stored Titles are dropped too. `base` is the starting and gained runes of
+ * the hero: the last active Titles are turned inactive until no rune type passes the cap.
  */
-const parseTitles = (value: unknown): Title[] => {
+const parseTitles = (value: unknown, base: Rune[]): Title[] => {
     if (!Array.isArray(value)) return []
     const ids = new Set<string>()
     const titles: Title[] = []
@@ -261,6 +263,17 @@ const parseTitles = (value: unknown): Title[] => {
         const isActive = item.active === true && active < MAX_ACTIVE_TITLES
         if (isActive) active++
         titles.push({ id, name: item.name.trim().slice(0, 80), runes, active: isActive, mandatory })
+    }
+    for (let index = titles.length - 1; index >= 0; index--) {
+        const counts = titleRunes(titles)
+        if (
+            runeOrder.every(
+                (type) => countOf(base, type) + countOf(counts, type) <= MAX_RUNES_OF_A_TYPE
+            )
+        )
+            break
+        const title = titles[index]
+        if (title?.active) titles[index] = { ...title, active: false }
     }
     return titles
 }
@@ -649,7 +662,9 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
         try {
             const runes = parseRunes(item.runes, 'an undo step')
             const gained = parseGained(item.gained, 'an undo step')
-            const titles = Array.isArray(item.titles) ? parseTitles(item.titles) : undefined
+            const titles = Array.isArray(item.titles)
+                ? parseTitles(item.titles, allRunes(runes, gained))
+                : undefined
             const bag = parseBag(
                 item.bag,
                 allRunes(runes, gained, titleRunes(titles ?? current.titles))
@@ -816,7 +831,7 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
     const name = requireText(value.name, `The name of character ${index + 1}`)
     const runes = parseRunes(value.runes, name)
     const gained = parseGained(value.gained, `${name} (gained)`)
-    const titles = parseTitles(value.titles)
+    const titles = parseTitles(value.titles, allRunes(runes, gained))
     const progress = parseProgress(value.progress)
     const template = isCharacterName(value.template) ? value.template : null
     return {
