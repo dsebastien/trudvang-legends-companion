@@ -39,6 +39,7 @@ import DisplayedRune from './displayed-rune'
 import OddsPanel from './odds-panel'
 import BagContents from './bag-contents'
 import TitlesPanel from './titles-panel'
+import ItemsPanel, { CombatItems } from './items-panel'
 import RuneList from './rune-list'
 import { isTyping } from './keyboard'
 import LuckPanel from './luck-panel'
@@ -259,6 +260,14 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     }}
                     onPickFeat={pickFeat}
                     onMoreFeat={moreFeat}
+                    items={
+                        <CombatItems
+                            campaignId={campaignId}
+                            character={character}
+                            planning={planning}
+                            resolution={party.phase === 'resolution'}
+                        />
+                    }
                 />
             )
         if (mode === 'test')
@@ -477,6 +486,12 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                 lockedBy={planning ? 'combat' : heroTest !== null ? 'test' : undefined}
             />
             <TitlesPanel
+                campaignId={campaignId}
+                character={character}
+                lockedBy={planning ? 'combat' : heroTest !== null ? 'test' : undefined}
+            />
+            <ItemsPanel
+                key={`items-${character.id}`}
                 campaignId={campaignId}
                 character={character}
                 lockedBy={planning ? 'combat' : heroTest !== null ? 'test' : undefined}
