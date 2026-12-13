@@ -89,6 +89,8 @@ type Props = {
     onPickFeat: (card: FeatCardId) => void
     /** "Draw 1 more feat": 1 more card from the deck, or 1 more tap in pick mode. */
     onMoreFeat: () => void
+    /** The active item of the hero and its "Use" button, under the feat cards. */
+    items?: ReactNode
 }
 
 /** What the combat panel shows of the feat cards of the hero. */
@@ -356,7 +358,8 @@ const CombatPanel = ({
     onEnd,
     feats,
     onPickFeat,
-    onMoreFeat
+    onMoreFeat,
+    items
 }: Props) => {
     const [confirming, setConfirming] = useState<CombatEnd | null>(null)
     const [chosen, setChosen] = useState<RuneSource | null>(null)
@@ -588,6 +591,7 @@ const CombatPanel = ({
                 slotsOf={slotsOf}
                 noteOf={noteOf}
             />
+            {items}
             {!over && (
                 <div className='combat-odds' aria-label='Combat odds'>
                     <div>

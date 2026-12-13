@@ -3237,3 +3237,116 @@ kbd {
     color: var(--color-text);
     font-size: 0.9rem;
 }
+
+/* The Items deck of a hero (R p.14): one row per item, top first. */
+.item-row {
+    align-items: flex-start;
+    padding: 8px 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.item-row:first-child {
+    border-top: none;
+}
+
+.item-text {
+    display: flex;
+    flex: 1 1 14rem;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.item-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.item-name {
+    overflow-wrap: anywhere;
+    font-weight: 500;
+}
+
+.item-source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    color: var(--color-muted);
+    font-size: 0.72rem;
+}
+
+.item-lock {
+    margin: 0 0 10px;
+}
+
+.item-form {
+    margin-top: 14px;
+}
+
+.item-fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.item-place {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+}
+
+.item-starting {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-bottom: 14px;
+}
+
+.item-numbers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 16px;
+}
+
+.item-numbers .form-field {
+    flex: 0 1 12rem;
+}
+
+.item-lines {
+    resize: vertical;
+}
+
+/* The active item in the combat panel, under the feat cards. */
+.combat-items {
+    margin-top: 14px;
+}
+
+.combat-items h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    margin: 0 0 8px;
+    font-size: 0.95rem;
+}
+
+.item-active {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 12px;
+}
+
+.item-use {
+    display: flex;
+    flex: 0 1 16rem;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
