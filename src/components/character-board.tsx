@@ -9,7 +9,6 @@ import {
     type RuneSource
 } from '../domain/combat'
 import { testDrawSize } from '../domain/hero-test'
-import { maxHealthOf } from '../domain/health'
 import { newId } from '../domain/campaign'
 import { AppContext } from '../store/app-context'
 import type {
@@ -226,7 +225,6 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     planning={planning}
                     party={party}
                     exhausted={character.exhausted}
-                    healthTracked={maxHealthOf(character) !== null}
                     onDraw={combatDraw}
                     onStop={combatStop}
                     onMove={combatMove}

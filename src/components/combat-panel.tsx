@@ -25,7 +25,7 @@ import type { FeatCardView } from '../domain/feat-deck'
 import type { BagState, FeatCardId, FeatMode, HeroPlanning, PlacedRune, SlotRef } from '../types'
 import DisplayedRune from './displayed-rune'
 import { FeatLine, RuneSlotIcon } from './feat-line'
-import { statusEffectLines } from './status-text'
+import { movedAnyTrack, statusEffectLines } from './status-text'
 
 const ZONE_TEXT: Record<MissZone, string> = {
     positive: 'Positive statuses trigger',
@@ -64,8 +64,6 @@ type Props = {
     party: CombatParty
     /** True when the hero card is exhausted. */
     exhausted: boolean
-    /** True when the app tracks the health of the hero: its max health is known. */
-    healthTracked: boolean
     onDraw: () => void
     onStop: () => void
     onMove: (from: RunePlace, index: number) => void
@@ -348,7 +346,6 @@ const CombatPanel = ({
     planning,
     party,
     exhausted,
-    healthTracked,
     onDraw,
     onStop,
     onMove,
@@ -435,9 +432,8 @@ const CombatPanel = ({
     const effect = phase === 'resolution' ? party.resolution : undefined
     // The status effects kept at the start of resolution (none in a combat saved before them).
     const totals = effect?.statuses
-    const statusLines = totals ? statusEffectLines(totals, healthTracked) : []
-    const moved =
-        totals !== undefined && ((totals.health !== 0 && healthTracked) || totals.chronicle !== 0)
+    const statusLines = totals ? statusEffectLines(totals, effect.moved) : []
+    const moved = movedAnyTrack(effect?.moved)
     const modifiers = totals !== undefined && (totals.attack !== 0 || totals.defense !== 0)
     const canExhaust = !effect && canExhaustInPlanning(planning, exhausted)
     const canPutBack = planning.onFeats.some((rune) => canSendBack(planning, rune))

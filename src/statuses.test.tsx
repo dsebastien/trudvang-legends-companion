@@ -105,6 +105,16 @@ describe('status tokens', () => {
         expect(within(panel()).getByRole('button', { name: 'Add status' })).toHaveFocus()
     })
 
+    it('moves the focus to the first choice when the last token leaves with the picker open', async () => {
+        const user = await start('Maelling')
+        await addStatus(user, 'Gain 1 health')
+        await user.click(within(panel()).getByRole('button', { name: 'Add status' }))
+        await user.click(within(panel()).getByRole('button', { name: 'Remove Gain 1 health' }))
+        expect(slots()).toEqual(['Empty', 'Empty', 'Empty'])
+        const picker = within(panel()).getByRole('group', { name: 'Add status' })
+        expect(within(picker).getByRole('button', { name: 'Gain 1 health' })).toHaveFocus()
+    })
+
     it('clears every token at the end of the adventure', async () => {
         const user = await start('Maelling')
         await addStatus(user, 'Gain 1 health')
@@ -172,5 +182,45 @@ describe('statuses at the start of resolution', () => {
         expect(within(resolution()).queryByText(/Attack/)).toBeNull()
         expect(within(healthTrack('Health')).getByText('5 / 8')).toBeInTheDocument()
         expect(within(healthTrack('Chronicle points')).getByText('0 / 12')).toBeInTheDocument()
+    })
+
+    it('shows what really moved when a limit stops the statuses', async () => {
+        const user = await start('Lydana')
+        const health = within(screen.getByRole('region', { name: 'Health and Chronicle points' }))
+        // Lydana at 1 health, with Lose 1 health: Lose 3 health triggers, 1 moves.
+        for (let tap = 0; tap < 7; tap++)
+            await user.click(health.getByRole('button', { name: 'Lose 1 health' }))
+        await addStatus(user, 'Lose 1 health')
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
+        random.mockReturnValue(0.99)
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Start resolution' }))
+        expect(
+            within(resolution()).getByText(
+                'Lose 1 health (lose 3 health triggered, stopped at the limit)'
+            )
+        ).toBeInTheDocument()
+        expect(within(resolution()).getByText(/already on the tracks/)).toBeInTheDocument()
+        expect(within(healthTrack('Health')).getByText('0 / 8')).toBeInTheDocument()
+    })
+
+    it('says that nothing moved at 12 Chronicle points, with no claim on the tracks', async () => {
+        const user = await start('Lydana')
+        const health = within(screen.getByRole('region', { name: 'Health and Chronicle points' }))
+        for (let tap = 0; tap < 12; tap++)
+            await user.click(health.getByRole('button', { name: 'Gain 1 Chronicle point' }))
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Stop drawing' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Start resolution' }))
+        expect(
+            within(resolution()).getByText(
+                'Gain 1 Chronicle point triggered: no change on the track'
+            )
+        ).toBeInTheDocument()
+        expect(within(resolution()).queryByText(/already on the tracks/)).toBeNull()
     })
 })

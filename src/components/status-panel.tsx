@@ -37,7 +37,15 @@ const StatusPanel = ({ campaignId, character }: Props) => {
         focusNext.current = null
         if (next === 'choice') firstChoice.current?.focus()
         else if (next === 'toggle') toggle.current?.focus()
-        else (removes.current[next] ?? removes.current[next - 1] ?? toggle.current)?.focus()
+        // A token left: the token that took its slot, the one before, or else Add status, or the
+        // first choice when the picker is open.
+        else
+            (
+                removes.current[next] ??
+                removes.current[next - 1] ??
+                toggle.current ??
+                firstChoice.current
+            )?.focus()
     })
 
     const discarded = discardedBy(track)
