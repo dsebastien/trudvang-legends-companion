@@ -6,6 +6,7 @@ import Journal from './components/journal'
 import Manage from './components/manage'
 import NewCampaign from './components/new-campaign'
 import Play from './components/play'
+import { SharedCampaign, SharePage } from './components/share'
 import { AppContextProvider } from './store/context'
 import type { AppData } from './types'
 
@@ -24,6 +25,8 @@ const App = ({ initialData }: { initialData?: AppData | undefined }) => (
                 <Route path='/c/:campaignId' element={<Play />} />
                 <Route path='/c/:campaignId/manage' element={<Manage />} />
                 <Route path='/c/:campaignId/journal' element={<Journal />} />
+                <Route path='/c/:campaignId/share' element={<SharePage />} />
+                <Route path='/share/:payload' element={<SharedCampaign />} />
                 <Route path='*' element={<Navigate to='/' replace />} />
             </Routes>
             <footer className='site-footer'>Keep your runes close. Trust your fate.</footer>

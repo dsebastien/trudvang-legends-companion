@@ -2894,3 +2894,40 @@ kbd {
     color: var(--color-muted);
     font-size: 0.78rem;
 }
+
+/* Share: the link and its QR code, and the preview of a shared campaign. */
+.share-privacy {
+    margin: 0 0 6px;
+    color: var(--color-gold-bright);
+    font-size: 0.9rem;
+}
+
+.share-qr {
+    display: block;
+    width: 100%;
+    max-width: 420px;
+    height: auto;
+    margin: 6px auto 16px;
+    border-radius: 6px;
+}
+
+.share-link-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.share-link-row .text-input {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.share-heroes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+}

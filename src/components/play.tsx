@@ -176,6 +176,9 @@ const Play = () => {
                     >
                         Export JSON
                     </button>
+                    <Link className='text-link' to={`/c/${campaign.id}/share`}>
+                        Share
+                    </Link>
                     <Link className='text-link' to={`/c/${campaign.id}/journal`}>
                         Journal
                     </Link>
