@@ -685,6 +685,22 @@ describe('rune slots in planning', () => {
         expect(onTyped.planning.toPlace).toEqual([])
     })
 
+    it('offers "on a feat" to a rune to place once its card loses its slot data', () => {
+        // Parry holds the slots of the Wind and Earth runes; then a level up or a typed name
+        // takes the slot data of the card away while the runes wait.
+        const { bag, planning } = drawn([parry], [Wind, Earth, Dark])
+        const lost: HandFeat = { id: parry.id, slots: null }
+        const wind = { from: 'toPlace' as const, index: 0 }
+        expect(placeTargets(planning, [lost], wind)).toEqual({ slots: [], onFeat: true })
+        let next = placeRune(bag, planning, [lost], wind, null)
+        next = placeRune(next.bag, next.planning, [lost], wind, null)
+        expect(next.planning.toPlace).toEqual([])
+        expect(types(next.planning.onFeats)).toEqual([Wind, Earth])
+        expect(canDrawGroup(next.bag, next.planning)).toBe(true)
+        // With the slot data still there, a rune with a free slot gets no "on a feat".
+        expect(placeTargets(planning, [parry], wind).onFeat).toBe(false)
+    })
+
     it("keeps today's flow with no feat card or no slot data", () => {
         for (const feats of [[], [typed]]) {
             const { planning } = drawn(feats, [Fire, Dark, Wind])

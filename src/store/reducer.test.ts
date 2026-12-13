@@ -1488,4 +1488,57 @@ describe('reducer feat cards', () => {
         expect(planningOf(slots, b.characterId)?.missTrack.map((rune) => rune.type)).toEqual([Fire])
         expect(reducer(slots, { type: 'combat/move', ...b, from: 'miss', index: 0 })).toBe(slots)
     })
+
+    it('never leaves runes to place stuck when a card loses its slot data in the middle', () => {
+        const { state, b } = party()
+        const { Earth, Water } = RuneType
+        // Maelling holds Focus (Water, Earth): Earth and Water wait to be placed.
+        const drawn = reducer(startDraw(state, b, ['hero-3']), {
+            type: 'combat/draw',
+            ...b,
+            runes: [Earth, Water]
+        })
+        const progressOf = (next: AppData) => {
+            const progress = heroOf(next, b.characterId)?.progress
+            if (!progress) throw new Error('No progress')
+            return progress
+        }
+        const renamed = reducer(drawn, {
+            type: 'character/progress',
+            ...b,
+            progress: renameFeat(progressOf(drawn), 'hero-3', 'My own feat')
+        })
+        const withXp = reducer(drawn, {
+            type: 'character/progress',
+            ...b,
+            progress: changeXp(progressOf(drawn), 3),
+            undoKind: 'xp'
+        })
+        const upgraded = reducer(withXp, {
+            type: 'character/progress',
+            ...b,
+            progress: levelUp(progressOf(withXp), 'hero-3', { id: 'up', at: 'now' }, 'Focus'),
+            undoKind: 'level-up'
+        })
+        for (const lost of [renamed, upgraded]) {
+            let next = lost
+            for (let tap = 0; tap < 2; tap++)
+                next = reducer(next, {
+                    type: 'combat/place',
+                    ...b,
+                    source: { from: 'toPlace', index: 0 },
+                    to: null
+                })
+            expect(planningOf(next, b.characterId)).toMatchObject({
+                toPlace: [],
+                onFeats: [
+                    { type: Earth, group: 1 },
+                    { type: Water, group: 1 }
+                ]
+            })
+            expect(
+                planningOf(reducer(next, { type: 'combat/stop', ...b }), b.characterId)?.stopped
+            ).toBe(true)
+        }
+    })
 })
