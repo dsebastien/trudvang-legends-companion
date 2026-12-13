@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RuneType } from '../enums'
 import { DEFAULT_CHARACTERS } from '../k'
 import { characterFromTemplate, createCampaign } from '../domain/campaign'
@@ -49,6 +49,10 @@ const share = async (campaign: Campaign, existingIds: string[] = []) =>
     parseShared(await decodeShare(await encodeShare(campaign)), existingIds)
 
 describe('share link', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
     it('a shared campaign imports equal to the original, without the draw logs and undo steps', async () => {
         const campaign = played()
         expect(campaign.characters.every((hero) => hero.log.length > 0)).toBe(true)
@@ -124,8 +128,52 @@ describe('share link', () => {
             await expect(decodeShare(bomb)).rejects.toThrow(damaged)
         })
 
-        it('a payload longer than any real link', async () => {
-            await expect(decodeShare(`1.${'A'.repeat(300_000)}`)).rejects.toThrow(damaged)
+        it('a compression bomb stops being unpacked at the limit, not at its end', async () => {
+            // A stand-in with the backpressure of the standard (a TransformStream): each input byte
+            // unpacks to 1 KB, so 12 KB of input would give 12 MB, 6 times the limit.
+            let consumed = 0
+            class Inflate extends TransformStream<Uint8Array, Uint8Array> {
+                constructor() {
+                    super({
+                        transform(chunk, controller) {
+                            consumed += chunk.byteLength
+                            for (let kb = 0; kb < chunk.byteLength; kb += 64)
+                                controller.enqueue(new Uint8Array(64 * 1024))
+                        }
+                    })
+                }
+            }
+            vi.stubGlobal('DecompressionStream', Inflate)
+            const payload = `1.${'A'.repeat(16_000)}`
+            await expect(decodeShare(payload)).rejects.toThrow(damaged)
+            // The input stops a few slices after the limit, far from its 12,000 bytes.
+            expect(consumed).toBeGreaterThan(2048)
+            expect(consumed).toBeLessThan(4096)
+        })
+
+        it('a payload longer than any real link, refused before any decompression', async () => {
+            const decompress = vi.spyOn(globalThis, 'DecompressionStream')
+            const payload = await encodeShare(played())
+            await expect(
+                decodeShare(`${payload}${'A'.repeat(20_001 - payload.length)}`)
+            ).rejects.toThrow(damaged)
+            expect(decompress).not.toHaveBeenCalled()
+            await expect(decodeShare(payload)).resolves.toContain('Winter of Giants')
+            expect(decompress).toHaveBeenCalledTimes(1)
+        })
+
+        it('a __proto__ key does not reach the prototype of objects', async () => {
+            const raw = await decodeShare(
+                await payloadOf(
+                    new TextEncoder().encode(
+                        '{"__proto__":{"polluted":true},"name":"Proto","characters":[]}'
+                    )
+                )
+            )
+            const campaign = parseShared(raw, [])
+            expect(campaign.name).toBe('Proto')
+            expect(({} as Record<string, unknown>)['polluted']).toBeUndefined()
+            expect(Object.getPrototypeOf(campaign)).toBe(Object.prototype)
         })
 
         it('JSON that is not a campaign: the validation of a JSON import says why', async () => {
@@ -138,6 +186,11 @@ describe('share link', () => {
         it('text that is not JSON', async () => {
             const raw = await decodeShare(await payloadOf(new TextEncoder().encode('{nope')))
             expect(() => parseShared(raw, [])).toThrow(damaged)
+        })
+
+        it('no campaign', async () => {
+            const raw = await decodeShare(await payloadOf(new TextEncoder().encode('[]')))
+            expect(() => parseShared(raw, [])).toThrow('A share link holds one campaign.')
         })
 
         it('more than one campaign', async () => {

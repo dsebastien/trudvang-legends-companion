@@ -17,13 +17,17 @@ const FORMAT: CompressionFormat = 'deflate'
 /** The route of a share link, after the hash. */
 export const SHARE_ROUTE = '/share'
 
-/** Longer than any real campaign link: a longer payload is refused before any work. */
-const MAX_PAYLOAD_LENGTH = 200_000
+/**
+ * Longer than any real campaign link (a QR code holds at most 2,953 bytes): a longer payload is
+ * refused before any work.
+ */
+const MAX_PAYLOAD_LENGTH = 20_000
 
 /** The most bytes a payload may unpack to, so a small link cannot fill the memory. */
 const MAX_JSON_BYTES = 2 * 1024 * 1024
 
 export const DAMAGED_LINK = 'This link is damaged or incomplete.'
+const ONE_CAMPAIGN = 'A share link holds one campaign.'
 
 /**
  * The campaign as a link shares it: the draw log of each hero and the undo steps stay on this
@@ -35,6 +39,9 @@ const shared = (campaign: Campaign): Campaign => ({
     characters: campaign.characters.map((hero) => ({ ...hero, log: [] }))
 })
 
+/** The size of each write to a stream: a cancel on the readable side stops the next write. */
+const WRITE_SLICE = 1024
+
 /** Runs bytes through a compression or decompression stream, with a cap on the output size. */
 const transform = async (
     bytes: Uint8Array<ArrayBuffer>,
@@ -42,11 +49,17 @@ const transform = async (
     maxBytes = Infinity
 ): Promise<Uint8Array> => {
     const writer = stream.writable.getWriter()
-    // An error of the stream also shows on the readable side, read below.
-    writer
-        .write(bytes)
-        .then(() => writer.close())
-        .catch(() => undefined)
+    // Small slices, each awaited: once the reader below cancels at the cap, the stream errors,
+    // the next write rejects and the rest of the input is never unpacked.
+    void (async () => {
+        try {
+            for (let index = 0; index < bytes.length; index += WRITE_SLICE)
+                await writer.write(bytes.subarray(index, index + WRITE_SLICE))
+            await writer.close()
+        } catch {
+            // A stream error also shows on the readable side, read below; a cancel is ours.
+        }
+    })()
     const reader = stream.readable.getReader()
     const chunks: Uint8Array[] = []
     let size = 0
@@ -100,8 +113,8 @@ export const decodeShare = async (payload: string): Promise<string> => {
         const bytes = fromBase64Url(payload.slice(VERSION_PREFIX.length))
         const json = await transform(bytes, new DecompressionStream(FORMAT), MAX_JSON_BYTES)
         return new TextDecoder('utf-8', { fatal: true }).decode(json)
-    } catch {
-        throw new Error(DAMAGED_LINK)
+    } catch (error) {
+        throw new Error(DAMAGED_LINK, { cause: error })
     }
 }
 
@@ -110,14 +123,20 @@ export const decodeShare = async (payload: string): Promise<string> => {
  * in use gets a new id and name, so an import never replaces a campaign.
  */
 export const parseShared = (raw: string, existingIds: string[]): Campaign => {
+    let campaigns: Campaign[]
     try {
-        JSON.parse(raw)
-    } catch {
-        throw new Error(DAMAGED_LINK)
+        campaigns = parseImport(raw, existingIds)
+    } catch (error) {
+        // The words of parseImport speak of a file: a link that is not JSON is a damaged link.
+        // Its other messages (a missing name, invalid runes) say what is wrong and stay.
+        if (error instanceof Error && error.message === 'The file is not valid JSON.')
+            throw new Error(DAMAGED_LINK, { cause: error })
+        if (error instanceof Error && error.message === 'The file holds no campaign.')
+            throw new Error(ONE_CAMPAIGN, { cause: error })
+        throw error
     }
-    const campaigns = parseImport(raw, existingIds)
     const [campaign] = campaigns
-    if (!campaign || campaigns.length !== 1) throw new Error('A share link holds one campaign.')
+    if (!campaign || campaigns.length !== 1) throw new Error(ONE_CAMPAIGN)
     return campaign
 }
 
