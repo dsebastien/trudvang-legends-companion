@@ -22,7 +22,7 @@ const percent = (count: number, total: number): string =>
 const chance = (count: number, total: number): string =>
     `${String(count)}/${String(total)} (${percent(count, total)})`
 
-const signed = (value: number): string => (value > 0 ? `+${String(value)}` : String(value))
+const signed = (value: number): string => (value >= 0 ? `+${String(value)}` : String(value))
 
 /** The average modifier with one decimal, "+0.3". */
 const signedAverage = (value: number): string => {
