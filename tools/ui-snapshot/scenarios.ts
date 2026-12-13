@@ -357,6 +357,15 @@ export const SCENARIOS: Record<string, Scenario> = {
                 }))
                 .state()
     },
+    'attack-deck': {
+        description: 'The enemy attack deck after 4 recorded cards: 8 of 12 cards left.',
+        build: () => {
+            const table = party()
+            for (const kind of ['zeroAbility1', 'plus1', 'minus1Ability2', 'zero'] as const)
+                table.dispatch({ type: 'attack-deck/reveal', campaignId: table.campaignId, kind })
+            return table.state()
+        }
+    },
     'combat-planning': {
         description: 'Lydana in the middle of planning: two groups of 3 drawn, planning goes on.',
         build: () => {

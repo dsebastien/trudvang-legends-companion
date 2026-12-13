@@ -58,6 +58,13 @@ describe('UI snapshot scenarios', () => {
         expect(hero?.log.map((entry) => entry.kind)).toEqual(['free'])
     })
 
+    it('attack-deck: 4 cards recorded, 8 cards left', () => {
+        const deck = onlyCampaign('attack-deck').attackDeck
+        expect(deck.revealed).toEqual(['zeroAbility1', 'plus1', 'minus1Ability2', 'zero'])
+        expect(deck.mode).toBe('record')
+        expect(deck.reshuffledBy).toBeNull()
+    })
+
     it('combat-planning: the active hero is in the middle of planning, two groups drawn', () => {
         const campaign = onlyCampaign('combat-planning')
         const hero = campaign.characters.find((item) => item.id === campaign.activeCharacterId)
