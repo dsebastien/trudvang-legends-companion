@@ -109,7 +109,7 @@ export class Table {
     }
 }
 
-const { Kattly, Lydana, Maelling, Volgr } = CharacterName
+const { Briya, Kattly, Lydana, Maelling, Volgr } = CharacterName
 const { Dark, Earth, Fire, Water, Wild, Wind } = RuneType
 
 const party = () => new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
@@ -586,6 +586,39 @@ export const SCENARIOS: Record<string, Scenario> = {
             return table
                 .act(Lydana, (ids) => ({ type: 'title/toggle', ...ids, titleId: idle.id }))
                 .act(Lydana, (ids) => ({ type: 'character/rune', ...ids, rune: Wild, delta: 1 }))
+                .state()
+        }
+    },
+    'items': {
+        description:
+            'Items: Volgr (active) plans a combat with 2 items; Briya used her Instant starting item.',
+        build: () => {
+            const table = new Table('Winter of Giants', [hero(Volgr), hero(Briya)])
+            const briya = table.character(Briya).id
+            table.act(Volgr, (ids) => ({
+                type: 'item/add',
+                ...ids,
+                at: 'bottom',
+                item: {
+                    kind: 'typed',
+                    name: 'Horn of the North',
+                    cost: 1,
+                    instant: true,
+                    effects: ['Each hero in the region gains 1 Chronicle point']
+                }
+            }))
+            for (let tap = 0; tap < 3; tap++)
+                table.act(Briya, (ids) => ({ type: 'character/chronicle', ...ids, delta: 1 }))
+            table.act(Volgr, (ids) => ({
+                type: 'combat/start',
+                combatId: newId(),
+                ...ids,
+                others: [briya]
+            }))
+            const [tools] = table.character(Briya).items
+            if (!tools) throw new Error('Briya has no item.')
+            return table
+                .act(Briya, (ids) => ({ type: 'item/use', ...ids, itemId: tools.id }))
                 .state()
         }
     },
