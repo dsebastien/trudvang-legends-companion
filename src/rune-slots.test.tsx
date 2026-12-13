@@ -114,8 +114,11 @@ describe('rune slots in planning', () => {
             within(planning()).queryByRole('button', { name: /Move the fire rune/ })
         ).not.toBeInTheDocument()
         expect(onFeats()).toHaveTextContent(/on the feat cards/)
-        // 10 runes left, 3 free Miss slots and 4 free feat slots: odds of a full Miss track.
-        expect(odds('Next draw fills the Miss track')).toMatch(/%$/)
+        // The odds of a full Miss track wait for the Earth rune: it takes one of the free slots.
+        expect(
+            within(planning()).queryByText('Next draw fills the Miss track')
+        ).not.toBeInTheDocument()
+        expect(odds('Dark rune in the next 3')).toMatch(/%$/)
 
         // Exhaust hero card takes the whole last group back, the rune to place included.
         await user.click(button('Exhaust hero card'))
