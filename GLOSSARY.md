@@ -114,6 +114,14 @@ _Avoid_: HP, hit points, life
 The currency of a hero, from 0 to 12, gained for success and heroic acts and spent on items, feats and locations. A hero starts each adventure with 0.
 _Avoid_: CP, gold
 
+**Status**:
+A modifier of a hero in a combat that changes health, Chronicle points, attack strength or defense, for better (positive, blue) or for worse (negative, red). Every hero dashboard has 2 permanent statuses, "Gain 1 Chronicle point" and "Lose 2 health". The Miss track decides at the start of resolution which statuses trigger.
+_Avoid_: Condition, effect
+
+**Status token**:
+A token with a positive side and a negative side of the same thing, placed on one of the 3 slots of the status track of a hero. A new token goes in the leftmost slot and pushes the others right; a token pushed out of the third slot is discarded.
+_Avoid_: Buff, debuff
+
 **Defeat**:
 What happens to a hero whose health reaches 0. The hero takes no further part in the round and comes back at the start of the next round with 6 health.
 _Avoid_: Death, knockout
