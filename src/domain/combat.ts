@@ -384,7 +384,8 @@ export const movableRune = (planning: HeroPlanning, source: RuneSource): PlacedR
  * rune stays). A slot is offered when it is free, the rune fits it, and every other rune to place
  * still fits a free slot after the move: so no tap strands a rune, and the runes that go to the
  * Miss track never depend on the order of the taps. "On a feat" is offered for a rune to place
- * when a card in hand has no slot data.
+ * when a card in hand has no slot data, or when the rune has no free slot left: a card can lose
+ * its slot data while runes wait (a level up, a typed name), and the runes must not get stuck.
  */
 export const placeTargets = (
     planning: HeroPlanning,
@@ -407,7 +408,9 @@ export const placeTargets = (
     })
     return {
         slots: slots.map(({ card, slot }) => ({ card, slot })),
-        onFeat: source.from === 'toPlace' && handKind(feats) === 'mixed'
+        // A rune to place may also go on a feat with no slot data. It is the only way out for a
+        // rune whose slots went away, after a level up or a typed name while it waited.
+        onFeat: source.from === 'toPlace' && (handKind(feats) === 'mixed' || slots.length === 0)
     }
 }
 
