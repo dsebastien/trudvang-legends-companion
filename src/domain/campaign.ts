@@ -44,6 +44,16 @@ export const emptyRunes = (): Rune[] => runeOrder.map((type) => ({ type, count: 
 const copyRunes = (runes: Rune[]): Rune[] =>
     runeOrder.map((type) => ({ type, count: runes.find((rune) => rune.type === type)?.count ?? 0 }))
 
+/**
+ * The tracks of a new hero: no max health of its own (the catalog gives it, or the players set
+ * it), at max health once it is known, and 0 Chronicle points (R p.9).
+ */
+const newTracks = (): Pick<CampaignCharacter, 'maxHealth' | 'health' | 'chroniclePoints'> => ({
+    maxHealth: null,
+    health: null,
+    chroniclePoints: 0
+})
+
 export const characterFromTemplate = (template: Character): CampaignCharacter => {
     const runes = copyRunes(template.runes)
     return {
@@ -60,7 +70,8 @@ export const characterFromTemplate = (template: Character): CampaignCharacter =>
         exhausted: false,
         test: null,
         featDeck: fullFeatDeck(emptyProgress()),
-        featMode: 'pick'
+        featMode: 'pick',
+        ...newTracks()
     }
 }
 
@@ -80,7 +91,8 @@ export const customCharacter = (name: string, runes: Rune[] = emptyRunes()): Cam
         exhausted: false,
         test: null,
         featDeck: fullFeatDeck(emptyProgress()),
-        featMode: 'pick'
+        featMode: 'pick',
+        ...newTracks()
     }
 }
 

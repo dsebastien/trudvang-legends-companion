@@ -33,7 +33,11 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'test-end': 'end of test',
     'feat-pick': 'feat card tap',
     'feat-more': 'one more feat',
-    'feat-deck-reset': 'feat deck reset'
+    'feat-deck-reset': 'feat deck reset',
+    'health': 'health',
+    'chronicle': 'Chronicle points',
+    'max-health': 'max health',
+    'back-in-game': 'back in the game'
 }
 
 /** The text of the button: a party step names the action, a single step also names its hero. */

@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest'
+import { CharacterName } from '../enums'
+import {
+    BACK_IN_THE_GAME_HEALTH,
+    backInTheGame,
+    canResetTracks,
+    changeChroniclePoints,
+    changeHealth,
+    healthOf,
+    isDefeated,
+    MAX_CHRONICLE_POINTS,
+    maxHealthOf,
+    resetTracks,
+    setMaxHealth,
+    type HeroTracks
+} from './health'
+
+const hero = (changes: Partial<HeroTracks> = {}): HeroTracks => ({
+    template: null,
+    maxHealth: null,
+    health: null,
+    chroniclePoints: 0,
+    ...changes
+})
+
+describe('health and Chronicle points', () => {
+    it('tracks no health while the max health is unknown', () => {
+        const unknown = hero()
+        expect(maxHealthOf(unknown)).toBeNull()
+        expect(healthOf(unknown)).toBeNull()
+        expect(changeHealth(unknown, -1)).toBe(unknown)
+        expect(changeHealth(unknown, 1)).toBe(unknown)
+        expect(isDefeated(unknown)).toBe(false)
+    })
+
+    it('starts at the max health once it is set (R p.9)', () => {
+        const set = setMaxHealth(hero(), 9)
+        expect(maxHealthOf(set)).toBe(9)
+        expect(healthOf(set)).toBe(9)
+    })
+
+    it('takes the max health from the catalog, and a value the players set wins', () => {
+        const catalog = { [CharacterName.Kattly]: 9 }
+        const kattly = hero({ template: CharacterName.Kattly })
+        expect(maxHealthOf(kattly, catalog)).toBe(9)
+        expect(healthOf(kattly, catalog)).toBe(9)
+        expect(maxHealthOf(hero({ template: CharacterName.Volgr }), catalog)).toBeNull()
+        const typed = setMaxHealth(kattly, 7)
+        expect(maxHealthOf(typed, catalog)).toBe(7)
+        expect(healthOf(typed, catalog)).toBe(7)
+    })
+
+    it('takes only a whole max health from 1 to 12, the top of the track (R p.7)', () => {
+        const start = hero()
+        expect(setMaxHealth(start, 0)).toBe(start)
+        expect(setMaxHealth(start, 13)).toBe(start)
+        expect(setMaxHealth(start, 7.5)).toBe(start)
+        expect(maxHealthOf(setMaxHealth(start, 1))).toBe(1)
+        expect(maxHealthOf(setMaxHealth(start, 12))).toBe(12)
+    })
+
+    it('loses and gains health within 0 and the max health (R p.12)', () => {
+        let tracked = setMaxHealth(hero(), 3)
+        tracked = changeHealth(tracked, -1)
+        expect(healthOf(tracked)).toBe(2)
+        tracked = changeHealth(changeHealth(tracked, 1), 1)
+        expect(healthOf(tracked)).toBe(3)
+        // At the max, a gain stops at the limit: no change.
+        expect(changeHealth(tracked, 1)).toBe(tracked)
+        tracked = changeHealth(changeHealth(changeHealth(tracked, -1), -1), -1)
+        expect(healthOf(tracked)).toBe(0)
+        expect(changeHealth(tracked, -1)).toBe(tracked)
+    })
+
+    it('brings the health down to a lower max health, and keeps it under a higher one', () => {
+        const hurt = changeHealth(changeHealth(setMaxHealth(hero(), 9), -1), -1)
+        expect(healthOf(setMaxHealth(hurt, 5))).toBe(5)
+        expect(healthOf(setMaxHealth(hurt, 11))).toBe(7)
+        // A hero at full health that never lost any follows the max health.
+        expect(healthOf(setMaxHealth(setMaxHealth(hero(), 9), 11))).toBe(11)
+    })
+
+    it('gains and loses Chronicle points within 0 and 12 (R p.12)', () => {
+        const start = hero()
+        expect(changeChroniclePoints(start, -1)).toBe(start)
+        let points = start
+        for (let i = 0; i < 14; i++) points = changeChroniclePoints(points, 1)
+        expect(points.chroniclePoints).toBe(MAX_CHRONICLE_POINTS)
+        expect(MAX_CHRONICLE_POINTS).toBe(12)
+        expect(changeChroniclePoints(points, 1)).toBe(points)
+        expect(changeChroniclePoints(points, -1).chroniclePoints).toBe(11)
+    })
+
+    it('tracks Chronicle points while the max health is unknown', () => {
+        expect(changeChroniclePoints(hero(), 1).chroniclePoints).toBe(1)
+    })
+
+    it('defeats a hero at 0 health, and brings the hero back with 6 health (R p.33)', () => {
+        const alive = setMaxHealth(hero(), 9)
+        expect(isDefeated(alive)).toBe(false)
+        expect(backInTheGame(alive)).toBe(alive)
+        let down = alive
+        for (let i = 0; i < 9; i++) down = changeHealth(down, -1)
+        expect(isDefeated(down)).toBe(true)
+        const back = backInTheGame(down)
+        expect(BACK_IN_THE_GAME_HEALTH).toBe(6)
+        expect(healthOf(back)).toBe(6)
+        expect(isDefeated(back)).toBe(false)
+    })
+
+    it('brings a defeated hero back with 6 health whatever the max health (R p.33)', () => {
+        let small = setMaxHealth(hero(), 4)
+        for (let i = 0; i < 4; i++) small = changeHealth(small, -1)
+        const back = backInTheGame(small)
+        expect(healthOf(back)).toBe(6)
+        // Above the max health, a gain changes nothing and a loss takes 1.
+        expect(changeHealth(back, 1)).toBe(back)
+        expect(healthOf(changeHealth(back, -1))).toBe(5)
+    })
+
+    it('puts health back to the max and Chronicle points to 0 for a new adventure (R p.9, p.33)', () => {
+        const played = changeChroniclePoints(changeHealth(setMaxHealth(hero(), 9), -1), 1)
+        expect(canResetTracks(played)).toBe(true)
+        const reset = resetTracks(played)
+        expect(healthOf(reset)).toBe(9)
+        expect(reset.chroniclePoints).toBe(0)
+        expect(canResetTracks(reset)).toBe(false)
+        expect(resetTracks(reset)).toBe(reset)
+    })
+
+    it('has nothing to reset for a hero at full health with no Chronicle point', () => {
+        const fresh = setMaxHealth(hero(), 9)
+        expect(canResetTracks(fresh)).toBe(false)
+        expect(resetTracks(fresh)).toBe(fresh)
+        // Lost, then gained back: still full.
+        const healed = changeHealth(changeHealth(fresh, -1), 1)
+        expect(canResetTracks(healed)).toBe(false)
+        expect(canResetTracks(hero({ chroniclePoints: 2 }))).toBe(true)
+        expect(resetTracks(hero({ chroniclePoints: 2 })).chroniclePoints).toBe(0)
+    })
+})
+
+describe('max health catalog', () => {
+    it('knows the max health of the core heroes from their hero cards', () => {
+        const of = (name: CharacterName) => maxHealthOf(hero({ template: name }))
+        expect(of(CharacterName.Lydana)).toBe(8)
+        expect(of(CharacterName.Kattly)).toBe(9)
+        expect(of(CharacterName.Felerion)).toBe(10)
+        expect(of(CharacterName.Briya)).toBe(10)
+        expect(of(CharacterName.Maelling)).toBe(10)
+        expect(of(CharacterName.Volgr)).toBe(11)
+        expect(of(CharacterName.Ketil)).toBeNull()
+        expect(maxHealthOf(hero())).toBeNull()
+    })
+})

@@ -63,6 +63,18 @@ export type CampaignCharacter = {
     featDeck: FeatDeck
     /** How the hero got the feat cards in the last combat: the default of the next one. */
     featMode: FeatMode
+    /**
+     * The max health the players set from the hero card (R p.8). Null: it comes from the catalog
+     * of max health values, or it is unknown, and then the app tracks no health.
+     */
+    maxHealth: number | null
+    /**
+     * The health of the hero, from 0 (defeated) to the max health. Null: the hero is at max
+     * health (no health lost since the max health became known or since the last adventure).
+     */
+    health: number | null
+    /** The Chronicle points of the hero, from 0 to 12 (R p.12). */
+    chroniclePoints: number
 }
 
 /** The kind of a test. Each test type has its rune: see TEST_RUNE in src/domain/hero-test.ts. */
@@ -245,6 +257,10 @@ export type UndoKind =
     | 'feat-pick'
     | 'feat-more'
     | 'feat-deck-reset'
+    | 'health'
+    | 'chronicle'
+    | 'max-health'
+    | 'back-in-game'
 
 /** The state of one character before an action, so the action can be undone. */
 export type UndoEntry = {
@@ -264,6 +280,13 @@ export type UndoEntry = {
     test?: HeroTest | null
     featDeck: FeatDeck
     featMode: FeatMode
+    /**
+     * The health and Chronicle points of the character before the action. Absent in a step saved
+     * before health tracking: an undo keeps the values the character has now.
+     */
+    maxHealth?: number | null
+    health?: number | null
+    chroniclePoints?: number
     /** The combats of the campaign before the action. Absent: the action changed no combat. */
     combats?: Combat[]
 }
