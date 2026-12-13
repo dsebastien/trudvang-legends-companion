@@ -20,10 +20,12 @@ Each hero has a personal rune bag. Heroes draw runes from it in combats and in t
 
 ## Titles
 
-A Title is a card that the Book of Sagas gives to a hero. A Title can give effects and extra runes to its hero (R p.15).
+A Title is a card that the Book of Sagas gives to a hero or to a party. For a party, one player whose hero is in the party takes it. A Title can give effects and extra runes to its hero (R p.15).
+
+- When a hero gets a Title, the player puts its extra rune, if any, in the bag at once (R p.15).
 
 - A hero has at most 4 active Titles. The players choose them at the start of each adventure. A Title with the keyword "mandatory" must be one of them. The other Titles stay in a deck beside the dashboard (R p.15).
-- Only an active Title gives its runes and its effects (R p.15).
+- Only an active Title gives its runes and its effects. An inactive Title still counts when an effect checks for that Title (R p.15).
 - From the second adventure on, the runes of the active Titles go in the bag at the setup (R p.10). Example: Maelling's bag holds his starting runes and 1 rune from his Title (R p.25).
 
 ## Across an adventure
@@ -32,10 +34,10 @@ At the end of an adventure, the players remove every rune that is not a starting
 
 ## In the app
 
-- The default bag of each roster hero is the set of starting runes from the original Rune Draw app.
+- The default bag of each roster hero is the set of starting runes from the original Rune Draw app. The hero cards confirm them for the 6 core heroes (see [Heroes and classes](heroes-and-classes.md)).
 - The app keeps the starting runes apart from the gained runes. "End adventure" removes the gained runes (decision of the combat grill, 2026-12-12).
 - "Remove rune" takes a gained rune of the type first, then a starting rune. The rune comes out of the bag first, then off the table.
 - "End adventure" also puts every rune on the table back in the bag. "Reset to the default bag" sets the starting runes back to the hero card and keeps the gained runes.
 - Old saves read their bag contents as starting runes, with no gained rune.
-- The app does not model Titles. A rune from a Title counts as a gained rune: "End adventure" removes it, and the players add it again at the start of the next adventure.
+- The app does not model Titles. The players add the rune of a Title as a gained rune when the hero gets the Title. "End adventure" removes it, and the players add it again at the start of the next adventure.
 - Outside a combat and a test, a free draw takes the number of runes a card effect asks for, with no 7-rune limit. The player puts them back with a tap, one by one, or all at once. Combats and tests replace the old free draw mode (Draw 3, Test 7, Exhaust 3, see ADR 0001). Old saves load with the runes of that mode back in the bag. The runes of a saved combat or a saved test stay on the table.
