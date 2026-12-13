@@ -6,6 +6,7 @@ Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0
 
 ### Features
 
+- Enemy attack deck on the play page: one deck of 12 cards for each campaign, with the cards left, the cards revealed since the last shuffle and the exact odds of the next card (modifiers, Miss, Ability 1 and Ability 2 triggers, reshuffle, expected modifier). Record the physical card or let the app draw it; a +3 or a Miss, "End adventure" and "Shuffle deck" reshuffle. Each card and shuffle is one undo step.
 - Undo the last rune action of a campaign, with the U key or Ctrl+Z.
 - Target odds: the chance to get a set of runes in the next draw, with an option for Wild runes to count as any type.
 - Luck per hero and for the party: the runes drawn against the expected counts.

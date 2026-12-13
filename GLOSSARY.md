@@ -126,6 +126,28 @@ _Avoid_: Buff, debuff
 What happens to a hero whose health reaches 0. The hero takes no further part in the round and comes back at the start of the next round with 6 health.
 _Avoid_: Death, knockout
 
+## Enemy attack deck
+
+**Enemy attack deck**:
+The deck of 12 cards shared by all enemies. Each attack of an enemy reveals one card from it. The app keeps one deck for each campaign.
+_Avoid_: Enemy deck, monster deck
+
+**Enemy attack card**:
+A card of the enemy attack deck. It gives a modifier to the attack strength of the enemy and may carry an ability trigger.
+
+**Attack modifier**:
+The change to the attack strength of the enemy that a card gives, from -2 to +3.
+
+**Ability trigger**:
+The mark on an enemy attack card that activates an ability of the enemy: Ability 1 for the left ability slot of the enemy card, Ability 2 for the right slot. An enemy without that ability applies the modifier only.
+
+**Miss**:
+An enemy attack card on which the attack misses the heroes completely. It reshuffles the deck.
+_Avoid_: Miss track (a different thing: see Combat)
+
+**Reshuffle**:
+What a +3 or a Miss does to the enemy attack deck: every discarded card, and the card just revealed, go back in the deck, which is shuffled. The end of an adventure and the "Shuffle deck" button do the same.
+
 ## Campaign
 
 **Adventure**:
