@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CharacterName } from '../enums'
+import { CharacterName, RuneType } from '../enums'
 import { charMap } from '../k'
 import { characterFromTemplate, createCampaign, customCharacter } from '../domain/campaign'
 import { itemView } from '../domain/items'
@@ -178,6 +178,17 @@ describe('using the active item in a combat', () => {
         expect(usedOf(used, 1)).toEqual([must(heroOf(state, 1).items[0]).id])
         // Once per combat: the item is back at the top, but it waits for the next combat.
         expect(use(used, briyaIds, 1)).toBe(used)
+    })
+
+    it('refuses an Instant item after the first rune draw of the hero in planning', () => {
+        const { state, briyaIds } = inCombat()
+        const drawn = reducer(state, {
+            type: 'combat/draw',
+            ...briyaIds,
+            runes: [RuneType.Dark, RuneType.Dark, RuneType.Dark]
+        })
+        expect(must(drawn.campaigns[0]).combats[0]?.heroes[1]?.groups).toBe(1)
+        expect(use(drawn, briyaIds, 1)).toBe(drawn)
     })
 
     it('uses any active item after Start resolution, pays it and puts it at the bottom', () => {

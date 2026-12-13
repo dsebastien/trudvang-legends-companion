@@ -380,6 +380,7 @@ export default ItemsPanel
 
 const BLOCK_TEXT: Record<Exclude<UseBlock, 'inactive' | 'points'>, string> = {
     'instant-only': 'Not Instant: use it after Start resolution (R p.25).',
+    'instant-late': 'Instant items: before the first rune draw (R p.25).',
     'used': 'Used in this combat: once per combat (R p.14).'
 }
 
@@ -402,7 +403,11 @@ export const CombatItems = ({ campaignId, character, planning, resolution }: Com
     let body: ReactNode = <p className='bag-empty'>No item in the deck.</p>
     if (active) {
         const view = itemView(active)
-        const block = itemUseBlock(character, active.id, { resolution, used })
+        const block = itemUseBlock(character, active.id, {
+            resolution,
+            drawn: planning.groups > 0,
+            used
+        })
         const reason =
             block === null || block === 'inactive'
                 ? null
