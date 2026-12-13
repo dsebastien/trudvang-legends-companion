@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import type { RuneSlot } from '../data/feats'
+import type { FeatValues, RuneSlot } from '../data/feats'
 import type { FeatCardView } from '../domain/feat-deck'
+import { describeValues } from '../domain/feat-values'
 import { isHeroSlot } from '../domain/progress'
 import ClassIcon from './class-icon'
 import DisplayedRune from './displayed-rune'
@@ -30,6 +31,12 @@ export const RuneSlots = ({ slots }: { slots: readonly RuneSlot[] }) => (
         ))}
     </span>
 )
+
+/** The values of a feat card (damage, block, Fast), or "Varies, see the card". Nothing without numbers. */
+export const FeatValuesText = ({ values }: { values: FeatValues | undefined }) => {
+    const text = describeValues(values)
+    return text ? <span className='feat-values'>{text}</span> : null
+}
 
 const LEVEL_MARKS = { I: 'I', II: 'II', Legendary: 'L', Ultimate: 'U' } as const
 
@@ -64,6 +71,7 @@ export const FeatLine = ({ view, heroClass, slots, note }: FeatLineProps) => {
                     {source}
                     {view.card && ` · ${view.card.type}`}
                 </span>
+                <FeatValuesText values={view.card?.values} />
                 {note}
             </span>
             {slots ?? (view.card && <RuneSlots slots={view.card.slots} />)}

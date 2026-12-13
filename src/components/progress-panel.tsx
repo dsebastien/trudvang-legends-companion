@@ -13,7 +13,8 @@ import {
     isHeroSlot,
     levelUp,
     renameFeat,
-    ultimateChoices,
+    ultimateCard,
+    ultimateCards,
     upgradeableFeats,
     XP_PER_LEVEL
 } from '../domain/progress'
@@ -21,7 +22,7 @@ import { isFullFeatDeck } from '../domain/feat-deck'
 import { AppContext } from '../store/app-context'
 import type { CampaignCharacter, FeatSlot, Progress, UndoKind } from '../types'
 import ClassIcon from './class-icon'
-import { RuneSlots } from './feat-line'
+import { FeatValuesText, RuneSlots } from './feat-line'
 import { formatDate } from './utils'
 
 type Props = {
@@ -43,7 +44,8 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
     const ids = { campaignId, characterId: character.id }
     const heroClass = classOf(progress, template)
     const upgradeable = canLevelUp(progress) ? upgradeableFeats(progress) : []
-    const choices = ultimateChoices(progress, template)
+    const choices = ultimateCards(progress, template)
+    const takenUltimate = ultimateCard(progress, template)
 
     const save = (next: Progress, undoKind?: UndoKind) => {
         dispatch({ type: 'character/progress', ...ids, progress: next, undoKind })
@@ -194,6 +196,7 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
                                     {isHeroSlot(feat.slot) ? 'Hero' : (heroClass ?? 'Class')}
                                     {card && ` · ${card.type}`}
                                 </span>
+                                <FeatValuesText values={card?.values} />
                             </span>
                             {card && <RuneSlots slots={card.slots} />}
                             {canUpgrade && (
@@ -269,6 +272,13 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
             {progress.ultimate ? (
                 <p className='ultimate-line'>
                     <span className='section-kicker'>Ultimate feat</span> {progress.ultimate}
+                    {takenUltimate && (
+                        <>
+                            <span className='feat-source'> · {takenUltimate.type}</span>{' '}
+                            <RuneSlots slots={takenUltimate.slots} />{' '}
+                            <FeatValuesText values={takenUltimate.values} />
+                        </>
+                    )}
                 </p>
             ) : canChooseUltimate(progress) ? (
                 <div className='ultimate-choice'>
@@ -279,16 +289,20 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
                     </p>
                     <div className='toolbar align-start'>
                         {choices.map((choice) => (
-                            <button
-                                key={choice}
-                                type='button'
-                                className='button button-secondary'
-                                onClick={() => {
-                                    takeUltimate(choice)
-                                }}
-                            >
-                                {choice}
-                            </button>
+                            <div key={choice.name} className='ultimate-option'>
+                                <button
+                                    type='button'
+                                    className='button button-secondary'
+                                    onClick={() => {
+                                        takeUltimate(choice.name)
+                                    }}
+                                >
+                                    {choice.name}
+                                </button>
+                                <span className='feat-source'>{choice.type}</span>
+                                <RuneSlots slots={choice.slots} />
+                                <FeatValuesText values={choice.values} />
+                            </div>
                         ))}
                     </div>
                     <form className='inline-form' onSubmit={submitUltimate}>

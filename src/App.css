@@ -2118,6 +2118,20 @@ kbd {
     text-transform: uppercase;
 }
 
+.feat-values {
+    color: var(--color-muted);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.ultimate-option {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+}
+
 .feat-source .class-icon {
     margin-right: 4px;
     vertical-align: -2px;
