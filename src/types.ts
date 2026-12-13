@@ -312,6 +312,43 @@ export type Combat = {
      * (R p.25). It keeps the effect of each hero from then on. Absent while a hero still plans.
      */
     resolution?: HeroResolution[]
+    /**
+     * The enemies of the region: every hero of the combat fights every one of them (R p.24).
+     * Absent in a combat with no enemy, and in a combat saved before enemies.
+     */
+    enemies?: Enemy[]
+}
+
+/**
+ * An enemy kind that the players type from an Enemy card or a Point of Interest (R p.16): its
+ * stats and the short words of its 2 abilities. No card text.
+ */
+export type EnemyKind = {
+    id: string
+    name: string
+    /** The maximum health of each enemy of this kind (R p.16). */
+    health: number
+    /** The attack strength of each enemy of this kind. */
+    attack: number
+    defense: number
+    /** A few words for the left ability slot. Empty: no ability there. */
+    ability1: string
+    /** A few words for the right ability slot. Empty: no ability there. */
+    ability2: string
+    /** A Boss (R p.17). */
+    boss: boolean
+    /** An Elite enemy (R p.16). */
+    elite: boolean
+}
+
+/** An enemy in a combat: its kind and the damage on it (R p.12). */
+export type Enemy = {
+    id: string
+    kindId: string
+    /** The Damage tokens on the enemy. */
+    damage: number
+    /** True when an effect defeated it at once, whatever its damage. */
+    defeated: boolean
 }
 
 /** The 9 kinds of card of the enemy attack deck (R p.17). */
