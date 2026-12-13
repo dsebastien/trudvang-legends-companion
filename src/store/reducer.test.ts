@@ -1542,3 +1542,97 @@ describe('reducer feat cards', () => {
         }
     })
 })
+
+describe('reducer health and Chronicle points', () => {
+    const heroOf = (state: AppData, id: string) =>
+        state.campaigns[0]?.characters.find((character) => character.id === id)
+
+    it('makes one undo step of the taps in a row on one track of one hero', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        // Lydana: max health 8 from her hero card.
+        let next = reducer(state, { type: 'character/health', ...ids, delta: -1 })
+        next = reducer(next, { type: 'character/health', ...ids, delta: -1 })
+        next = reducer(next, { type: 'character/health', ...ids, delta: 1 })
+        expect(heroOf(next, hero.id)?.health).toBe(7)
+        expect(next.campaigns[0]?.undo.map((entry) => entry.kind)).toEqual(['health'])
+        next = reducer(next, { type: 'character/chronicle', ...ids, delta: 1 })
+        next = reducer(next, { type: 'character/chronicle', ...ids, delta: 1 })
+        expect(heroOf(next, hero.id)?.chroniclePoints).toBe(2)
+        expect(next.campaigns[0]?.undo.map((entry) => entry.kind)).toEqual(['health', 'chronicle'])
+
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)?.chroniclePoints).toBe(0)
+        expect(heroOf(next, hero.id)?.health).toBe(7)
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)?.health).toBeNull()
+        expect(next.campaigns[0]?.undo).toEqual([])
+    })
+
+    it('changes nothing at a limit', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        expect(reducer(state, { type: 'character/health', ...ids, delta: 1 })).toBe(state)
+        expect(reducer(state, { type: 'character/chronicle', ...ids, delta: -1 })).toBe(state)
+    })
+
+    it('tracks no health of a hero with no max health until the players set it', () => {
+        const { state, campaign, other } = setup()
+        const ids = { campaignId: campaign.id, characterId: other.id }
+        expect(reducer(state, { type: 'character/health', ...ids, delta: -1 })).toBe(state)
+        expect(reducer(state, { type: 'character/max-health', ...ids, maxHealth: 0 })).toBe(state)
+        let next = reducer(state, { type: 'character/max-health', ...ids, maxHealth: 9 })
+        expect(heroOf(next, other.id)?.maxHealth).toBe(9)
+        expect(next.campaigns[0]?.undo.map((entry) => entry.kind)).toEqual(['max-health'])
+        next = reducer(next, { type: 'character/health', ...ids, delta: -1 })
+        expect(heroOf(next, other.id)?.health).toBe(8)
+        // A lower max health brings the health down to it.
+        next = reducer(next, { type: 'character/max-health', ...ids, maxHealth: 5 })
+        expect(heroOf(next, other.id)?.health).toBe(5)
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(heroOf(next, other.id)).toMatchObject({ maxHealth: 9, health: 8 })
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(heroOf(next, other.id)).toMatchObject({ maxHealth: null, health: null })
+    })
+
+    it('brings a defeated hero back with 6 health, as one undo step, in a combat too', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        let next = reducer(state, { type: 'combat/start', combatId: 'c1', ...ids })
+        for (let tap = 0; tap < 8; tap++)
+            next = reducer(next, { type: 'character/health', ...ids, delta: -1 })
+        expect(heroOf(next, hero.id)?.health).toBe(0)
+        // A defeated hero stays in the combat.
+        expect(next.campaigns[0]?.combats[0]?.heroes.map((item) => item.characterId)).toEqual([
+            hero.id
+        ])
+        const defeated = next
+        next = reducer(next, { type: 'character/back-in-game', ...ids })
+        expect(heroOf(next, hero.id)?.health).toBe(6)
+        expect(next.campaigns[0]?.undo.at(-1)?.kind).toBe('back-in-game')
+        expect(reducer(next, { type: 'character/back-in-game', ...ids })).toBe(next)
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(next.campaigns[0]?.characters).toEqual(defeated.campaigns[0]?.characters)
+        expect(next.campaigns[0]?.combats).toEqual(defeated.campaigns[0]?.combats)
+    })
+
+    it('puts health to the max and Chronicle points to 0 at the end of an adventure, in its undo step', () => {
+        const { state, campaign, hero, other } = setup()
+        const a = { campaignId: campaign.id, characterId: hero.id }
+        const b = { campaignId: campaign.id, characterId: other.id }
+        let next = reducer(state, { type: 'character/health', ...a, delta: -1 })
+        next = reducer(next, { type: 'character/chronicle', ...a, delta: 1 })
+        next = reducer(next, { type: 'character/chronicle', ...b, delta: 1 })
+        const played = next
+        const steps = played.campaigns[0]?.undo.length ?? 0
+        // No rune gained and no rune on the table: the tracks alone make the end of an adventure.
+        next = reducer(next, { type: 'campaign/end-adventure', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)).toMatchObject({ health: null, chroniclePoints: 0 })
+        expect(heroOf(next, other.id)?.chroniclePoints).toBe(0)
+        expect(next.campaigns[0]?.undo).toHaveLength(steps + 2)
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(next.campaigns[0]?.characters).toEqual(played.campaigns[0]?.characters)
+        expect(next.campaigns[0]?.undo).toHaveLength(steps)
+    })
+})

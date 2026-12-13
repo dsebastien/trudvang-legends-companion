@@ -40,6 +40,12 @@ import { emptyProgress, FEAT_SLOTS } from '../domain/progress'
 import { isPlanningOver, MISS_TRACK_SIZE, nextCombatNumber, planningOf } from '../domain/combat'
 import { isValidTest } from '../domain/hero-test'
 import { fullFeatDeck, withTrueFeatDeck } from '../domain/feat-deck'
+import {
+    HEALTH_TRACK_TOP,
+    isValidMaxHealth,
+    MAX_CHRONICLE_POINTS,
+    maxHealthOf
+} from '../domain/health'
 
 export const STORAGE_KEY = 'trudvang-legends-companion:data'
 export const EXPORT_APP = 'trudvang-legends-companion'
@@ -120,6 +126,9 @@ type FieldName =
     | 'featDeck'
     | 'deck'
     | 'discard'
+    | 'maxHealth'
+    | 'health'
+    | 'chroniclePoints'
 
 /** An object read from JSON, with the fields this file knows about, each of unknown type. */
 type Json = Partial<Record<FieldName, unknown>>
@@ -159,7 +168,11 @@ const UNDO_KINDS: UndoKind[] = [
     'test-end',
     'feat-pick',
     'feat-more',
-    'feat-deck-reset'
+    'feat-deck-reset',
+    'health',
+    'chronicle',
+    'max-health',
+    'back-in-game'
 ]
 
 const text = (value: unknown, fallback = ''): string =>
@@ -556,6 +569,9 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                         item.featMode === undefined
                             ? current.featMode
                             : parseFeatMode(item.featMode),
+                    // A step saved before health tracking has no tracks: an undo keeps those
+                    // the hero has then.
+                    ...('chroniclePoints' in item ? parseTracks(item, current.template) : {}),
                     ...combats
                 }
             ]
@@ -622,16 +638,44 @@ const parseProgress = (value: unknown): Progress => {
     }
 }
 
+/** A whole number from 0 to `top`, or null. */
+const onTrack = (value: unknown, top: number): number | null =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= top
+        ? value
+        : null
+
+/**
+ * Reads the health and Chronicle points of a hero or of an undo step. A save from before health
+ * tracking, or a value off the track: no max health of its own, no health of its own (at max health
+ * once the max health is known), 0 Chronicle points. A hero with no max health has no health.
+ */
+const parseTracks = (
+    value: Json,
+    template: CampaignCharacter['template']
+): Pick<CampaignCharacter, 'maxHealth' | 'health' | 'chroniclePoints'> => {
+    const maxHealth =
+        typeof value.maxHealth === 'number' && isValidMaxHealth(value.maxHealth)
+            ? value.maxHealth
+            : null
+    const known = maxHealthOf({ template, maxHealth, health: null, chroniclePoints: 0 }) !== null
+    return {
+        maxHealth,
+        health: known ? onTrack(value.health, HEALTH_TRACK_TOP) : null,
+        chroniclePoints: onTrack(value.chroniclePoints, MAX_CHRONICLE_POINTS) ?? 0
+    }
+}
+
 const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
     if (!isRecord(value)) throw new Error(`Character ${index + 1} is not valid.`)
     const name = requireText(value.name, `The name of character ${index + 1}`)
     const runes = parseRunes(value.runes, name)
     const gained = parseGained(value.gained, `${name} (gained)`)
     const progress = parseProgress(value.progress)
+    const template = isCharacterName(value.template) ? value.template : null
     return {
         id: text(value.id) || newId(),
         name,
-        template: isCharacterName(value.template) ? value.template : null,
+        template,
         runes,
         gained,
         bag: parseBag(value.bag, allRunes(runes, gained)),
@@ -646,7 +690,8 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
         // A save from before feat decks: every card in the deck, and the players pick their cards.
         // parseCampaign then checks the deck against the cards in hand.
         featDeck: parseFeatDeck(value.featDeck) ?? fullFeatDeck(progress),
-        featMode: parseFeatMode(value.featMode)
+        featMode: parseFeatMode(value.featMode),
+        ...parseTracks(value, template)
     }
 }
 

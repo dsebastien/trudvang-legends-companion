@@ -17,6 +17,13 @@ import {
 } from '../domain/campaign'
 import { freeDraw, returnAll, returnRune } from '../domain/bag'
 import { addDraw } from '../domain/luck'
+import {
+    backInTheGame,
+    changeChroniclePoints,
+    changeHealth,
+    resetTracks,
+    setMaxHealth
+} from '../domain/health'
 import { exhaustHeroCard, refreshHeroCard } from '../domain/hero-card'
 import { drawForTest, endTest, isValidTest, redrawForTest } from '../domain/hero-test'
 import {
@@ -99,6 +106,14 @@ export type Action =
           starting?: boolean | undefined
       }
     | { type: 'character/reset-runes'; campaignId: string; characterId: string }
+    /** A tap on the health track: 1 gains 1 health, -1 loses 1 (R p.12). */
+    | { type: 'character/health'; campaignId: string; characterId: string; delta: 1 | -1 }
+    /** A tap on the Chronicle points track: 1 gains 1 point, -1 loses 1 (R p.12). */
+    | { type: 'character/chronicle'; campaignId: string; characterId: string; delta: 1 | -1 }
+    /** The max health the players read on the hero card (R p.8). */
+    | { type: 'character/max-health'; campaignId: string; characterId: string; maxHealth: number }
+    /** "Back in the game": a defeated hero returns with 6 health (R p.33). */
+    | { type: 'character/back-in-game'; campaignId: string; characterId: string }
     | { type: 'campaign/end-adventure'; campaignId: string }
     | { type: 'campaign/journal'; campaignId: string; journal: Journal }
     | {
@@ -226,6 +241,9 @@ export type Action =
 /** The undo steps of taps: the taps of one hero in a row share one step. */
 const TAP_KINDS: UndoKind[] = ['feat-pick', 'rune-place']
 
+/** The undo steps of a series of changes: the changes of one hero in a row share one step. */
+const SERIES_KINDS: UndoKind[] = ['edit', 'xp', 'health', 'chronicle']
+
 /** The undo step of each end of a combat. */
 const END_UNDO_KINDS: Record<CombatEnd, UndoKind> = {
     victory: 'combat-victory',
@@ -295,7 +313,10 @@ const snapshot = (character: CampaignCharacter, kind: UndoKind, group?: string):
     exhausted: character.exhausted,
     test: character.test,
     featDeck: character.featDeck,
-    featMode: character.featMode
+    featMode: character.featMode,
+    maxHealth: character.maxHealth,
+    health: character.health,
+    chroniclePoints: character.chroniclePoints
 })
 
 const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacter => ({
@@ -309,6 +330,10 @@ const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacte
     test: entry.test ?? null,
     featDeck: entry.featDeck,
     featMode: entry.featMode,
+    // A step saved before health tracking keeps the tracks the character has now.
+    maxHealth: entry.maxHealth === undefined ? current.maxHealth : entry.maxHealth,
+    health: entry.health === undefined ? current.health : entry.health,
+    chroniclePoints: entry.chroniclePoints ?? current.chroniclePoints,
     // Names and the class are not undo steps: keep the ones typed since the snapshot.
     progress: {
         ...entry.progress,
@@ -339,10 +364,11 @@ const updateCharacterWithUndo = (
         if (next === current) return campaign
         const characters = [...campaign.characters]
         characters[index] = next
-        // A series of bag or XP changes on one character is one undo step: it keeps the state before the series.
+        // A series of bag, XP, health or Chronicle point changes on one character is one undo
+        // step: it keeps the state before the series.
         const last = campaign.undo.at(-1)
         if (
-            (kind === 'edit' || kind === 'xp') &&
+            SERIES_KINDS.includes(kind) &&
             last?.kind === kind &&
             last.characterId === characterId
         ) {
@@ -592,6 +618,38 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     return runes ? withoutTest(resetStartingRunes(character, runes)) : character
                 }
             )
+        case 'character/health':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'health',
+                (character) => changeHealth(character, action.delta)
+            )
+        case 'character/chronicle':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'chronicle',
+                (character) => changeChroniclePoints(character, action.delta)
+            )
+        case 'character/max-health':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'max-health',
+                (character) => setMaxHealth(character, action.maxHealth)
+            )
+        case 'character/back-in-game':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'back-in-game',
+                backInTheGame
+            )
         case 'campaign/end-adventure':
             return updateCampaign(state, action.campaignId, (campaign) => {
                 // The end of an adventure would break the planning of a combat: end every combat first.
@@ -600,8 +658,9 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const group = newId()
                 const entries: UndoEntry[] = []
                 const characters = campaign.characters.map((character) => {
-                    // Every feat card goes back in the deck pile too (R p.10).
-                    const next = withFullDeck(endAdventure(character))
+                    // Every feat card goes back in the deck pile too (R p.10), health goes back to
+                    // the max and Chronicle points to 0 (R p.9, p.33).
+                    const next = resetTracks(withFullDeck(endAdventure(character)))
                     if (next === character) return character
                     entries.push(snapshot(character, 'end-adventure', group))
                     return withoutTest(next)

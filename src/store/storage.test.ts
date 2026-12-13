@@ -1319,4 +1319,116 @@ describe('storage', () => {
             }
         })
     })
+
+    describe('health and Chronicle points', () => {
+        /** A campaign of the app before health tracking: no health field on the heroes. */
+        const beforeHealth = (campaign: Campaign) => ({
+            ...campaign,
+            characters: campaign.characters.map(
+                ({ maxHealth: _max, health: _health, chroniclePoints: _points, ...character }) =>
+                    character
+            ),
+            undo: campaign.undo.map(
+                ({ maxHealth: _max, health: _health, chroniclePoints: _points, ...entry }) => entry
+            )
+        })
+
+        const played = () => {
+            const campaign = sample()
+            const state = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+            const [first, , custom] = campaign.characters
+            if (!first || !custom) throw new Error('No hero')
+            let next = reducer(state, {
+                type: 'character/health',
+                campaignId: campaign.id,
+                characterId: first.id,
+                delta: -1
+            })
+            next = reducer(next, {
+                type: 'character/max-health',
+                campaignId: campaign.id,
+                characterId: custom.id,
+                maxHealth: 7
+            })
+            next = reducer(next, {
+                type: 'character/chronicle',
+                campaignId: campaign.id,
+                characterId: custom.id,
+                delta: 1
+            })
+            const [result] = next.campaigns
+            if (!result) throw new Error('No campaign')
+            return result
+        }
+
+        it('loads an old save with the defaults: no max health, no health, 0 Chronicle points', () => {
+            const old = beforeHealth(played())
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            for (const hero of loaded?.characters ?? [])
+                expect(hero).toMatchObject({ maxHealth: null, health: null, chroniclePoints: 0 })
+            // The undo steps of the old save keep the tracks the hero has when they are undone.
+            expect(loaded?.undo).toHaveLength(3)
+            for (const entry of loaded?.undo ?? []) {
+                expect(entry.maxHealth).toBeUndefined()
+                expect(entry.health).toBeUndefined()
+                expect(entry.chroniclePoints).toBeUndefined()
+            }
+        })
+
+        it('imports an old export file with the defaults', () => {
+            const campaign = played()
+            const old = { ...exportFile([campaign]), campaigns: [beforeHealth(campaign)] }
+            const [imported] = parseImport(JSON.stringify(old), [])
+            for (const hero of imported?.characters ?? [])
+                expect(hero).toMatchObject({ maxHealth: null, health: null, chroniclePoints: 0 })
+        })
+
+        it('keeps the tracks and their undo steps through a reload, and the tracks through an export', () => {
+            const campaign = played()
+            saveAppData({ campaigns: [campaign] })
+            const [loaded] = loadAppData().campaigns
+            expect(loaded).toEqual(campaign)
+            expect(loaded?.undo.map((entry) => entry.kind)).toEqual([
+                'health',
+                'max-health',
+                'chronicle'
+            ])
+            const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
+            expect(imported?.characters).toEqual(campaign.characters)
+            expect(imported?.characters[0]?.health).toBe(7)
+            expect(imported?.characters[2]).toMatchObject({ maxHealth: 7, chroniclePoints: 1 })
+        })
+
+        it('drops values off the track: max health 1 to 12, health 0 to 12, Chronicle points 0 to 12', () => {
+            const campaign = played()
+            const odd = (changes: Record<string, unknown>) =>
+                parseImport(
+                    JSON.stringify({
+                        ...campaign,
+                        characters: campaign.characters.map((hero) => ({ ...hero, ...changes }))
+                    }),
+                    []
+                )[0]?.characters[2]
+            expect(odd({ maxHealth: 0 })?.maxHealth).toBeNull()
+            expect(odd({ maxHealth: 13 })?.maxHealth).toBeNull()
+            expect(odd({ maxHealth: '9' })?.maxHealth).toBeNull()
+            expect(odd({ maxHealth: 9, health: -1 })?.health).toBeNull()
+            expect(odd({ maxHealth: 9, health: 2.5 })?.health).toBeNull()
+            expect(odd({ maxHealth: 9, health: 0 })?.health).toBe(0)
+            expect(odd({ chroniclePoints: 13 })?.chroniclePoints).toBe(0)
+            expect(odd({ chroniclePoints: 12 })?.chroniclePoints).toBe(12)
+        })
+
+        it('drops the health of a hero whose max health is unknown', () => {
+            const campaign = played()
+            const [first] = campaign.characters
+            if (!first) throw new Error('No hero')
+            const odd = {
+                ...campaign,
+                characters: [{ ...first, template: null, maxHealth: null, health: 4 }]
+            }
+            expect(parseImport(JSON.stringify(odd), [])[0]?.characters[0]?.health).toBeNull()
+        })
+    })
 })
