@@ -1,9 +1,10 @@
-import { lazy, Suspense } from 'react'
+import { lazy } from 'react'
 import { Link, Navigate, Route, Routes } from 'react-router'
 import './App.css'
 import logo from './assets/logo.jpg'
 import Campaigns from './components/campaigns'
 import Journal from './components/journal'
+import LazyPage from './components/lazy-page'
 import Manage from './components/manage'
 import NewCampaign from './components/new-campaign'
 import Play from './components/play'
@@ -36,17 +37,17 @@ const App = ({ initialData }: { initialData?: AppData | undefined }) => (
                 <Route
                     path='/c/:campaignId/share'
                     element={
-                        <Suspense fallback={<main className='page-content' />}>
+                        <LazyPage>
                             <SharePage />
-                        </Suspense>
+                        </LazyPage>
                     }
                 />
                 <Route
                     path='/share/:payload'
                     element={
-                        <Suspense fallback={<main className='page-content' />}>
+                        <LazyPage>
                             <SharedCampaign />
-                        </Suspense>
+                        </LazyPage>
                     }
                 />
                 <Route path='*' element={<Navigate to='/' replace />} />
