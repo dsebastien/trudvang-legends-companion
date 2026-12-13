@@ -9,6 +9,15 @@ import {
 } from '../domain/bag-contents'
 import { addTitle, canToggleTitle, removeTitle, toggleTitle } from '../domain/titles'
 import {
+    addItem,
+    applyItemUse,
+    moveItem,
+    newItem,
+    removeItem,
+    type ItemPlace,
+    type NewItem
+} from '../domain/items'
+import {
     defaultRunesFor,
     logEntry,
     MAX_LOG_ENTRIES,
@@ -139,6 +148,20 @@ export type Action =
     | { type: 'title/toggle'; campaignId: string; characterId: string; titleId: string }
     /** Removes a Title. An active Title also takes its runes out of the bag. */
     | { type: 'title/remove'; campaignId: string; characterId: string; titleId: string }
+    /**
+     * An item for the Items deck of a hero, at the top or the bottom (R p.14): the starting item
+     * of a class, or a typed item. Outside a combat and a test.
+     */
+    | { type: 'item/add'; campaignId: string; characterId: string; item: NewItem; at: ItemPlace }
+    /** Moves an item 1 place up (-1) or down (1) in the deck: outside a combat and a test. */
+    | { type: 'item/move'; campaignId: string; characterId: string; itemId: string; offset: -1 | 1 }
+    /** Removes an item from the deck: outside a combat and a test. */
+    | { type: 'item/remove'; campaignId: string; characterId: string; itemId: string }
+    /**
+     * Uses the active item in a combat: an Instant item in planning, any item in resolution, once
+     * per combat. The hero pays its cost and the item goes to the bottom of the deck (R p.14).
+     */
+    | { type: 'item/use'; campaignId: string; characterId: string; itemId: string }
     /** A tap on the health track: 1 gains 1 health, -1 loses 1 (R p.12). */
     | { type: 'character/health'; campaignId: string; characterId: string; delta: 1 | -1 }
     /** A tap on the Chronicle points track: 1 gains 1 point, -1 loses 1 (R p.12). */
@@ -290,6 +313,19 @@ const TAP_KINDS: UndoKind[] = ['feat-pick', 'rune-place']
 /** The undo steps of a series of changes: the changes of one hero in a row share one step. */
 const SERIES_KINDS: UndoKind[] = ['edit', 'xp', 'health', 'chronicle']
 
+/** The undo step of each change of the Items deck outside a combat. */
+const ITEM_UNDO_KINDS = {
+    'item/add': 'item-add',
+    'item/move': 'item-move',
+    'item/remove': 'item-remove'
+} as const satisfies Record<'item/add' | 'item/move' | 'item/remove', UndoKind>
+
+/** The deck with a new item, or the same deck when the item is refused. */
+const addNewItem = (character: CampaignCharacter, input: NewItem, at: ItemPlace) => {
+    const item = newItem(newId(), input)
+    return item ? addItem(character.items, item, at) : character.items
+}
+
 /** The undo step of each end of a combat. */
 const END_UNDO_KINDS: Record<CombatEnd, UndoKind> = {
     victory: 'combat-victory',
@@ -353,6 +389,7 @@ const snapshot = (character: CampaignCharacter, kind: UndoKind, group?: string):
     runes: character.runes,
     gained: character.gained,
     titles: character.titles,
+    items: character.items,
     bag: character.bag,
     log: character.log,
     luck: character.luck,
@@ -373,6 +410,8 @@ const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacte
     gained: entry.gained,
     // A step saved before Titles keeps the Titles the character has now.
     titles: entry.titles ?? current.titles,
+    // A step saved before items keeps the Items deck the character has now.
+    items: entry.items ?? current.items,
     bag: entry.bag,
     log: entry.log,
     luck: entry.luck,
@@ -760,6 +799,55 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     toggle ? toggleTitle(hero, action.titleId) : removeTitle(hero, action.titleId)
             )
         }
+        case 'item/add':
+        case 'item/move':
+        case 'item/remove': {
+            // The players change the deck between combats and tests (R p.14).
+            if (
+                isInCombat(state, action.campaignId, action.characterId) ||
+                isInTest(state, action.campaignId, action.characterId)
+            )
+                return state
+            const change = (character: CampaignCharacter): CampaignCharacter => {
+                const items =
+                    action.type === 'item/add'
+                        ? addNewItem(character, action.item, action.at)
+                        : action.type === 'item/move'
+                          ? moveItem(character.items, action.itemId, action.offset)
+                          : removeItem(character.items, action.itemId)
+                return items === character.items ? character : { ...character, items }
+            }
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                ITEM_UNDO_KINDS[action.type],
+                change
+            )
+        }
+        case 'item/use':
+            return updateCombatWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'item-use',
+                (character, planning) => {
+                    const campaign = state.campaigns.find((item) => item.id === action.campaignId)
+                    const resolution =
+                        campaign !== undefined &&
+                        combatOf(campaign, character.id)?.resolution !== undefined
+                    const used = applyItemUse(character, action.itemId, {
+                        resolution,
+                        used: planning.usedItems ?? []
+                    })
+                    return (
+                        used && {
+                            character: used.hero,
+                            planning: { ...planning, usedItems: used.used }
+                        }
+                    )
+                }
+            )
         case 'character/reset-runes':
             if (isInCombat(state, action.campaignId, action.characterId)) return state
             return updateCharacterWithUndo(

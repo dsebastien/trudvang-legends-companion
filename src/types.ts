@@ -83,6 +83,11 @@ export type CampaignCharacter = {
     gained: Rune[]
     /** The Titles of the hero. The runes of the active ones are in the bag and stay across adventures. */
     titles: Title[]
+    /**
+     * The Items deck of the hero, top first: the top item is the active item (R p.14). It stays
+     * across adventures.
+     */
+    items: Item[]
     bag: BagState
     notes: string
     log: LogEntry[]
@@ -256,6 +261,11 @@ export type HeroPlanning = {
     featLevels?: Partial<Record<FeatSlot, FeatLevel>>
     /** The extra feat cards that effects gave on top of the 4 (FAQ p.1). */
     extraFeats: number
+    /**
+     * The items the hero used in this combat, by id: each item is used once per combat (R p.14).
+     * Absent when none is used yet (or in a combat saved before items).
+     */
+    usedItems?: string[]
 }
 
 /** The zone of the Miss track: 3 runes or fewer positive, 4 neutral, 5 negative. */
@@ -369,6 +379,10 @@ export type UndoKind =
     | 'title-add'
     | 'title-toggle'
     | 'title-remove'
+    | 'item-add'
+    | 'item-move'
+    | 'item-use'
+    | 'item-remove'
 
 /** The state of one character before an action, so the action can be undone. */
 export type UndoEntry = {
@@ -381,6 +395,8 @@ export type UndoEntry = {
     gained: Rune[]
     /** The Titles before the action. Absent in a step saved before Titles: kept as they are. */
     titles?: Title[]
+    /** The Items deck before the action. Absent in a step saved before items: kept as it is. */
+    items?: Item[]
     bag: BagState
     log: LogEntry[]
     luck: LuckStats

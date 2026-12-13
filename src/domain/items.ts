@@ -54,7 +54,12 @@ export const itemView = (item: Item): ItemView => {
 }
 
 /** What the players type for an item. */
-export type NewTypedItem = { name: string; cost: number; instant: boolean; effects: string[] }
+export type NewTypedItem = {
+    name: string
+    cost: number
+    instant: boolean
+    effects: readonly string[]
+}
 
 /**
  * A typed item, cleaned: the name and the lines trimmed and cut to their limits, empty lines
@@ -73,12 +78,24 @@ export const typedItem = (id: string, input: NewTypedItem): TypedItem | null => 
     return { id, kind: 'typed', name, cost, instant: input.instant, effects }
 }
 
+/** A new item: the starting item of a class, or an item the players type. */
+export type NewItem = { kind: 'starting'; heroClass: string } | ({ kind: 'typed' } & NewTypedItem)
+
+/** The item for the input, or null for a class with no starting item or a typed item with no name. */
+export const newItem = (id: string, input: NewItem): Item | null =>
+    input.kind === 'starting' ? startingItem(input.heroClass, id) : typedItem(id, input)
+
 /** Where a new item goes: the players choose the top or the bottom of the deck (R p.14). */
 export type ItemPlace = 'top' | 'bottom'
 
-/** Adds an item. Unchanged when the deck is full or already holds an item with that id. */
+/**
+ * Adds an item. Unchanged when the deck is full, already holds an item with that id, or already
+ * holds the starting item of that class.
+ */
 export const addItem = (items: Item[], item: Item, at: ItemPlace): Item[] =>
-    items.length >= MAX_ITEMS || items.some((other) => other.id === item.id)
+    items.length >= MAX_ITEMS ||
+    items.some((other) => other.id === item.id) ||
+    (item.kind === 'starting' && hasStartingItem(items, item.heroClass))
         ? items
         : at === 'top'
           ? [item, ...items]

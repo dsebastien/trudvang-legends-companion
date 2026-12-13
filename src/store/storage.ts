@@ -9,6 +9,7 @@ import type {
     DrawMode,
     HeroPlanning,
     HeroTest,
+    Item,
     HeroResolution,
     Journal,
     JournalSession,
@@ -40,10 +41,18 @@ import type {
 import { countOf, freshBag, isBagConsistent, returnAll } from '../domain/bag'
 import { allRunes, MAX_RUNES_OF_A_TYPE } from '../domain/bag-contents'
 import { MAX_ACTIVE_TITLES, titleRunes } from '../domain/titles'
-import { emptyJournal, emptyRunes, MAX_LOG_ENTRIES, newId, trimUndo } from '../domain/campaign'
+import { addItem, MAX_ITEMS, newItem } from '../domain/items'
+import {
+    emptyJournal,
+    emptyRunes,
+    MAX_LOG_ENTRIES,
+    newId,
+    startingDeck,
+    trimUndo
+} from '../domain/campaign'
 import { emptyLuck } from '../domain/luck'
 import { CLASSES } from '../data/feats'
-import { emptyProgress, FEAT_SLOTS } from '../domain/progress'
+import { classOf, emptyProgress, FEAT_SLOTS } from '../domain/progress'
 import { isPlanningOver, MISS_TRACK_SIZE, nextCombatNumber, planningOf } from '../domain/combat'
 import { isValidTest } from '../domain/hero-test'
 import { fullAttackDeck, isAttackCardKind, isValidReveal } from '../domain/attack-deck'
@@ -80,6 +89,11 @@ type FieldName =
     | 'runes'
     | 'gained'
     | 'titles'
+    | 'items'
+    | 'usedItems'
+    | 'cost'
+    | 'instant'
+    | 'effects'
     | 'mandatory'
     | 'active'
     | 'group'
@@ -204,7 +218,11 @@ const UNDO_KINDS: UndoKind[] = [
     'attack-shuffle',
     'title-add',
     'title-toggle',
-    'title-remove'
+    'title-remove',
+    'item-add',
+    'item-move',
+    'item-use',
+    'item-remove'
 ]
 
 const text = (value: unknown, fallback = ''): string =>
@@ -278,6 +296,51 @@ const parseTitles = (value: unknown, base: Rune[]): Title[] => {
     }
     return titles
 }
+
+/**
+ * Reads the Items deck of a hero, top first. Undefined when the data has no deck (a save from
+ * before items): the caller decides the default. An item with no name, of a class with no
+ * starting item, or a second starting item of the same class is dropped; an id already used gets
+ * a new one; the deck holds 30 items at most.
+ */
+const parseItems = (value: unknown): Item[] | undefined => {
+    if (!Array.isArray(value)) return undefined
+    const ids = new Set<string>()
+    let items: Item[] = []
+    for (const raw of value) {
+        if (!isRecord(raw) || items.length >= MAX_ITEMS) continue
+        const id = text(raw.id) && !ids.has(text(raw.id)) ? text(raw.id) : newId()
+        const item =
+            raw.kind === 'starting'
+                ? newItem(id, { kind: 'starting', heroClass: text(raw.heroClass) })
+                : raw.kind === 'typed'
+                  ? newItem(id, {
+                        kind: 'typed',
+                        name: text(raw.name),
+                        cost: typeof raw.cost === 'number' ? raw.cost : 0,
+                        instant: raw.instant === true,
+                        effects: Array.isArray(raw.effects)
+                            ? raw.effects.filter((line) => typeof line === 'string')
+                            : []
+                    })
+                  : null
+        if (!item) continue
+        const next = addItem(items, item, 'bottom')
+        if (next !== items) ids.add(id)
+        items = next
+    }
+    return items
+}
+
+/** The items used in a combat: their ids, once each. Undefined when none is recorded. */
+const parseUsedItems = (value: unknown): { usedItems?: string[] } =>
+    Array.isArray(value)
+        ? {
+              usedItems: [
+                  ...new Set(value.filter((id): id is string => typeof id === 'string'))
+              ].slice(0, MAX_ITEMS)
+          }
+        : {}
 
 const parseRuneList = (value: unknown): RuneType[] | null =>
     Array.isArray(value) && value.every(isRuneType) ? [...value] : null
@@ -473,7 +536,8 @@ const parsePlanning = (
         featMode: parseFeatMode(value.featMode),
         featCards,
         ...featLevels,
-        extraFeats: count(value.extraFeats)
+        extraFeats: count(value.extraFeats),
+        ...parseUsedItems(value.usedItems)
     }
 }
 
@@ -688,6 +752,8 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                 item.bag,
                 allRunes(runes, gained, titleRunes(titles ?? current.titles))
             )
+            // A step saved before items has none: an undo keeps the deck the hero has now.
+            const items = parseItems(item.items)
             const { characterId } = item
             // The live bag of the other heroes may have changed since this step: only the
             // runes of the hero of the step are checked.
@@ -702,6 +768,7 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                     runes,
                     gained,
                     ...(titles === undefined ? {} : { titles }),
+                    ...(items === undefined ? {} : { items }),
                     bag,
                     log: parseLog(item.log),
                     luck: parseLuck(item.luck),
@@ -860,6 +927,8 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
         runes,
         gained,
         titles,
+        // A save from before items: the starting item of the class of the hero (R p.8).
+        items: parseItems(value.items) ?? startingDeck(classOf(progress, template)),
         bag: parseBag(value.bag, allRunes(runes, gained, titleRunes(titles))),
         notes: text(value.notes),
         log: parseLog(value.log),

@@ -6,6 +6,7 @@ import {
     itemView,
     MAX_ITEMS,
     moveItem,
+    newItem,
     removeItem,
     startingItem,
     typedItem,
@@ -68,6 +69,20 @@ describe('itemView', () => {
     })
 })
 
+describe('newItem', () => {
+    it('makes a starting item of a class of the catalog, or a typed item', () => {
+        expect(newItem('i', { kind: 'starting', heroClass: 'Bard' })).toEqual({
+            id: 'i',
+            kind: 'starting',
+            heroClass: 'Bard'
+        })
+        expect(newItem('i', { kind: 'starting', heroClass: 'Warlock' })).toBeNull()
+        expect(
+            newItem('i', { kind: 'typed', name: 'Map', cost: 1, instant: false, effects: [] })
+        ).toEqual({ id: 'i', kind: 'typed', name: 'Map', cost: 1, instant: false, effects: [] })
+    })
+})
+
 describe('typedItem', () => {
     it('trims the name and the lines, drops empty lines and keeps the cost from 0 to 12', () => {
         expect(
@@ -105,6 +120,8 @@ describe('the order of the Items deck', () => {
     it('adds no item with an id already in the deck, nor past the limit', () => {
         const deck = [weapons]
         expect(addItem(deck, { ...rope, id: 'w' }, 'top')).toBe(deck)
+        // A class has one starting item: the deck holds it once at most.
+        expect(addItem(deck, { ...weapons, id: 'w2' }, 'top')).toBe(deck)
         const full = Array.from({ length: MAX_ITEMS }, (_, i): Item => ({ ...rope, id: `${i}` }))
         expect(addItem(full, rope, 'top')).toBe(full)
     })
