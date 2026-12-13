@@ -60,6 +60,12 @@ describe('New campaign', () => {
         expectStillOnNewCampaign()
     })
 
+    it('keeps the focus in the custom character field after Add', async () => {
+        const user = await fillIn()
+        await user.click(screen.getByRole('button', { name: 'Add' }))
+        expect(customField()).toHaveFocus()
+    })
+
     it('does nothing on Enter in an empty custom character field', async () => {
         const user = userEvent.setup()
         renderApp('/new')

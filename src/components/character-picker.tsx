@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { CharacterName } from '../enums'
 import { catalogClass } from '../domain/progress'
 import { DEFAULT_CHARACTERS } from '../k'
@@ -60,10 +60,13 @@ export const RosterPicker = ({ selected, onToggle, unavailable = [] }: Props) =>
  */
 export const CustomCharacterForm = ({ onAdd }: { onAdd: (name: string) => void }) => {
     const [name, setName] = useState('')
+    const input = useRef<HTMLInputElement>(null)
     const add = () => {
         if (name.trim() === '') return
         onAdd(name.trim())
         setName('')
+        // Add turns disabled once the field is empty: keep the focus in the field.
+        input.current?.focus()
     }
     const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
         if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
@@ -76,6 +79,7 @@ export const CustomCharacterForm = ({ onAdd }: { onAdd: (name: string) => void }
             <label className='form-field'>
                 <span>Custom character</span>
                 <input
+                    ref={input}
                     className='text-input'
                     value={name}
                     maxLength={40}
