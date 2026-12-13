@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CharacterName, RuneType } from '../enums'
 import type { FeatCardId, FeatDeck, HeroPlanning, Progress } from '../types'
-import { newPlanning } from './combat'
+import { featFillChance, newPlanning } from './combat'
 import {
     canPickMore,
     chooseFeats,
@@ -184,7 +184,8 @@ describe('feat deck', () => {
             card: {
                 name: 'Mighty Shot',
                 type: 'Skill',
-                slots: [[RuneType.Earth], [RuneType.Earth, RuneType.Wind]]
+                slots: [[RuneType.Earth], [RuneType.Earth, RuneType.Wind]],
+                values: {}
             }
         })
         // A typed name wins; a card with no catalog data shows its name only.
@@ -206,6 +207,61 @@ describe('feat deck', () => {
             level: 'Ultimate',
             card: null
         })
+    })
+
+    it('shows the card at the level of the feat, and the Ultimate card with its 3 slots', () => {
+        const { Earth, Fire, Wind } = RuneType
+        const progress = emptyProgress()
+        const leveled: Progress = {
+            ...progress,
+            ultimate: 'Ultimate Multi-Shot',
+            feats: progress.feats.map((feat) =>
+                feat.slot === 'hero-0' ? { ...feat, level: 'Legendary' as const } : feat
+            )
+        }
+        const view = featCardView('hero-0', leveled, CharacterName.Maelling)
+        expect(view.level).toBe('Legendary')
+        expect(view.card?.name).toBe('Legendary Mighty Shot')
+        expect(view.card?.slots).toHaveLength(3)
+        expect(featCardView('ultimate', leveled, CharacterName.Maelling).card?.slots).toEqual([
+            [Earth, Fire],
+            [Earth, Fire],
+            [Earth, Fire]
+        ])
+        // The odds per card: 3 slots need all 3 runes of one draw to fit.
+        const [mighty, ultimate] = handFeats(
+            pickPlanning(['hero-0', 'ultimate']),
+            leveled,
+            CharacterName.Maelling
+        )
+        if (!mighty || !ultimate) throw new Error('No card in hand')
+        expect(featFillChance([Earth, Wind, Wind, Earth], pickPlanning([]), mighty)).toBe(1)
+        expect(featFillChance([Earth, Wind, Wind, Fire], pickPlanning([]), mighty)).toBeCloseTo(
+            0.25
+        )
+        expect(featFillChance([Fire, Earth, Fire, Wind], pickPlanning([]), ultimate)).toBeCloseTo(
+            0.25
+        )
+        expect(
+            handFeats(pickPlanning(['hero-0', 'ultimate']), leveled, CharacterName.Maelling)
+        ).toEqual([
+            {
+                id: 'hero-0',
+                slots: [
+                    [Earth, Wind],
+                    [Earth, Wind],
+                    [Earth, Wind]
+                ]
+            },
+            {
+                id: 'ultimate',
+                slots: [
+                    [Earth, Fire],
+                    [Earth, Fire],
+                    [Earth, Fire]
+                ]
+            }
+        ])
     })
 
     it('gives the cards in hand with their rune slots, or none for a card with no slot data', () => {

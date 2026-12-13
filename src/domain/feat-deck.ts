@@ -11,7 +11,7 @@ import type {
 } from '../types'
 import type { Rng } from './bag'
 import { planningOf } from './combat'
-import { FEAT_SLOTS, featCard, featName } from './progress'
+import { FEAT_SLOTS, featCard, featName, ultimateCard } from './progress'
 import type { HandFeat } from './rune-slots'
 
 /** The feat cards each hero draws at planning: 4 for every hero (R p.25). */
@@ -173,7 +173,7 @@ export const togglePickedFeat = (
     return { ...planning, featCards: [...planning.featCards, card] }
 }
 
-/** The cards in hand with their rune slots from the catalog, for the placement of runes. */
+/** The cards in hand with their rune slots from the catalog, at their level, for the placement of runes. */
 export const handFeats = (
     planning: HeroPlanning,
     progress: Progress,
@@ -199,8 +199,15 @@ export const featCardView = (
     template: CharacterName | null
 ): FeatCardView => {
     const feat = id === 'ultimate' ? undefined : progress.feats.find((item) => item.slot === id)
-    if (!feat)
-        return { id, name: progress.ultimate ?? 'Ultimate feat', level: 'Ultimate', card: null }
+    if (!feat) {
+        const card = ultimateCard(progress, template)
+        return {
+            id,
+            name: progress.ultimate ?? 'Ultimate feat',
+            level: 'Ultimate',
+            card
+        }
+    }
     return {
         id,
         name: featName(feat, progress, template),

@@ -13,7 +13,7 @@ import {
 import { isDefeated } from '../domain/health'
 import { totalDrawn } from '../domain/luck'
 import { changeXp, levelUp, renameFeat } from '../domain/progress'
-import type { AppData, FeatCardId, StatusToken } from '../types'
+import type { AppData, FeatCardId, FeatLevel, Progress, StatusToken } from '../types'
 import { reducer } from './reducer'
 
 const setup = () => {
@@ -1535,7 +1535,9 @@ describe('reducer feat cards', () => {
             progress: levelUp(progressOf(withXp), 'hero-3', { id: 'up', at: 'now' }, 'Focus'),
             undoKind: 'level-up'
         })
-        for (const lost of [renamed, upgraded]) {
+        // A level up keeps the slots of Focus (Level II): the runes still wait for a slot.
+        expect(planningOf(upgraded, b.characterId)?.toPlace).toHaveLength(2)
+        for (const lost of [renamed]) {
             let next = lost
             for (let tap = 0; tap < 2; tap++)
                 next = reducer(next, {
@@ -1555,6 +1557,131 @@ describe('reducer feat cards', () => {
                 planningOf(reducer(next, { type: 'combat/stop', ...b }), b.characterId)?.stopped
             ).toBe(true)
         }
+    })
+
+    describe('cards at every level', () => {
+        const { Earth, Fire, Water, Wind } = RuneType
+        const place = (
+            state: AppData,
+            ids: { campaignId: string; characterId: string },
+            card: FeatCardId,
+            slot: number
+        ) =>
+            reducer(state, {
+                type: 'combat/place',
+                ...ids,
+                source: { from: 'toPlace', index: 0 },
+                to: { card, slot }
+            })
+        const withProgress = (
+            state: AppData,
+            ids: { campaignId: string; characterId: string },
+            change: (progress: Progress) => Progress
+        ) => {
+            const progress = heroOf(state, ids.characterId)?.progress
+            if (!progress) throw new Error('No progress')
+            return reducer(state, {
+                type: 'character/progress',
+                ...ids,
+                progress: change(progress)
+            })
+        }
+        const atLevel = (level: FeatLevel) => (progress: Progress) => ({
+            ...progress,
+            feats: progress.feats.map((feat) => ({ ...feat, level }))
+        })
+
+        it('takes runes on the slots of a Level II card, with its own odds', () => {
+            const { state, b } = party()
+            // Maelling's Focus II keeps Water; Earth.
+            const upgraded = withProgress(state, b, atLevel('II'))
+            let next = reducer(startDraw(upgraded, b, ['hero-3']), {
+                type: 'combat/draw',
+                ...b,
+                runes: [Earth, Water]
+            })
+            next = place(next, b, 'hero-3', 1)
+            next = place(next, b, 'hero-3', 0)
+            expect(planningOf(next, b.characterId)).toMatchObject({
+                toPlace: [],
+                onFeats: [
+                    { type: Earth, on: { card: 'hero-3', slot: 1 } },
+                    { type: Water, on: { card: 'hero-3', slot: 0 } }
+                ]
+            })
+            // Earth does not fit the Water slot.
+            const wrong = reducer(startDraw(upgraded, b, ['hero-3']), {
+                type: 'combat/draw',
+                ...b,
+                runes: [Earth, Water]
+            })
+            expect(place(wrong, b, 'hero-3', 0)).toBe(wrong)
+        })
+
+        it('takes 3 runes on a Legendary card with 3 slots', () => {
+            const { state, b } = party()
+            // Legendary Mighty Shot: 3 slots, each Earth or Wind.
+            const legendary = withProgress(state, b, atLevel('Legendary'))
+            let next = reducer(startDraw(legendary, b, ['hero-0']), {
+                type: 'combat/draw',
+                ...b,
+                runes: [Earth, Wind, Wind]
+            })
+            for (const slot of [0, 1, 2]) next = place(next, b, 'hero-0', slot)
+            expect(planningOf(next, b.characterId)).toMatchObject({
+                toPlace: [],
+                onFeats: [
+                    { type: Earth, on: { card: 'hero-0', slot: 0 } },
+                    { type: Wind, on: { card: 'hero-0', slot: 1 } },
+                    { type: Wind, on: { card: 'hero-0', slot: 2 } }
+                ]
+            })
+        })
+
+        it('takes runes on the 3 slots of an Ultimate card', () => {
+            const { state, b } = party()
+            // Maelling is a Ranger: Ultimate Multi-Shot takes 3 runes, each Earth or Fire.
+            const ultimate = withProgress(state, b, (progress) => ({
+                ...atLevel('Legendary')(progress),
+                ultimate: 'Ultimate Multi-Shot'
+            }))
+            let next = reducer(startDraw(ultimate, b, ['ultimate']), {
+                type: 'combat/draw',
+                ...b,
+                runes: [Fire, Earth, Fire]
+            })
+            for (const slot of [0, 1, 2]) next = place(next, b, 'ultimate', slot)
+            expect(planningOf(next, b.characterId)).toMatchObject({
+                toPlace: [],
+                onFeats: [
+                    { type: Fire, on: { card: 'ultimate', slot: 0 } },
+                    { type: Earth, on: { card: 'ultimate', slot: 1 } },
+                    { type: Fire, on: { card: 'ultimate', slot: 2 } }
+                ]
+            })
+        })
+
+        it('never moves or drops a rune already placed when the card levels up', () => {
+            const { state, b } = party()
+            let next = reducer(startDraw(state, b, ['hero-2']), {
+                type: 'combat/draw',
+                ...b,
+                runes: [Wind, Earth]
+            })
+            // Crippling Shot (Wind; Earth or Wind): the Wind rune goes on slot 0.
+            next = place(next, b, 'hero-2', 0)
+            const before = planningOf(next, b.characterId)
+            const upgraded = withProgress(next, b, (progress) => ({
+                ...progress,
+                feats: progress.feats.map((feat) =>
+                    feat.slot === 'hero-2' ? { ...feat, level: 'Legendary' as const } : feat
+                )
+            }))
+            expect(planningOf(upgraded, b.characterId)?.onFeats).toEqual(before?.onFeats)
+            // The new third slot takes the next rune.
+            const placed = place(upgraded, b, 'hero-2', 1)
+            expect(planningOf(placed, b.characterId)?.onFeats).toHaveLength(2)
+        })
     })
 })
 

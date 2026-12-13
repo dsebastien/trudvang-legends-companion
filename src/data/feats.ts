@@ -1,11 +1,12 @@
 import { CharacterName, RuneType } from '../enums'
+import type { FeatLevel } from '../types'
 
 /**
  * Feat catalog of Trudvang Legends. Sources: the official rulebook and FAQ, the CMON Kickstarter
- * class spotlights, and the owner's Level I feat cards of Volgr, Maelling, the Warrior and the
- * Ranger (photographed on 2026-12-12). The catalog holds the name, the type and the rune slots of
- * a card, never its text. A null entry is not confirmed by a source: the app shows a placeholder,
- * and players can type the name from their card.
+ * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, the Warrior, the Ranger
+ * and the Bard (photographed on 2026-12-12 and 2026-12-13). The catalog holds the name, the type, the
+ * rune slots and the values (numbers) of a card at each level, never its text. A null entry is not
+ * confirmed by a source: the app shows a placeholder, and players can type the name from their card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -13,24 +14,43 @@ export type FeatType = 'Skill' | 'Attack' | 'Block'
 /** A rune slot of a feat card: one rune type, or two for a dual slot (either rune fits). */
 export type RuneSlot = readonly [RuneType] | readonly [RuneType, RuneType]
 
-/** A Level I feat card: its name, its type and its rune slots. */
+/**
+ * The numbers printed on a card. Every field is optional: a Skill usually has none. The Fast flag
+ * marks a card that is played Fast. `varies` marks a card whose value depends on a choice or a
+ * condition: the numbers kept are the fixed ones, and the app shows "Varies, see the card" for the
+ * rest.
+ */
+export type FeatValues = {
+    damage?: number
+    block?: number
+    /** The damage dealt to the attacker of a Block card. */
+    thorns?: number
+    fast?: boolean
+    varies?: boolean
+}
+
+/** A feat card at one level: its name, its type, its rune slots and its values. */
 export type FeatCard = {
     name: string
     type: FeatType
     slots: readonly RuneSlot[]
+    values?: FeatValues
 }
 
+/** A feat at its 3 levels. The Level I card carries the name of the feat. */
+export type FeatLevels = Record<FeatLevel, FeatCard>
+
 export type ClassFeats = {
-    /** The 4 class feats every hero of the class starts with, at Level I (2 cards, 2 copies each). */
-    feats: (FeatCard | null)[]
-    /** The 2 Ultimate feats of the class. */
-    ultimates: (string | null)[]
+    /** The 4 class feats every hero of the class starts with (2 cards, 2 copies each). */
+    feats: (FeatLevels | null)[]
+    /** The 2 Ultimate cards of the class. */
+    ultimates: (FeatCard | null)[]
 }
 
 export type HeroFeats = {
     heroClass: string | null
-    /** The 4 feats of the hero, at Level I. */
-    feats: (FeatCard | null)[]
+    /** The 4 feats of the hero. */
+    feats: (FeatLevels | null)[]
 }
 
 const { Earth, Fire, Water, Wind } = RuneType
@@ -43,10 +63,27 @@ const ordered = (slot: RuneSlot): RuneSlot =>
         ? [slot[1], slot[0]]
         : slot
 
-const card = (name: string, type: FeatType, ...slots: RuneSlot[]): FeatCard => ({
-    name,
-    type,
-    slots: slots.map(ordered)
+const card = (
+    name: string,
+    type: FeatType,
+    slots: readonly RuneSlot[],
+    values: FeatValues = {}
+): FeatCard => ({ name, type, slots: slots.map(ordered), values })
+
+/**
+ * A feat at its 3 levels. Levels I and II share the same slots; the Legendary card may have
+ * others. The cards are named "<name>", "<name> II" and "Legendary <name>".
+ */
+const feat = (
+    name: string,
+    type: FeatType,
+    slots: readonly RuneSlot[],
+    [one, two, legendary]: readonly [FeatValues, FeatValues, FeatValues],
+    legendarySlots: readonly RuneSlot[] = slots
+): FeatLevels => ({
+    I: card(name, type, slots, one),
+    II: card(`${name} II`, type, slots, two),
+    Legendary: card(`Legendary ${name}`, type, legendarySlots, legendary)
 })
 
 /** The classes of the core box, and the expansion classes the Wildland and Westmark rules name. */
@@ -62,44 +99,217 @@ export const CLASSES = [
     'Sentinel'
 ] as const
 
-const crush = card('Crush', 'Attack', [Fire], [Fire, Wind])
-const defense = card('Defense', 'Block', [Earth], [Earth, Fire])
-const quickShot = card('Quick Shot', 'Attack', [Earth], [Fire])
-const dodge = card('Dodge', 'Block', [Earth], [Earth, Wind])
+const none: FeatValues = {}
+const varies: FeatValues = { varies: true }
+const threeDual = (a: RuneType, b: RuneType): RuneSlot[] => [
+    [a, b],
+    [a, b],
+    [a, b]
+]
 
-/** Class feats from the photographed cards. The Ultimate feats are not known yet. */
+const crush = feat(
+    'Crush',
+    'Attack',
+    [[Fire], [Fire, Wind]],
+    [{ damage: 4 }, { damage: 5 }, { damage: 6, varies: true }]
+)
+const defense = feat(
+    'Defense',
+    'Block',
+    [[Earth], [Earth, Fire]],
+    [{ block: 2 }, { block: 3 }, { block: 4 }],
+    [[Earth], [Earth, Fire], [Earth, Fire]]
+)
+const quickShot = feat(
+    'Quick Shot',
+    'Attack',
+    [[Earth], [Fire]],
+    [
+        { damage: 3, fast: true },
+        { damage: 4, fast: true },
+        { damage: 5, fast: true }
+    ],
+    [[Earth], [Fire], [Earth, Fire]]
+)
+const dodge = feat(
+    'Dodge',
+    'Block',
+    [[Earth], [Earth, Wind]],
+    [{ block: 2 }, { block: 3 }, { block: 4 }]
+)
+const strike = feat(
+    'Strike',
+    'Attack',
+    [[Fire], [Fire, Wind]],
+    [{ damage: 3 }, { damage: 4 }, { damage: 5 }],
+    [[Fire], [Wind], [Fire, Wind]]
+)
+const battleChant = feat(
+    'Battle Chant',
+    'Block',
+    [[Earth], [Earth, Water]],
+    [{ block: 2 }, { block: 3 }, { block: 5 }]
+)
+
+/**
+ * Class feats and Ultimate cards from the photographed cards. The classes the owner has not
+ * photographed yet (Dimwalker, Vitner Weaver, Rogue) are not in the catalog.
+ */
 export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
-    Ranger: { feats: [quickShot, quickShot, dodge, dodge], ultimates: [null, null] },
-    Warrior: { feats: [crush, crush, defense, defense], ultimates: [null, null] }
+    Bard: {
+        feats: [strike, strike, battleChant, battleChant],
+        ultimates: [
+            card('Ultimate Sonata', 'Skill', threeDual(Earth, Wind), varies),
+            card('Ultimate Resting Song', 'Skill', threeDual(Earth, Wind), varies)
+        ]
+    },
+    Ranger: {
+        feats: [quickShot, quickShot, dodge, dodge],
+        ultimates: [
+            card('Ultimate Multi-Shot', 'Attack', threeDual(Earth, Fire), {
+                damage: 2,
+                varies: true
+            }),
+            card('Ultimate Charged Shot', 'Attack', threeDual(Earth, Water), {
+                damage: 6,
+                fast: true,
+                varies: true
+            })
+        ]
+    },
+    Warrior: {
+        feats: [crush, crush, defense, defense],
+        ultimates: [
+            card('Ultimate Charged Strike', 'Attack', threeDual(Earth, Fire), {
+                damage: 3,
+                varies: true
+            }),
+            card('Ultimate Charged Block', 'Block', threeDual(Earth, Fire), {
+                block: 5,
+                varies: true
+            })
+        ]
+    }
 }
 
 /**
  * Classes confirmed by the CMON Kickstarter class spotlights (2019) for the heroes of the core box.
- * The feats of Volgr and Maelling come from the photographed cards. No source gives the final feat
- * names of the other heroes reliably (the 2019 names differ from the rulebook examples), so they stay
- * null and players type them from their cards.
+ * The feats of Volgr, Maelling and Felerion come from the photographed cards. No source gives the
+ * final feat names of the other heroes reliably (the 2019 names differ from the rulebook examples),
+ * so they stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Briya]: { heroClass: 'Rogue', feats: [null, null, null, null] },
-    [CharacterName.Felerion]: { heroClass: 'Bard', feats: [null, null, null, null] },
+    [CharacterName.Felerion]: {
+        heroClass: 'Bard',
+        feats: [
+            feat(
+                "Gods' Hymn",
+                'Skill',
+                [[Earth], [Wind]],
+                [none, none, none],
+                [[Earth], [Wind], [Earth, Wind]]
+            ),
+            feat('Mocking Song', 'Skill', [[Earth], [Earth, Wind]], [none, none, none]),
+            feat(
+                'Brave Ballad',
+                'Skill',
+                [[Wind], [Water, Wind]],
+                [none, none, none],
+                [[Wind], [Earth, Wind]]
+            ),
+            feat(
+                'Sweet Melody',
+                'Skill',
+                [[Water], [Water, Wind]],
+                [none, none, none],
+                [[Water], [Wind], [Water, Wind]]
+            )
+        ]
+    },
     [CharacterName.Kattly]: { heroClass: 'Vitner Weaver', feats: [null, null, null, null] },
     [CharacterName.Lydana]: { heroClass: 'Dimwalker', feats: [null, null, null, null] },
     [CharacterName.Maelling]: {
         heroClass: 'Ranger',
         feats: [
-            card('Mighty Shot', 'Skill', [Earth], [Earth, Wind]),
-            card('Tracking', 'Skill', [Fire, Water], [Fire, Water]),
-            card('Crippling Shot', 'Attack', [Wind], [Earth, Wind]),
-            card('Focus', 'Skill', [Water], [Earth])
+            feat(
+                'Mighty Shot',
+                'Skill',
+                [[Earth], [Earth, Wind]],
+                [none, none, none],
+                threeDual(Earth, Wind)
+            ),
+            feat(
+                'Tracking',
+                'Skill',
+                [
+                    [Fire, Water],
+                    [Fire, Water]
+                ],
+                [none, none, none]
+            ),
+            feat(
+                'Crippling Shot',
+                'Attack',
+                [[Wind], [Earth, Wind]],
+                [
+                    { damage: 3, varies: true },
+                    { damage: 4, varies: true },
+                    { damage: 5, varies: true }
+                ],
+                [[Wind], [Earth], [Earth, Wind]]
+            ),
+            feat(
+                'Focus',
+                'Skill',
+                [[Water], [Earth]],
+                [none, none, none],
+                [[Water], [Earth], [Earth, Water]]
+            )
         ]
     },
     [CharacterName.Volgr]: {
         heroClass: 'Warrior',
         feats: [
-            card('Shield Bash', 'Attack', [Fire, Water], [Fire, Water]),
-            card('Sacrifice', 'Attack', [Water], [Earth, Water]),
-            card('Parry', 'Block', [Wind], [Earth]),
-            card('Shieldwall', 'Skill', [Earth, Fire], [Earth, Fire])
+            feat(
+                'Shield Bash',
+                'Attack',
+                [
+                    [Fire, Water],
+                    [Fire, Water]
+                ],
+                [varies, varies, varies]
+            ),
+            feat(
+                'Sacrifice',
+                'Attack',
+                [[Water], [Earth, Water]],
+                [
+                    { damage: 2, varies: true },
+                    { damage: 3, varies: true },
+                    { damage: 3, varies: true }
+                ],
+                [[Water], [Earth], [Earth, Water]]
+            ),
+            feat(
+                'Parry',
+                'Block',
+                [[Wind], [Earth]],
+                [
+                    { block: 1, thorns: 2 },
+                    { block: 2, thorns: 3 },
+                    { block: 3, thorns: 5 }
+                ]
+            ),
+            feat(
+                'Shieldwall',
+                'Skill',
+                [
+                    [Earth, Fire],
+                    [Earth, Fire]
+                ],
+                [none, none, none]
+            )
         ]
     }
 }

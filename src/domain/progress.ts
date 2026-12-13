@@ -1,5 +1,5 @@
 import type { CharacterName } from '../enums'
-import { CLASS_FEATS, HERO_FEATS, type FeatCard } from '../data/feats'
+import { CLASS_FEATS, HERO_FEATS, type FeatCard, type FeatLevels } from '../data/feats'
 import type { Feat, FeatLevel, FeatSlot, LevelUp, Progress } from '../types'
 
 /** XP tokens a hero spends to upgrade one feat. */
@@ -43,25 +43,25 @@ export const catalogClass = (template: CharacterName | null): string | null =>
 export const classOf = (progress: Progress, template: CharacterName | null): string | null =>
     progress.heroClass ?? catalogClass(template)
 
-/** The Level I cards the catalog has for the hero (hero slots) or for its class (class slots). */
-const catalogCards = (
+/** The feats (3 levels each) the catalog has for the hero (hero slots) or for its class (class slots). */
+const catalogFeats = (
     kind: 'hero' | 'class',
     progress: Progress,
     template: CharacterName | null
-): readonly (FeatCard | null)[] =>
+): readonly (FeatLevels | null)[] =>
     kind === 'hero'
         ? template
             ? (HERO_FEATS[template]?.feats ?? [])
             : []
         : (CLASS_FEATS[classOf(progress, template) ?? '']?.feats ?? [])
 
-/** The Level I card the catalog has for the slot of a feat, whatever name the players typed. */
-const slotCard = (
+/** The catalog feat for the slot of a feat, whatever name the players typed. */
+const slotFeat = (
     feat: Feat,
     progress: Progress,
     template: CharacterName | null
-): FeatCard | null =>
-    catalogCards(isHeroSlot(feat.slot) ? 'hero' : 'class', progress, template)[
+): FeatLevels | null =>
+    catalogFeats(isHeroSlot(feat.slot) ? 'hero' : 'class', progress, template)[
         slotIndex(feat.slot)
     ] ?? null
 
@@ -72,46 +72,60 @@ export const featName = (
     template: CharacterName | null
 ): string => {
     if (feat.customName) return feat.customName
-    const fromCatalog = slotCard(feat, progress, template)
-    if (fromCatalog) return fromCatalog.name
+    const fromCatalog = slotFeat(feat, progress, template)
+    if (fromCatalog) return fromCatalog.I.name
     const index = slotIndex(feat.slot)
     return isHeroSlot(feat.slot) ? `Hero feat ${index + 1}` : `Class feat ${index + 1}`
 }
 
-/** A feat name as printed, without case and without a trailing level ("Focus II" is "focus"). */
+/**
+ * A card name as printed, without case, without a leading "Legendary" or "Ultimate" and without a
+ * trailing level ("Focus II" and "Legendary Focus" are "focus").
+ */
 const baseName = (name: string): string =>
     name
         .trim()
         .toLowerCase()
+        .replace(/^(legendary|ultimate)\s+/, '')
         .replace(/\s+(i|ii|legendary)$/, '')
 
 const sameName = (a: string, b: string): boolean => baseName(a) === baseName(b)
 
 /**
- * The type and rune slots to show for a feat. The catalog holds Level I cards only, so an upgraded
- * feat has none. A typed name points to the card of that name among the feats of the hero and of the
- * class (players may have typed their cards in another order); a name the catalog does not know has
- * none.
+ * The type, rune slots and values to show for a feat, at its current level. A typed name points to
+ * the feat of that name among the feats of the hero and of the class (players may have typed their
+ * cards in another order); a name the catalog does not know has none.
  */
 export const featCard = (
     feat: Feat,
     progress: Progress,
     template: CharacterName | null
 ): FeatCard | null => {
-    if (feat.level !== 'I') return null
-    if (!feat.customName) return slotCard(feat, progress, template)
+    if (!feat.customName) return slotFeat(feat, progress, template)?.[feat.level] ?? null
     const typed = feat.customName
     const known = [
-        ...catalogCards('hero', progress, template),
-        ...catalogCards('class', progress, template)
+        ...catalogFeats('hero', progress, template),
+        ...catalogFeats('class', progress, template)
     ]
-    return known.find((card) => card !== null && sameName(card.name, typed)) ?? null
+    return known.find((item) => item !== null && sameName(item.I.name, typed))?.[feat.level] ?? null
 }
 
-export const ultimateChoices = (progress: Progress, template: CharacterName | null): string[] =>
+/** The Ultimate cards the catalog has for the class of the hero. */
+export const ultimateCards = (progress: Progress, template: CharacterName | null): FeatCard[] =>
     (CLASS_FEATS[classOf(progress, template) ?? '']?.ultimates ?? []).filter(
-        (name): name is string => name !== null
+        (card): card is FeatCard => card !== null
     )
+
+/** The Ultimate card the hero took, found by its name; null for a name the catalog does not know. */
+export const ultimateCard = (
+    progress: Progress,
+    template: CharacterName | null
+): FeatCard | null =>
+    progress.ultimate === null
+        ? null
+        : (ultimateCards(progress, template).find((card) =>
+              sameName(card.name, progress.ultimate ?? '')
+          ) ?? null)
 
 /**
  * The feats a hero may upgrade now. Level II cards come first: a feat reaches Legendary only
