@@ -462,6 +462,12 @@ h2 {
     box-shadow: 0 4px 14px rgb(177 143 88 / 16%);
 }
 
+/* A disabled primary button loses its gold, so it does not look ready to tap. */
+.button-primary:disabled {
+    box-shadow: none;
+    filter: grayscale(1);
+}
+
 .button-primary:hover:not(:disabled) {
     background: linear-gradient(145deg, #efd6a5, #caa66d);
 }
