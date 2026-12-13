@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -122,10 +122,14 @@ describe('Share a campaign', () => {
     })
 
     it('imports once on a double click', async () => {
-        const user = userEvent.setup()
         renderApp(`/share/${await encodeShare(played())}`)
+        const button = await screen.findByRole('button', { name: 'Import' })
 
-        await user.dblClick(await screen.findByRole('button', { name: 'Import' }))
+        // Both clicks run before React renders again, as two fast taps can.
+        act(() => {
+            button.click()
+            button.click()
+        })
 
         expect(loadAppData().campaigns).toHaveLength(1)
     })
