@@ -152,6 +152,29 @@ describe('rune slots in planning', () => {
         expect(odds('Next draw fills the Miss track')).toBe('0%')
     })
 
+    it('keeps a rune put on a typed feat on it, with Parry free (R p.19)', async () => {
+        const user = await start({ feat: 'Name of hero feat 2', name: 'Kick' })
+        // Wind, Wind, Dark: the first Wind rune waits for Parry; the second goes on Kick.
+        await draw(user, random, 0.54, 0.6, 0.99)
+        await user.click(button('Put the wind rune on a feat with no slot data'))
+        expect(toPlace()).not.toBeInTheDocument()
+        expect(within(onFeats()).getAllByRole('img')).toHaveLength(2)
+        // The Wind slot of Parry is free, but no rune on Kick may move to it.
+        expect(within(feat('Parry')).queryByText('Active')).not.toBeInTheDocument()
+        expect(
+            within(onFeats()).queryByRole('button', { name: /Choose the wind rune/ })
+        ).not.toBeInTheDocument()
+        // A tap on either rune only moves it to the Miss track.
+        expect(
+            within(onFeats())
+                .getAllByRole('button')
+                .map((rune) => rune.getAttribute('aria-label'))
+        ).toEqual(Array(2).fill('Move the wind rune to the Miss track'))
+        expect(
+            within(planning()).queryByRole('button', { name: /Place the wind rune on/ })
+        ).not.toBeInTheDocument()
+    })
+
     it('lets the runes drawn before the cards are picked take a slot later', async () => {
         const user = userEvent.setup()
         render(
