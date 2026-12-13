@@ -1,0 +1,150 @@
+import { describe, expect, it } from 'vitest'
+import { describeValues } from '../domain/feat-values'
+import { CLASS_FEATS, HERO_FEATS, type FeatCard, type FeatLevels } from './feats'
+
+/** Every card of the catalog: the 3 levels of each feat, and the Ultimate cards. */
+const allCards = (): FeatCard[] => {
+    const feats = [
+        ...Object.values(HERO_FEATS).flatMap((hero) => hero.feats),
+        ...Object.values(CLASS_FEATS).flatMap((cls) => cls?.feats ?? [])
+    ].filter((item): item is FeatLevels => item !== null)
+    const ultimates = Object.values(CLASS_FEATS)
+        .flatMap((cls) => cls?.ultimates ?? [])
+        .filter((item): item is FeatCard => item !== null)
+    return [...feats.flatMap((feat) => [feat.I, feat.II, feat.Legendary]), ...ultimates]
+}
+
+const linesOf = (name: string): string[] => {
+    const card = allCards().find((item) => item.name === name)
+    if (!card) throw new Error(`No card named ${name}`)
+    return describeValues(card.values)
+}
+
+/**
+ * The effect lines of a sample of cards: at least 1 card of each of the 6 heroes and of each of
+ * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
+ * the batches 1 to 14 on issue #30 (and the owner's Level I photos for Crippling Shot), written
+ * here by hand, not copied from the catalog.
+ */
+const SAMPLE: Record<string, string[]> = {
+    // Volgr (batch 2; Level I from the photos).
+    'Legendary Sacrifice': [
+        '3 damage per health lost, up to 5',
+        'Gain 1 health per enemy defeated by it'
+    ],
+    'Shield Bash II': [
+        'Damage = the amount blocked by 1 feat card',
+        '2 Chronicle points: use again'
+    ],
+    'Sacrifice': ['2 damage per health lost, up to 3'],
+    // Maelling (batch 1; Level I from the photos: a blue token is a positive status, R p.7).
+    'Crippling Shot': ['3 damage', 'If you discard 1 positive status token: +3 damage'],
+    'Crippling Shot II': ['4 damage', 'If you discard 1 negative status token: +3 damage'],
+    // Legendary Focus: a half blue, half red token on the card is a token of either side.
+    'Legendary Focus': [
+        'Gain 1 positive attack token and 1 negative defense token',
+        'If a game effect makes you discard 1 status token (positive or negative) this combat: gain 2 Chronicle points'
+    ],
+    'Focus II': [
+        'Gain 1 positive attack token and 1 negative defense token',
+        'If a game effect makes you discard 1 negative status token this combat: gain 1 Chronicle point'
+    ],
+    'Legendary Tracking': ['Foretell 2 Enemy Attack cards', 'Gain 2 Chronicle points'],
+    // Felerion (batch 4).
+    'Mocking Song': ['1 enemy attack -2', 'Or 3 Chronicle points: each enemy attack -2'],
+    // Brave Ballad Level I: each of the 2 heroes chooses alone (owner's photo).
+    'Brave Ballad': ['You and another hero each: refresh, or discard 1 negative status token'],
+    'Legendary Sweet Melody': ['You and another hero gain 3 Chronicle points'],
+    // Briya (batches 6 to 8).
+    'Shadowstep II': ['Fast · 3 damage', 'If exhausted: +3 damage'],
+    'Legendary Evasion': [
+        'Block 4',
+        'Exhaust: +4 block',
+        'If already exhausted: gain 1 Chronicle point'
+    ],
+    'Energy': ['1 Attack: +2 damage', '1 Chronicle point: refresh'],
+    // Lydana (batches 11 and 12).
+    'Hand of Death II': [
+        '4 damage',
+        'If the target is left with 2 health or less: defeated, gain 1 Chronicle point'
+    ],
+    "Troll's Strength": ['1 Attack of any hero: +2 damage', 'Or 1 Chronicle point: +3 damage'],
+    "Legendary Lindwurm's Blood": [
+        'Gain 3 Chronicle points',
+        'Or 2 Chronicle points: each hero gains 1 positive health token'
+    ],
+    // Kattly (batches 13 and 14).
+    // Dark Tendrils: the Chronicle points buy 1 more hit, not a bonus to each hit.
+    'Dark Tendrils': ['1 damage, 2 times', '2 Chronicle points: 1 more damage'],
+    'Legendary Dark Tendrils': ['3 damage, 2 times', '2 Chronicle points: 3 more damage'],
+    'True Sight II': [
+        'Gain 2 Chronicle points',
+        '1 Chronicle point: 1 discarded feat card to the top of the deck'
+    ],
+    'Ghost Voices II': ['Gain 1 positive Chronicle token', 'Lose 2 Chronicle points or 2 health'],
+    // Warrior (batches 2 and 3).
+    'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
+    'Defense II': ['Block 3', 'If all damage is blocked: gain 1 Chronicle point and 1 health'],
+    // Ranger (batches 1 and 3).
+    'Dodge II': ['Block 3', '2 Chronicle points: use again'],
+    'Legendary Quick Shot': [
+        'Fast · 5 damage',
+        '1 Chronicle point: split the damage between enemies'
+    ],
+    // Bard (batch 5).
+    'Battle Chant': ['Block 2', '2 Chronicle points: cancel an enemy ability'],
+    'Strike II': ['4 damage', 'Any hero discards 1 negative status token'],
+    // Rogue (batches 9 and 10).
+    'Great Strike II': ['5 damage', '1 Chronicle point, or free if exhausted: +2 damage'],
+    'Legendary Jump': ['Block 4', 'If all damage is blocked: next Attack +4 damage'],
+    // Dimwalker (batch 12).
+    'Healing Flood II': ['Any 1 hero gains 3 health'],
+    'Soul Shatter': ['3 damage', '2 Chronicle points: gain 2 health'],
+    // Vitner Weaver (batch 14).
+    'Mud Wall II': [
+        'Block 2',
+        '1 Chronicle point: +1 block, the first Item costs 1 Chronicle point less'
+    ],
+    'Legendary Vitner Blast': [
+        '6 damage',
+        'If a Skill was activated: +1 damage, gain 3 Chronicle points'
+    ],
+    // Ultimate cards (batches 1, 9 and 12): both options.
+    'Ultimate Uppercut': [
+        '1 Chronicle point per Fire rune',
+        'Or 2 Chronicle points, or 3 Fire runes: exhaust, defeat 1 non-Boss enemy'
+    ],
+    'Ultimate Charged Block': [
+        '1 Chronicle point per Earth rune',
+        'Or 2 Chronicle points, or 3 Earth runes: Block 5, gain 1 positive defense token'
+    ],
+    'Ultimate Discharge': [
+        '1 Chronicle point per Water rune',
+        'Or 2 Chronicle points, or 3 Water runes: any 1 hero discards up to 3 status tokens, 3 damage per token'
+    ]
+}
+
+describe('feat effect lines', () => {
+    it.each(Object.entries(SAMPLE))('shows the effects of %s as on the card', (name, lines) => {
+        expect(linesOf(name)).toEqual(lines)
+    })
+
+    it('gives every card of the catalog at least 1 effect line, and never "Varies"', () => {
+        const cards = allCards()
+        expect(cards.length).toBeGreaterThan(100)
+        for (const card of cards) {
+            const lines = describeValues(card.values)
+            expect(lines.length, card.name).toBeGreaterThan(0)
+            for (const line of lines) expect(line).not.toMatch(/varies/i)
+            expect(card.values).not.toHaveProperty('varies')
+        }
+    })
+
+    it('keeps the numbers of a card for later work, also when they belong to a choice', () => {
+        const ultimate = allCards().find((card) => card.name === 'Ultimate Charged Shot')
+        expect(ultimate?.values).toMatchObject({ damage: 6, fast: true, inChoice: true })
+        expect(allCards().find((card) => card.name === 'Hand of Death')?.values).toMatchObject({
+            damage: 3
+        })
+    })
+})

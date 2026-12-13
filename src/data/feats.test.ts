@@ -68,10 +68,17 @@ describe('feat catalog data', () => {
         expect(evasion?.Legendary).toMatchObject({
             name: 'Legendary Evasion',
             slots: [[Earth], [Water], [Earth, Water]],
-            values: { block: 4, varies: true }
+            values: {
+                block: 4,
+                effects: ['Exhaust: +4 block', 'If already exhausted: gain 1 Chronicle point']
+            }
         })
-        expect(assassination?.II.values).toEqual({ damage: 4 })
-        expect(shadowstep?.I.values).toEqual({ damage: 2, fast: true, varies: true })
+        expect(assassination?.II.values).toMatchObject({ damage: 4 })
+        expect(shadowstep?.I.values).toEqual({
+            damage: 2,
+            fast: true,
+            effects: ['If exhausted: +2 damage']
+        })
         const rogue = CLASS_FEATS['Rogue']
         expect(rogue?.feats.map((feat) => feat?.I.name)).toEqual([
             'Jump',
@@ -95,7 +102,7 @@ describe('feat catalog data', () => {
             [Water, Wind]
         ])
         expect(lindwurm?.Legendary.slots).toHaveLength(2)
-        expect(hand?.II.values).toEqual({ damage: 4, varies: true })
+        expect(hand?.II.values).toMatchObject({ damage: 4 })
         expect(hand?.Legendary.slots).toEqual([[Earth], [Water], [Earth, Water]])
         const dimwalker = CLASS_FEATS['Dimwalker']
         expect(dimwalker?.feats.map((feat) => feat?.I.name)).toEqual([
@@ -104,7 +111,7 @@ describe('feat catalog data', () => {
             'Soul Shatter',
             'Soul Shatter'
         ])
-        expect(dimwalker?.feats[2]?.Legendary.values).toEqual({ damage: 6 })
+        expect(dimwalker?.feats[2]?.Legendary.values).toMatchObject({ damage: 6 })
         expect(dimwalker?.ultimates.map((card) => card?.name)).toEqual([
             'Ultimate Healing Nova',
             'Ultimate Discharge'
@@ -116,15 +123,15 @@ describe('feat catalog data', () => {
         expect(focus?.Legendary.slots).toEqual([[Water], [Wind]])
         expect(ghost?.Legendary.slots).toEqual([[Wind], [Earth, Wind], [Earth]])
         expect(sight?.Legendary.slots).toHaveLength(3)
-        expect(tendrils?.I.values).toEqual({ damage: 1, times: 2, varies: true })
-        expect(tendrils?.Legendary.values).toEqual({ damage: 3, times: 2, varies: true })
+        expect(tendrils?.I.values).toMatchObject({ damage: 1, times: 2 })
+        expect(tendrils?.Legendary.values).toMatchObject({ damage: 3, times: 2 })
         const weaver = CLASS_FEATS['Vitner Weaver']
         expect(weaver?.feats[0]?.Legendary).toMatchObject({
             name: 'Legendary Vitner Blast',
-            values: { damage: 6, varies: true }
+            values: { damage: 6 }
         })
         expect(weaver?.feats[0]?.Legendary.slots).toHaveLength(3)
-        expect(weaver?.feats[2]?.II.values).toEqual({ block: 2, varies: true })
+        expect(weaver?.feats[2]?.II.values).toMatchObject({ block: 2 })
         expect(weaver?.ultimates.map((card) => card?.name)).toEqual([
             'Ultimate Sustain',
             'Ultimate Invigoration'

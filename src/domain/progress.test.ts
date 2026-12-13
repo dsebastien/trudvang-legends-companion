@@ -151,13 +151,13 @@ describe('progress', () => {
                 name: 'Sacrifice',
                 type: 'Attack',
                 slots: [[Water], [Earth, Water]],
-                values: { damage: 2, per: 'health lost', varies: true }
+                values: { damage: 2, per: 'health lost', max: 3 }
             })
             expect(card('class-3', CharacterName.Volgr)).toEqual({
                 name: 'Defense',
                 type: 'Block',
                 slots: [[Earth], [Earth, Fire]],
-                values: { block: 2 }
+                values: { block: 2, effects: ['If all damage is blocked: gain 1 Chronicle point'] }
             })
         })
 
@@ -209,14 +209,19 @@ describe('progress', () => {
                 name: 'Focus',
                 type: 'Skill',
                 slots: [[Water], [Earth]],
-                values: {}
+                values: { effects: ['Gain 1 positive attack token and 1 negative defense token'] }
             })
             expect(featName(second, progress, CharacterName.Maelling)).toBe('Longbow')
             expect(featCard(second, progress, CharacterName.Maelling)).toBeNull()
         })
 
         it('finds the card of a typed name that carries the printed level', () => {
-            const focus = { name: 'Focus', type: 'Skill', slots: [[Water], [Earth]], values: {} }
+            const focus = {
+                name: 'Focus',
+                type: 'Skill',
+                slots: [[Water], [Earth]],
+                values: { effects: ['Gain 1 positive attack token and 1 negative defense token'] }
+            }
             for (const typed of ['Focus I', 'focus ii', 'Focus Legendary ']) {
                 const progress = renameFeat(emptyProgress(), 'hero-2', typed)
                 const feat = progress.feats[2]
@@ -252,7 +257,12 @@ describe('progress', () => {
                     [Fire, Water],
                     [Fire, Water]
                 ],
-                values: { varies: true }
+                values: {
+                    effects: [
+                        'Damage = the amount blocked by 1 feat card',
+                        '2 Chronicle points: use again'
+                    ]
+                }
             })
             expect(at('II', CharacterName.Volgr, 'hero-2')?.values).toEqual({ block: 2, thorns: 3 })
             expect(at('Legendary', CharacterName.Volgr, 'hero-2')).toEqual({
@@ -277,7 +287,7 @@ describe('progress', () => {
                 name: 'Strike II',
                 type: 'Attack',
                 slots: [[Fire], [Fire, Wind]],
-                values: { damage: 4 }
+                values: { damage: 4, effects: ['Any hero discards 1 negative status token'] }
             })
         })
 
@@ -309,15 +319,23 @@ describe('progress', () => {
                     [Earth, Water],
                     [Earth, Water]
                 ],
-                values: { damage: 6, fast: true, varies: true }
+                values: {
+                    damage: 6,
+                    fast: true,
+                    inChoice: true,
+                    effects: [
+                        '1 Chronicle point per Earth rune',
+                        'Or 2 Chronicle points, or 3 Earth runes: Fast, 6 damage'
+                    ]
+                }
             })
             expect(ultimateCards(progress, CharacterName.Felerion)[0]?.type).toBe('Skill')
             expect(ultimateCards(progress, null)).toEqual([])
             // The card of the Ultimate the hero took, found by name; a typed name has none.
             const taken = { ...progress, ultimate: 'Ultimate Charged Block' }
-            expect(ultimateCard(taken, CharacterName.Volgr)?.values).toEqual({
+            expect(ultimateCard(taken, CharacterName.Volgr)?.values).toMatchObject({
                 block: 5,
-                varies: true
+                inChoice: true
             })
             expect(
                 ultimateCard({ ...progress, ultimate: 'Charged Strike' }, CharacterName.Volgr)

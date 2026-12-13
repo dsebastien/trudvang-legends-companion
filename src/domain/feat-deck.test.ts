@@ -185,7 +185,12 @@ describe('feat deck', () => {
                 name: 'Mighty Shot',
                 type: 'Skill',
                 slots: [[RuneType.Earth], [RuneType.Earth, RuneType.Wind]],
-                values: {}
+                values: {
+                    effects: [
+                        '1 Attack loses Fast: +3 damage',
+                        'Or 2 Chronicle points: 1 Attack +3 damage'
+                    ]
+                }
             }
         })
         // A typed name wins; a card with no catalog data shows its name only.

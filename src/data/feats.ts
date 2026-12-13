@@ -15,22 +15,30 @@ export type FeatType = 'Skill' | 'Attack' | 'Block'
 export type RuneSlot = readonly [RuneType] | readonly [RuneType, RuneType]
 
 /**
- * The numbers printed on a card. Every field is optional: a Skill usually has none. The Fast flag
- * marks a card that is played Fast. `varies` marks a card whose value depends on a choice or a
- * condition: the numbers kept are the fixed ones, and the app shows "Varies, see the card" for the
- * rest.
+ * What a card shows of its effects. The numeric fields are the fixed numbers of the card: the
+ * damage (with `per`, `max` and `times` when it is not flat), the block, the damage to the
+ * attacker and the Fast flag. Later work (#29, #35) computes with them. `effects` holds every
+ * other effect as short lines in our own words: a cost reads "N Chronicle points: ...", a
+ * condition "If ...: ...", and a line that starts with "Or " is an alternative to the line above.
+ * With `inChoice`, the numbers belong to one alternative of the lines, so the lines are the only
+ * text shown (an Ultimate card).
  */
 export type FeatValues = {
     damage?: number
-    /** What the damage counts per, when it is not flat: "health lost", "Attack". */
+    /** What the damage counts per, when it is not flat: "health lost", "status token". */
     per?: string
+    /** The most units counted by `per`, when there is a cap. */
+    max?: number
     /** The number of times the damage is dealt, when it is dealt more than once. */
     times?: number
     block?: number
     /** The damage dealt to the attacker of a Block card. */
     thorns?: number
     fast?: boolean
-    varies?: boolean
+    /** The other effects of the card, one short line each, in order. */
+    effects?: readonly string[]
+    /** The numbers are one alternative of the effect lines: show the lines only. */
+    inChoice?: boolean
 }
 
 /** A feat card at one level: its name, its type, its rune slots and its values. */
@@ -103,25 +111,37 @@ export const CLASSES = [
     'Sentinel'
 ] as const
 
-const none: FeatValues = {}
-const varies: FeatValues = { varies: true }
 const threeDual = (a: RuneType, b: RuneType): RuneSlot[] => [
     [a, b],
     [a, b],
     [a, b]
 ]
 
+/** The one phrasing of the line every Ultimate card has: the Chronicle points per rune. */
+const perRune = (rune: string): string => `1 Chronicle point per ${rune} rune`
+
+/** The second option of an Ultimate card: paid with Chronicle points or with 3 runes. */
+const orPaid = (rune: string, effect: string): string =>
+    `Or 2 Chronicle points, or 3 ${rune} runes: ${effect}`
+
 const crush = feat(
     'Crush',
     'Attack',
     [[Fire], [Fire, Wind]],
-    [{ damage: 4 }, { damage: 5 }, { damage: 6, varies: true }]
+    [{ damage: 4 }, { damage: 5 }, { damage: 6, effects: ['1 Chronicle point: +2 damage'] }]
 )
 const defense = feat(
     'Defense',
     'Block',
     [[Earth], [Earth, Fire]],
-    [{ block: 2 }, { block: 3 }, { block: 4 }],
+    [
+        { block: 2, effects: ['If all damage is blocked: gain 1 Chronicle point'] },
+        {
+            block: 3,
+            effects: ['If all damage is blocked: gain 1 Chronicle point and 1 health']
+        },
+        { block: 4, effects: ['If all damage is blocked: gain 3 health'] }
+    ],
     [[Earth], [Earth, Fire], [Earth, Fire]]
 )
 const quickShot = feat(
@@ -131,7 +151,11 @@ const quickShot = feat(
     [
         { damage: 3, fast: true },
         { damage: 4, fast: true },
-        { damage: 5, fast: true }
+        {
+            damage: 5,
+            fast: true,
+            effects: ['1 Chronicle point: split the damage between enemies']
+        }
     ],
     [[Earth], [Fire], [Earth, Fire]]
 )
@@ -139,59 +163,110 @@ const dodge = feat(
     'Dodge',
     'Block',
     [[Earth], [Earth, Wind]],
-    [{ block: 2 }, { block: 3 }, { block: 4 }]
+    [
+        { block: 2 },
+        { block: 3, effects: ['2 Chronicle points: use again'] },
+        { block: 4, effects: ['2 Chronicle points: 2 damage to the attacker, use again'] }
+    ]
 )
 const strike = feat(
     'Strike',
     'Attack',
     [[Fire], [Fire, Wind]],
-    [{ damage: 3 }, { damage: 4 }, { damage: 5 }],
+    [
+        { damage: 3 },
+        { damage: 4, effects: ['Any hero discards 1 negative status token'] },
+        { damage: 5, effects: ['Any hero discards 1 negative status token'] }
+    ],
     [[Fire], [Wind], [Fire, Wind]]
 )
 const battleChant = feat(
     'Battle Chant',
     'Block',
     [[Earth], [Earth, Water]],
-    [{ block: 2 }, { block: 3 }, { block: 5 }]
+    [
+        { block: 2, effects: ['2 Chronicle points: cancel an enemy ability'] },
+        { block: 3, effects: ['1 Chronicle point: cancel an enemy ability'] },
+        { block: 5, effects: ['1 Chronicle point: cancel an enemy ability'] }
+    ]
 )
 const jump = feat(
     'Jump',
     'Block',
     [[Earth], [Earth, Water]],
-    [{ block: 2 }, { block: 3 }, { block: 4 }]
+    [
+        { block: 2 },
+        { block: 3, effects: ['If all damage is blocked: next Attack +2 damage'] },
+        { block: 4, effects: ['If all damage is blocked: next Attack +4 damage'] }
+    ]
 )
 const greatStrike = feat(
     'Great Strike',
     'Attack',
     [[Fire], [Fire]],
-    [{ damage: 5 }, { damage: 5, varies: true }, { damage: 5 }],
+    [
+        { damage: 5 },
+        { damage: 5, effects: ['1 Chronicle point, or free if exhausted: +2 damage'] },
+        {
+            damage: 5,
+            effects: ['1 Chronicle point, or free if exhausted: 1 Attack becomes Fast']
+        }
+    ],
     [[Fire], [Fire], [Earth, Fire]]
 )
 const healingFlood = feat(
     'Healing Flood',
     'Skill',
     [[Water], [Earth, Water]],
-    [none, none, none],
+    [
+        { effects: ['Any 1 hero gains 2 health'] },
+        { effects: ['Any 1 hero gains 3 health'] },
+        { effects: ['Any 1 hero gains 4 health and 1 positive health token'] }
+    ],
     [[Water], [Earth], [Earth, Water]]
 )
 const soulShatter = feat(
     'Soul Shatter',
     'Attack',
     [[Fire], [Fire, Wind]],
-    [{ damage: 3 }, { damage: 4 }, { damage: 6 }]
+    [
+        { damage: 3, effects: ['2 Chronicle points: gain 2 health'] },
+        { damage: 4, effects: ['1 Chronicle point: gain 2 health'] },
+        { damage: 6, effects: ['1 Chronicle point: gain 2 health'] }
+    ]
 )
 const vitnerBlast = feat(
     'Vitner Blast',
     'Attack',
     [[Water], [Fire, Water]],
-    [{ damage: 4 }, { damage: 5, varies: true }, { damage: 6, varies: true }],
+    [
+        { damage: 4, effects: ['If a Skill was activated: gain 1 Chronicle point'] },
+        {
+            damage: 5,
+            effects: ['If a Skill was activated: +1 damage, gain 1 Chronicle point']
+        },
+        {
+            damage: 6,
+            effects: ['If a Skill was activated: +1 damage, gain 3 Chronicle points']
+        }
+    ],
     [[Water], [Fire, Water], [Fire, Water]]
 )
 const mudWall = feat(
     'Mud Wall',
     'Block',
     [[Earth], [Earth, Water]],
-    [{ block: 2 }, { block: 2, varies: true }, { block: 3, varies: true }]
+    [
+        { block: 2 },
+        {
+            block: 2,
+            effects: ['1 Chronicle point: +1 block, the first Item costs 1 Chronicle point less']
+        },
+        {
+            block: 3,
+            effects: ['1 Chronicle point: +2 block, the first Item costs 1 Chronicle point less']
+        }
+    ]
 )
 
 /**
@@ -201,18 +276,38 @@ export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
     'Bard': {
         feats: [strike, strike, battleChant, battleChant],
         ultimates: [
-            card('Ultimate Sonata', 'Skill', threeDual(Earth, Wind), varies),
-            card('Ultimate Resting Song', 'Skill', threeDual(Earth, Wind), varies)
+            card('Ultimate Sonata', 'Skill', threeDual(Earth, Wind), {
+                inChoice: true,
+                effects: [
+                    perRune('Wind'),
+                    orPaid('Wind', 'each Attack +2 damage, each Block +2 block')
+                ]
+            }),
+            card('Ultimate Resting Song', 'Skill', threeDual(Earth, Wind), {
+                inChoice: true,
+                effects: [
+                    perRune('Earth'),
+                    orPaid('Earth', 'each hero refreshes and gains 1 Chronicle point')
+                ]
+            })
         ]
     },
     'Dimwalker': {
         feats: [healingFlood, healingFlood, soulShatter, soulShatter],
         ultimates: [
-            card('Ultimate Healing Nova', 'Skill', threeDual(Water, Wind), varies),
+            card('Ultimate Healing Nova', 'Skill', threeDual(Water, Wind), {
+                inChoice: true,
+                effects: [perRune('Water'), orPaid('Water', 'each hero gains 3 health')]
+            }),
             card('Ultimate Discharge', 'Skill', threeDual(Water, Wind), {
                 damage: 3,
                 per: 'status token',
-                varies: true
+                max: 3,
+                inChoice: true,
+                effects: [
+                    perRune('Water'),
+                    orPaid('Water', 'any 1 hero discards up to 3 status tokens, 3 damage per token')
+                ]
             })
         ]
     },
@@ -222,27 +317,42 @@ export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
             card('Ultimate Multi-Shot', 'Attack', threeDual(Earth, Fire), {
                 damage: 2,
                 times: 3,
-                varies: true
+                inChoice: true,
+                effects: [perRune('Earth'), orPaid('Earth', '2 damage, 3 times')]
             }),
             card('Ultimate Charged Shot', 'Attack', threeDual(Earth, Water), {
                 damage: 6,
                 fast: true,
-                varies: true
+                inChoice: true,
+                effects: [perRune('Earth'), orPaid('Earth', 'Fast, 6 damage')]
             })
         ]
     },
     'Rogue': {
         feats: [jump, jump, greatStrike, greatStrike],
         ultimates: [
-            card('Ultimate Uppercut', 'Attack', threeDual(Earth, Fire), varies),
-            card('Ultimate Shiv', 'Attack', threeDual(Earth, Fire), { damage: 5, varies: true })
+            card('Ultimate Uppercut', 'Attack', threeDual(Earth, Fire), {
+                inChoice: true,
+                effects: [perRune('Fire'), orPaid('Fire', 'exhaust, defeat 1 non-Boss enemy')]
+            }),
+            card('Ultimate Shiv', 'Attack', threeDual(Earth, Fire), {
+                damage: 5,
+                inChoice: true,
+                effects: [perRune('Earth'), orPaid('Earth', '5 damage, refresh')]
+            })
         ]
     },
     'Vitner Weaver': {
         feats: [vitnerBlast, vitnerBlast, mudWall, mudWall],
         ultimates: [
-            card('Ultimate Sustain', 'Skill', threeDual(Earth, Water), varies),
-            card('Ultimate Invigoration', 'Skill', threeDual(Water, Wind), varies)
+            card('Ultimate Sustain', 'Skill', threeDual(Earth, Water), {
+                inChoice: true,
+                effects: [perRune('Water'), orPaid('Water', 'gain 3 positive Chronicle tokens')]
+            }),
+            card('Ultimate Invigoration', 'Skill', threeDual(Water, Wind), {
+                inChoice: true,
+                effects: [perRune('Water'), orPaid('Water', 'gain 3 positive attack tokens')]
+            })
         ]
     },
     'Warrior': {
@@ -251,21 +361,46 @@ export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
             card('Ultimate Charged Strike', 'Attack', threeDual(Earth, Fire), {
                 damage: 3,
                 per: 'Attack',
-                varies: true
+                inChoice: true,
+                effects: [perRune('Fire'), orPaid('Fire', '3 damage per Attack activated')]
             }),
             card('Ultimate Charged Block', 'Block', threeDual(Earth, Fire), {
                 block: 5,
-                varies: true
+                inChoice: true,
+                effects: [
+                    perRune('Earth'),
+                    orPaid('Earth', 'Block 5, gain 1 positive defense token')
+                ]
             })
         ]
     }
 }
 
+/** A "Lose 2 Chronicle points or 2 health" line, shared by the Ghost Voices cards. */
+const GHOST_COST = 'Lose 2 Chronicle points or 2 health'
+
+/** The Troll's Strength lines: the bonus of 1 Attack, or a larger one for a Chronicle point. */
+const trollStrength = (one: number, paid: number): readonly string[] => [
+    `1 Attack of any hero: +${one} damage`,
+    `Or 1 Chronicle point: +${paid} damage`
+]
+
+/** The Mocking Song lines: 1 enemy attack lowered, or every enemy attack for Chronicle points. */
+const mockingSong = (n: number): readonly string[] => [
+    `1 enemy attack -${n}`,
+    `Or 3 Chronicle points: each enemy attack -${n}`
+]
+
+/** The Vitner Focus lines: 1 Attack, or each of your Attacks for Chronicle points. */
+const vitnerFocus = (n: number): readonly string[] => [
+    `1 Attack: +${n} damage`,
+    `Or 2 Chronicle points: each of your Attacks +${n} damage`
+]
+
 /**
  * Classes confirmed by the CMON Kickstarter class spotlights (2019) for the heroes of the core box.
- * The feats of Volgr, Maelling and Felerion come from the photographed cards. No source gives the
- * final feat names of the other heroes reliably (the 2019 names differ from the rulebook examples),
- * so they stay null and players type them from their cards.
+ * The feats of the 6 heroes of the core box come from the photographed cards. The heroes of the
+ * expansions have no catalog yet, so their feats stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Briya]: {
@@ -278,16 +413,26 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     [Earth, Fire],
                     [Earth, Fire]
                 ],
-                [none, none, none]
+                [
+                    { effects: ['1 Attack: +2 damage', '1 Chronicle point: refresh'] },
+                    { effects: ['1 Attack: +3 damage', '1 Chronicle point: refresh'] },
+                    { effects: ['1 Attack: +4 damage', '1 Chronicle point: refresh'] }
+                ]
             ),
             feat(
                 'Evasion',
                 'Block',
                 [[Earth], [Earth, Water]],
                 [
-                    { block: 2, varies: true },
-                    { block: 3, varies: true },
-                    { block: 4, varies: true }
+                    { block: 2, effects: ['Exhaust: +2 block'] },
+                    { block: 3, effects: ['Exhaust: +3 block'] },
+                    {
+                        block: 4,
+                        effects: [
+                            'Exhaust: +4 block',
+                            'If already exhausted: gain 1 Chronicle point'
+                        ]
+                    }
                 ],
                 [[Earth], [Water], [Earth, Water]]
             ),
@@ -298,7 +443,11 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     [Fire, Wind],
                     [Fire, Wind]
                 ],
-                [{ damage: 2 }, { damage: 4 }, { damage: 6 }],
+                [
+                    { damage: 2, effects: ['If the target is defeated: gain 2 Chronicle points'] },
+                    { damage: 4, effects: ['If the target is defeated: gain 2 Chronicle points'] },
+                    { damage: 6, effects: ['If the target is defeated: gain 2 Chronicle points'] }
+                ],
                 threeDual(Fire, Wind)
             ),
             feat(
@@ -306,9 +455,9 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                 'Attack',
                 [[Wind], [Earth]],
                 [
-                    { damage: 2, fast: true, varies: true },
-                    { damage: 3, fast: true, varies: true },
-                    { damage: 4, fast: true, varies: true }
+                    { damage: 2, fast: true, effects: ['If exhausted: +2 damage'] },
+                    { damage: 3, fast: true, effects: ['If exhausted: +3 damage'] },
+                    { damage: 4, fast: true, effects: ['If exhausted: +4 damage'] }
                 ]
             )
         ]
@@ -320,22 +469,71 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                 "Gods' Hymn",
                 'Skill',
                 [[Earth], [Wind]],
-                [none, none, none],
+                [
+                    {
+                        effects: [
+                            'Any 1 hero gains 1 positive attack token',
+                            'Or 1 positive defense token'
+                        ]
+                    },
+                    {
+                        effects: [
+                            'Any 1 hero gains 1 positive attack token',
+                            'Or 1 positive defense token',
+                            '2 Chronicle points: gain the other token too'
+                        ]
+                    },
+                    {
+                        effects: [
+                            'Any 1 hero gains 1 positive attack token and 1 positive defense token',
+                            '2 Chronicle points: gain them again'
+                        ]
+                    }
+                ],
                 [[Earth], [Wind], [Earth, Wind]]
             ),
-            feat('Mocking Song', 'Skill', [[Earth], [Earth, Wind]], [none, none, none]),
+            feat(
+                'Mocking Song',
+                'Skill',
+                [[Earth], [Earth, Wind]],
+                [
+                    { effects: mockingSong(2) },
+                    { effects: mockingSong(3) },
+                    { effects: mockingSong(4) }
+                ]
+            ),
             feat(
                 'Brave Ballad',
                 'Skill',
                 [[Wind], [Water, Wind]],
-                [none, none, none],
+                [
+                    {
+                        effects: [
+                            'You and another hero each: refresh, or discard 1 negative status token'
+                        ]
+                    },
+                    {
+                        effects: [
+                            'You and another hero each refresh and discard 1 negative status token'
+                        ]
+                    },
+                    {
+                        effects: [
+                            'You and another hero each gain 1 Chronicle point, refresh and discard 1 negative status token'
+                        ]
+                    }
+                ],
                 [[Wind], [Earth, Wind]]
             ),
             feat(
                 'Sweet Melody',
                 'Skill',
                 [[Water], [Water, Wind]],
-                [none, none, none],
+                [
+                    { effects: ['You and another hero gain 1 Chronicle point'] },
+                    { effects: ['You and another hero gain 2 Chronicle points'] },
+                    { effects: ['You and another hero gain 3 Chronicle points'] }
+                ],
                 [[Water], [Wind], [Water, Wind]]
             )
         ]
@@ -343,12 +541,30 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Kattly]: {
         heroClass: 'Vitner Weaver',
         feats: [
-            feat('Vitner Focus', 'Skill', [[Water], [Wind]], [none, none, none]),
+            feat(
+                'Vitner Focus',
+                'Skill',
+                [[Water], [Wind]],
+                [
+                    { effects: vitnerFocus(2) },
+                    { effects: vitnerFocus(3) },
+                    { effects: vitnerFocus(4) }
+                ]
+            ),
             feat(
                 'Ghost Voices',
                 'Skill',
                 [[Wind], [Earth, Wind]],
-                [none, none, none],
+                [
+                    {
+                        effects: [
+                            'Gain 1 positive Chronicle token and 1 negative health token',
+                            GHOST_COST
+                        ]
+                    },
+                    { effects: ['Gain 1 positive Chronicle token', GHOST_COST] },
+                    { effects: ['Gain 2 positive Chronicle tokens', GHOST_COST] }
+                ],
                 [[Wind], [Earth, Wind], [Earth]]
             ),
             feat(
@@ -358,7 +574,21 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     [Water, Wind],
                     [Water, Wind]
                 ],
-                [none, none, none],
+                [
+                    { effects: ['Gain 2 Chronicle points'] },
+                    {
+                        effects: [
+                            'Gain 2 Chronicle points',
+                            '1 Chronicle point: 1 discarded feat card to the top of the deck'
+                        ]
+                    },
+                    {
+                        effects: [
+                            'Gain 3 Chronicle points',
+                            '1 Chronicle point: up to 2 discarded feat cards to the top of the deck'
+                        ]
+                    }
+                ],
                 threeDual(Water, Wind)
             ),
             feat(
@@ -366,9 +596,9 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                 'Attack',
                 [[Fire], [Water]],
                 [
-                    { damage: 1, times: 2, varies: true },
-                    { damage: 2, times: 2, varies: true },
-                    { damage: 3, times: 2, varies: true }
+                    { damage: 1, times: 2, effects: ['2 Chronicle points: 1 more damage'] },
+                    { damage: 2, times: 2, effects: ['2 Chronicle points: 2 more damage'] },
+                    { damage: 3, times: 2, effects: ['2 Chronicle points: 3 more damage'] }
                 ]
             )
         ]
@@ -376,7 +606,16 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Lydana]: {
         heroClass: 'Dimwalker',
         feats: [
-            feat("Troll's Strength", 'Skill', [[Wind], [Fire, Wind]], [none, none, none]),
+            feat(
+                "Troll's Strength",
+                'Skill',
+                [[Wind], [Fire, Wind]],
+                [
+                    { effects: trollStrength(2, 3) },
+                    { effects: trollStrength(3, 4) },
+                    { effects: trollStrength(4, 6) }
+                ]
+            ),
             feat(
                 'Silence',
                 'Skill',
@@ -384,18 +623,76 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     [Water, Wind],
                     [Water, Wind]
                 ],
-                [none, none, none],
+                [
+                    {
+                        effects: [
+                            'Gain 1 Chronicle point',
+                            'If an enemy ability is revealed: cancel it, gain 1 Chronicle point'
+                        ]
+                    },
+                    {
+                        effects: [
+                            'Gain 1 Chronicle point',
+                            'If an enemy ability is revealed: cancel it, gain 3 Chronicle points'
+                        ]
+                    },
+                    {
+                        effects: [
+                            'Gain 1 Chronicle point',
+                            'If an enemy ability is revealed: cancel it, gain 3 Chronicle points, 2 damage to that enemy'
+                        ]
+                    }
+                ],
                 threeDual(Water, Wind)
             ),
-            feat("Lindwurm's Blood", 'Skill', [[Water], [Wind]], [none, none, none]),
+            feat(
+                "Lindwurm's Blood",
+                'Skill',
+                [[Water], [Wind]],
+                [
+                    {
+                        effects: [
+                            'Gain 1 Chronicle point',
+                            'Or 2 Chronicle points: any 1 hero gains 1 positive health token'
+                        ]
+                    },
+                    {
+                        effects: [
+                            'Gain 2 Chronicle points',
+                            'Or 2 Chronicle points: any 1 hero gains 1 positive health token'
+                        ]
+                    },
+                    {
+                        effects: [
+                            'Gain 3 Chronicle points',
+                            'Or 2 Chronicle points: each hero gains 1 positive health token'
+                        ]
+                    }
+                ]
+            ),
             feat(
                 'Hand of Death',
                 'Attack',
                 [[Earth], [Earth, Water]],
                 [
-                    { damage: 3, varies: true },
-                    { damage: 4, varies: true },
-                    { damage: 5, varies: true }
+                    {
+                        damage: 3,
+                        effects: [
+                            'If the target is left with 1 health: defeated, gain 1 Chronicle point'
+                        ]
+                    },
+                    {
+                        damage: 4,
+                        effects: [
+                            'If the target is left with 2 health or less: defeated, gain 1 Chronicle point'
+                        ]
+                    },
+                    {
+                        damage: 5,
+                        effects: [
+                            'If the target is left with 3 health or less: defeated, gain 2 Chronicle points'
+                        ]
+                    }
                 ],
                 [[Earth], [Water], [Earth, Water]]
             )
@@ -408,7 +705,26 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                 'Mighty Shot',
                 'Skill',
                 [[Earth], [Earth, Wind]],
-                [none, none, none],
+                [
+                    {
+                        effects: [
+                            '1 Attack loses Fast: +3 damage',
+                            'Or 2 Chronicle points: 1 Attack +3 damage'
+                        ]
+                    },
+                    {
+                        effects: [
+                            '1 Attack loses Fast: double its damage',
+                            'Or 3 Chronicle points: 1 Attack deals double damage'
+                        ]
+                    },
+                    {
+                        effects: [
+                            '1 Attack loses Fast: triple its damage',
+                            'Or 3 Chronicle points: 1 Attack deals triple damage'
+                        ]
+                    }
+                ],
                 threeDual(Earth, Wind)
             ),
             feat(
@@ -418,16 +734,29 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     [Fire, Water],
                     [Fire, Water]
                 ],
-                [none, none, none]
+                [
+                    { effects: ['Foretell 1 Enemy Attack card', 'Gain 1 Chronicle point'] },
+                    { effects: ['Foretell 2 Enemy Attack cards', 'Gain 1 Chronicle point'] },
+                    { effects: ['Foretell 2 Enemy Attack cards', 'Gain 2 Chronicle points'] }
+                ]
             ),
             feat(
                 'Crippling Shot',
                 'Attack',
                 [[Wind], [Earth, Wind]],
                 [
-                    { damage: 3, varies: true },
-                    { damage: 4, varies: true },
-                    { damage: 5, varies: true }
+                    {
+                        damage: 3,
+                        effects: ['If you discard 1 positive status token: +3 damage']
+                    },
+                    {
+                        damage: 4,
+                        effects: ['If you discard 1 negative status token: +3 damage']
+                    },
+                    {
+                        damage: 5,
+                        effects: ['If you discard 1 status token (positive or negative): +4 damage']
+                    }
                 ],
                 [[Wind], [Earth], [Earth, Wind]]
             ),
@@ -435,7 +764,21 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                 'Focus',
                 'Skill',
                 [[Water], [Earth]],
-                [none, none, none],
+                [
+                    { effects: ['Gain 1 positive attack token and 1 negative defense token'] },
+                    {
+                        effects: [
+                            'Gain 1 positive attack token and 1 negative defense token',
+                            'If a game effect makes you discard 1 negative status token this combat: gain 1 Chronicle point'
+                        ]
+                    },
+                    {
+                        effects: [
+                            'Gain 1 positive attack token and 1 negative defense token',
+                            'If a game effect makes you discard 1 status token (positive or negative) this combat: gain 2 Chronicle points'
+                        ]
+                    }
+                ],
                 [[Water], [Earth], [Earth, Water]]
             )
         ]
@@ -450,16 +793,40 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     [Fire, Water],
                     [Fire, Water]
                 ],
-                [varies, varies, varies]
+                [
+                    {
+                        effects: [
+                            'Damage = the amount blocked by 1 feat card',
+                            '2 Chronicle points: double the damage'
+                        ]
+                    },
+                    {
+                        effects: [
+                            'Damage = the amount blocked by 1 feat card',
+                            '2 Chronicle points: use again'
+                        ]
+                    },
+                    {
+                        effects: [
+                            'Damage = the amount blocked by all feat cards',
+                            '2 Chronicle points: use again'
+                        ]
+                    }
+                ]
             ),
             feat(
                 'Sacrifice',
                 'Attack',
                 [[Water], [Earth, Water]],
                 [
-                    { damage: 2, per: 'health lost', varies: true },
-                    { damage: 3, per: 'health lost', varies: true },
-                    { damage: 3, per: 'health lost', varies: true }
+                    { damage: 2, per: 'health lost', max: 3 },
+                    { damage: 3, per: 'health lost', max: 3 },
+                    {
+                        damage: 3,
+                        per: 'health lost',
+                        max: 5,
+                        effects: ['Gain 1 health per enemy defeated by it']
+                    }
                 ],
                 [[Water], [Earth], [Earth, Water]]
             ),
@@ -480,7 +847,28 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     [Earth, Fire],
                     [Earth, Fire]
                 ],
-                [none, none, none]
+                [
+                    {
+                        effects: [
+                            '1 Block: +2 block',
+                            '2 Chronicle points: gain 1 positive defense token'
+                        ]
+                    },
+                    {
+                        effects: [
+                            '1 Block: +3 block',
+                            'Gain 1 Chronicle point',
+                            '2 Chronicle points: gain 1 positive defense token'
+                        ]
+                    },
+                    {
+                        effects: [
+                            'Each Block: +4 block',
+                            'Gain 1 Chronicle point',
+                            '2 Chronicle points: gain 1 positive defense token'
+                        ]
+                    }
+                ]
             )
         ]
     }
