@@ -2,7 +2,20 @@
 
 ## The hero card
 
-A hero card shows the class, the starting health, the starting runes, an exhaust effect and a Miss effect (R p.8). The Miss effect triggers when the hero card is exhausted and the Miss track is full (R p.20).
+A hero card shows the class, the starting health, the starting runes, an exhaust effect and a Miss effect (R p.8). The Miss effect triggers when the hero card is exhausted and the Miss track is full (R p.20). The starting health is also the maximum health of the hero (R p.8, p.12). See [Health, Chronicle points and statuses](health-and-statuses.md).
+
+The owner's hero cards of the core heroes, photographed on 2026-12-13, give these values. The starting runes match the default bags of the app.
+
+| Hero     | Class         | Health | Water | Wind | Earth | Fire | Dark |
+| -------- | ------------- | ------ | ----- | ---- | ----- | ---- | ---- |
+| Lydana   | Dimwalker     | 8      | 3     | 3    | 2     | 2    | 5    |
+| Kattly   | Vitner Weaver | 9      | 4     | 2    | 2     | 2    | 5    |
+| Felerion | Bard          | 10     | 2     | 4    | 3     | 1    | 5    |
+| Briya    | Rogue         | 10     | 1     | 2    | 4     | 3    | 5    |
+| Maelling | Ranger        | 10     | 2     | 2    | 4     | 2    | 5    |
+| Volgr    | Warrior       | 11     | 1     | 2    | 3     | 4    | 5    |
+
+The front of each of these cards shows the same exhaust effect: return the last runes drawn to the bag.
 
 ## Draw power
 
