@@ -264,6 +264,34 @@ export type Combat = {
     resolution?: HeroResolution[]
 }
 
+/** The 9 kinds of card of the enemy attack deck (R p.17). */
+export type AttackCardKind =
+    | 'minus2Ability2'
+    | 'minus1Ability1'
+    | 'minus1Ability2'
+    | 'zeroAbility1'
+    | 'zero'
+    | 'plus1'
+    | 'plus2'
+    | 'plus3'
+    | 'miss'
+
+/** How the app knows the cards: the players tap the card they revealed, or the app draws it. */
+export type AttackDeckMode = 'record' | 'draw'
+
+/**
+ * The enemy attack deck of a campaign, shared by all enemies (R p.9, p.17). The deck holds the 12
+ * cards of the rulebook; the cards left are the full deck minus the cards revealed since the last
+ * shuffle.
+ */
+export type AttackDeck = {
+    mode: AttackDeckMode
+    /** The cards revealed since the last shuffle, oldest first. */
+    revealed: AttackCardKind[]
+    /** The +3 or the Miss that shuffled the deck on the last reveal. Null otherwise. */
+    reshuffledBy: AttackCardKind | null
+}
+
 export type UndoKind =
     | LogKind
     | 'edit'
@@ -296,6 +324,8 @@ export type UndoKind =
     | 'back-in-game'
     | 'status-add'
     | 'status-remove'
+    | 'attack-card'
+    | 'attack-shuffle'
 
 /** The state of one character before an action, so the action can be undone. */
 export type UndoEntry = {
@@ -326,6 +356,8 @@ export type UndoEntry = {
     statuses?: StatusToken[]
     /** The combats of the campaign before the action. Absent: the action changed no combat. */
     combats?: Combat[]
+    /** The enemy attack deck of the campaign before the action. Absent: the action left it alone. */
+    attackDeck?: AttackDeck
 }
 
 export type JournalSession = {
@@ -360,6 +392,8 @@ export type Campaign = {
     undo: UndoEntry[]
     /** The combats in progress, one per region with heroes in a fight. Empty when there is none. */
     combats: Combat[]
+    /** The enemy attack deck, shared by all enemies. */
+    attackDeck: AttackDeck
 }
 
 export type AppData = {

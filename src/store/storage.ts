@@ -27,6 +27,8 @@ import type {
     SlotRef,
     Progress,
     Quest,
+    AttackCardKind,
+    AttackDeck,
     Rune,
     StatusMoves,
     StatusToken,
@@ -42,6 +44,7 @@ import { CLASSES } from '../data/feats'
 import { emptyProgress, FEAT_SLOTS } from '../domain/progress'
 import { isPlanningOver, MISS_TRACK_SIZE, nextCombatNumber, planningOf } from '../domain/combat'
 import { isValidTest } from '../domain/hero-test'
+import { fullAttackDeck, isAttackCardKind, isValidReveal } from '../domain/attack-deck'
 import { fullFeatDeck, withTrueFeatDeck } from '../domain/feat-deck'
 import {
     BACK_IN_THE_GAME_HEALTH,
@@ -113,6 +116,9 @@ type FieldName =
     | 'to'
     | 'combat'
     | 'combats'
+    | 'attackDeck'
+    | 'revealed'
+    | 'reshuffledBy'
     | 'number'
     | 'resolution'
     | 'zone'
@@ -187,7 +193,9 @@ const UNDO_KINDS: UndoKind[] = [
     'max-health',
     'back-in-game',
     'status-add',
-    'status-remove'
+    'status-remove',
+    'attack-card',
+    'attack-shuffle'
 ]
 
 const text = (value: unknown, fallback = ''): string =>
@@ -421,6 +429,22 @@ const parsePlanning = (
 const FEAT_MODES: FeatMode[] = ['draw', 'pick']
 
 /** A feat mode, or 'pick' (the players pick their physical cards) when there is none. */
+/**
+ * Reads the enemy attack deck. A save from before the deck, or a deck that no real deck can show
+ * (an unknown card, a card more often than it has copies), gives a full deck; the way to know
+ * the cards stays when it is readable ("Record my cards" otherwise).
+ */
+const parseAttackDeck = (value: unknown): AttackDeck => {
+    if (!isRecord(value)) return fullAttackDeck()
+    const mode = value.mode === 'draw' ? 'draw' : 'record'
+    const revealed = Array.isArray(value.revealed) ? value.revealed : []
+    if (!revealed.every(isAttackCardKind) || !isValidReveal(revealed)) return fullAttackDeck(mode)
+    const cards: AttackCardKind[] = revealed
+    const by = value.reshuffledBy
+    const reshuffledBy = cards.length === 0 && (by === 'plus3' || by === 'miss') ? by : null
+    return { mode, revealed: cards, reshuffledBy }
+}
+
 const parseFeatMode = (value: unknown): FeatMode =>
     FEAT_MODES.includes(value as FeatMode) ? (value as FeatMode) : 'pick'
 
@@ -632,6 +656,10 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                     ...('chroniclePoints' in item ? parseTracks(item, current.template) : {}),
                     // A step saved before status tokens keeps the tokens the hero has then.
                     ...('statuses' in item ? { statuses: parseStatuses(item.statuses) } : {}),
+                    // A step that changed the attack deck keeps the deck before the action.
+                    ...(isRecord(item.attackDeck)
+                        ? { attackDeck: parseAttackDeck(item.attackDeck) }
+                        : {}),
                     ...combats
                 }
             ]
@@ -805,7 +833,8 @@ export const parseCampaign = (value: unknown): Campaign => {
                 value,
                 ids,
                 (id) => characters.find((character) => character.id === id)?.bag ?? null
-            ) ?? []
+            ) ?? [],
+        attackDeck: parseAttackDeck(value.attackDeck)
     }
     return {
         ...campaign,

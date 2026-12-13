@@ -11,6 +11,7 @@ import type {
     UndoEntry
 } from '../types'
 import { freshBag } from './bag'
+import { fullAttackDeck } from './attack-deck'
 import { fullFeatDeck } from './feat-deck'
 import { emptyLuck } from './luck'
 import { emptyProgress } from './progress'
@@ -127,7 +128,8 @@ export const createCampaign = (name: string, characters: CampaignCharacter[]): C
         characters,
         journal: emptyJournal(),
         undo: [],
-        combats: []
+        combats: [],
+        attackDeck: fullAttackDeck()
     }
 }
 

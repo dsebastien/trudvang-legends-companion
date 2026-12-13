@@ -16,6 +16,7 @@ import {
     trimUndo
 } from '../domain/campaign'
 import { freeDraw, returnAll, returnRune } from '../domain/bag'
+import { isUntouchedAttackDeck, revealAttackCard, shuffleAttackDeck } from '../domain/attack-deck'
 import { addDraw } from '../domain/luck'
 import {
     backInTheGame,
@@ -67,6 +68,9 @@ import {
 } from '../domain/combat'
 import type {
     AppData,
+    AttackCardKind,
+    AttackDeck,
+    AttackDeckMode,
     BagState,
     Campaign,
     CampaignCharacter,
@@ -129,6 +133,15 @@ export type Action =
     /** Removes the status token of one slot, from 0 for the leftmost. */
     | { type: 'character/status-remove'; campaignId: string; characterId: string; index: number }
     | { type: 'campaign/end-adventure'; campaignId: string }
+    /**
+     * The enemy attack card the players revealed or the app drew (R p.17). The random draw of
+     * "Draw in the app" happens outside the reducer: the component dispatches the kind it drew.
+     */
+    | { type: 'attack-deck/reveal'; campaignId: string; kind: AttackCardKind }
+    /** "Shuffle deck": every card goes back in the enemy attack deck. */
+    | { type: 'attack-deck/shuffle'; campaignId: string }
+    /** "Record my cards" or "Draw in the app". */
+    | { type: 'attack-deck/mode'; campaignId: string; mode: AttackDeckMode }
     | { type: 'campaign/journal'; campaignId: string; journal: Journal }
     | {
           type: 'character/progress'
@@ -394,6 +407,24 @@ const updateCharacterWithUndo = (
         const entry = snapshot(current, kind)
         return { ...campaign, characters, undo: trimUndo([...campaign.undo, entry]) }
     })
+
+/**
+ * Replaces the enemy attack deck of a campaign. One undo step keeps the deck before the change:
+ * it belongs to the first hero of the step list (the selected hero), in a group so that an undo
+ * does not change the selection. A campaign with no hero has no undo.
+ */
+const withAttackDeck = (campaign: Campaign, kind: UndoKind, attackDeck: AttackDeck): Campaign => {
+    if (attackDeck === campaign.attackDeck) return campaign
+    const owner =
+        campaign.characters.find((character) => character.id === campaign.activeCharacterId) ??
+        campaign.characters[0]
+    if (!owner) return { ...campaign, attackDeck }
+    const entry: UndoEntry = {
+        ...snapshot(owner, kind, newId()),
+        attackDeck: campaign.attackDeck
+    }
+    return { ...campaign, attackDeck, undo: trimUndo([...campaign.undo, entry]) }
+}
 
 const isInCombat = (state: AppData, campaignId: string, characterId: string): boolean => {
     const campaign = state.campaigns.find((item) => item.id === campaignId)
@@ -705,10 +736,19 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     entries.push(snapshot(character, 'end-adventure', group))
                     return withoutTest(next)
                 })
-                if (entries.length === 0) return campaign
+                // The enemy attack deck is shuffled too (R p.9, p.33), in the same undo step.
+                const attackDeck = shuffleAttackDeck(campaign.attackDeck)
+                const deckChanged = !isUntouchedAttackDeck(campaign.attackDeck)
+                if (entries.length === 0 && !deckChanged) return campaign
+                const first = campaign.characters[0]
+                if (deckChanged && (entries[0] ?? first)) {
+                    const owner = entries[0] ?? (first && snapshot(first, 'end-adventure', group))
+                    if (owner) entries[0] = { ...owner, attackDeck: campaign.attackDeck }
+                }
                 return {
                     ...campaign,
                     characters,
+                    attackDeck,
                     undo: trimUndo([...campaign.undo, ...entries])
                 }
             })
@@ -1130,6 +1170,31 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     }
                 }
             )
+        case 'attack-deck/reveal':
+            return updateCampaign(state, action.campaignId, (campaign) =>
+                withAttackDeck(
+                    campaign,
+                    'attack-card',
+                    revealAttackCard(campaign.attackDeck, action.kind)
+                )
+            )
+        case 'attack-deck/shuffle':
+            return updateCampaign(state, action.campaignId, (campaign) =>
+                isUntouchedAttackDeck(campaign.attackDeck)
+                    ? campaign
+                    : withAttackDeck(
+                          campaign,
+                          'attack-shuffle',
+                          shuffleAttackDeck(campaign.attackDeck)
+                      )
+            )
+        case 'attack-deck/mode':
+            // The choice is a setting, not a game step: no undo.
+            return updateCampaign(state, action.campaignId, (campaign) =>
+                campaign.attackDeck.mode === action.mode
+                    ? campaign
+                    : { ...campaign, attackDeck: { ...campaign.attackDeck, mode: action.mode } }
+            )
         case 'campaign/journal':
             return updateCampaign(state, action.campaignId, (campaign) => ({
                 ...campaign,
@@ -1164,7 +1229,19 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const owner = characters.find((character) => character.id === last.characterId)
                 const activeCharacterId =
                     last.group === undefined && owner ? owner.id : campaign.activeCharacterId
-                return { ...campaign, characters: synced, undo, combats, activeCharacterId }
+                // A step that changed the enemy attack deck restores it, with the choice made since.
+                const before = entries.find((item) => item.attackDeck !== undefined)?.attackDeck
+                const attackDeck = before
+                    ? { ...before, mode: campaign.attackDeck.mode }
+                    : campaign.attackDeck
+                return {
+                    ...campaign,
+                    characters: synced,
+                    undo,
+                    combats,
+                    attackDeck,
+                    activeCharacterId
+                }
             })
     }
 }

@@ -39,7 +39,9 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'max-health': 'max health',
     'back-in-game': 'back in the game',
     'status-add': 'status token',
-    'status-remove': 'status token removal'
+    'status-remove': 'status token removal',
+    'attack-card': 'enemy attack card',
+    'attack-shuffle': 'enemy attack deck shuffle'
 }
 
 /** The text of the button: a party step names the action, a single step also names its hero. */

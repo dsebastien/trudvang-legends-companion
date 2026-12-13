@@ -1,4 +1,5 @@
 import { useContext, useState } from 'react'
+import { isUntouchedAttackDeck } from '../domain/attack-deck'
 import { canEndAdventure } from '../domain/bag-contents'
 import { isFullFeatDeck } from '../domain/feat-deck'
 import { canResetTracks } from '../domain/health'
@@ -15,13 +16,14 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
     const [confirming, setConfirming] = useState(false)
     // A gained rune, a rune on the table, a feat card out of the deck, health lost,
     // Chronicle points or a status token.
-    const hasWork = campaign.characters.some(
-        (hero) =>
-            canEndAdventure(hero) ||
-            !isFullFeatDeck(hero.featDeck, hero.progress) ||
-            canResetTracks(hero) ||
-            hero.statuses.length > 0
-    )
+    const hasWork =
+        campaign.characters.some(
+            (hero) =>
+                canEndAdventure(hero) ||
+                !isFullFeatDeck(hero.featDeck, hero.progress) ||
+                canResetTracks(hero) ||
+                hero.statuses.length > 0
+        ) || !isUntouchedAttackDeck(campaign.attackDeck)
     // The end of an adventure would break the planning of a combat.
     const inCombat = campaign.combats.length > 0
     const lock = campaign.combats.length > 1 ? 'End every combat first' : 'End the combat first'
