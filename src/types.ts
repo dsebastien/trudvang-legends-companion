@@ -152,6 +152,13 @@ export type PlacedRune = {
      * rune is "on a feat" with no known slot (a feat with no slot data, or an older save).
      */
     on?: SlotRef
+    /**
+     * Set for a rune "on a feat" with no slot that went there while the hero had a feat card in
+     * hand: it sits on a card, so it stays there until the end of the combat (R p.19). Absent: the
+     * rune went on the feats with no card in hand (or comes from an older save), and it may take a
+     * free slot later.
+     */
+    stays?: boolean
 }
 
 /**

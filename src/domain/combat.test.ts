@@ -665,12 +665,16 @@ describe('rune slots in planning', () => {
         const { bag, planning } = drawn(feats, [Fire, Dark, Wind])
         // Wind fits Parry: it waits. Fire fits no known slot: it goes on a feat, the typed one.
         expect(types(planning.toPlace)).toEqual([Wind])
-        expect(planning.onFeats).toEqual([{ type: Fire, group: 1 }])
+        expect(planning.onFeats).toEqual([{ type: Fire, group: 1, stays: true }])
         expect(types(planning.missTrack)).toEqual([Dark])
         const toMiss = moveRune(bag, planning, 'feats', 0, feats)
-        expect(types(toMiss.planning.missTrack)).toEqual([Dark, Fire])
-        expect(moveRune(toMiss.bag, toMiss.planning, 'miss', 1, feats).planning.onFeats).toEqual([
+        // On the Miss track, the rune is on no card.
+        expect(toMiss.planning.missTrack).toEqual([
+            { type: Dark, group: 1 },
             { type: Fire, group: 1 }
+        ])
+        expect(moveRune(toMiss.bag, toMiss.planning, 'miss', 1, feats).planning.onFeats).toEqual([
+            { type: Fire, group: 1, stays: true }
         ])
         // The Wind rune may also go on the typed feat.
         expect(placeTargets(planning, feats, { from: 'toPlace', index: 0 })).toEqual({
@@ -679,8 +683,8 @@ describe('rune slots in planning', () => {
         })
         const onTyped = placeRune(bag, planning, feats, { from: 'toPlace', index: 0 }, null)
         expect(onTyped.planning.onFeats).toEqual([
-            { type: Fire, group: 1 },
-            { type: Wind, group: 1 }
+            { type: Fire, group: 1, stays: true },
+            { type: Wind, group: 1, stays: true }
         ])
         expect(onTyped.planning.toPlace).toEqual([])
     })
@@ -725,6 +729,60 @@ describe('rune slots in planning', () => {
         // No move once planning is over.
         const stopped = stopPlanning(drawn([], [Wind, Fire, Dark]).planning)
         expect(placeTargets(stopped, feats, wind).slots).toEqual([])
+    })
+
+    it('lets only a rune put on the feats with no card in hand take a slot later (R p.19)', () => {
+        const feats = [parry, typed]
+        const loose = (index: number) => ({ from: 'feats' as const, index })
+        const slotsOf = (planning: HeroPlanning, index: number) =>
+            placeTargets(planning, feats, loose(index)).slots
+        // No card in hand: the Wind rune was never on a card. It may take a slot later.
+        const empty = drawn([], [Wind, Fire, Dark])
+        expect(slotsOf(empty.planning, 0)).toEqual([at(parry, 0)])
+        // It goes to the Miss track and back with no card in hand: still on no card.
+        const toMiss = moveRune(empty.bag, empty.planning, 'feats', 0, [])
+        const back = moveRune(toMiss.bag, toMiss.planning, 'miss', 1, [])
+        expect(slotsOf(back.planning, 1)).toEqual([at(parry, 0)])
+
+        // A mixed hand: the second Wind rune goes on the typed card by default, and the first
+        // one goes there with a tap. Both stay on that card.
+        const mixed = drawn(feats, [Wind, Wind, Dark])
+        const onTyped = placeRune(
+            mixed.bag,
+            mixed.planning,
+            feats,
+            { from: 'toPlace', index: 0 },
+            null
+        )
+        expect(types(onTyped.planning.onFeats)).toEqual([Wind, Wind])
+        expect(slotsOf(onTyped.planning, 0)).toEqual([])
+        expect(slotsOf(onTyped.planning, 1)).toEqual([])
+        expect(
+            placeRune(onTyped.bag, onTyped.planning, feats, loose(1), at(parry, 0)).planning
+        ).toBe(onTyped.planning)
+
+        // A rune to place whose card lost its slot data: it stays on that card when the slot data
+        // comes back.
+        const lost: HandFeat = { id: parry.id, slots: null }
+        const waiting = drawn([parry], [Wind, Earth, Dark])
+        const kept = placeRune(
+            waiting.bag,
+            waiting.planning,
+            [lost],
+            { from: 'toPlace', index: 0 },
+            null
+        )
+        expect(placeTargets(kept.planning, [parry], loose(0)).slots).toEqual([])
+
+        // A rune moved back from the Miss track with a card in hand: it is on that card now.
+        const fromMiss = moveRune(toMiss.bag, toMiss.planning, 'miss', 1, feats).planning
+        expect(types(fromMiss.onFeats)).toEqual([Fire, Wind])
+        expect(slotsOf(fromMiss, 1)).toEqual([])
+
+        // Every card in hand is typed: the runes sit on those cards, then a known card comes.
+        const allTyped = drawn([typed], [Wind, Fire, Dark])
+        expect(types(allTyped.planning.onFeats)).toEqual([Wind, Fire])
+        expect(slotsOf(allTyped.planning, 0)).toEqual([])
     })
 
     it("keeps today's flow with no feat card or no slot data", () => {
