@@ -1011,20 +1011,32 @@ describe('storage', () => {
             expect(imported?.combats[0]?.heroes[0]?.onFeats[0]).not.toHaveProperty('on')
         })
 
-        it('keeps a rune on a feat with no slot when its slot cannot be read', () => {
+        it('keeps a rune on a feat with no slot when its slot cannot be read, and it stays there', () => {
             const campaign = onSlots()
             const fire = (on: unknown) => ({ type: Fire, group: 1, on })
-            const broken = (onFeats: unknown[]) =>
+            const broken = (onFeats: unknown[], toPlace?: unknown[]) =>
                 parseImport(
                     JSON.stringify(
-                        withPlanning(campaign, (planning) => ({ ...planning, onFeats }))
+                        withPlanning(campaign, (planning) => ({
+                            ...planning,
+                            onFeats,
+                            ...(toPlace ? { toPlace } : {})
+                        }))
                     ),
                     []
                 )[0]?.combats[0]?.heroes[0]?.onFeats
+            // The rune was on a slot: it sat on a card, so it may not take a slot later (R p.19).
+            const kept = { type: Fire, group: 1, stays: true }
             // A slot that is not a slot, or on a card that is not in hand.
-            expect(broken([fire({ card: 'hero-0', slot: -1 })])).toEqual([{ type: Fire, group: 1 }])
-            expect(broken([fire('hero-0')])).toEqual([{ type: Fire, group: 1 }])
-            expect(broken([fire({ card: 'hero-3', slot: 0 })])).toEqual([{ type: Fire, group: 1 }])
+            expect(broken([fire({ card: 'hero-0', slot: -1 })])).toEqual([kept])
+            expect(broken([fire('hero-0')])).toEqual([kept])
+            expect(broken([fire({ card: 'hero-3', slot: 0 })])).toEqual([kept])
+            // A slot that an earlier rune holds: the second rune loses it.
+            const slot = { card: 'hero-0', slot: 0 }
+            expect(broken([fire(slot), { type: Wind, group: 1, on: slot }], [])).toEqual([
+                { type: Fire, group: 1, on: slot },
+                { type: Wind, group: 1, stays: true }
+            ])
         })
 
         /**

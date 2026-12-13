@@ -300,7 +300,7 @@ const parseSlotRef = (value: unknown): SlotRef | undefined =>
  * Reads runes on the table. With `slots`, a rune keeps its rune slot when the slot can be read and
  * no earlier rune holds it; otherwise it is on a feat with no known slot, as in an older save. A
  * rune on a feat with no slot keeps its record that it sits on a card. With no record (an older
- * save), it may take a free slot later.
+ * save), it may take a free slot later. A rune that loses a saved slot sat on a card: it stays.
  */
 const parsePlaced = (value: unknown, slots = false): PlacedRune[] | null => {
     if (!Array.isArray(value)) return null
@@ -319,7 +319,9 @@ const parsePlaced = (value: unknown, slots = false): PlacedRune[] | null => {
             on !== undefined &&
             placed.some((rune) => rune.on?.card === on.card && rune.on.slot === on.slot)
         const slot = on && !taken ? { on } : {}
-        const stays = slots && !('on' in slot) && item.stays === true ? { stays: true } : {}
+        const lost = item.on !== undefined && item.on !== null
+        const stays =
+            slots && !('on' in slot) && (item.stays === true || lost) ? { stays: true } : {}
         placed.push({ type: item.type, group: item.group, ...slot, ...stays })
     }
     return placed
@@ -346,11 +348,11 @@ const parsePlanning = (
     if (!isRecord(value) || typeof value.characterId !== 'string' || !ids.has(value.characterId))
         return null
     const featCards = parseFeatCards(value.featCards)
-    // A rune on a slot of a card that is not in hand stays on a feat with no slot.
-    const onFeats = parsePlaced(value.onFeats, true)?.map((rune) => {
+    // A rune on a slot of a card that is not in hand stays on a feat with no slot, on that card.
+    const onFeats = parsePlaced(value.onFeats, true)?.map((rune): PlacedRune => {
         if (!rune.on || featCards.includes(rune.on.card)) return rune
         const { on: _on, ...bare } = rune
-        return bare
+        return { ...bare, stays: true }
     })
     const missTrack = parsePlaced(value.missTrack)
     const toPlace = value.toPlace === undefined ? [] : parsePlaced(value.toPlace)
