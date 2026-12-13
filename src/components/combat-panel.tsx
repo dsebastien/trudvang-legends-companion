@@ -585,10 +585,13 @@ const CombatPanel = ({
                         <span>Dark rune in the next {DRAW_SIZE}</span>
                         <strong>{formatPercent(odds.dark)}</strong>
                     </div>
-                    <div>
-                        <span>Next draw fills the Miss track</span>
-                        <strong>{formatPercent(odds.fillsMissTrack)}</strong>
-                    </div>
+                    {/* The runes that wait take free slots: the odds wait for them, as the feat odds do. */}
+                    {waiting.length === 0 && (
+                        <div>
+                            <span>Next draw fills the Miss track</span>
+                            <strong>{formatPercent(odds.fillsMissTrack)}</strong>
+                        </div>
+                    )}
                 </div>
             )}
             {effect && (
