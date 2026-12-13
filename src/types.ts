@@ -41,6 +41,18 @@ export type LogEntry = {
     runes: RuneType[]
 }
 
+/** A Title of a hero (R p.15): a name the players type, its extra runes, and two flags. */
+export type Title = {
+    id: string
+    name: string
+    /** The extra runes of the Title. They are in the bag only while the Title is active. */
+    runes: RuneType[]
+    /** An active Title gives its runes; a hero has 4 active Titles at most (R p.15). */
+    active: boolean
+    /** A mandatory Title must stay active (R p.15). */
+    mandatory: boolean
+}
+
 export type CampaignCharacter = {
     id: string
     name: string
@@ -50,6 +62,8 @@ export type CampaignCharacter = {
     runes: Rune[]
     /** The gained runes: added during the adventure, they leave the bag at its end. */
     gained: Rune[]
+    /** The Titles of the hero. The runes of the active ones are in the bag and stay across adventures. */
+    titles: Title[]
     bag: BagState
     notes: string
     log: LogEntry[]
@@ -326,6 +340,9 @@ export type UndoKind =
     | 'status-remove'
     | 'attack-card'
     | 'attack-shuffle'
+    | 'title-add'
+    | 'title-toggle'
+    | 'title-remove'
 
 /** The state of one character before an action, so the action can be undone. */
 export type UndoEntry = {
@@ -336,6 +353,8 @@ export type UndoEntry = {
     group?: string | undefined
     runes: Rune[]
     gained: Rune[]
+    /** The Titles before the action. Absent in a step saved before Titles: kept as they are. */
+    titles?: Title[]
     bag: BagState
     log: LogEntry[]
     luck: LuckStats

@@ -34,6 +34,7 @@ const hero = (
     return {
         runes,
         gained: gainedRunes,
+        titles: [],
         bag: bag ?? {
             inBag: all.flatMap((rune) => Array<RuneType>(rune.count).fill(rune.type)),
             drawn: [],

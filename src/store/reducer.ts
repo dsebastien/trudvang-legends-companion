@@ -7,6 +7,7 @@ import {
     removeStartingRune,
     resetStartingRunes
 } from '../domain/bag-contents'
+import { addTitle, canToggleTitle, removeTitle, toggleTitle } from '../domain/titles'
 import {
     defaultRunesFor,
     logEntry,
@@ -120,6 +121,23 @@ export type Action =
           starting?: boolean | undefined
       }
     | { type: 'character/reset-runes'; campaignId: string; characterId: string }
+    /**
+     * A Title for a hero (R p.15). It is active when the hero has fewer than 4 active Titles.
+     * With `fromGained`, a gained rune of each Title rune type becomes the Title rune.
+     */
+    | {
+          type: 'title/add'
+          campaignId: string
+          characterId: string
+          name: string
+          runes: RuneType[]
+          mandatory: boolean
+          fromGained: boolean
+      }
+    /** Turns a Title on or off: in no combat, no test and with no rune on the table. */
+    | { type: 'title/toggle'; campaignId: string; characterId: string; titleId: string }
+    /** Removes a Title. An active Title also takes its runes out of the bag. */
+    | { type: 'title/remove'; campaignId: string; characterId: string; titleId: string }
     /** A tap on the health track: 1 gains 1 health, -1 loses 1 (R p.12). */
     | { type: 'character/health'; campaignId: string; characterId: string; delta: 1 | -1 }
     /** A tap on the Chronicle points track: 1 gains 1 point, -1 loses 1 (R p.12). */
@@ -333,6 +351,7 @@ const snapshot = (character: CampaignCharacter, kind: UndoKind, group?: string):
     ...(group === undefined ? {} : { group }),
     runes: character.runes,
     gained: character.gained,
+    titles: character.titles,
     bag: character.bag,
     log: character.log,
     luck: character.luck,
@@ -351,6 +370,8 @@ const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacte
     ...current,
     runes: entry.runes,
     gained: entry.gained,
+    // A step saved before Titles keeps the Titles the character has now.
+    titles: entry.titles ?? current.titles,
     bag: entry.bag,
     log: entry.log,
     luck: entry.luck,
@@ -697,6 +718,47 @@ export const reducer = (state: AppData, action: Action): AppData => {
                         action.rune
                     )
             )
+        case 'title/add':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'title-add',
+                (character) =>
+                    addTitle(character, {
+                        id: newId(),
+                        name: action.name,
+                        runes: action.runes,
+                        mandatory: action.mandatory,
+                        fromGained: action.fromGained
+                    })
+            )
+        case 'title/toggle':
+        case 'title/remove': {
+            const toggle = action.type === 'title/toggle'
+            const character = state.campaigns
+                .find((campaign) => campaign.id === action.campaignId)
+                ?.characters.find((item) => item.id === action.characterId)
+            const title = character?.titles.find((item) => item.id === action.titleId)
+            // A Title that is on, or that goes on, moves runes: not in a combat or a test.
+            if (
+                !character ||
+                !title ||
+                ((toggle || title.active) &&
+                    (isInCombat(state, action.campaignId, action.characterId) ||
+                        isInTest(state, action.campaignId, action.characterId))) ||
+                (toggle && !canToggleTitle(character, action.titleId))
+            )
+                return state
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                toggle ? 'title-toggle' : 'title-remove',
+                (hero) =>
+                    toggle ? toggleTitle(hero, action.titleId) : removeTitle(hero, action.titleId)
+            )
+        }
         case 'character/reset-runes':
             if (isInCombat(state, action.campaignId, action.characterId)) return state
             return updateCharacterWithUndo(
