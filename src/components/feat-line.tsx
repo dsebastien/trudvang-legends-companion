@@ -32,10 +32,19 @@ export const RuneSlots = ({ slots }: { slots: readonly RuneSlot[] }) => (
     </span>
 )
 
-/** The values of a feat card (damage, block, Fast), or "Varies, see the card". Nothing without numbers. */
+/** Every effect of a feat card, one line each: the numbers, then the costs, conditions and choices. */
 export const FeatValuesText = ({ values }: { values: FeatValues | undefined }) => {
-    const text = describeValues(values)
-    return text ? <span className='feat-values'>{text}</span> : null
+    const lines = describeValues(values)
+    if (lines.length === 0) return null
+    return (
+        <span className='feat-values'>
+            {lines.map((line, index) => (
+                <span key={index} className='feat-effect'>
+                    {line}
+                </span>
+            ))}
+        </span>
+    )
 }
 
 const LEVEL_MARKS = { I: 'I', II: 'II', Legendary: 'L', Ultimate: 'U' } as const
