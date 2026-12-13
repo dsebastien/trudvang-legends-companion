@@ -3,6 +3,7 @@ import { combatPhase, isPlanningOver, MISS_TRACK_SIZE, planningOf } from '../../
 import { canLevelUp, classOf, featName } from '../../src/domain/progress'
 import { healthOf, isDefeated, maxHealthOf } from '../../src/domain/health'
 import { parseAppData } from '../../src/store/storage'
+import { encodeShare, shareUrl } from '../../src/store/share'
 import { CharacterName, RuneType } from '../../src/enums'
 import { characterFromTemplate } from '../../src/domain/campaign'
 import { charMap } from '../../src/k'
@@ -34,9 +35,9 @@ describe('UI snapshot scenarios', () => {
         expect(loaded).toEqual(data)
     })
 
-    it.each(scenarioNames())('%s opens the play page of its campaign', (name) => {
+    it.each(scenarioNames())('%s opens a page of its campaign', (name) => {
         const { data, route } = build(name)
-        expect(route).toBe(`/c/${data.campaigns[0]?.id ?? ''}`)
+        expect(route).toMatch(new RegExp(`^/c/${data.campaigns[0]?.id ?? 'none'}(/|$)`))
     })
 
     it('two-heroes: a campaign with two heroes and nothing played yet', () => {
@@ -203,5 +204,25 @@ describe('UI snapshot scenarios', () => {
         const active = campaign.characters.find((item) => item.id === campaign.activeCharacterId)
         expect(active?.name).toBe('Lydana')
         expect(active && isDefeated(active)).toBe(true)
+    })
+
+    it('share-campaign: 4 heroes after 3 combats won, a combat in planning, the share page', () => {
+        const { data, route } = build('share-campaign')
+        const campaign = onlyCampaign('share-campaign')
+        expect(route).toBe(`/c/${data.campaigns[0]?.id ?? ''}/share`)
+        expect(campaign.characters).toHaveLength(4)
+        expect(campaign.characters.every((hero) => hero.progress.xp === 3)).toBe(true)
+        expect(campaign.combats).toHaveLength(1)
+        expect(campaign.journal.sessions).toHaveLength(1)
+    })
+
+    it('share-campaign: its link fits a QR code that a phone scans well', async () => {
+        const campaign = onlyCampaign('share-campaign')
+        const link = shareUrl(
+            'https://dsebastien.github.io/trudvang-legends-companion/',
+            await encodeShare(campaign)
+        )
+        // QR version 40 at level L holds 2,953 bytes in byte mode.
+        expect(link.length).toBeLessThan(2953)
     })
 })
