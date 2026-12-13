@@ -13,7 +13,7 @@ const RECORDED = [
         'Dimwalker',
         "Dimwalker's Texts",
         false,
-        ['3 damage', 'If the target is a Draugr: gain 1 Chronicle point']
+        ['3 damage', '1 Chronicle point if the target is a Draugr']
     ],
     ['Vitner Weaver', "Vitner Weaver's Spells", false, ['1 damage, 2 times']]
 ] as const

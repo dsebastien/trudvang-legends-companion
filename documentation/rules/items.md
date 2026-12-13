@@ -21,14 +21,14 @@ Items are weapons and objects that heroes find during the campaign. Each hero st
 
 Every starting item of the 6 core classes costs 2 Chronicle points. The effects are in numbers and keywords, in our own words.
 
-| Item                   | Class         | Instant | Effect                                                      |
-| ---------------------- | ------------- | ------- | ----------------------------------------------------------- |
-| Warrior's Weapons      | Warrior       | No      | 3 damage                                                    |
-| Ranger's Traps         | Ranger        | No      | Defeat 1 enemy with 3 health or less                        |
-| Bard's Instruments     | Bard          | No      | Fast; 1 Attack of any 1 hero deals +3 damage                |
-| Rogue's Tools          | Rogue         | Yes     | 1 Attack becomes Fast                                       |
-| Dimwalker's Texts      | Dimwalker     | No      | 3 damage; if the target is a Draugr: gain 1 Chronicle point |
-| Vitner Weaver's Spells | Vitner Weaver | No      | 1 damage, 2 times                                           |
+| Item                   | Class         | Instant | Effect                                                |
+| ---------------------- | ------------- | ------- | ----------------------------------------------------- |
+| Warrior's Weapons      | Warrior       | No      | 3 damage                                              |
+| Ranger's Traps         | Ranger        | No      | Defeat 1 enemy with 3 health or less                  |
+| Bard's Instruments     | Bard          | No      | Fast; 1 Attack of any 1 hero deals +3 damage          |
+| Rogue's Tools          | Rogue         | Yes     | 1 Attack becomes Fast                                 |
+| Dimwalker's Texts      | Dimwalker     | No      | 3 damage; 1 Chronicle point if the target is a Draugr |
+| Vitner Weaver's Spells | Vitner Weaver | No      | 1 damage, 2 times                                     |
 
 ## In the app
 
