@@ -37,6 +37,7 @@ import StatusPanel from './status-panel'
 import DisplayedRune from './displayed-rune'
 import OddsPanel from './odds-panel'
 import BagContents from './bag-contents'
+import TitlesPanel from './titles-panel'
 import RuneList from './rune-list'
 import { isTyping } from './keyboard'
 import LuckPanel from './luck-panel'
@@ -465,6 +466,11 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                 inCombat={planning !== undefined}
             />
             <BagContents
+                campaignId={campaignId}
+                character={character}
+                lockedBy={planning ? 'combat' : heroTest !== null ? 'test' : undefined}
+            />
+            <TitlesPanel
                 campaignId={campaignId}
                 character={character}
                 lockedBy={planning ? 'combat' : heroTest !== null ? 'test' : undefined}
