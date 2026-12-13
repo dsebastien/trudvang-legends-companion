@@ -9,7 +9,7 @@
  * https://developer.mozilla.org/en-US/docs/Web/API/DecompressionStream (Baseline since May 2023).
  */
 import type { Campaign } from '../types'
-import { parseImport } from './storage'
+import { INVALID_JSON, NO_CAMPAIGN, parseImport } from './storage'
 
 const VERSION_PREFIX = '1.'
 const FORMAT: CompressionFormat = 'deflate'
@@ -129,9 +129,9 @@ export const parseShared = (raw: string, existingIds: string[]): Campaign => {
     } catch (error) {
         // The words of parseImport speak of a file: a link that is not JSON is a damaged link.
         // Its other messages (a missing name, invalid runes) say what is wrong and stay.
-        if (error instanceof Error && error.message === 'The file is not valid JSON.')
+        if (error instanceof Error && error.message === INVALID_JSON)
             throw new Error(DAMAGED_LINK, { cause: error })
-        if (error instanceof Error && error.message === 'The file holds no campaign.')
+        if (error instanceof Error && error.message === NO_CAMPAIGN)
             throw new Error(ONE_CAMPAIGN, { cause: error })
         throw error
     }

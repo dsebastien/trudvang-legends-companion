@@ -51,6 +51,10 @@ export const STORAGE_KEY = 'trudvang-legends-companion:data'
 export const EXPORT_APP = 'trudvang-legends-companion'
 export const EXPORT_VERSION = 1
 
+/** The errors of parseImport that a caller may word for its own source, such as a share link. */
+export const INVALID_JSON = 'The file is not valid JSON.'
+export const NO_CAMPAIGN = 'The file holds no campaign.'
+
 export type ExportFile = {
     app: typeof EXPORT_APP
     version: number
@@ -778,14 +782,14 @@ export const parseImport = (raw: string, existingIds: string[]): Campaign[] => {
     try {
         value = JSON.parse(raw)
     } catch {
-        throw new Error('The file is not valid JSON.')
+        throw new Error(INVALID_JSON)
     }
     const list: unknown[] = Array.isArray(value)
         ? value
         : isRecord(value) && Array.isArray(value.campaigns)
           ? value.campaigns
           : [value]
-    if (list.length === 0) throw new Error('The file holds no campaign.')
+    if (list.length === 0) throw new Error(NO_CAMPAIGN)
     const used = new Set(existingIds)
     return list.map((item) => {
         const campaign = { ...parseCampaign(item), undo: [] }
