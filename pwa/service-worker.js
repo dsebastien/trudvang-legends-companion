@@ -65,7 +65,11 @@ const networkFirst = async (request) => {
 
 const cacheFirst = async (request) => {
     const cache = await caches.open(CACHE)
-    const cached = await cache.match(request)
+    // ignoreVary: the cache holds only same-origin files with a hash in their name, and index.html.
+    // A host that answers with Vary: Origin would otherwise miss the cached copy of a lazy chunk,
+    // whose module request carries an Origin header, and fail offline.
+    // https://developer.mozilla.org/en-US/docs/Web/API/Cache/match#ignorevary
+    const cached = await cache.match(request, { ignoreVary: true })
     if (cached) return cached
     const response = await fetch(request)
     if (response.ok) await cache.put(request, response.clone())
