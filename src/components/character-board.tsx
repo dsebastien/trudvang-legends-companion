@@ -32,6 +32,7 @@ import TestPanel, { type TestChoice } from './test-panel'
 import CombatStart from './combat-start'
 import FreeDrawPanel from './free-draw-panel'
 import HeroCard from './hero-card'
+import HealthPanel from './health-panel'
 import DisplayedRune from './displayed-rune'
 import OddsPanel from './odds-panel'
 import BagContents from './bag-contents'
@@ -376,6 +377,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                 onForcedExhaust={forcedExhaust}
                 onRefresh={refresh}
             />
+            <HealthPanel campaignId={campaignId} character={character} />
             {mode === 'combat' && (
                 <div className='test-lock'>
                     <button

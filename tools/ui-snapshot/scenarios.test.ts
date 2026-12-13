@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { combatPhase, isPlanningOver, MISS_TRACK_SIZE, planningOf } from '../../src/domain/combat'
 import { canLevelUp, classOf, featName } from '../../src/domain/progress'
+import { healthOf, isDefeated, maxHealthOf } from '../../src/domain/health'
 import { parseAppData } from '../../src/store/storage'
 import { CharacterName, RuneType } from '../../src/enums'
 import { characterFromTemplate } from '../../src/domain/campaign'
@@ -178,5 +179,29 @@ describe('UI snapshot scenarios', () => {
         const planning = campaign.combats[0]?.heroes[0]
         expect(planning?.toPlace).toEqual([])
         expect(planning?.onFeats.at(-1)?.on).toEqual({ card: 'hero-3', slot: 0 })
+    })
+
+    it('health: Volgr hurt with Chronicle points, Lydana defeated, Ulf with no max health', () => {
+        const campaign = onlyCampaign('health')
+        const hero = (name: string) => {
+            const found = campaign.characters.find((item) => item.name === name)
+            if (!found) throw new Error(`No ${name}`)
+            return found
+        }
+        expect(
+            campaign.characters.find((item) => item.id === campaign.activeCharacterId)?.name
+        ).toBe('Volgr')
+        expect([healthOf(hero('Volgr')), maxHealthOf(hero('Volgr'))]).toEqual([9, 11])
+        expect(hero('Volgr').chroniclePoints).toBe(3)
+        expect(isDefeated(hero('Lydana'))).toBe(true)
+        expect(healthOf(hero('Maelling'))).toBe(10)
+        expect(maxHealthOf(hero('Ulf'))).toBeNull()
+    })
+
+    it('health-defeated: the same campaign with Lydana active', () => {
+        const campaign = onlyCampaign('health-defeated')
+        const active = campaign.characters.find((item) => item.id === campaign.activeCharacterId)
+        expect(active?.name).toBe('Lydana')
+        expect(active && isDefeated(active)).toBe(true)
     })
 })
