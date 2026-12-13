@@ -428,7 +428,6 @@ const parsePlanning = (
 
 const FEAT_MODES: FeatMode[] = ['draw', 'pick']
 
-/** A feat mode, or 'pick' (the players pick their physical cards) when there is none. */
 /**
  * Reads the enemy attack deck. A save from before the deck, or a deck that no real deck can show
  * (an unknown card, a card more often than it has copies), gives a full deck; the way to know
@@ -445,6 +444,7 @@ const parseAttackDeck = (value: unknown): AttackDeck => {
     return { mode, revealed: cards, reshuffledBy }
 }
 
+/** A feat mode, or 'pick' (the players pick their physical cards) when there is none. */
 const parseFeatMode = (value: unknown): FeatMode =>
     FEAT_MODES.includes(value as FeatMode) ? (value as FeatMode) : 'pick'
 
