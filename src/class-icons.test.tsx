@@ -17,12 +17,10 @@ const renderApp = (path: string) =>
 const start = async () => {
     const user = userEvent.setup()
     renderApp('/new')
-    // The custom hero first: its form sits in the campaign form, and Add also submits the
-    // campaign form once the campaign has a name and a hero.
+    await user.type(screen.getByLabelText('Campaign name'), 'Winter')
+    await user.click(screen.getByRole('button', { name: /Volgr/ }))
     await user.type(screen.getByLabelText('Custom character'), 'Astrid')
     await user.click(screen.getByRole('button', { name: 'Add' }))
-    await user.click(screen.getByRole('button', { name: /Volgr/ }))
-    await user.type(screen.getByLabelText('Campaign name'), 'Winter')
     await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
     return user
 }
