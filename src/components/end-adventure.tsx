@@ -40,8 +40,8 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
                         inCombat
                             ? lock
                             : hasWork
-                              ? 'Remove every gained rune, put every rune back in the bag and every feat card back in the deck, health back to the max, Chronicle points to 0 and every status token away'
-                              : 'No gained rune, no rune on the table, no feat card out of the deck, no health lost, no Chronicle point and no status token'
+                              ? 'Remove every gained rune, put every rune back in the bag and every feat card back in the deck, health back to the max, Chronicle points to 0 every status token away and the enemy attack deck shuffled'
+                              : 'No gained rune, no rune on the table, no feat card out of the deck, no health lost, no Chronicle point, no status token and no enemy attack card revealed'
                     }
                     onClick={() => {
                         setConfirming(true)
@@ -62,7 +62,8 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
             <p>
                 End the adventure? Every gained rune leaves the bags of the party, every rune goes
                 back in the bag, every feat card goes back in the feat deck, health goes back to the
-                max, Chronicle points to 0, and every status token leaves the track.
+                max, Chronicle points to 0, every status token leaves the track, and the enemy
+                attack deck is shuffled.
             </p>
             <div className='toolbar'>
                 <button

@@ -1813,6 +1813,43 @@ kbd {
     margin-top: 13px;
 }
 
+.attack-deck {
+    margin-top: 13px;
+}
+
+.attack-deck .segmented {
+    margin-top: 13px;
+}
+
+.attack-deck-status,
+.attack-deck-history {
+    margin: 10px 0 0;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+}
+
+.attack-deck-status strong {
+    color: var(--color-gold-bright);
+}
+
+.attack-deck-draw {
+    margin: 10px 0 0;
+    justify-content: flex-start;
+}
+
+.attack-deck .odds-caption {
+    text-align: left;
+}
+
+.attack-deck .toolbar {
+    margin-top: 13px;
+    justify-content: flex-start;
+}
+
+.attack-deck .end-adventure-confirm {
+    margin-top: 13px;
+}
+
 .luck-table td.is-more {
     color: var(--color-gold-bright);
 }
