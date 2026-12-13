@@ -1,0 +1,84 @@
+# Health, Chronicle points and statuses
+
+## Health
+
+The hero card shows the initial and maximum health of the hero (R p.8).
+
+- At the setup of each adventure, the Health marker goes on the space of the health of the hero card (R p.9). Each adventure starts with this basic setup (R p.33).
+- A gain moves the Health marker 1 space to the right for each health gained. Health never goes above the health of the hero card, even with more gains (R p.12).
+- A loss moves the Health marker 1 space to the left for each health lost. Health never goes below 0 (R p.12).
+- When the Health marker reaches 0, the hero is defeated (R p.12). See "Defeat" below.
+
+Enemies track their health with Damage tokens. The stats of an enemy give its maximum health (R p.12, p.16). An enemy is defeated when its Damage tokens reach its health. An enemy that gains health removes that many Damage tokens, never above its maximum health (R p.12).
+
+## Chronicle points
+
+Chronicle points are the currency of the game. Heroes gain them when they succeed and when they do heroic acts. They spend them on items, feats and locations (R p.12).
+
+- At the setup of each adventure, the Chronicle Points marker goes on the 0 space (R p.9, p.33).
+- Chronicle points go from 0 to 12. A gain or a loss stops at these limits (R p.12).
+- An effect that shows "X Chronicle points:" costs X Chronicle points. The activation is optional, and only possible with enough Chronicle points (R p.12).
+- Only the hero who uses the effect pays. Heroes cannot lend Chronicle points to each other, even in a party. When a location asks for Chronicle points, each hero in the region decides alone (R p.12).
+- A Wyrd card gives 1 Chronicle point when the hero uses it (R p.33).
+
+## Defeat
+
+A hero is defeated when the health of the hero reaches 0 (R p.33).
+
+1. The defeated hero takes no further part in the current round.
+2. At the start of the next round, the hero comes back with 6 health, whatever the maximum health of the hero card.
+3. If the feat deck of the hero holds no Wyrd card, the hero adds 1 Wyrd card at random to the feat deck and shuffles it. See [Feats and experience](feats-and-experience.md).
+4. If no Darkness card (a World card) is in the stories area of the Adventure board, the players sleeve card CS156 there.
+
+## Statuses
+
+Statuses are modifiers that change a hero in a combat, for better or for worse. Failed tests, enemy abilities and bad decisions often give negative statuses (red). Feats, items and passed tests often give positive statuses (blue) (R p.20).
+
+A status changes 1 of 4 things: health, Chronicle points, defense or attack strength (R p.20).
+
+### The status track
+
+The status track of the hero dashboard has 2 permanent statuses and 3 slots for status tokens (R p.7, p.20).
+
+- The permanent positive status is "Gain 1 Chronicle point". The permanent negative status is "Lose 2 health". Nothing replaces or removes them (R p.20).
+- A status token has 2 sides: a positive side and a negative side of the same thing (R p.20):
+
+| Thing            | Positive side (blue) | Negative side (red) |
+| ---------------- | -------------------- | ------------------- |
+| Health           | Gain 1 health        | Lose 1 health       |
+| Chronicle points | Gain 1               | Lose 1              |
+| Attack strength  | Deal +1              | Deal -1             |
+| Defense          | Gain +1 defense      | Lose 1 defense      |
+
+- A new status token goes in the leftmost slot and pushes the other tokens 1 slot to the right. A token pushed out of the third slot is discarded (R p.20).
+- When a hero gets several status tokens at once, the player chooses the order, unless the effect gives one (R p.20).
+
+Example (R p.20): Maelling has a negative defense token and a positive defense token. He gets a negative attack token: it goes in the leftmost slot and pushes the 2 others right. Later, a positive health token pushes the positive defense token out of the track, and it is discarded.
+
+### When statuses trigger
+
+At the start of resolution, the Miss track of each hero decides which statuses trigger (R p.20, p.27, FAQ p.1). See the table in [Combat](combat.md).
+
+- 3 runes or fewer on the Miss track: every positive status triggers, the permanent one and the tokens on their positive side.
+- 4 runes: nothing happens.
+- 5 runes: every negative status triggers, the permanent one and the tokens on their negative side. The Miss effect of the hero card also triggers when the hero card is exhausted.
+
+The effects (FAQ p.1):
+
+- A health or Chronicle point effect moves the marker at once.
+- An attack or defense effect changes each Attack or Block of the hero for the rest of the combat. It does not change the effects of Personalities, Companions and Items.
+- The statuses count first in resolution, so every later modifier takes them into account (FAQ p.1).
+
+Other cards can change a status. For example, a Title can keep a hero from losing health to the permanent negative status (R p.27, example).
+
+### Enemies
+
+Some effects give status tokens to enemies, for attack strength or defense. A token on an Enemy card or on a Point of Interest changes the stats of those enemies while they are in play (R p.20).
+
+### Across an adventure
+
+At the end of an adventure, the players return every remaining token to the box (R p.33). The next adventure starts with empty status slots.
+
+## In the app
+
+The app does not track health, Chronicle points, defeat or status tokens yet. At the start of resolution, it shows which statuses the Miss track triggers (see [Combat](combat.md)).

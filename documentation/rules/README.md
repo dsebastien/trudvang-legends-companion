@@ -8,6 +8,7 @@ Each statement gives the page of the source. "R" is the rulebook and "FAQ" is th
 - [Combat](combat.md): planning, the Miss track, statuses, exhaust, resolution, the end of a combat.
 - [Tests](tests.md): test types and their runes, difficulty, successes.
 - [Feats and experience](feats-and-experience.md): feat levels, feat types, XP, level ups, Ultimate feats, Wyrd cards.
+- [Health, Chronicle points and statuses](health-and-statuses.md): health, Chronicle points, defeat, the status track and status tokens.
 - [Heroes and classes](heroes-and-classes.md): the classes, the confirmed class of each hero, what is still unknown.
 - [Sources](sources.md): the documents behind these summaries, and how reliable each one is.
 

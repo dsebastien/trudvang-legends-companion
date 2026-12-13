@@ -29,7 +29,7 @@ The Miss track has 5 slots (R p.20). At the start of resolution, it decides whic
 | 4 (neutral area)        | Nothing happens.                                                                                                                        |
 | 5 (red area)            | All negative statuses of the hero trigger, including the permanent one. When the hero card is exhausted, its Miss effect also triggers. |
 
-Statuses affect 4 things: health, Chronicle points, defense and attack strength (R p.20). The dashboard has 1 permanent positive status, 1 permanent negative status and 3 slots for status tokens. A new status token goes in the leftmost slot and pushes the others to the right. A token pushed out of the track is discarded (R p.20).
+Statuses affect 4 things: health, Chronicle points, defense and attack strength (R p.20). The dashboard has 1 permanent positive status, 1 permanent negative status and 3 slots for status tokens. A new status token goes in the leftmost slot and pushes the others to the right. A token pushed out of the track is discarded (R p.20). The status tokens, their effects and when they apply are in [Health, Chronicle points and statuses](health-and-statuses.md).
 
 ## Exhaust and refresh
 
