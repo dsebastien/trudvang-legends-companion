@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import {
     ATTACK_CARDS,
     attackCardLabel,
@@ -22,7 +22,8 @@ const percent = (count: number, total: number): string =>
 const chance = (count: number, total: number): string =>
     `${String(count)}/${String(total)} (${percent(count, total)})`
 
-const signed = (value: number): string => (value >= 0 ? `+${String(value)}` : String(value))
+const signed = (value: number): string =>
+    value >= 0 ? `+${String(value)}` : `−${String(Math.abs(value))}`
 
 /** The average modifier with one decimal, "+0.3". */
 const signedAverage = (value: number): string => {
@@ -39,6 +40,20 @@ const signedAverage = (value: number): string => {
 const AttackDeckPanel = ({ campaign }: { campaign: Campaign }) => {
     const [, dispatch] = useContext(AppContext)
     const [confirming, setConfirming] = useState(false)
+    // The button that takes the focus once the confirmation opens or closes: the button that had
+    // the focus unmounts, and the focus must not fall back to the page.
+    const shuffleButton = useRef<HTMLButtonElement>(null)
+    const confirmButton = useRef<HTMLButtonElement>(null)
+    const status = useRef<HTMLParagraphElement>(null)
+    const focusNext = useRef<'shuffle' | 'confirm' | null>(null)
+    useEffect(() => {
+        const wanted = focusNext.current
+        focusNext.current = null
+        if (wanted === 'confirm') confirmButton.current?.focus()
+        // A full deck disables "Shuffle deck": the focus goes to the status line then.
+        else if (wanted === 'shuffle')
+            (shuffleButton.current?.disabled === false ? shuffleButton : status).current?.focus()
+    }, [confirming])
     const deck = campaign.attackDeck
     const left = cardsLeft(deck)
     const odds = attackOdds(deck)
@@ -77,7 +92,7 @@ const AttackDeckPanel = ({ campaign }: { campaign: Campaign }) => {
                     </button>
                 ))}
             </div>
-            <p className='attack-deck-status' role='status'>
+            <p className='attack-deck-status' role='status' ref={status} tabIndex={-1}>
                 {deck.reshuffledBy !== null ? (
                     <>
                         Revealed <strong>{attackCardLabel(deck.reshuffledBy)}</strong>. The deck was
@@ -193,10 +208,12 @@ const AttackDeckPanel = ({ campaign }: { campaign: Campaign }) => {
                     <p>Shuffle the deck? Every revealed card goes back: 12 cards again.</p>
                     <div className='toolbar'>
                         <button
+                            ref={confirmButton}
                             type='button'
                             className='button button-danger button-small'
                             onClick={() => {
                                 dispatch({ type: 'attack-deck/shuffle', campaignId: campaign.id })
+                                focusNext.current = 'shuffle'
                                 setConfirming(false)
                             }}
                         >
@@ -206,6 +223,7 @@ const AttackDeckPanel = ({ campaign }: { campaign: Campaign }) => {
                             type='button'
                             className='button button-quiet button-small'
                             onClick={() => {
+                                focusNext.current = 'shuffle'
                                 setConfirming(false)
                             }}
                         >
@@ -216,10 +234,12 @@ const AttackDeckPanel = ({ campaign }: { campaign: Campaign }) => {
             ) : (
                 <div className='toolbar'>
                     <button
+                        ref={shuffleButton}
                         type='button'
                         className='button button-quiet button-small'
                         disabled={isUntouchedAttackDeck(deck)}
                         onClick={() => {
+                            focusNext.current = 'confirm'
                             setConfirming(true)
                         }}
                     >

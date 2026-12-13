@@ -69,7 +69,7 @@ describe('enemy attack deck panel', () => {
         await user.click(panel().getByRole('button', { name: 'Draw in the app' }))
         expect(panel().queryByRole('button', { name: /^Record [+-]|^Record Miss/ })).toBeNull()
         await user.click(panel().getByRole('button', { name: 'Draw an attack card' }))
-        expect(panel().getByRole('status')).toHaveTextContent('Revealed -2, Ability 2.')
+        expect(panel().getByRole('status')).toHaveTextContent('Revealed −2, Ability 2.')
         expect(panel().getByText('11 of 12 cards left')).toBeInTheDocument()
 
         const id = loadAppData().campaigns[0]?.id ?? ''
@@ -102,5 +102,18 @@ describe('enemy attack deck panel', () => {
         expect(panel().getByText('12 of 12 cards left')).toBeInTheDocument()
         await user.click(screen.getByRole('button', { name: 'Undo end adventure' }))
         expect(panel().getByText('11 of 12 cards left')).toBeInTheDocument()
+    })
+
+    it('keeps the keyboard focus on the shuffle controls', async () => {
+        const user = await start()
+        await user.click(panel().getByRole('button', { name: 'Record +1' }))
+        await user.click(panel().getByRole('button', { name: 'Shuffle deck' }))
+        expect(panel().getByRole('button', { name: 'Confirm shuffle' })).toHaveFocus()
+        await user.click(panel().getByRole('button', { name: 'Keep the deck' }))
+        expect(panel().getByRole('button', { name: 'Shuffle deck' })).toHaveFocus()
+        await user.click(panel().getByRole('button', { name: 'Shuffle deck' }))
+        await user.click(panel().getByRole('button', { name: 'Confirm shuffle' }))
+        // The deck is full: "Shuffle deck" is disabled, the status line takes the focus.
+        expect(panel().getByRole('status')).toHaveFocus()
     })
 })
