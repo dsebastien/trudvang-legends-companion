@@ -2923,6 +2923,10 @@ kbd {
     min-width: 0;
 }
 
+.share-actions {
+    margin-top: 12px;
+}
+
 .share-heroes {
     display: flex;
     flex-wrap: wrap;

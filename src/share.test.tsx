@@ -40,6 +40,7 @@ const played = (): Campaign => {
 }
 
 const PRIVACY = 'Anyone with this link can read the campaign.'
+const HISTORY = 'The link stays in the browser history.'
 
 describe('Share a campaign', () => {
     beforeEach(() => {
@@ -54,17 +55,25 @@ describe('Share a campaign', () => {
 
         await user.click(screen.getByRole('link', { name: 'Share' }))
 
-        const panel = screen.getByRole('region', { name: 'Share campaign' })
+        const panel = await screen.findByRole('region', { name: 'Share campaign' })
         const link = await within(panel).findByRole<HTMLInputElement>('textbox', {
             name: 'Share link'
         })
         expect(link.value).toMatch(/^http:\/\/localhost(:\d+)?\/#\/share\/1\.[A-Za-z0-9_-]+$/)
         expect(within(panel).getByRole('img', { name: 'QR code of the share link' })).toBeVisible()
         expect(within(panel).getByText(PRIVACY)).toBeInTheDocument()
+        expect(
+            within(panel).getByText(`${link.value.length.toLocaleString()} characters`)
+        ).toBeInTheDocument()
+        // The live region holds only the copy message, so a screen reader reads that alone.
+        const status = within(panel).getByRole('status')
+        expect(status).toBeEmptyDOMElement()
 
         await user.click(within(panel).getByRole('button', { name: 'Copy link' }))
         expect(await navigator.clipboard.readText()).toBe(link.value)
-        expect(within(panel).getByRole('status')).toHaveTextContent('Link copied.')
+        expect(status).toHaveTextContent(/^Link copied\.$/)
+        await user.click(within(panel).getByRole('button', { name: 'Copy link' }))
+        expect(status).toHaveTextContent(/^Link copied\.$/)
     })
 
     it('previews a shared campaign, then imports it without the draw logs', async () => {
@@ -79,7 +88,7 @@ describe('Share a campaign', () => {
                 .getAllByRole('listitem')
                 .map((item) => item.textContent)
         ).toEqual(campaign.characters.map((hero) => hero.name))
-        expect(within(preview).getByText(PRIVACY)).toBeInTheDocument()
+        expect(within(preview).getByText(`${PRIVACY} ${HISTORY}`)).toBeInTheDocument()
         expect(loadAppData().campaigns).toEqual([])
 
         await user.click(within(preview).getByRole('button', { name: 'Import' }))
@@ -95,12 +104,30 @@ describe('Share a campaign', () => {
         const user = userEvent.setup()
         const campaign = played()
         saveAppData({ campaigns: [campaign] })
-        renderApp(`/share/${await encodeShare(campaign)}`)
+        const changed = { ...campaign, notes: 'Changed on the other device' }
+        renderApp(`/share/${await encodeShare(changed)}`)
 
         await user.click(await screen.findByRole('button', { name: 'Import' }))
 
-        const names = loadAppData().campaigns.map((item) => item.name)
-        expect(names.sort()).toEqual(['Winter of Giants', 'Winter of Giants (imported)'])
+        const saved = loadAppData().campaigns
+        expect(saved.map((item) => item.name).sort()).toEqual([
+            'Winter of Giants',
+            'Winter of Giants (imported)'
+        ])
+        // The campaign with the same id is not touched.
+        expect(saved.find((item) => item.id === campaign.id)).toEqual(campaign)
+        expect(saved.find((item) => item.id !== campaign.id)?.notes).toBe(
+            'Changed on the other device'
+        )
+    })
+
+    it('imports once on a double click', async () => {
+        const user = userEvent.setup()
+        renderApp(`/share/${await encodeShare(played())}`)
+
+        await user.dblClick(await screen.findByRole('button', { name: 'Import' }))
+
+        expect(loadAppData().campaigns).toHaveLength(1)
     })
 
     it('shows an error for a bad link and imports nothing', async () => {
