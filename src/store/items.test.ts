@@ -95,6 +95,41 @@ describe('the Items deck in the reducer', () => {
         expect(reducer(state, { type: 'item/add', ...ids, item: unknown, at: 'top' })).toBe(state)
     })
 
+    it('adds the starting item at the top when a hero with no class gets its first class', () => {
+        const ylva = customCharacter('Ylva')
+        const campaign = createCampaign('Winter', [ylva])
+        const state = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+        const ids = { campaignId: campaign.id, characterId: ylva.id }
+        const withRope = addRope(state, ids)
+        const choose = (from: AppData, heroClass: string) =>
+            reducer(from, {
+                type: 'character/progress',
+                ...ids,
+                progress: { ...heroOf(from).progress, heroClass }
+            })
+        const bard = choose(withRope, 'Bard')
+        expect(names(heroOf(bard))).toEqual(["Bard's Instruments", 'Rope'])
+        expect(must(bard.campaigns[0]).undo.at(-1)?.kind).toBe('item-add')
+        // A later change of class does not change the deck.
+        const warrior = choose(bard, 'Warrior')
+        expect(heroOf(warrior).items).toEqual(heroOf(bard).items)
+        expect(must(warrior.campaigns[0]).undo).toHaveLength(must(bard.campaigns[0]).undo.length)
+        // The undo takes the item back; the class, which is no undo step, stays.
+        const back = undo(bard)
+        expect(names(heroOf(back))).toEqual(['Rope'])
+        expect(heroOf(back).progress.heroClass).toBe('Bard')
+    })
+
+    it('leaves the deck of a roster hero alone when the players change its class', () => {
+        const { state, ids } = setup()
+        const changed = reducer(state, {
+            type: 'character/progress',
+            ...ids,
+            progress: { ...heroOf(state).progress, heroClass: 'Bard' }
+        })
+        expect(heroOf(changed).items).toEqual(heroOf(state).items)
+    })
+
     it('refuses a typed item with no name', () => {
         const { state, ids } = setup()
         const blank = { ...rope, name: '  ' }

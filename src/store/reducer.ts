@@ -8,12 +8,15 @@ import {
     resetStartingRunes
 } from '../domain/bag-contents'
 import { addTitle, canToggleTitle, removeTitle, toggleTitle } from '../domain/titles'
+import { classOf } from '../domain/progress'
 import {
     addItem,
     applyItemUse,
+    canAddStartingItem,
     moveItem,
     newItem,
     removeItem,
+    startingItem,
     type ItemPlace,
     type NewItem
 } from '../domain/items'
@@ -956,17 +959,34 @@ export const reducer = (state: AppData, action: Action): AppData => {
             )
         case 'character/progress': {
             const campaign = state.campaigns.find((item) => item.id === action.campaignId)
+            const hero = campaign?.characters.find((item) => item.id === action.characterId)
+            // A hero with no class who gets a first class gets its starting item, at the top
+            // (R p.8). A later change of class leaves the deck alone.
+            const firstClass =
+                hero && classOf(hero.progress, hero.template) === null
+                    ? classOf(action.progress, hero.template)
+                    : null
+            const joining =
+                hero && canAddStartingItem(hero.items, firstClass)
+                    ? startingItem(firstClass, newId())
+                    : null
             // The Ultimate feat joins the feat deck when the hero takes it (R p.32).
-            const update = (character: CampaignCharacter) =>
-                character.progress === action.progress || !campaign
-                    ? character
-                    : withTrueFeatDeck(campaign, { ...character, progress: action.progress })
-            return action.undoKind
+            const update = (character: CampaignCharacter) => {
+                if (character.progress === action.progress || !campaign) return character
+                const next = withTrueFeatDeck(campaign, {
+                    ...character,
+                    progress: action.progress
+                })
+                return joining ? { ...next, items: addItem(next.items, joining, 'top') } : next
+            }
+            // The starting item that joins makes the change one undo step.
+            const undoKind = action.undoKind ?? (joining ? 'item-add' : undefined)
+            return undoKind
                 ? updateCharacterWithUndo(
                       state,
                       action.campaignId,
                       action.characterId,
-                      action.undoKind,
+                      undoKind,
                       update
                   )
                 : updateCharacter(state, action.campaignId, action.characterId, update)
