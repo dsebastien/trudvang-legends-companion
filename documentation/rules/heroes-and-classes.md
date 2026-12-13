@@ -67,43 +67,67 @@ No source gives the class of Yrvvi, Agnarbork, Hjalamr (spelled "Hjalmar" in the
 
 ## Feat names
 
-The owner's feat cards, photographed on 2026-12-12 and 2026-12-13, give the final names, types, rune slots and values of the feats of Volgr, Maelling and Felerion, and of the Warrior, Ranger and Bard class feats and Ultimate feats, at every level. The class feats are 2 different cards in 2 copies each, at every level. The app keeps the name, the type, the rune slots and the numbers of each card, never its text. A dual slot takes either rune. The app shows the 2 runes of a dual slot in one order for every card: Earth, Fire, Water, Wind.
+The owner's feat cards, photographed on 2026-12-12 and 2026-12-13, give the final names, types, rune slots and values of the feats of the 6 heroes of the core box, and of the class feats and Ultimate feats of their 6 classes, at every level. The class feats are 2 different cards in 2 copies each, at every level. The app keeps the name, the type, the rune slots and the numbers of each card, never its text. A dual slot takes either rune. The app shows the 2 runes of a dual slot in one order for every card: Earth, Fire, Water, Wind.
 
 The Level II card of every feat keeps the rune slots of its Level I card. The Legendary card is named "Legendary <feat>" and the Ultimate cards "Ultimate <name>". A card may show several times in the owner's photos: that is its number of copies in the box.
 
 Slots (Level I and II; Legendary where it differs):
 
-| Feat              | Owner    | Type   | Slot 1        | Slot 2         | Legendary                               |
-| ----------------- | -------- | ------ | ------------- | -------------- | --------------------------------------- |
-| Shield Bash       | Volgr    | Attack | Fire or Water | Fire or Water  | same                                    |
-| Sacrifice         | Volgr    | Attack | Water         | Earth or Water | Water; Earth; Earth or Water            |
-| Parry             | Volgr    | Block  | Wind          | Earth          | same                                    |
-| Shieldwall        | Volgr    | Skill  | Earth or Fire | Earth or Fire  | same                                    |
-| Crush (x2)        | Warrior  | Attack | Fire          | Fire or Wind   | same                                    |
-| Defense (x2)      | Warrior  | Block  | Earth         | Earth or Fire  | Earth; Earth or Fire; Earth or Fire     |
-| Mighty Shot       | Maelling | Skill  | Earth         | Earth or Wind  | 3 x Earth or Wind                       |
-| Tracking          | Maelling | Skill  | Fire or Water | Fire or Water  | same                                    |
-| Crippling Shot    | Maelling | Attack | Wind          | Earth or Wind  | Wind; Earth; Earth or Wind              |
-| Focus             | Maelling | Skill  | Water         | Earth          | Water; Earth; Earth or Water            |
-| Quick Shot (x2)   | Ranger   | Attack | Earth         | Fire           | Earth; Fire; Earth or Fire              |
-| Dodge (x2)        | Ranger   | Block  | Earth         | Earth or Wind  | same                                    |
-| Gods' Hymn        | Felerion | Skill  | Earth         | Wind           | Earth; Wind; Earth or Wind              |
-| Mocking Song      | Felerion | Skill  | Earth         | Earth or Wind  | same                                    |
-| Brave Ballad      | Felerion | Skill  | Wind          | Water or Wind  | Wind; Earth or Wind (changed slot type) |
-| Sweet Melody      | Felerion | Skill  | Water         | Water or Wind  | Water; Wind; Water or Wind              |
-| Strike (x2)       | Bard     | Attack | Fire          | Fire or Wind   | Fire; Wind; Fire or Wind                |
-| Battle Chant (x2) | Bard     | Block  | Earth         | Earth or Water | same                                    |
+| Feat               | Owner         | Type   | Slot 1        | Slot 2         | Legendary                               |
+| ------------------ | ------------- | ------ | ------------- | -------------- | --------------------------------------- |
+| Shield Bash        | Volgr         | Attack | Fire or Water | Fire or Water  | same                                    |
+| Sacrifice          | Volgr         | Attack | Water         | Earth or Water | Water; Earth; Earth or Water            |
+| Parry              | Volgr         | Block  | Wind          | Earth          | same                                    |
+| Shieldwall         | Volgr         | Skill  | Earth or Fire | Earth or Fire  | same                                    |
+| Crush (x2)         | Warrior       | Attack | Fire          | Fire or Wind   | same                                    |
+| Defense (x2)       | Warrior       | Block  | Earth         | Earth or Fire  | Earth; Earth or Fire; Earth or Fire     |
+| Mighty Shot        | Maelling      | Skill  | Earth         | Earth or Wind  | 3 x Earth or Wind                       |
+| Tracking           | Maelling      | Skill  | Fire or Water | Fire or Water  | same                                    |
+| Crippling Shot     | Maelling      | Attack | Wind          | Earth or Wind  | Wind; Earth; Earth or Wind              |
+| Focus              | Maelling      | Skill  | Water         | Earth          | Water; Earth; Earth or Water            |
+| Quick Shot (x2)    | Ranger        | Attack | Earth         | Fire           | Earth; Fire; Earth or Fire              |
+| Dodge (x2)         | Ranger        | Block  | Earth         | Earth or Wind  | same                                    |
+| Gods' Hymn         | Felerion      | Skill  | Earth         | Wind           | Earth; Wind; Earth or Wind              |
+| Mocking Song       | Felerion      | Skill  | Earth         | Earth or Wind  | same                                    |
+| Brave Ballad       | Felerion      | Skill  | Wind          | Water or Wind  | Wind; Earth or Wind (changed slot type) |
+| Sweet Melody       | Felerion      | Skill  | Water         | Water or Wind  | Water; Wind; Water or Wind              |
+| Strike (x2)        | Bard          | Attack | Fire          | Fire or Wind   | Fire; Wind; Fire or Wind                |
+| Battle Chant (x2)  | Bard          | Block  | Earth         | Earth or Water | same                                    |
+| Energy             | Briya         | Skill  | Earth or Fire | Earth or Fire  | same                                    |
+| Evasion            | Briya         | Block  | Earth         | Earth or Water | Earth; Water; Earth or Water            |
+| Assassination      | Briya         | Attack | Fire or Wind  | Fire or Wind   | 3 x Fire or Wind                        |
+| Shadowstep         | Briya         | Attack | Wind          | Earth          | same                                    |
+| Jump (x2)          | Rogue         | Block  | Earth         | Earth or Water | same                                    |
+| Great Strike (x2)  | Rogue         | Attack | Fire          | Fire           | Fire; Fire; Earth or Fire               |
+| Troll's Strength   | Lydana        | Skill  | Wind          | Fire or Wind   | same                                    |
+| Silence            | Lydana        | Skill  | Water or Wind | Water or Wind  | 3 x Water or Wind                       |
+| Lindwurm's Blood   | Lydana        | Skill  | Water         | Wind           | same                                    |
+| Hand of Death      | Lydana        | Attack | Earth         | Earth or Water | Earth; Water; Earth or Water            |
+| Healing Flood (x2) | Dimwalker     | Skill  | Water         | Earth or Water | Water; Earth; Earth or Water            |
+| Soul Shatter (x2)  | Dimwalker     | Attack | Fire          | Fire or Wind   | same                                    |
+| Vitner Focus       | Kattly        | Skill  | Water         | Wind           | same                                    |
+| Ghost Voices       | Kattly        | Skill  | Wind          | Earth or Wind  | Wind; Earth or Wind; Earth              |
+| True Sight         | Kattly        | Skill  | Water or Wind | Water or Wind  | 3 x Water or Wind                       |
+| Dark Tendrils      | Kattly        | Attack | Fire          | Water          | same                                    |
+| Vitner Blast (x2)  | Vitner Weaver | Attack | Water         | Fire or Water  | Water; Fire or Water; Fire or Water     |
+| Mud Wall (x2)      | Vitner Weaver | Block  | Earth         | Earth or Water | same                                    |
 
-9 Legendary cards have 3 slots (Sacrifice, Defense, Mighty Shot, Crippling Shot, Focus, Quick Shot, Gods' Hymn, Sweet Melody and Strike). Every Ultimate card has 3 dual slots:
+18 Legendary cards have 3 slots (Sacrifice, Defense, Mighty Shot, Crippling Shot, Focus, Quick Shot, Gods' Hymn, Sweet Melody, Strike, Evasion, Assassination, Great Strike, Silence, Hand of Death, Healing Flood, Ghost Voices, True Sight and Vitner Blast). Every Ultimate card has 3 dual slots:
 
-| Ultimate card           | Class   | Type   | Slots              | Values kept                 |
-| ----------------------- | ------- | ------ | ------------------ | --------------------------- |
-| Ultimate Charged Strike | Warrior | Attack | 3 x Earth or Fire  | 3 damage per Attack, varies |
-| Ultimate Charged Block  | Warrior | Block  | 3 x Earth or Fire  | Block 5, varies             |
-| Ultimate Multi-Shot     | Ranger  | Attack | 3 x Earth or Fire  | 2 damage, 3 times, varies   |
-| Ultimate Charged Shot   | Ranger  | Attack | 3 x Earth or Water | Fast, 6 damage, varies      |
-| Ultimate Sonata         | Bard    | Skill  | 3 x Earth or Wind  | varies                      |
-| Ultimate Resting Song   | Bard    | Skill  | 3 x Earth or Wind  | varies                      |
+| Ultimate card           | Class         | Type   | Slots              | Values kept                       |
+| ----------------------- | ------------- | ------ | ------------------ | --------------------------------- |
+| Ultimate Charged Strike | Warrior       | Attack | 3 x Earth or Fire  | 3 damage per Attack, varies       |
+| Ultimate Charged Block  | Warrior       | Block  | 3 x Earth or Fire  | Block 5, varies                   |
+| Ultimate Multi-Shot     | Ranger        | Attack | 3 x Earth or Fire  | 2 damage, 3 times, varies         |
+| Ultimate Charged Shot   | Ranger        | Attack | 3 x Earth or Water | Fast, 6 damage, varies            |
+| Ultimate Sonata         | Bard          | Skill  | 3 x Earth or Wind  | varies                            |
+| Ultimate Resting Song   | Bard          | Skill  | 3 x Earth or Wind  | varies                            |
+| Ultimate Uppercut       | Rogue         | Attack | 3 x Earth or Fire  | varies                            |
+| Ultimate Shiv           | Rogue         | Attack | 3 x Earth or Fire  | 5 damage, varies                  |
+| Ultimate Healing Nova   | Dimwalker     | Skill  | 3 x Water or Wind  | varies                            |
+| Ultimate Discharge      | Dimwalker     | Skill  | 3 x Water or Wind  | 3 damage per status token, varies |
+| Ultimate Sustain        | Vitner Weaver | Skill  | 3 x Earth or Water | varies                            |
+| Ultimate Invigoration   | Vitner Weaver | Skill  | 3 x Water or Wind  | varies                            |
 
 ## Feat values
 
@@ -121,11 +145,17 @@ Numbers per level (damage, block; "thorns" is the damage to the attacker):
 | Crippling Shot | 3 damage, varies                 | 4 damage, varies                 | 5 damage, varies                 |
 | Strike         | 3 damage                         | 4 damage                         | 5 damage                         |
 | Battle Chant   | Block 2                          | Block 3                          | Block 5                          |
+| Evasion        | Block 2, varies                  | Block 3, varies                  | Block 4, varies                  |
+| Assassination  | 2 damage                         | 4 damage                         | 6 damage                         |
+| Shadowstep     | Fast, 2 damage, varies           | Fast, 3 damage, varies           | Fast, 4 damage, varies           |
+| Jump           | Block 2                          | Block 3                          | Block 4                          |
+| Great Strike   | 5 damage                         | 5 damage, varies                 | 5 damage                         |
+| Hand of Death  | 3 damage, varies                 | 4 damage, varies                 | 5 damage, varies                 |
+| Soul Shatter   | 3 damage                         | 4 damage                         | 6 damage                         |
+| Dark Tendrils  | 1 damage, 2 times, varies        | 2 damage, 2 times, varies        | 3 damage, 2 times, varies        |
+| Vitner Blast   | 4 damage                         | 5 damage, varies                 | 6 damage, varies                 |
+| Mud Wall       | Block 2                          | Block 2, varies                  | Block 3, varies                  |
 
-The Skills (Shieldwall, Mighty Shot, Tracking, Focus, Gods' Hymn, Mocking Song, Brave Ballad, Sweet Melody) have no value in the catalog: their effects are card text. "Varies" marks a damage or a block that depends on a choice or a condition (health lost, the amount blocked, a bonus when a token is discarded or Chronicle points are spent). The number kept is the base or per-unit one, shown with its unit ("per health lost", "per Attack", "3 times"). The Ultimate cards are always "varies".
+The Skills (Shieldwall, Mighty Shot, Tracking, Focus, Gods' Hymn, Mocking Song, Brave Ballad, Sweet Melody, Energy, Troll's Strength, Silence, Lindwurm's Blood, Healing Flood, Vitner Focus, Ghost Voices, True Sight) have no value in the catalog: their effects are card text. "Varies" marks a damage or a block that depends on a choice or a condition (health lost, the amount blocked, a bonus when a token is discarded or Chronicle points are spent). The number kept is the base or per-unit one, shown with its unit ("per health lost", "per Attack", "3 times"). The Ultimate cards are always "varies".
 
-For the other heroes and classes, no card is in the catalog yet:
-
-- The 2019 Kickstarter class spotlights show prototype hands of 2 hero cards and 2 class cards per hero. Their names differ from the final cards of Maelling, so the app does not use them.
-- The rulebook examples name 4 feats of Lydana: Soul Shatter, Lindwurm's Blood, Troll's Strength and Silence (R p.25, p.32, p.33). They do not say which are hero feats and which are class feats, so the app does not use them yet.
-- Lydana, Kattly and Briya, and the Dimwalker, Vitner Weaver and Rogue classes, wait for the owner's photos: players type the names from their cards.
+Every hero of the core box and every class of the core box has its cards in the catalog. The rulebook examples name 4 feats of Lydana (Soul Shatter, Lindwurm's Blood, Troll's Strength and Silence, R p.25, p.32, p.33): the owner's cards settle it. Troll's Strength, Silence and Lindwurm's Blood are hero feats of Lydana, and Soul Shatter is a class feat of the Dimwalker. The 2019 Kickstarter class spotlights show prototype hands whose names differ from the final cards, so the app does not use them. Heroes of the expansions and custom heroes have no card in the catalog: players type the names from their cards.
