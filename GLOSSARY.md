@@ -104,6 +104,20 @@ _Avoid_: Upgrade (alone)
 **Class**:
 The role of a hero, such as Warrior or Bard. A class gives 4 feats, 2 Ultimate feats and a starting item.
 
+## Health and Chronicle points
+
+**Health**:
+The life of a hero, from 0 to the max health printed on the hero card. A hero starts each adventure at max health.
+_Avoid_: HP, hit points, life
+
+**Chronicle points**:
+The currency of a hero, from 0 to 12, gained for success and heroic acts and spent on items, feats and locations. A hero starts each adventure with 0.
+_Avoid_: CP, gold
+
+**Defeat**:
+What happens to a hero whose health reaches 0. The hero takes no further part in the round and comes back at the start of the next round with 6 health.
+_Avoid_: Death, knockout
+
 ## Campaign
 
 **Adventure**:
