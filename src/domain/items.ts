@@ -34,6 +34,12 @@ export const startingItem = (heroClass: string | null, id: string): Item | null 
 export const hasStartingItem = (items: readonly Item[], heroClass: string): boolean =>
     items.some((item) => item.kind === 'starting' && item.heroClass === heroClass)
 
+/** True when the class has a starting item in the catalog and the deck does not hold it yet. */
+export const canAddStartingItem = (items: readonly Item[], heroClass: string | null): boolean =>
+    heroClass !== null &&
+    STARTING_ITEMS[heroClass] !== undefined &&
+    !hasStartingItem(items, heroClass)
+
 export const itemView = (item: Item): ItemView => {
     if (item.kind === 'typed')
         return {
