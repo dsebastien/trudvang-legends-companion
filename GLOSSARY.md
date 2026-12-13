@@ -117,6 +117,21 @@ _Avoid_: Upgrade (alone)
 **Class**:
 The role of a hero, such as Warrior or Bard. A class gives 4 feats, 2 Ultimate feats and a starting item.
 
+## Items
+
+**Item**:
+A weapon or an object card of a hero, used in a combat for Chronicle points. Each hero starts with the starting item of the class and gains more from the story.
+_Avoid_: Gear, equipment
+
+**Items deck**:
+All the items of one hero, face up in the Items slot of the hero dashboard. A new item goes at the top or at the bottom, and the players choose the order at the start of each adventure.
+
+**Active item**:
+The top item of the Items deck, the only one a hero can use. Once used, it goes to the bottom of the deck, and each item is used once per combat.
+
+**Instant item**:
+An item with the Instant keyword: a hero can use it in planning, before the feat cards are drawn. The other items wait for resolution.
+
 ## Health and Chronicle points
 
 **Health**:

@@ -25,7 +25,7 @@ Card effects can add feat cards. For example, an item with the "play a Feat" ins
 
 ## Classes
 
-Each hero has a class. A class gives a starting item, 4 class feats and 2 Ultimate feats, and it changes some tests and some damage (R p.8). Only 1 hero of each class can play in a game (R p.8).
+Each hero has a class. A class gives a starting item, 4 class feats and 2 Ultimate feats, and it changes some tests and some damage (R p.8). Only 1 hero of each class can play in a game (R p.8). The starting items of the core classes, and how the app models the Items deck, are in [Items](items.md).
 
 The core box has 6 classes (R p.8):
 
