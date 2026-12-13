@@ -25,6 +25,13 @@ import {
     setMaxHealth
 } from '../domain/health'
 import { exhaustHeroCard, refreshHeroCard } from '../domain/hero-card'
+import {
+    addStatus,
+    applyStatusTotals,
+    clearStatuses,
+    isStatusToken,
+    removeStatus
+} from '../domain/statuses'
 import { drawForTest, endTest, isValidTest, redrawForTest } from '../domain/hero-test'
 import {
     canPickMore,
@@ -72,6 +79,7 @@ import type {
     LogKind,
     Progress,
     SlotRef,
+    StatusToken,
     UndoEntry,
     UndoKind
 } from '../types'
@@ -114,6 +122,10 @@ export type Action =
     | { type: 'character/max-health'; campaignId: string; characterId: string; maxHealth: number }
     /** "Back in the game": a defeated hero returns with 6 health (R p.33). */
     | { type: 'character/back-in-game'; campaignId: string; characterId: string }
+    /** "Add status": a status token in the leftmost slot of the status track (R p.20). */
+    | { type: 'character/status-add'; campaignId: string; characterId: string; token: StatusToken }
+    /** Removes the status token of one slot, from 0 for the leftmost. */
+    | { type: 'character/status-remove'; campaignId: string; characterId: string; index: number }
     | { type: 'campaign/end-adventure'; campaignId: string }
     | { type: 'campaign/journal'; campaignId: string; journal: Journal }
     | {
@@ -316,7 +328,8 @@ const snapshot = (character: CampaignCharacter, kind: UndoKind, group?: string):
     featMode: character.featMode,
     maxHealth: character.maxHealth,
     health: character.health,
-    chroniclePoints: character.chroniclePoints
+    chroniclePoints: character.chroniclePoints,
+    statuses: character.statuses
 })
 
 const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacter => ({
@@ -334,6 +347,8 @@ const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacte
     maxHealth: entry.maxHealth === undefined ? current.maxHealth : entry.maxHealth,
     health: entry.health === undefined ? current.health : entry.health,
     chroniclePoints: entry.chroniclePoints ?? current.chroniclePoints,
+    // A step saved before status tokens keeps the tokens the character has now.
+    statuses: entry.statuses ?? current.statuses,
     // Names and the class are not undo steps: keep the ones typed since the snapshot.
     progress: {
         ...entry.progress,
@@ -650,6 +665,28 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 'back-in-game',
                 backInTheGame
             )
+        case 'character/status-add': {
+            const { token } = action
+            if (!isStatusToken(token)) return state
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'status-add',
+                (character) => ({ ...character, statuses: addStatus(character.statuses, token) })
+            )
+        }
+        case 'character/status-remove':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'status-remove',
+                (character) => {
+                    const statuses = removeStatus(character.statuses, action.index)
+                    return statuses === character.statuses ? character : { ...character, statuses }
+                }
+            )
         case 'campaign/end-adventure':
             return updateCampaign(state, action.campaignId, (campaign) => {
                 // The end of an adventure would break the planning of a combat: end every combat first.
@@ -659,8 +696,9 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const entries: UndoEntry[] = []
                 const characters = campaign.characters.map((character) => {
                     // Every feat card goes back in the deck pile too (R p.10), health goes back to
-                    // the max and Chronicle points to 0 (R p.9, p.33).
-                    const next = resetTracks(withFullDeck(endAdventure(character)))
+                    // the max, Chronicle points to 0 (R p.9, p.33), and every status token
+                    // goes back to the box (R p.33).
+                    const next = clearStatuses(resetTracks(withFullDeck(endAdventure(character))))
                     if (next === character) return character
                     entries.push(snapshot(character, 'end-adventure', group))
                     return withoutTest(next)
@@ -952,11 +990,21 @@ export const reducer = (state: AppData, action: Action): AppData => {
                         ...snapshot(character, 'combat-resolve', group),
                         combats: campaign.combats
                     }))
+                const statusesOf = (id: string) =>
+                    campaign.characters.find((character) => character.id === id)?.statuses ?? []
+                const started = startResolution(combat, isExhausted, statusesOf)
+                // The health and Chronicle point effects of the statuses move the markers at once
+                // (FAQ p.1), in the same undo step.
+                const characters = campaign.characters.map((character) => {
+                    const totals = started.resolution?.find(
+                        (item) => item.characterId === character.id
+                    )?.statuses
+                    return totals ? applyStatusTotals(character, totals) : character
+                })
                 return {
                     ...campaign,
-                    combats: campaign.combats.map((item) =>
-                        item === combat ? startResolution(item, isExhausted) : item
-                    ),
+                    characters,
+                    combats: campaign.combats.map((item) => (item === combat ? started : item)),
                     undo: trimUndo([...campaign.undo, ...entries])
                 }
             })

@@ -11,11 +11,13 @@ import type {
     MissZone,
     PlacedRune,
     Progress,
-    SlotRef
+    SlotRef,
+    StatusToken
 } from '../types'
 import { DRAW_SIZE, pickRunes, returnAll, takeOut, type Rng } from './bag'
 import { voluntaryExhaust, type HeroCard } from './hero-card'
 import { atLeastChance } from './odds'
+import { statusTotals } from './statuses'
 import {
     emptySlots,
     fillChance,
@@ -149,26 +151,35 @@ export const canStartResolution = (combat: Combat): boolean =>
 
 /**
  * "Start resolution": the effect of each hero's Miss track is kept from then on, so a later
- * exhaust or refresh does not change it. The same combat when resolution cannot start.
+ * exhaust or refresh does not change it. It keeps the sum of the statuses that trigger too, from
+ * the status tokens of each hero (R p.20): a token added later counts in the next combat. The same
+ * combat when resolution cannot start.
  */
 export const startResolution = (
     combat: Combat,
-    isExhausted: (characterId: string) => boolean
+    isExhausted: (characterId: string) => boolean,
+    statusesOf: (characterId: string) => StatusToken[] = () => []
 ): Combat => {
     if (!canStartResolution(combat)) return combat
     return {
         ...combat,
-        resolution: combat.heroes.map((planning) => ({
-            characterId: planning.characterId,
-            ...missTrackEffect(planning, isExhausted(planning.characterId))
-        }))
+        resolution: combat.heroes.map((planning) => {
+            const effect = missTrackEffect(planning, isExhausted(planning.characterId))
+            return {
+                characterId: planning.characterId,
+                ...effect,
+                statuses: statusTotals(statusesOf(planning.characterId), effect.zone)
+            }
+        })
     }
 }
 
 /** The effect of a hero's Miss track kept at the start of resolution, or undefined before it. */
 export const resolutionOf = (combat: Combat, characterId: string): MissTrackEffect | undefined => {
     const effect = combat.resolution?.find((item) => item.characterId === characterId)
-    return effect ? { zone: effect.zone, heroCardMiss: effect.heroCardMiss } : undefined
+    if (!effect) return undefined
+    const { zone, heroCardMiss, statuses } = effect
+    return statuses ? { zone, heroCardMiss, statuses } : { zone, heroCardMiss }
 }
 
 /**

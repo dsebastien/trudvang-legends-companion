@@ -46,12 +46,16 @@ const copyRunes = (runes: Rune[]): Rune[] =>
 
 /**
  * The tracks of a new hero: no max health of its own (the catalog gives it, or the players set
- * it), at max health once it is known, and 0 Chronicle points (R p.9).
+ * it), at max health once it is known, 0 Chronicle points (R p.9) and no status token.
  */
-const newTracks = (): Pick<CampaignCharacter, 'maxHealth' | 'health' | 'chroniclePoints'> => ({
+const newTracks = (): Pick<
+    CampaignCharacter,
+    'maxHealth' | 'health' | 'chroniclePoints' | 'statuses'
+> => ({
     maxHealth: null,
     health: null,
-    chroniclePoints: 0
+    chroniclePoints: 0,
+    statuses: []
 })
 
 export const characterFromTemplate = (template: Character): CampaignCharacter => {
