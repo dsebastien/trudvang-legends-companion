@@ -55,8 +55,8 @@ export const RosterPicker = ({ selected, onToggle, unavailable = [] }: Props) =>
 
 /**
  * A small field to add a character that is not in the roster. Not a `<form>`: it sits in the New
- * campaign form, and a nested form reloads the page in Chrome (the submit event stops at the outer
- * form, so React never handles it). Add and Enter add the name and submit no form.
+ * campaign form; a nested form is invalid HTML and reloaded the page in Chrome (#34). Add and
+ * Enter add the name and submit no form.
  */
 export const CustomCharacterForm = ({ onAdd }: { onAdd: (name: string) => void }) => {
     const [name, setName] = useState('')
