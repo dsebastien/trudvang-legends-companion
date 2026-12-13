@@ -1,4 +1,4 @@
-import type { SubmitEvent } from 'react'
+import type { KeyboardEvent } from 'react'
 import { useState } from 'react'
 import type { CharacterName } from '../enums'
 import { catalogClass } from '../domain/progress'
@@ -53,17 +53,26 @@ export const RosterPicker = ({ selected, onToggle, unavailable = [] }: Props) =>
     </ul>
 )
 
-/** A small form to add a character that is not in the roster. */
+/**
+ * A small field to add a character that is not in the roster. Not a `<form>`: it sits in the New
+ * campaign form, and a nested form reloads the page in Chrome (the submit event stops at the outer
+ * form, so React never handles it). Add and Enter add the name and submit no form.
+ */
 export const CustomCharacterForm = ({ onAdd }: { onAdd: (name: string) => void }) => {
     const [name, setName] = useState('')
-    const submit = (event: SubmitEvent<HTMLFormElement>) => {
-        event.preventDefault()
+    const add = () => {
         if (name.trim() === '') return
         onAdd(name.trim())
         setName('')
     }
+    const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+        if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+        // Enter must not submit an ancestor form.
+        event.preventDefault()
+        add()
+    }
     return (
-        <form className='inline-form' onSubmit={submit}>
+        <div className='inline-form'>
             <label className='form-field'>
                 <span>Custom character</span>
                 <input
@@ -74,11 +83,17 @@ export const CustomCharacterForm = ({ onAdd }: { onAdd: (name: string) => void }
                     onChange={(event) => {
                         setName(event.target.value)
                     }}
+                    onKeyDown={onKeyDown}
                 />
             </label>
-            <button type='submit' className='button button-secondary' disabled={name.trim() === ''}>
+            <button
+                type='button'
+                className='button button-secondary'
+                disabled={name.trim() === ''}
+                onClick={add}
+            >
                 Add
             </button>
-        </form>
+        </div>
     )
 }
