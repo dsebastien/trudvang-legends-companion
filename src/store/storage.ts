@@ -41,7 +41,7 @@ import { isPlanningOver, MISS_TRACK_SIZE, nextCombatNumber, planningOf } from '.
 import { isValidTest } from '../domain/hero-test'
 import { fullFeatDeck, withTrueFeatDeck } from '../domain/feat-deck'
 import {
-    HEALTH_TRACK_TOP,
+    BACK_IN_THE_GAME_HEALTH,
     isValidMaxHealth,
     MAX_CHRONICLE_POINTS,
     maxHealthOf
@@ -638,16 +638,21 @@ const parseProgress = (value: unknown): Progress => {
     }
 }
 
-/** A whole number from 0 to `top`, or null. */
-const onTrack = (value: unknown, top: number): number | null =>
-    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= top
-        ? value
+/** A whole number brought into the range from 0 to `top`, or null when it is not a whole number. */
+const intoRange = (value: unknown, top: number): number | null =>
+    typeof value === 'number' && Number.isSafeInteger(value)
+        ? Math.min(Math.max(value, 0), top)
         : null
 
 /**
  * Reads the health and Chronicle points of a hero or of an undo step. A save from before health
- * tracking, or a value off the track: no max health of its own, no health of its own (at max health
- * once the max health is known), 0 Chronicle points. A hero with no max health has no health.
+ * tracking has no max health of its own, no health of its own (at max health once the max health
+ * is known) and 0 Chronicle points. The rules for other values:
+ * - A max health that is not a whole number from 1 to 12 is not a max health: none.
+ * - A hero with no max health known has no health.
+ * - Health and Chronicle points that are whole numbers out of range come into range: health from
+ *   0 to the max health, or to 6 when the max health is under 6 (Back in the game gives 6, R p.33);
+ *   Chronicle points from 0 to 12. A value that is not a whole number gives the default.
  */
 const parseTracks = (
     value: Json,
@@ -657,11 +662,12 @@ const parseTracks = (
         typeof value.maxHealth === 'number' && isValidMaxHealth(value.maxHealth)
             ? value.maxHealth
             : null
-    const known = maxHealthOf({ template, maxHealth, health: null, chroniclePoints: 0 }) !== null
+    const max = maxHealthOf({ template, maxHealth, health: null, chroniclePoints: 0 })
     return {
         maxHealth,
-        health: known ? onTrack(value.health, HEALTH_TRACK_TOP) : null,
-        chroniclePoints: onTrack(value.chroniclePoints, MAX_CHRONICLE_POINTS) ?? 0
+        health:
+            max === null ? null : intoRange(value.health, Math.max(max, BACK_IN_THE_GAME_HEALTH)),
+        chroniclePoints: intoRange(value.chroniclePoints, MAX_CHRONICLE_POINTS) ?? 0
     }
 }
 

@@ -1400,7 +1400,7 @@ describe('storage', () => {
             expect(imported?.characters[2]).toMatchObject({ maxHealth: 7, chroniclePoints: 1 })
         })
 
-        it('drops values off the track: max health 1 to 12, health 0 to 12, Chronicle points 0 to 12', () => {
+        it('clamps health and Chronicle points into the track, and drops a max health off it', () => {
             const campaign = played()
             const odd = (changes: Record<string, unknown>) =>
                 parseImport(
@@ -1413,11 +1413,47 @@ describe('storage', () => {
             expect(odd({ maxHealth: 0 })?.maxHealth).toBeNull()
             expect(odd({ maxHealth: 13 })?.maxHealth).toBeNull()
             expect(odd({ maxHealth: '9' })?.maxHealth).toBeNull()
-            expect(odd({ maxHealth: 9, health: -1 })?.health).toBeNull()
+            expect(odd({ maxHealth: 9, health: -1 })?.health).toBe(0)
             expect(odd({ maxHealth: 9, health: 2.5 })?.health).toBeNull()
             expect(odd({ maxHealth: 9, health: 0 })?.health).toBe(0)
-            expect(odd({ chroniclePoints: 13 })?.chroniclePoints).toBe(0)
+            expect(odd({ maxHealth: 8, health: 12 })?.health).toBe(8)
+            // Back in the game gives 6 even above a max health under 6 (R p.33).
+            expect(odd({ maxHealth: 4, health: 6 })?.health).toBe(6)
+            expect(odd({ maxHealth: 4, health: 7 })?.health).toBe(6)
+            expect(odd({ chroniclePoints: 13 })?.chroniclePoints).toBe(12)
+            expect(odd({ chroniclePoints: -2 })?.chroniclePoints).toBe(0)
+            expect(odd({ chroniclePoints: 1.5 })?.chroniclePoints).toBe(0)
             expect(odd({ chroniclePoints: 12 })?.chroniclePoints).toBe(12)
+        })
+
+        it('undoes a step saved before health tracking and keeps the tracks the hero has now', () => {
+            const campaign = played()
+            const [first] = campaign.characters
+            if (!first) throw new Error('No hero')
+            // The heroes have tracks, but the undo steps come from before health tracking.
+            const old = {
+                ...beforeHealth(campaign),
+                characters: campaign.characters
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            if (!loaded) throw new Error('No campaign')
+            const ids = { campaignId: loaded.id, characterId: first.id }
+            let state = reducer(
+                { campaigns: [loaded] },
+                { type: 'character/health', ...ids, delta: -1 }
+            )
+            const hero = () => state.campaigns[0]?.characters[0]
+            expect(hero()?.health).toBe(6)
+            state = reducer(state, { type: 'campaign/undo', campaignId: loaded.id })
+            expect(hero()?.health).toBe(7)
+            // The oldest steps have no tracks: the undo keeps the health and points of now.
+            for (let i = 0; i < 3; i++)
+                state = reducer(state, { type: 'campaign/undo', campaignId: loaded.id })
+            expect(state.campaigns[0]?.undo).toEqual([])
+            expect(
+                state.campaigns[0]?.characters.map((item) => [item.health, item.chroniclePoints])
+            ).toEqual(campaign.characters.map((item) => [item.health, item.chroniclePoints]))
         })
 
         it('drops the health of a hero whose max health is unknown', () => {
