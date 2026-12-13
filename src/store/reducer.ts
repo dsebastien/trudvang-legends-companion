@@ -90,6 +90,7 @@ import type {
     FeatMode,
     HeroPlanning,
     HeroTest,
+    Item,
     Journal,
     LogEntry,
     LogKind,
@@ -312,13 +313,6 @@ const TAP_KINDS: UndoKind[] = ['feat-pick', 'rune-place']
 
 /** The undo steps of a series of changes: the changes of one hero in a row share one step. */
 const SERIES_KINDS: UndoKind[] = ['edit', 'xp', 'health', 'chronicle']
-
-/** The undo step of each change of the Items deck outside a combat. */
-const ITEM_UNDO_KINDS = {
-    'item/add': 'item-add',
-    'item/move': 'item-move',
-    'item/remove': 'item-remove'
-} as const satisfies Record<'item/add' | 'item/move' | 'item/remove', UndoKind>
 
 /** The deck with a new item, or the same deck when the item is refused. */
 const addNewItem = (character: CampaignCharacter, input: NewItem, at: ItemPlace) => {
@@ -674,6 +668,23 @@ const updateFreeDraw = (
               update
           )
 
+/**
+ * Changes the Items deck of a hero, as one undo step. The players change the deck between
+ * combats and tests (R p.14): a hero in a combat or a test keeps it.
+ */
+const updateItems = (
+    state: AppData,
+    { campaignId, characterId }: { campaignId: string; characterId: string },
+    kind: UndoKind,
+    change: (character: CampaignCharacter) => Item[]
+): AppData =>
+    isInCombat(state, campaignId, characterId) || isInTest(state, campaignId, characterId)
+        ? state
+        : updateCharacterWithUndo(state, campaignId, characterId, kind, (character) => {
+              const items = change(character)
+              return items === character.items ? character : { ...character, items }
+          })
+
 export const reducer = (state: AppData, action: Action): AppData => {
     switch (action.type) {
         case 'campaign/create':
@@ -800,31 +811,17 @@ export const reducer = (state: AppData, action: Action): AppData => {
             )
         }
         case 'item/add':
+            return updateItems(state, action, 'item-add', (character) =>
+                addNewItem(character, action.item, action.at)
+            )
         case 'item/move':
-        case 'item/remove': {
-            // The players change the deck between combats and tests (R p.14).
-            if (
-                isInCombat(state, action.campaignId, action.characterId) ||
-                isInTest(state, action.campaignId, action.characterId)
+            return updateItems(state, action, 'item-move', (character) =>
+                moveItem(character.items, action.itemId, action.offset)
             )
-                return state
-            const change = (character: CampaignCharacter): CampaignCharacter => {
-                const items =
-                    action.type === 'item/add'
-                        ? addNewItem(character, action.item, action.at)
-                        : action.type === 'item/move'
-                          ? moveItem(character.items, action.itemId, action.offset)
-                          : removeItem(character.items, action.itemId)
-                return items === character.items ? character : { ...character, items }
-            }
-            return updateCharacterWithUndo(
-                state,
-                action.campaignId,
-                action.characterId,
-                ITEM_UNDO_KINDS[action.type],
-                change
+        case 'item/remove':
+            return updateItems(state, action, 'item-remove', (character) =>
+                removeItem(character.items, action.itemId)
             )
-        }
         case 'item/use':
             return updateCombatWithUndo(
                 state,
