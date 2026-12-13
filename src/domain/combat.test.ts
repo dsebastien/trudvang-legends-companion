@@ -705,6 +705,49 @@ describe('rune slots in planning', () => {
         expect(placeTargets(planning, [parry], wind).onFeat).toBe(false)
     })
 
+    it('keeps a rune of the last group on a slot of a card that loses its slot data', () => {
+        const feats = [shieldBash, parry]
+        let { bag, planning } = drawn(feats, [Wild, Dark, Dark])
+        ;({ bag, planning } = placeRune(
+            bag,
+            planning,
+            feats,
+            { from: 'toPlace', index: 0 },
+            at(shieldBash, 0)
+        ))
+        // A level up or a typed name takes the slot data of Shield Bash away.
+        const lost: HandFeat = { id: shieldBash.id, slots: null }
+        const hand = [lost, parry]
+        const wild = { from: 'feats' as const, index: 0 }
+        expect(placeTargets(planning, hand, wild)).toEqual({ slots: [], onFeat: false })
+        for (const to of [at(parry, 0), at(parry, 1), null]) {
+            const result = placeRune(bag, planning, hand, wild, to)
+            expect(result.planning).toBe(planning)
+            expect(result.bag).toBe(bag)
+        }
+        // It does not go to the Miss track either.
+        expect(moveRune(bag, planning, 'feats', 0, hand).planning).toBe(planning)
+    })
+
+    it('still moves a rune of the last group on a slot of a card that keeps its slot data', () => {
+        const feats = [shieldBash, parry]
+        let { bag, planning } = drawn(feats, [Wild, Dark, Dark])
+        ;({ bag, planning } = placeRune(
+            bag,
+            planning,
+            feats,
+            { from: 'toPlace', index: 0 },
+            at(shieldBash, 0)
+        ))
+        const wild = { from: 'feats' as const, index: 0 }
+        expect(placeTargets(planning, feats, wild)).toEqual({
+            slots: [at(shieldBash, 1), at(parry, 0), at(parry, 1)],
+            onFeat: false
+        })
+        const moved = placeRune(bag, planning, feats, wild, at(parry, 0))
+        expect(moved.planning.onFeats).toEqual([{ type: Wild, group: 1, on: at(parry, 0) }])
+    })
+
     it('lets a rune drawn before any card take a free slot it fits, from any group', () => {
         // Pick mode: runes drawn before the cards go on a feat with no slot.
         let { bag, planning } = drawn([], [Wind, Fire, Dark], [Earth, Dark, Dark])
