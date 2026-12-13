@@ -1,0 +1,176 @@
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import App from './App'
+import { loadAppData } from './store/storage'
+
+type User = ReturnType<typeof userEvent.setup>
+
+const start = async (hero: 'Lydana' | 'Maelling') => {
+    const user = userEvent.setup()
+    render(
+        <MemoryRouter initialEntries={['/new']}>
+            <App />
+        </MemoryRouter>
+    )
+    await user.type(screen.getByLabelText('Campaign name'), 'Winter')
+    await user.click(screen.getByRole('button', { name: new RegExp(hero) }))
+    await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
+    return user
+}
+
+const panel = () => screen.getByRole('region', { name: 'Statuses' })
+/** The text of each slot of the status track, from the left: "Empty" for a free slot. */
+const slots = () =>
+    within(within(panel()).getByRole('list', { name: 'Status track' }))
+        .getAllByRole('listitem')
+        .map((slot) => slot.querySelector('.status-token, .status-empty')?.textContent)
+const addStatus = async (user: User, token: string) => {
+    await user.click(within(panel()).getByRole('button', { name: 'Add status' }))
+    const picker = within(panel()).getByRole('group', { name: 'Add status' })
+    await user.click(within(picker).getByRole('button', { name: token }))
+}
+const healthTrack = (name: 'Health' | 'Chronicle points') =>
+    within(screen.getByRole('region', { name: 'Health and Chronicle points' })).getByRole('group', {
+        name
+    })
+const planning = () => screen.getByRole('region', { name: 'Combat planning' })
+const resolution = () => within(planning()).getByRole('region', { name: 'Resolution' })
+
+describe('status tokens', () => {
+    afterEach(() => {
+        cleanup()
+    })
+
+    beforeEach(() => {
+        localStorage.clear()
+    })
+
+    it('shows the permanent statuses and 3 empty slots', async () => {
+        await start('Maelling')
+        expect(within(panel()).getByText('Gain 1 Chronicle point')).toBeInTheDocument()
+        expect(within(panel()).getByText('Lose 2 health')).toBeInTheDocument()
+        expect(slots()).toEqual(['Empty', 'Empty', 'Empty'])
+    })
+
+    it('pushes the tokens right, discards the one out of the third slot, and removes one', async () => {
+        const user = await start('Maelling')
+        await addStatus(user, 'Lose 1 defense')
+        // The picker closes and the focus goes back to Add status.
+        expect(within(panel()).queryByRole('group', { name: 'Add status' })).toBeNull()
+        expect(within(panel()).getByRole('button', { name: 'Add status' })).toHaveFocus()
+        await addStatus(user, 'Gain 1 defense')
+        await addStatus(user, 'Deal −1 attack')
+        expect(slots()).toEqual(['Deal −1 attack', 'Gain 1 defense', 'Lose 1 defense'])
+
+        // With a full track, the picker names the token that the next one discards.
+        await user.click(within(panel()).getByRole('button', { name: 'Add status' }))
+        expect(within(panel()).getByText(/Lose 1 defense leaves the track/)).toBeInTheDocument()
+        await user.click(
+            within(within(panel()).getByRole('group', { name: 'Add status' })).getByRole('button', {
+                name: 'Gain 1 health'
+            })
+        )
+        expect(slots()).toEqual(['Gain 1 health', 'Deal −1 attack', 'Gain 1 defense'])
+        expect(within(panel()).getByText(/Lose 1 defense discarded/)).toHaveAttribute(
+            'aria-live',
+            'polite'
+        )
+
+        await user.click(within(panel()).getByRole('button', { name: 'Remove Deal −1 attack' }))
+        expect(slots()).toEqual(['Gain 1 health', 'Gain 1 defense', 'Empty'])
+        // The focus goes to the token that took its slot.
+        expect(within(panel()).getByRole('button', { name: 'Remove Gain 1 defense' })).toHaveFocus()
+        expect(loadAppData().campaigns[0]?.characters[0]?.statuses).toEqual([
+            { aspect: 'health', side: 'positive' },
+            { aspect: 'defense', side: 'positive' }
+        ])
+
+        await user.click(
+            screen.getByRole('button', { name: 'Undo Maelling: status token removal' })
+        )
+        expect(slots()).toEqual(['Gain 1 health', 'Deal −1 attack', 'Gain 1 defense'])
+        await user.click(screen.getByRole('button', { name: 'Undo Maelling: status token' }))
+        expect(slots()).toEqual(['Deal −1 attack', 'Gain 1 defense', 'Lose 1 defense'])
+    })
+
+    it('closes the picker with Escape and gives the focus back to Add status', async () => {
+        const user = await start('Maelling')
+        await user.click(within(panel()).getByRole('button', { name: 'Add status' }))
+        const picker = within(panel()).getByRole('group', { name: 'Add status' })
+        expect(within(picker).getByRole('button', { name: 'Gain 1 health' })).toHaveFocus()
+        await user.keyboard('{Escape}')
+        expect(within(panel()).queryByRole('group', { name: 'Add status' })).toBeNull()
+        expect(within(panel()).getByRole('button', { name: 'Add status' })).toHaveFocus()
+    })
+
+    it('clears every token at the end of the adventure', async () => {
+        const user = await start('Maelling')
+        await addStatus(user, 'Gain 1 health')
+        await user.click(screen.getByRole('button', { name: 'End adventure' }))
+        await user.click(screen.getByRole('button', { name: 'Confirm end adventure' }))
+        expect(slots()).toEqual(['Empty', 'Empty', 'Empty'])
+    })
+})
+
+describe('statuses at the start of resolution', () => {
+    // Lydana's bag, in the order of the bag: 2 Earth, 2 Fire, 3 Water, 3 Wind, 5 Dark.
+    // A random source of 0 draws the first rune of the bag, 0.99 the last one.
+    let random: MockInstance<() => number>
+
+    beforeEach(() => {
+        localStorage.clear()
+        random = vi.spyOn(Math, 'random').mockReturnValue(0)
+    })
+
+    afterEach(() => {
+        random.mockRestore()
+        cleanup()
+    })
+
+    const withTokens = async () => {
+        const user = await start('Lydana')
+        await addStatus(user, 'Lose 1 health')
+        await addStatus(user, 'Gain 1 Chronicle point')
+        await addStatus(user, 'Deal +1 attack')
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
+        return user
+    }
+
+    it('triggers the positive statuses with 3 runes or fewer, and undoes them in one step', async () => {
+        const user = await withTokens()
+        // Earth, Earth, Fire: no rune on the Miss track.
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Stop drawing' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Start resolution' }))
+
+        // Gain 1 Chronicle point twice: the permanent status and the token.
+        expect(within(resolution()).getByText('Gain 2 Chronicle points')).toBeInTheDocument()
+        expect(
+            within(resolution()).getByText('Each Attack deals +1, for the rest of the combat')
+        ).toBeInTheDocument()
+        expect(within(resolution()).queryByText(/health/)).toBeNull()
+        expect(within(healthTrack('Chronicle points')).getByText('2 / 12')).toBeInTheDocument()
+        expect(within(healthTrack('Health')).getByText('8 / 8')).toBeInTheDocument()
+
+        await user.click(screen.getByRole('button', { name: 'Undo Lydana: start of resolution' }))
+        expect(within(healthTrack('Chronicle points')).getByText('0 / 12')).toBeInTheDocument()
+        expect(slots()).toEqual(['Deal +1 attack', 'Gain 1 Chronicle point', 'Lose 1 health'])
+    })
+
+    it('triggers the negative statuses with 5 runes, the permanent Lose 2 health included', async () => {
+        const user = await withTokens()
+        // 3 Dark runes, then Dark, Dark, Wind: the Miss track is full.
+        random.mockReturnValue(0.99)
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Start resolution' }))
+
+        expect(within(resolution()).getByText('Lose 3 health')).toBeInTheDocument()
+        expect(within(resolution()).queryByText(/Attack/)).toBeNull()
+        expect(within(healthTrack('Health')).getByText('5 / 8')).toBeInTheDocument()
+        expect(within(healthTrack('Chronicle points')).getByText('0 / 12')).toBeInTheDocument()
+    })
+})

@@ -17,7 +17,7 @@ import { canDrawGroup, drawGroup, planningOf } from '../../src/domain/combat'
 import { chooseFeats, FEAT_HAND_SIZE } from '../../src/domain/feat-deck'
 import { changeXp, featName, levelUp } from '../../src/domain/progress'
 import { reducer, type Action } from '../../src/store/reducer'
-import type { AppData, Campaign, CampaignCharacter, FeatCardId } from '../../src/types'
+import type { AppData, Campaign, CampaignCharacter, FeatCardId, StatusToken } from '../../src/types'
 
 export { STORAGE_KEY } from '../../src/store/storage'
 
@@ -284,6 +284,63 @@ const sharedCampaign = (): Table => {
         })
 }
 
+/** Adds status tokens to a hero, one by one: the last one ends in the leftmost slot (R p.20). */
+const addTokens = (table: Table, name: string, tokens: StatusToken[]): Table => {
+    for (const token of tokens)
+        table.act(name, (ids) => ({ type: 'character/status-add', ...ids, token }))
+    return table
+}
+
+/**
+ * Status tokens: Volgr with a full track (Gain 1 defense, Lose 1 health, Deal +1 attack, from the
+ * right), Lydana with Lose 1 Chronicle point, Maelling with none. Volgr is active.
+ */
+const statusTokens = (): Table => {
+    const table = new Table('Winter of Giants', [hero(Lydana), hero(Volgr), hero(Maelling)])
+    addTokens(table, Volgr, [
+        { aspect: 'defense', side: 'positive' },
+        { aspect: 'health', side: 'negative' },
+        { aspect: 'attack', side: 'positive' }
+    ])
+    addTokens(table, Lydana, [{ aspect: 'chronicle', side: 'negative' }])
+    return table.act(Volgr, (ids) => ({ type: 'character/select', ...ids }))
+}
+
+/**
+ * Lydana and Volgr after Start resolution, with status tokens. Volgr's Miss track is full: Lose 2
+ * health, Lose 1 health and Lose 1 defense trigger. Lydana stopped with 1 rune on it: Gain 1
+ * Chronicle point twice and Deal +1 attack trigger.
+ */
+const statusResolution = (): Table => {
+    const table = new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
+    addTokens(table, Volgr, [
+        { aspect: 'attack', side: 'positive' },
+        { aspect: 'defense', side: 'negative' },
+        { aspect: 'health', side: 'negative' }
+    ])
+    addTokens(table, Lydana, [
+        { aspect: 'chronicle', side: 'positive' },
+        { aspect: 'attack', side: 'positive' }
+    ])
+    const volgr = table.character(Volgr).id
+    table
+        .act(Lydana, (ids) => ({
+            type: 'combat/start',
+            combatId: 'region',
+            ...ids,
+            others: [volgr]
+        }))
+        .placeGroup(Lydana, [Earth, Dark, Fire])
+        .act(Lydana, (ids) => ({ type: 'combat/stop', ...ids }))
+        .placeGroup(Volgr, [Dark, Dark, Dark])
+        .placeGroup(Volgr, [Dark, Dark, Water])
+    return table.dispatch({
+        type: 'combat/resolve',
+        campaignId: table.campaignId,
+        combatId: 'region'
+    })
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
     'two-heroes': {
         description: 'A new campaign with Lydana and Volgr, nothing played yet.',
@@ -386,6 +443,19 @@ export const SCENARIOS: Record<string, Scenario> = {
         build: () =>
             healthTracks()
                 .act(Lydana, (ids) => ({ type: 'character/select', ...ids }))
+                .state()
+    },
+    'statuses': {
+        description:
+            'Status tokens: Volgr with a full track, Lydana with 1 token, Maelling with none. Volgr active.',
+        build: () => statusTokens().state()
+    },
+    'statuses-resolution': {
+        description:
+            'Lydana and Volgr after Start resolution with status tokens: health, Chronicle points, attack and defense effects.',
+        build: () =>
+            statusResolution()
+                .act(Volgr, (ids) => ({ type: 'character/select', ...ids }))
                 .state()
     },
     'level-up': {

@@ -2295,6 +2295,149 @@ kbd {
     text-transform: uppercase;
 }
 
+/* The status track of the hero dashboard: 2 permanent statuses and 3 slots (R p.20). */
+.hero-statuses {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding: 8px 8px 8px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: rgb(255 255 255 / 2%);
+}
+
+.status-row {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.hero-statuses .section-kicker {
+    margin: 0;
+}
+
+.status-permanent,
+.status-slots {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.status-slot {
+    display: flex;
+    min-height: 34px;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 2px 2px 4px;
+    border: 1px dashed var(--color-border-strong);
+    border-radius: 10px;
+}
+
+.status-token {
+    padding: 3px 8px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-token.is-positive,
+.status-choice.is-positive {
+    border-color: var(--color-miss-positive-border);
+    background: var(--color-miss-positive-fill);
+    color: var(--color-miss-positive);
+}
+
+.status-token.is-negative,
+.status-choice.is-negative {
+    border-color: var(--color-miss-negative-border);
+    background: var(--color-miss-negative-fill);
+    color: var(--color-miss-negative);
+}
+
+.status-token.is-permanent {
+    border-style: double;
+    border-width: 3px;
+}
+
+.status-empty {
+    padding: 3px 8px;
+    color: var(--color-dim);
+    font-size: 0.75rem;
+}
+
+.status-remove {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--color-muted);
+    font: inherit;
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.status-remove:hover,
+.status-remove:focus-visible {
+    background: rgb(255 255 255 / 7%);
+    color: var(--color-text);
+}
+
+.status-picker {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+}
+
+.status-picker-note {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.78rem;
+}
+
+.status-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.status-choice {
+    min-height: 34px;
+    padding: 4px 10px;
+    border: 1px solid;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.status-choice:focus-visible {
+    outline: 2px solid var(--color-gold-bright);
+    outline-offset: 2px;
+}
+
+.status-news {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.75rem;
+}
+
+.status-news:empty {
+    display: none;
+}
+
 .switch-health {
     color: var(--color-muted);
     font-size: 0.66rem;
