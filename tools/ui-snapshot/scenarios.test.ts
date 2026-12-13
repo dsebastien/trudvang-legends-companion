@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { combatPhase, isPlanningOver, MISS_TRACK_SIZE, planningOf } from '../../src/domain/combat'
-import { canLevelUp, classOf, featName } from '../../src/domain/progress'
+import {
+    canChooseUltimate,
+    canLevelUp,
+    classOf,
+    featName,
+    ultimateCards
+} from '../../src/domain/progress'
 import { healthOf, isDefeated, maxHealthOf } from '../../src/domain/health'
 import { parseAppData } from '../../src/store/storage'
 import { encodeShare, shareUrl } from '../../src/store/share'
@@ -210,6 +216,20 @@ describe('UI snapshot scenarios', () => {
             { card: 'hero-0', slot: 1 }
         ])
         expect(planning?.toPlace.map((rune) => rune.type)).toEqual([RuneType.Fire])
+    })
+
+    it('ultimate-choice: Maelling (active) has every feat at Level II and no Ultimate feat', () => {
+        const campaign = onlyCampaign('ultimate-choice')
+        const maelling = campaign.characters.find((character) => character.name === 'Maelling')
+        if (!maelling) throw new Error('No Maelling')
+        expect(campaign.activeCharacterId).toBe(maelling.id)
+        expect(maelling.progress.feats).toHaveLength(8)
+        expect(maelling.progress.feats.every((feat) => feat.level === 'II')).toBe(true)
+        expect(maelling.progress.ultimate).toBeNull()
+        expect(campaign.combats).toEqual([])
+        expect(canChooseUltimate(maelling.progress)).toBe(true)
+        expect(classOf(maelling.progress, maelling.template)).toBe('Ranger')
+        expect(ultimateCards(maelling.progress, maelling.template)).toHaveLength(2)
     })
 
     it('health: Volgr hurt with Chronicle points, Lydana defeated, Ulf with no max health', () => {

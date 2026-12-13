@@ -487,6 +487,26 @@ export const SCENARIOS: Record<string, Scenario> = {
                 .state()
         }
     },
+    'ultimate-choice': {
+        description:
+            'Maelling (Ranger) with all 8 feats at Level II and no Ultimate feat: the Ultimate choice panel.',
+        build: () => {
+            const table = new Table('Winter of Giants', [hero(Lydana), hero(Maelling)])
+            const { progress } = table.character(Maelling)
+            return table
+                .act(Maelling, (ids) => ({
+                    type: 'character/progress',
+                    ...ids,
+                    progress: {
+                        ...progress,
+                        feats: progress.feats.map((feat) => ({ ...feat, level: 'II' as const })),
+                        ultimate: null
+                    }
+                }))
+                .act(Maelling, (ids) => ({ type: 'character/select', ...ids }))
+                .state()
+        }
+    },
     'health': {
         description:
             'Health and Chronicle points: Volgr hurt with 3 points, Lydana defeated, Ulf with no max health.',
