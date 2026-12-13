@@ -93,6 +93,10 @@ A place on a feat card that takes one rune of a given type.
 **Dual slot**:
 A rune slot that takes a rune of either of 2 types.
 
+**Effect line**:
+One effect of a feat card at one level, in numbers and keywords: a fixed number, a cost, a condition or one option of a choice.
+_Avoid_: Card text, varies
+
 **Feat deck**:
 The feat cards of the hero at their current level, from which the hero draws 4 cards at each combat.
 

@@ -114,48 +114,40 @@ Slots (Level I and II; Legendary where it differs):
 
 18 Legendary cards have 3 slots (Sacrifice, Defense, Mighty Shot, Crippling Shot, Focus, Quick Shot, Gods' Hymn, Sweet Melody, Strike, Evasion, Assassination, Great Strike, Silence, Hand of Death, Healing Flood, Ghost Voices, True Sight and Vitner Blast). Every Ultimate card has 3 dual slots:
 
-| Ultimate card           | Class         | Type   | Slots              | Values kept                       |
-| ----------------------- | ------------- | ------ | ------------------ | --------------------------------- |
-| Ultimate Charged Strike | Warrior       | Attack | 3 x Earth or Fire  | 3 damage per Attack, varies       |
-| Ultimate Charged Block  | Warrior       | Block  | 3 x Earth or Fire  | Block 5, varies                   |
-| Ultimate Multi-Shot     | Ranger        | Attack | 3 x Earth or Fire  | 2 damage, 3 times, varies         |
-| Ultimate Charged Shot   | Ranger        | Attack | 3 x Earth or Water | Fast, 6 damage, varies            |
-| Ultimate Sonata         | Bard          | Skill  | 3 x Earth or Wind  | varies                            |
-| Ultimate Resting Song   | Bard          | Skill  | 3 x Earth or Wind  | varies                            |
-| Ultimate Uppercut       | Rogue         | Attack | 3 x Earth or Fire  | varies                            |
-| Ultimate Shiv           | Rogue         | Attack | 3 x Earth or Fire  | 5 damage, varies                  |
-| Ultimate Healing Nova   | Dimwalker     | Skill  | 3 x Water or Wind  | varies                            |
-| Ultimate Discharge      | Dimwalker     | Skill  | 3 x Water or Wind  | 3 damage per status token, varies |
-| Ultimate Sustain        | Vitner Weaver | Skill  | 3 x Earth or Water | varies                            |
-| Ultimate Invigoration   | Vitner Weaver | Skill  | 3 x Water or Wind  | varies                            |
+| Ultimate card           | Class         | Type   | Slots              |
+| ----------------------- | ------------- | ------ | ------------------ |
+| Ultimate Charged Strike | Warrior       | Attack | 3 x Earth or Fire  |
+| Ultimate Charged Block  | Warrior       | Block  | 3 x Earth or Fire  |
+| Ultimate Multi-Shot     | Ranger        | Attack | 3 x Earth or Fire  |
+| Ultimate Charged Shot   | Ranger        | Attack | 3 x Earth or Water |
+| Ultimate Sonata         | Bard          | Skill  | 3 x Earth or Wind  |
+| Ultimate Resting Song   | Bard          | Skill  | 3 x Earth or Wind  |
+| Ultimate Uppercut       | Rogue         | Attack | 3 x Earth or Fire  |
+| Ultimate Shiv           | Rogue         | Attack | 3 x Earth or Fire  |
+| Ultimate Healing Nova   | Dimwalker     | Skill  | 3 x Water or Wind  |
+| Ultimate Discharge      | Dimwalker     | Skill  | 3 x Water or Wind  |
+| Ultimate Sustain        | Vitner Weaver | Skill  | 3 x Earth or Water |
+| Ultimate Invigoration   | Vitner Weaver | Skill  | 3 x Water or Wind  |
 
-## Feat values
+## Effect lines
 
-Numbers per level (damage, block; "thorns" is the damage to the attacker):
+Each card level shows every effect of the card as short lines, in our own words, never the card text:
 
-| Feat           | Level I                          | Level II                         | Legendary                        |
-| -------------- | -------------------------------- | -------------------------------- | -------------------------------- |
-| Crush          | 4 damage                         | 5 damage                         | 6 damage, varies                 |
-| Defense        | Block 2                          | Block 3                          | Block 4                          |
-| Quick Shot     | Fast, 3 damage                   | Fast, 4 damage                   | Fast, 5 damage                   |
-| Dodge          | Block 2                          | Block 3                          | Block 4                          |
-| Parry          | Block 1, thorns 2                | Block 2, thorns 3                | Block 3, thorns 5                |
-| Sacrifice      | 2 damage per health lost, varies | 3 damage per health lost, varies | 3 damage per health lost, varies |
-| Shield Bash    | varies                           | varies                           | varies                           |
-| Crippling Shot | 3 damage, varies                 | 4 damage, varies                 | 5 damage, varies                 |
-| Strike         | 3 damage                         | 4 damage                         | 5 damage                         |
-| Battle Chant   | Block 2                          | Block 3                          | Block 5                          |
-| Evasion        | Block 2, varies                  | Block 3, varies                  | Block 4, varies                  |
-| Assassination  | 2 damage                         | 4 damage                         | 6 damage                         |
-| Shadowstep     | Fast, 2 damage, varies           | Fast, 3 damage, varies           | Fast, 4 damage, varies           |
-| Jump           | Block 2                          | Block 3                          | Block 4                          |
-| Great Strike   | 5 damage                         | 5 damage, varies                 | 5 damage                         |
-| Hand of Death  | 3 damage, varies                 | 4 damage, varies                 | 5 damage, varies                 |
-| Soul Shatter   | 3 damage                         | 4 damage                         | 6 damage                         |
-| Dark Tendrils  | 1 damage, 2 times, varies        | 2 damage, 2 times, varies        | 3 damage, 2 times, varies        |
-| Vitner Blast   | 4 damage                         | 5 damage, varies                 | 6 damage, varies                 |
-| Mud Wall       | Block 2                          | Block 2, varies                  | Block 3, varies                  |
+- The fixed numbers come first, on one line: Fast, the damage (with its unit when it is not flat: per health lost, up to a cap, a number of times), the block and the damage to the attacker ("Block 1 · 2 damage to the attacker").
+- A cost reads "N Chronicle points: effect". A condition reads "If ...: effect". A line that starts with "Or" is the other option of the line above it.
+- An Ultimate card shows its 2 options: the Chronicle points per rune, or the effect paid with 2 Chronicle points or 3 runes of one type. Its numbers belong to the second option, so they show only in that line.
 
-The Skills (Shieldwall, Mighty Shot, Tracking, Focus, Gods' Hymn, Mocking Song, Brave Ballad, Sweet Melody, Energy, Troll's Strength, Silence, Lindwurm's Blood, Healing Flood, Vitner Focus, Ghost Voices, True Sight) have no value in the catalog: their effects are card text. "Varies" marks a damage or a block that depends on a choice or a condition (health lost, the amount blocked, a bonus when a token is discarded or Chronicle points are spent). The number kept is the base or per-unit one, shown with its unit ("per health lost", "per Attack", "3 times"). The Ultimate cards are always "varies".
+The catalog keeps the fixed numbers apart (damage, block, damage to the attacker, Fast, the unit, the cap and the number of times), so later work can compute with them. A number that depends on a cost, a condition or a choice stays in its line only.
+
+The lines of every card live in the catalog, `src/data/feats.ts`, written from the owner's cards (batches 1 to 14 on issue 30). A few examples:
+
+- Legendary Crush: "6 damage" and "1 Chronicle point: +2 damage" (a cost).
+- Shadowstep II: "Fast · 3 damage" and "If exhausted: +3 damage" (a condition).
+- Troll's Strength: "1 Attack of any hero: +2 damage" and "Or 1 Chronicle point: +3 damage" (a choice).
+- Sacrifice: "2 damage per health lost, up to 3" (a unit and a cap). Dark Tendrils: "1 damage, 2 times" (a number of times) and "2 Chronicle points: 1 more damage".
+- Healing Flood II, a Skill: "Any 1 hero gains 3 health".
+- Ultimate Uppercut: "1 Chronicle point per Fire rune" and "Or 2 Chronicle points, or 3 Fire runes: exhaust, defeat 1 non-Boss enemy".
+
+A status token printed half blue and half red on a card is a token of either side (Legendary Crippling Shot, Legendary Focus). Crippling Shot Level I discards a positive status token (blue on the card, R p.7), where Level II discards a negative one (red). Hand of Death keeps its fixed damage at every level: the defeat is the conditional part. Shield Bash has no fixed damage: it deals the amount blocked. The players apply the effects at the table: the app shows them and does not compute them.
 
 Every hero of the core box and every class of the core box has its cards in the catalog. The rulebook examples name 4 feats of Lydana (Soul Shatter, Lindwurm's Blood, Troll's Strength and Silence, R p.25, p.32, p.33): the owner's cards settle it. Troll's Strength, Silence and Lindwurm's Blood are hero feats of Lydana, and Soul Shatter is a class feat of the Dimwalker. The 2019 Kickstarter class spotlights show prototype hands whose names differ from the final cards, so the app does not use them. Heroes of the expansions and custom heroes have no card in the catalog: players type the names from their cards.
