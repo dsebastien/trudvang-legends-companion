@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import {
     abilityLine,
     enemyKindFrom,
@@ -85,6 +85,12 @@ const KindForm = ({ label, initial, onSave, onCancel }: FormProps) => {
         <form
             className='enemy-kind-form'
             aria-label={label}
+            onKeyDown={(event) => {
+                // Escape closes the form, as it closes the picker of a combat.
+                if (event.key !== 'Escape') return
+                event.preventDefault()
+                onCancel()
+            }}
             onSubmit={(event) => {
                 event.preventDefault()
                 if (kind) onSave(kind)
@@ -193,6 +199,27 @@ const EnemyKindsPanel = ({ campaign }: { campaign: Campaign }) => {
     const [, dispatch] = useContext(AppContext)
     // The kind being edited, 'new' for the form of a new kind, or null.
     const [editing, setEditing] = useState<string | null>(null)
+    const heading = useRef<HTMLHeadingElement>(null)
+    const newButton = useRef<HTMLButtonElement>(null)
+    const editButtons = useRef(new Map<string, HTMLButtonElement>())
+    // Where the focus goes after the next render: the Edit button of a kind whose form closed,
+    // "New enemy kind" after its form closed, or the heading after a removal.
+    const focusNext = useRef<{ edit: string } | 'new' | 'heading' | null>(null)
+    useEffect(() => {
+        const next = focusNext.current
+        if (!next) return
+        focusNext.current = null
+        if (next === 'heading') heading.current?.focus()
+        // With 50 kinds, "New enemy kind" is off: the heading takes the focus instead.
+        else if (next === 'new')
+            (newButton.current?.disabled === false ? newButton : heading).current?.focus()
+        else editButtons.current.get(next.edit)?.focus()
+    })
+    /** Closes the form; the focus goes back to the button that opened it. */
+    const close = (focus: { edit: string } | 'new') => {
+        setEditing(null)
+        focusNext.current = focus
+    }
     const kinds = campaign.enemyKinds
     const full = kinds.length >= MAX_ENEMY_KINDS
     const campaignId = campaign.id
@@ -202,7 +229,9 @@ const EnemyKindsPanel = ({ campaign }: { campaign: Campaign }) => {
             <div className='panel-heading'>
                 <div>
                     <span className='section-kicker'>Whole campaign</span>
-                    <h2 id='enemy-kinds-heading'>Enemy kinds</h2>
+                    <h2 id='enemy-kinds-heading' ref={heading} tabIndex={-1}>
+                        Enemy kinds
+                    </h2>
                 </div>
                 <span className='panel-count'>
                     {kinds.length} {kinds.length === 1 ? 'kind' : 'kinds'}
@@ -235,10 +264,10 @@ const EnemyKindsPanel = ({ campaign }: { campaign: Campaign }) => {
                                             kindId: kind.id,
                                             kind: input
                                         })
-                                        setEditing(null)
+                                        close({ edit: kind.id })
                                     }}
                                     onCancel={() => {
-                                        setEditing(null)
+                                        close({ edit: kind.id })
                                     }}
                                 />
                             </li>
@@ -268,6 +297,10 @@ const EnemyKindsPanel = ({ campaign }: { campaign: Campaign }) => {
                                         type='button'
                                         className='button button-quiet button-small'
                                         aria-label={`Edit ${kind.name}`}
+                                        ref={(button) => {
+                                            if (button) editButtons.current.set(kind.id, button)
+                                            else editButtons.current.delete(kind.id)
+                                        }}
                                         onClick={() => {
                                             setEditing(kind.id)
                                         }}
@@ -285,6 +318,7 @@ const EnemyKindsPanel = ({ campaign }: { campaign: Campaign }) => {
                                                 : undefined
                                         }
                                         onClick={() => {
+                                            focusNext.current = 'heading'
                                             dispatch({
                                                 type: 'enemy-kind/remove',
                                                 campaignId,
@@ -311,15 +345,16 @@ const EnemyKindsPanel = ({ campaign }: { campaign: Campaign }) => {
                     initial={EMPTY}
                     onSave={(input) => {
                         dispatch({ type: 'enemy-kind/add', campaignId, kind: input })
-                        setEditing(null)
+                        close('new')
                     }}
                     onCancel={() => {
-                        setEditing(null)
+                        close('new')
                     }}
                 />
             ) : (
                 <div className='toolbar enemy-kinds-toolbar'>
                     <button
+                        ref={newButton}
                         type='button'
                         className='button button-secondary button-small'
                         disabled={full}

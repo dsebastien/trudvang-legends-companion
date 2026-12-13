@@ -147,4 +147,76 @@ describe('enemies', () => {
         expect(planning().queryByRole('region', { name: 'Enemies' })).toBeNull()
         expect(planning().getByRole('button', { name: 'Enemies defeated' })).toBeInTheDocument()
     })
+
+    it('gives the focus back to the enemy after an attack, a Cancel or Escape', async () => {
+        const user = await start()
+        await addKind(user, { name: 'Draugr', health: 5, attack: 3, defense: 2 })
+        await startCombat(user, { Draugr: 2 })
+        const attackButton = () =>
+            enemy('Draugr 1').getByRole('button', { name: 'Attack Draugr 1' })
+
+        await user.click(attackButton())
+        expect(enemy('Draugr 1').getByLabelText('Attack total')).toHaveFocus()
+        await user.click(enemy('Draugr 1').getByRole('button', { name: 'Cancel' }))
+        expect(attackButton()).toHaveFocus()
+
+        await user.click(attackButton())
+        await user.keyboard('{Escape}')
+        expect(enemy('Draugr 1').queryByLabelText('Attack total')).toBeNull()
+        expect(attackButton()).toHaveFocus()
+
+        await user.click(attackButton())
+        await user.keyboard('6{Enter}')
+        expect(enemy('Draugr 1').getByText('Health 1/5')).toBeInTheDocument()
+        expect(attackButton()).toHaveFocus()
+    })
+
+    it('gives the focus to the Enemies heading when an enemy falls', async () => {
+        const user = await start()
+        await addKind(user, { name: 'Draugr', health: 5, attack: 3, defense: 2 })
+        await startCombat(user, { Draugr: 2 })
+        const heading = () => enemies().getByRole('heading', { name: /Enemies/ })
+
+        await user.click(enemy('Draugr 2').getByRole('button', { name: 'Defeat Draugr 2' }))
+        expect(heading()).toHaveFocus()
+
+        await user.click(enemy('Draugr 1').getByRole('button', { name: 'Attack Draugr 1' }))
+        await user.keyboard('9{Enter}')
+        expect(enemy('Draugr 1').getByText('Defeated')).toBeInTheDocument()
+        expect(heading()).toHaveFocus()
+    })
+
+    it('gives the focus back to Edit or New enemy kind when a kind form closes', async () => {
+        const user = await start()
+        const newButton = () => kindsPanel().getByRole('button', { name: 'New enemy kind' })
+        await user.click(newButton())
+        await user.keyboard('{Escape}')
+        expect(kindsPanel().queryByRole('form', { name: 'New enemy kind' })).toBeNull()
+        expect(newButton()).toHaveFocus()
+
+        await addKind(user, { name: 'Draugr', health: 5, attack: 3, defense: 2 })
+        expect(newButton()).toHaveFocus()
+
+        const edit = () => kindsPanel().getByRole('button', { name: 'Edit Draugr' })
+        await user.click(edit())
+        await user.click(
+            within(kindsPanel().getByRole('form', { name: 'Edit Draugr' })).getByRole('button', {
+                name: 'Save'
+            })
+        )
+        expect(edit()).toHaveFocus()
+        await user.click(edit())
+        await user.click(
+            within(kindsPanel().getByRole('form', { name: 'Edit Draugr' })).getByRole('button', {
+                name: 'Cancel'
+            })
+        )
+        expect(edit()).toHaveFocus()
+        await user.click(edit())
+        await user.keyboard('{Escape}')
+        expect(edit()).toHaveFocus()
+
+        await user.click(kindsPanel().getByRole('button', { name: 'Remove Draugr' }))
+        expect(kindsPanel().getByRole('heading', { name: 'Enemy kinds' })).toHaveFocus()
+    })
 })
