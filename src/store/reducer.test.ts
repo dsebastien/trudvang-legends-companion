@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RuneType } from '../enums'
+import { CharacterName, RuneType } from '../enums'
 import { DEFAULT_CHARACTERS } from '../k'
 import { countOf, isBagConsistent, pickRunes } from '../domain/bag'
 import { allRunes } from '../domain/bag-contents'
@@ -10,7 +10,10 @@ import {
     MAX_UNDO_ENTRIES,
     newId
 } from '../domain/campaign'
+import { featFillChance } from '../domain/combat'
+import { featCardView, handFeats } from '../domain/feat-deck'
 import { isDefeated } from '../domain/health'
+import { emptySlots, isActive } from '../domain/rune-slots'
 import { totalDrawn } from '../domain/luck'
 import { changeXp, levelUp, renameFeat } from '../domain/progress'
 import type { AppData, FeatCardId, FeatLevel, Progress, StatusToken } from '../types'
@@ -1504,7 +1507,7 @@ describe('reducer feat cards', () => {
         expect(reducer(slots, { type: 'combat/move', ...b, from: 'miss', index: 0 })).toBe(slots)
     })
 
-    it('never leaves runes to place stuck when a card loses its slot data in the middle', () => {
+    it('never leaves runes to place stuck when a typed name loses the slot data in the middle (a level up is not a loss)', () => {
         const { state, b } = party()
         const { Earth, Water } = RuneType
         // Maelling holds Focus (Water, Earth): Earth and Water wait to be placed.
@@ -1535,28 +1538,26 @@ describe('reducer feat cards', () => {
             progress: levelUp(progressOf(withXp), 'hero-3', { id: 'up', at: 'now' }, 'Focus'),
             undoKind: 'level-up'
         })
-        // A level up keeps the slots of Focus (Level II): the runes still wait for a slot.
+        // A level up changes no card in hand: the runes still wait for a slot.
         expect(planningOf(upgraded, b.characterId)?.toPlace).toHaveLength(2)
-        for (const lost of [renamed]) {
-            let next = lost
-            for (let tap = 0; tap < 2; tap++)
-                next = reducer(next, {
-                    type: 'combat/place',
-                    ...b,
-                    source: { from: 'toPlace', index: 0 },
-                    to: null
-                })
-            expect(planningOf(next, b.characterId)).toMatchObject({
-                toPlace: [],
-                onFeats: [
-                    { type: Earth, group: 1 },
-                    { type: Water, group: 1 }
-                ]
+        let next = renamed
+        for (let tap = 0; tap < 2; tap++)
+            next = reducer(next, {
+                type: 'combat/place',
+                ...b,
+                source: { from: 'toPlace', index: 0 },
+                to: null
             })
-            expect(
-                planningOf(reducer(next, { type: 'combat/stop', ...b }), b.characterId)?.stopped
-            ).toBe(true)
-        }
+        expect(planningOf(next, b.characterId)).toMatchObject({
+            toPlace: [],
+            onFeats: [
+                { type: Earth, group: 1 },
+                { type: Water, group: 1 }
+            ]
+        })
+        expect(
+            planningOf(reducer(next, { type: 'combat/stop', ...b }), b.characterId)?.stopped
+        ).toBe(true)
     })
 
     describe('cards at every level', () => {
@@ -1661,26 +1662,99 @@ describe('reducer feat cards', () => {
             })
         })
 
-        it('never moves or drops a rune already placed when the card levels up', () => {
-            const { state, b } = party()
-            let next = reducer(startDraw(state, b, ['hero-2']), {
-                type: 'combat/draw',
-                ...b,
-                runes: [Wind, Earth]
-            })
-            // Crippling Shot (Wind; Earth or Wind): the Wind rune goes on slot 0.
-            next = place(next, b, 'hero-2', 0)
-            const before = planningOf(next, b.characterId)
-            const upgraded = withProgress(next, b, (progress) => ({
-                ...progress,
-                feats: progress.feats.map((feat) =>
-                    feat.slot === 'hero-2' ? { ...feat, level: 'Legendary' as const } : feat
+        it.each([
+            {
+                name: CharacterName.Maelling,
+                card: 'hero-2',
+                runes: [Wind, Wind],
+                slots: [0, 1],
+                empty: 0,
+                legendary: 'Legendary Crippling Shot'
+            },
+            // Volgr has 1 Water rune: Water goes on slot 1 (Earth or Water) of Sacrifice II.
+            {
+                name: CharacterName.Volgr,
+                card: 'hero-1',
+                runes: [Water],
+                slots: [1],
+                empty: 1,
+                legendary: 'Legendary Sacrifice'
+            }
+        ] as const)(
+            'keeps $legendary out of the hand until the combat ends: a level up in a combat changes no card in hand',
+            ({ name, card, runes, slots, empty, legendary }) => {
+                const template = DEFAULT_CHARACTERS.find((item) => item.name === name)
+                if (!template) throw new Error(`No ${name}`)
+                const hero = characterFromTemplate(template)
+                const campaign = createCampaign('Winter', [hero])
+                const ids = { campaignId: campaign.id, characterId: hero.id }
+                const base = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+                // The card is drawn at Level II: its slot 1 takes 2 runes (Earth or the rune).
+                const second = withProgress(base, ids, atLevel('II'))
+                let next = reducer(startDraw(second, ids, [card]), {
+                    type: 'combat/draw',
+                    ...ids,
+                    runes: [...runes]
+                })
+                for (const slot of slots) next = place(next, ids, card, slot)
+                const before = planningOf(next, hero.id)
+                // A level up in the combat: the Legendary card changes the type of slot 1.
+                const upgraded = withProgress(next, ids, (progress) => ({
+                    ...progress,
+                    feats: progress.feats.map((feat) =>
+                        feat.slot === card ? { ...feat, level: 'Legendary' as const } : feat
+                    )
+                }))
+                const planning = planningOf(upgraded, hero.id)
+                const progress = heroOf(upgraded, hero.id)?.progress
+                if (!planning || !progress) throw new Error('No planning')
+                expect(planning.onFeats).toEqual(before?.onFeats)
+                // The card in hand keeps the slots and the level it was drawn with: the rune
+                // still fills its slot, so the card stays active (or short of the same slots)
+                // and the odds count the same empty slots.
+                const view = featCardView(
+                    card,
+                    progress,
+                    template.name,
+                    planning.featLevels?.[card]
                 )
-            }))
-            expect(planningOf(upgraded, b.characterId)?.onFeats).toEqual(before?.onFeats)
-            // The new third slot takes the next rune.
-            const placed = place(upgraded, b, 'hero-2', 1)
-            expect(planningOf(placed, b.characterId)?.onFeats).toHaveLength(2)
+                expect(view.level).toBe('II')
+                const [inHand] = handFeats(planning, progress, template.name)
+                if (!inHand) throw new Error('No card in hand')
+                expect(inHand.slots).toHaveLength(2)
+                expect(emptySlots(planning, inHand)).toHaveLength(empty)
+                expect(isActive(planning, inHand)).toBe(empty === 0)
+                if (empty === 0) expect(featFillChance([Earth, Fire], planning, inHand)).toBe(1)
+                // The next combat uses the new level.
+                let again = end(upgraded)
+                again = reducer(again, {
+                    type: 'combat/start',
+                    combatId: newId(),
+                    ...ids,
+                    featModes: { [hero.id]: 'pick' }
+                })
+                again = reducer(again, { type: 'combat/pick-feat', ...ids, card })
+                const next2 = planningOf(again, hero.id)
+                const progress2 = heroOf(again, hero.id)?.progress
+                if (!next2 || !progress2) throw new Error('No planning')
+                const [fresh] = handFeats(next2, progress2, template.name)
+                expect(fresh?.slots).toHaveLength(3)
+                expect(
+                    featCardView(card, progress2, template.name, next2.featLevels?.[card]).card
+                        ?.name
+                ).toBe(legendary)
+            }
+        )
+
+        it('reads a hand card with no stored level at the current level, as an old save', () => {
+            const { state, b } = party()
+            const legendary = withProgress(state, b, atLevel('Legendary'))
+            const started = startDraw(legendary, b, ['hero-0'])
+            const planning = planningOf(started, b.characterId)
+            const progress = heroOf(started, b.characterId)?.progress
+            if (!planning || !progress) throw new Error('No planning')
+            const { featLevels: _levels, ...old } = planning
+            expect(handFeats(old, progress, CharacterName.Maelling)[0]?.slots).toHaveLength(3)
         })
     })
 })

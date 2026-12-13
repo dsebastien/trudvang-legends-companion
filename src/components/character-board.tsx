@@ -15,6 +15,7 @@ import type {
     CampaignCharacter,
     FeatCardId,
     FeatMode,
+    FeatSlot,
     HeroPlanning,
     LogKind,
     SlotRef
@@ -237,7 +238,12 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     feats={{
                         mode: planning.featMode,
                         hand: planning.featCards.map((card) =>
-                            featCardView(card, character.progress, character.template)
+                            featCardView(
+                                card,
+                                character.progress,
+                                character.template,
+                                planning.featLevels?.[card as FeatSlot]
+                            )
                         ),
                         choices: heroFeatCards(character.progress).map((card) =>
                             featCardView(card, character.progress, character.template)

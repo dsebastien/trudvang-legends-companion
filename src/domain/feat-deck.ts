@@ -6,6 +6,7 @@ import type {
     FeatCardId,
     FeatDeck,
     FeatLevel,
+    FeatSlot,
     HeroPlanning,
     Progress
 } from '../types'
@@ -166,11 +167,41 @@ export const togglePickedFeat = (
         // A card that holds a rune keeps it (R p.19), and runes to place keep their free slots.
         const holds = planning.onFeats.some((rune) => rune.on?.card === card)
         if (holds || planning.toPlace.length > 0) return planning
-        return { ...planning, featCards: planning.featCards.filter((item) => item !== card) }
+        const kept = { ...planning, featCards: planning.featCards.filter((item) => item !== card) }
+        if (!planning.featLevels) return kept
+        const { [card as FeatSlot]: _dropped, ...featLevels } = planning.featLevels
+        return { ...kept, featLevels }
     }
     if (!heroFeatCards(progress).includes(card) || planning.featCards.length >= pickLimit(planning))
         return planning
-    return { ...planning, featCards: [...planning.featCards, card] }
+    return withHandLevels({ ...planning, featCards: [...planning.featCards, card] }, progress, [
+        card
+    ])
+}
+
+/** The level of each feat card, as the planning keeps it from the moment the card joined the hand. */
+export const levelsOfCards = (
+    cards: readonly FeatCardId[],
+    progress: Progress
+): Partial<Record<FeatSlot, FeatLevel>> => {
+    const levels: Partial<Record<FeatSlot, FeatLevel>> = {}
+    for (const card of cards) {
+        const feat = card === 'ultimate' ? undefined : progress.feats.find((f) => f.slot === card)
+        if (feat) levels[feat.slot] = feat.level
+    }
+    return levels
+}
+
+/** The planning with the cards given joined to its stored levels (at their current level). */
+export const withHandLevels = (
+    planning: HeroPlanning,
+    progress: Progress,
+    cards: readonly FeatCardId[]
+): HeroPlanning => {
+    const levels = levelsOfCards(cards, progress)
+    return Object.keys(levels).length === 0
+        ? planning
+        : { ...planning, featLevels: { ...planning.featLevels, ...levels } }
 }
 
 /** The cards in hand with their rune slots from the catalog, at their level, for the placement of runes. */
@@ -181,7 +212,9 @@ export const handFeats = (
 ): HandFeat[] =>
     planning.featCards.map((id) => ({
         id,
-        slots: featCardView(id, progress, template).card?.slots ?? null
+        slots:
+            featCardView(id, progress, template, planning.featLevels?.[id as FeatSlot]).card
+                ?.slots ?? null
     }))
 
 /** A feat card as the app shows it. */
@@ -193,12 +226,18 @@ export type FeatCardView = {
     card: FeatCard | null
 }
 
+/**
+ * The card of a feat card id. `level` is the level the card had when it joined the hand: it
+ * wins over the current level of the feat, which a level up in a combat may have changed.
+ */
 export const featCardView = (
     id: FeatCardId,
     progress: Progress,
-    template: CharacterName | null
+    template: CharacterName | null,
+    level?: FeatLevel
 ): FeatCardView => {
-    const feat = id === 'ultimate' ? undefined : progress.feats.find((item) => item.slot === id)
+    const current = id === 'ultimate' ? undefined : progress.feats.find((item) => item.slot === id)
+    const feat = current && level ? { ...current, level } : current
     if (!feat) {
         const card = ultimateCard(progress, template)
         return {

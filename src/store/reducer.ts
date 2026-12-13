@@ -43,6 +43,7 @@ import {
     drawnFeatCards,
     fullFeatDeck,
     handFeats,
+    withHandLevels,
     isFullFeatDeck,
     togglePickedFeat,
     withTrueFeatDeck
@@ -921,7 +922,13 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     })
                     const result = startPlanning(character.bag, character.id)
                     const { featDeck, featMode, featCards } = feat
-                    plannings.push({ ...result.planning, featMode, featCards })
+                    plannings.push(
+                        withHandLevels(
+                            { ...result.planning, featMode, featCards },
+                            character.progress,
+                            featCards
+                        )
+                    )
                     return {
                         ...character,
                         featDeck,
@@ -1055,11 +1062,15 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     if (!featDeck || !action.card) return null
                     return {
                         character: { ...character, featDeck },
-                        planning: {
-                            ...planning,
-                            extraFeats,
-                            featCards: [...planning.featCards, action.card]
-                        }
+                        planning: withHandLevels(
+                            {
+                                ...planning,
+                                extraFeats,
+                                featCards: [...planning.featCards, action.card]
+                            },
+                            character.progress,
+                            [action.card]
+                        )
                     }
                 }
             )

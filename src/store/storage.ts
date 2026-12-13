@@ -143,6 +143,7 @@ type FieldName =
     | 'test'
     | 'featMode'
     | 'featCards'
+    | 'featLevels'
     | 'extraFeats'
     | 'featDeck'
     | 'deck'
@@ -432,6 +433,7 @@ const parsePlanning = (
     if (!isRecord(value) || typeof value.characterId !== 'string' || !ids.has(value.characterId))
         return null
     const featCards = parseFeatCards(value.featCards)
+    const featLevels = parseFeatLevels(value.featLevels, featCards)
     // A rune on a slot of a card that is not in hand stays on a feat with no slot, on that card.
     const onFeats = parsePlaced(value.onFeats, true)?.map((rune): PlacedRune => {
         if (!rune.on || featCards.includes(rune.on.card)) return rune
@@ -470,8 +472,25 @@ const parsePlanning = (
         // A planning saved before feat cards: the players pick their cards, none picked yet.
         featMode: parseFeatMode(value.featMode),
         featCards,
+        ...featLevels,
         extraFeats: count(value.extraFeats)
     }
+}
+
+/**
+ * The level of each card in hand, kept since it joined the hand. Nothing for a combat saved
+ * before it (the current level applies), and levels of cards not in hand are dropped.
+ */
+const parseFeatLevels = (
+    value: unknown,
+    cards: readonly FeatCardId[]
+): { featLevels?: Partial<Record<FeatSlot, FeatLevel>> } => {
+    if (!isRecord(value)) return {}
+    const levels: Partial<Record<FeatSlot, FeatLevel>> = {}
+    for (const [slot, level] of Object.entries(value))
+        if (isFeatSlot(slot) && cards.includes(slot) && FEAT_LEVELS.includes(level as FeatLevel))
+            levels[slot] = level as FeatLevel
+    return { featLevels: levels }
 }
 
 const FEAT_MODES: FeatMode[] = ['draw', 'pick']
