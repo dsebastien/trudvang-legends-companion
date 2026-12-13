@@ -192,12 +192,12 @@ describe('feat deck', () => {
         const typed: Progress = {
             ...progress,
             feats: progress.feats.map((feat) =>
-                feat.slot === 'hero-0' ? { ...feat, customName: 'Soul Shatter' } : feat
+                feat.slot === 'hero-0' ? { ...feat, customName: 'Longbow' } : feat
             )
         }
         expect(featCardView('hero-0', typed, CharacterName.Lydana)).toEqual({
             id: 'hero-0',
-            name: 'Soul Shatter',
+            name: 'Longbow',
             level: 'I',
             card: null
         })

@@ -154,20 +154,69 @@ const battleChant = feat(
     [[Earth], [Earth, Water]],
     [{ block: 2 }, { block: 3 }, { block: 5 }]
 )
+const jump = feat(
+    'Jump',
+    'Block',
+    [[Earth], [Earth, Water]],
+    [{ block: 2 }, { block: 3 }, { block: 4 }]
+)
+const greatStrike = feat(
+    'Great Strike',
+    'Attack',
+    [[Fire], [Fire]],
+    [{ damage: 5 }, { damage: 5, varies: true }, { damage: 5 }],
+    [[Fire], [Fire], [Earth, Fire]]
+)
+const healingFlood = feat(
+    'Healing Flood',
+    'Skill',
+    [[Water], [Earth, Water]],
+    [none, none, none],
+    [[Water], [Earth], [Earth, Water]]
+)
+const soulShatter = feat(
+    'Soul Shatter',
+    'Attack',
+    [[Fire], [Fire, Wind]],
+    [{ damage: 3 }, { damage: 4 }, { damage: 6 }]
+)
+const vitnerBlast = feat(
+    'Vitner Blast',
+    'Attack',
+    [[Water], [Fire, Water]],
+    [{ damage: 4 }, { damage: 5, varies: true }, { damage: 6, varies: true }],
+    [[Water], [Fire, Water], [Fire, Water]]
+)
+const mudWall = feat(
+    'Mud Wall',
+    'Block',
+    [[Earth], [Earth, Water]],
+    [{ block: 2 }, { block: 2, varies: true }, { block: 3, varies: true }]
+)
 
 /**
- * Class feats and Ultimate cards from the photographed cards. The classes the owner has not
- * photographed yet (Dimwalker, Vitner Weaver, Rogue) are not in the catalog.
+ * Class feats and Ultimate cards from the photographed cards: the 6 classes of the core box.
  */
 export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
-    Bard: {
+    'Bard': {
         feats: [strike, strike, battleChant, battleChant],
         ultimates: [
             card('Ultimate Sonata', 'Skill', threeDual(Earth, Wind), varies),
             card('Ultimate Resting Song', 'Skill', threeDual(Earth, Wind), varies)
         ]
     },
-    Ranger: {
+    'Dimwalker': {
+        feats: [healingFlood, healingFlood, soulShatter, soulShatter],
+        ultimates: [
+            card('Ultimate Healing Nova', 'Skill', threeDual(Water, Wind), varies),
+            card('Ultimate Discharge', 'Skill', threeDual(Water, Wind), {
+                damage: 3,
+                per: 'status token',
+                varies: true
+            })
+        ]
+    },
+    'Ranger': {
         feats: [quickShot, quickShot, dodge, dodge],
         ultimates: [
             card('Ultimate Multi-Shot', 'Attack', threeDual(Earth, Fire), {
@@ -182,7 +231,21 @@ export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
             })
         ]
     },
-    Warrior: {
+    'Rogue': {
+        feats: [jump, jump, greatStrike, greatStrike],
+        ultimates: [
+            card('Ultimate Uppercut', 'Attack', threeDual(Earth, Fire), varies),
+            card('Ultimate Shiv', 'Attack', threeDual(Earth, Fire), { damage: 5, varies: true })
+        ]
+    },
+    'Vitner Weaver': {
+        feats: [vitnerBlast, vitnerBlast, mudWall, mudWall],
+        ultimates: [
+            card('Ultimate Sustain', 'Skill', threeDual(Earth, Water), varies),
+            card('Ultimate Invigoration', 'Skill', threeDual(Water, Wind), varies)
+        ]
+    },
+    'Warrior': {
         feats: [crush, crush, defense, defense],
         ultimates: [
             card('Ultimate Charged Strike', 'Attack', threeDual(Earth, Fire), {
@@ -205,7 +268,51 @@ export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
  * so they stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
-    [CharacterName.Briya]: { heroClass: 'Rogue', feats: [null, null, null, null] },
+    [CharacterName.Briya]: {
+        heroClass: 'Rogue',
+        feats: [
+            feat(
+                'Energy',
+                'Skill',
+                [
+                    [Earth, Fire],
+                    [Earth, Fire]
+                ],
+                [none, none, none]
+            ),
+            feat(
+                'Evasion',
+                'Block',
+                [[Earth], [Earth, Water]],
+                [
+                    { block: 2, varies: true },
+                    { block: 3, varies: true },
+                    { block: 4, varies: true }
+                ],
+                [[Earth], [Water], [Earth, Water]]
+            ),
+            feat(
+                'Assassination',
+                'Attack',
+                [
+                    [Fire, Wind],
+                    [Fire, Wind]
+                ],
+                [{ damage: 2 }, { damage: 4 }, { damage: 6 }],
+                threeDual(Fire, Wind)
+            ),
+            feat(
+                'Shadowstep',
+                'Attack',
+                [[Wind], [Earth]],
+                [
+                    { damage: 2, fast: true, varies: true },
+                    { damage: 3, fast: true, varies: true },
+                    { damage: 4, fast: true, varies: true }
+                ]
+            )
+        ]
+    },
     [CharacterName.Felerion]: {
         heroClass: 'Bard',
         feats: [
@@ -233,8 +340,67 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
             )
         ]
     },
-    [CharacterName.Kattly]: { heroClass: 'Vitner Weaver', feats: [null, null, null, null] },
-    [CharacterName.Lydana]: { heroClass: 'Dimwalker', feats: [null, null, null, null] },
+    [CharacterName.Kattly]: {
+        heroClass: 'Vitner Weaver',
+        feats: [
+            feat('Vitner Focus', 'Skill', [[Water], [Wind]], [none, none, none]),
+            feat(
+                'Ghost Voices',
+                'Skill',
+                [[Wind], [Earth, Wind]],
+                [none, none, none],
+                [[Wind], [Earth, Wind], [Earth]]
+            ),
+            feat(
+                'True Sight',
+                'Skill',
+                [
+                    [Water, Wind],
+                    [Water, Wind]
+                ],
+                [none, none, none],
+                threeDual(Water, Wind)
+            ),
+            feat(
+                'Dark Tendrils',
+                'Attack',
+                [[Fire], [Water]],
+                [
+                    { damage: 1, times: 2, varies: true },
+                    { damage: 2, times: 2, varies: true },
+                    { damage: 3, times: 2, varies: true }
+                ]
+            )
+        ]
+    },
+    [CharacterName.Lydana]: {
+        heroClass: 'Dimwalker',
+        feats: [
+            feat("Troll's Strength", 'Skill', [[Wind], [Fire, Wind]], [none, none, none]),
+            feat(
+                'Silence',
+                'Skill',
+                [
+                    [Water, Wind],
+                    [Water, Wind]
+                ],
+                [none, none, none],
+                threeDual(Water, Wind)
+            ),
+            feat("Lindwurm's Blood", 'Skill', [[Water], [Wind]], [none, none, none]),
+            feat(
+                'Hand of Death',
+                'Attack',
+                [[Earth], [Earth, Water]],
+                [
+                    { damage: 3, varies: true },
+                    { damage: 4, varies: true },
+                    { damage: 5, varies: true }
+                ],
+                [[Earth], [Water], [Earth, Water]]
+            )
+        ]
+    },
     [CharacterName.Maelling]: {
         heroClass: 'Ranger',
         feats: [

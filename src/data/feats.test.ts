@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CharacterName } from '../enums'
+import { CharacterName, RuneType } from '../enums'
 import { CLASS_FEATS, HERO_FEATS, type FeatLevels } from './feats'
 
 const heroFeats = (hero: CharacterName): FeatLevels[] =>
@@ -15,11 +15,20 @@ const allFeats = (): FeatLevels[] => [
     )
 ]
 
+const { Earth, Fire, Water, Wind } = RuneType
+
 describe('feat catalog data', () => {
-    it('holds 4 feats at 3 levels for Volgr, Maelling and Felerion, and for 3 classes', () => {
-        for (const hero of [CharacterName.Volgr, CharacterName.Maelling, CharacterName.Felerion])
-            expect(heroFeats(hero)).toHaveLength(4)
-        expect(Object.keys(CLASS_FEATS).sort()).toEqual(['Bard', 'Ranger', 'Warrior'])
+    it('holds 4 feats at 3 levels for each hero of the core box, and for the 6 classes', () => {
+        const core = ['Volgr', 'Maelling', 'Lydana', 'Kattly', 'Briya', 'Felerion'] as const
+        for (const hero of core) expect(heroFeats(CharacterName[hero])).toHaveLength(4)
+        expect(Object.keys(CLASS_FEATS).sort()).toEqual([
+            'Bard',
+            'Dimwalker',
+            'Ranger',
+            'Rogue',
+            'Vitner Weaver',
+            'Warrior'
+        ])
         for (const cls of Object.values(CLASS_FEATS)) {
             expect(cls?.feats.filter((item) => item !== null)).toHaveLength(4)
             expect(cls?.ultimates.filter((item) => item !== null)).toHaveLength(2)
@@ -35,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 9 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 18 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(9)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(18)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -48,5 +57,77 @@ describe('feat catalog data', () => {
         for (const cls of Object.values(CLASS_FEATS))
             for (const card of cls?.ultimates ?? [])
                 expect(card?.slots.map((slot) => slot.length)).toEqual([2, 2, 2])
+    })
+
+    it('holds the cards of Briya and the Rogue as on the owner photos', () => {
+        const [energy, evasion, assassination, shadowstep] = heroFeats(CharacterName.Briya)
+        expect(energy?.I.slots).toEqual([
+            [Earth, Fire],
+            [Earth, Fire]
+        ])
+        expect(evasion?.Legendary).toMatchObject({
+            name: 'Legendary Evasion',
+            slots: [[Earth], [Water], [Earth, Water]],
+            values: { block: 4, varies: true }
+        })
+        expect(assassination?.II.values).toEqual({ damage: 4 })
+        expect(shadowstep?.I.values).toEqual({ damage: 2, fast: true, varies: true })
+        const rogue = CLASS_FEATS['Rogue']
+        expect(rogue?.feats.map((feat) => feat?.I.name)).toEqual([
+            'Jump',
+            'Jump',
+            'Great Strike',
+            'Great Strike'
+        ])
+        expect(rogue?.feats[2]?.Legendary.slots).toHaveLength(3)
+        expect(rogue?.ultimates.map((card) => card?.name)).toEqual([
+            'Ultimate Uppercut',
+            'Ultimate Shiv'
+        ])
+    })
+
+    it('holds the cards of Lydana and the Dimwalker as on the owner photos', () => {
+        const [troll, silence, lindwurm, hand] = heroFeats(CharacterName.Lydana)
+        expect(troll?.I.slots).toEqual([[Wind], [Fire, Wind]])
+        expect(silence?.Legendary.slots).toEqual([
+            [Water, Wind],
+            [Water, Wind],
+            [Water, Wind]
+        ])
+        expect(lindwurm?.Legendary.slots).toHaveLength(2)
+        expect(hand?.II.values).toEqual({ damage: 4, varies: true })
+        expect(hand?.Legendary.slots).toEqual([[Earth], [Water], [Earth, Water]])
+        const dimwalker = CLASS_FEATS['Dimwalker']
+        expect(dimwalker?.feats.map((feat) => feat?.I.name)).toEqual([
+            'Healing Flood',
+            'Healing Flood',
+            'Soul Shatter',
+            'Soul Shatter'
+        ])
+        expect(dimwalker?.feats[2]?.Legendary.values).toEqual({ damage: 6 })
+        expect(dimwalker?.ultimates.map((card) => card?.name)).toEqual([
+            'Ultimate Healing Nova',
+            'Ultimate Discharge'
+        ])
+    })
+
+    it('holds the cards of Kattly and the Vitner Weaver as on the owner photos', () => {
+        const [focus, ghost, sight, tendrils] = heroFeats(CharacterName.Kattly)
+        expect(focus?.Legendary.slots).toEqual([[Water], [Wind]])
+        expect(ghost?.Legendary.slots).toEqual([[Wind], [Earth, Wind], [Earth]])
+        expect(sight?.Legendary.slots).toHaveLength(3)
+        expect(tendrils?.I.values).toEqual({ damage: 1, times: 2, varies: true })
+        expect(tendrils?.Legendary.values).toEqual({ damage: 3, times: 2, varies: true })
+        const weaver = CLASS_FEATS['Vitner Weaver']
+        expect(weaver?.feats[0]?.Legendary).toMatchObject({
+            name: 'Legendary Vitner Blast',
+            values: { damage: 6, varies: true }
+        })
+        expect(weaver?.feats[0]?.Legendary.slots).toHaveLength(3)
+        expect(weaver?.feats[2]?.II.values).toEqual({ block: 2, varies: true })
+        expect(weaver?.ultimates.map((card) => card?.name)).toEqual([
+            'Ultimate Sustain',
+            'Ultimate Invigoration'
+        ])
     })
 })
