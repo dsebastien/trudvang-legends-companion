@@ -371,12 +371,18 @@ export type PlaceTargets = { slots: SlotRef[]; onFeat: boolean }
 
 const NO_TARGET: PlaceTargets = { slots: [], onFeat: false }
 
-/** The rune of a source that may move: a rune to place, or a rune of the last group on a slot. */
+/**
+ * The rune of a source that may move to a slot: a rune to place, a rune of the last group on a
+ * slot, or a rune "on a feat" with no slot, of any group, while planning goes on. A rune with no
+ * slot was never on a real slot (it came before the cards, or the card had no slot data), so
+ * R p.19 does not keep it there.
+ */
 export const movableRune = (planning: HeroPlanning, source: RuneSource): PlacedRune | undefined => {
     if (source.from === 'toPlace') return planning.toPlace[source.index]
     if (isPlanningOver(planning)) return undefined
     const rune = planning.onFeats[source.index]
-    return rune?.on && isLastGroup(planning, rune) ? rune : undefined
+    if (!rune) return undefined
+    return !rune.on || isLastGroup(planning, rune) ? rune : undefined
 }
 
 /**

@@ -217,16 +217,19 @@ type RuneProps = {
     /** The label of the tap, or null when the rune cannot move. */
     moveLabel: string | null
     onMove: () => void
+    /** Set when a tap chooses the rune, to place it on a slot: true while it is chosen. */
+    chosen?: boolean | undefined
 }
 
-const TableRune = ({ rune, recent, moveLabel, onMove }: RuneProps) => {
+const TableRune = ({ rune, recent, moveLabel, onMove, chosen }: RuneProps) => {
     const className = `drawn-rune-card combat-rune ${recent ? 'is-recent' : 'is-muted'}`
     return moveLabel ? (
         <button
             type='button'
-            className={`${className} is-button`}
+            className={`${className} is-button${chosen ? ' is-chosen' : ''}`}
             aria-label={moveLabel}
             title={moveLabel}
+            aria-pressed={chosen}
             onClick={onMove}
         >
             <DisplayedRune type={rune.type} size={40} />
@@ -384,6 +387,14 @@ const CombatPanel = ({
     const looseRunes = planning.onFeats
         .map((rune, index) => ({ rune, index }))
         .filter(({ rune }) => !rune.on || !slotAt(hand, rune.on))
+    const hasSlotTarget = (index: number) =>
+        placeTargets(planning, hand, { from: 'feats', index }).slots.length > 0
+    const isChosenLoose = (index: number) =>
+        selection?.from === 'feats' && selection.index === index
+    // The rune "on a feat" with no slot that a tap chose, to place it on a slot.
+    const chosenLoose = looseRunes.find(
+        ({ rune, index }) => !rune.on && isChosenLoose(index) && hasSlotTarget(index)
+    )
     const showFeatOdds = !over && waiting.length === 0 && bag.inBag.length > 0
     const noteOf = (view: FeatCardView): ReactNode => {
         const feat = hand.find((item) => item.id === view.id)
@@ -607,25 +618,48 @@ const CombatPanel = ({
                         </p>
                     ) : (
                         <div className='combat-rune-grid'>
-                            {looseRunes.map(({ rune, index }) => (
-                                <TableRune
-                                    key={`feat-${index}`}
-                                    rune={rune}
-                                    recent={recent(rune)}
-                                    moveLabel={
-                                        canSendBack(planning, rune)
-                                            ? `Put the ${name(rune)} rune back in the bag`
-                                            : canMove('feats', index)
-                                              ? `Move the ${name(rune)} rune to the Miss track`
-                                              : null
-                                    }
-                                    onMove={() => {
-                                        if (canSendBack(planning, rune)) onSendBack(index)
-                                        else onMove('feats', index)
-                                    }}
-                                />
-                            ))}
+                            {looseRunes.map(({ rune, index }) => {
+                                const back = canSendBack(planning, rune)
+                                // A rune with a free slot it fits: a tap chooses it, as a rune to
+                                // place. Otherwise a tap moves it to the Miss track.
+                                // A rune on a card that lost its slot data stays where it is.
+                                const toSlot = !back && !rune.on && hasSlotTarget(index)
+                                return (
+                                    <TableRune
+                                        key={`feat-${index}`}
+                                        rune={rune}
+                                        recent={recent(rune)}
+                                        chosen={toSlot ? isChosenLoose(index) : undefined}
+                                        moveLabel={
+                                            back
+                                                ? `Put the ${name(rune)} rune back in the bag`
+                                                : toSlot
+                                                  ? `Choose the ${name(rune)} rune to place it on a slot`
+                                                  : canMove('feats', index)
+                                                    ? `Move the ${name(rune)} rune to the Miss track`
+                                                    : null
+                                        }
+                                        onMove={() => {
+                                            if (back) onSendBack(index)
+                                            else if (toSlot) setChosen({ from: 'feats', index })
+                                            else onMove('feats', index)
+                                        }}
+                                    />
+                                )
+                            })}
                         </div>
+                    )}
+                    {chosenLoose && canMove('feats', chosenLoose.index) && (
+                        <button
+                            type='button'
+                            className='button button-quiet button-small loose-to-miss'
+                            onClick={() => {
+                                setChosen(null)
+                                onMove('feats', chosenLoose.index)
+                            }}
+                        >
+                            Move the {name(chosenLoose.rune)} rune to the Miss track
+                        </button>
                     )}
                 </section>
                 <section className={`combat-area miss-track is-${zone}`} aria-label='Miss track'>
