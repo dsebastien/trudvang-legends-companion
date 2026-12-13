@@ -221,6 +221,14 @@ describe('UI snapshot scenarios', () => {
         expect(byName('Maelling')?.statuses).toEqual([])
     })
 
+    it('titles: Lydana with 3 active Titles, one mandatory, 1 inactive and a gained rune', () => {
+        const campaign = onlyCampaign('titles')
+        const lydana = campaign.characters.find((item) => item.name === 'Lydana')
+        expect(lydana?.titles.map((title) => title.active)).toEqual([true, true, true, false])
+        expect(lydana?.titles[0]?.mandatory).toBe(true)
+        expect(lydana?.bag.inBag.length).toBe(15 + 3 + 1)
+    })
+
     it('statuses-resolution: the status effects of both heroes, applied to the tracks', () => {
         const campaign = onlyCampaign('statuses-resolution')
         const byName = (name: string) => campaign.characters.find((item) => item.name === name)

@@ -18,6 +18,15 @@ The runes printed on the hero card. They form the rune bag at the start of each 
 **Gained rune**:
 A rune that a hero adds to the rune bag during an adventure. Gained runes leave the bag at the end of the adventure.
 
+**Title**:
+A card that gives a hero effects and extra runes. A hero has any number of Titles and at most 4 active ones. The app knows only the name the players type, the runes, and two flags: active and mandatory.
+
+**Active Title**:
+A Title that gives its runes and its effects. A mandatory Title always stays active.
+
+**Title rune**:
+A rune of an active Title. It is in the rune bag while the Title is active and stays there at the end of the adventure.
+
 **Wild rune**:
 A rune that fits any feat slot and counts as a success in every test.
 

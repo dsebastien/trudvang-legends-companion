@@ -140,7 +140,11 @@ const TitlesPanel = ({ campaignId, character, lockedBy }: Props) => {
     }
 
     return (
-        <details className='rune-panel details-panel'>
+        <details
+            className='rune-panel details-panel'
+            aria-label='Titles'
+            open={character.titles.length > 0}
+        >
             <summary>
                 <span className='section-kicker'>Extra runes</span>
                 <span className='details-title'>Titles</span>

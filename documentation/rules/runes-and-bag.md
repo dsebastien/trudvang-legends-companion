@@ -35,9 +35,14 @@ At the end of an adventure, the players remove every rune that is not a starting
 ## In the app
 
 - The default bag of each roster hero is the set of starting runes from the original Rune Draw app. The hero cards confirm them for the 6 core heroes (see [Heroes and classes](heroes-and-classes.md)).
-- The app keeps the starting runes apart from the gained runes. "End adventure" removes the gained runes (decision of the combat grill, 2026-12-12).
-- "Remove rune" takes a gained rune of the type first, then a starting rune. The rune comes out of the bag first, then off the table.
-- "End adventure" also puts every rune on the table back in the bag. "Reset to the default bag" sets the starting runes back to the hero card and keeps the gained runes.
-- Old saves read their bag contents as starting runes, with no gained rune.
-- The app does not model Titles. The players add the rune of a Title as a gained rune when the hero gets the Title. "End adventure" removes it, and the players add it again at the start of the next adventure.
+- The app keeps three groups of runes apart: the starting runes, the gained runes and the Title runes. "End adventure" removes the gained runes and keeps the other two (decision of the combat grill, 2026-12-12).
+- "Remove rune" takes a gained rune of the type first, then a starting rune, then a Title rune. The rune comes out of the bag first, then off the table. A removed Title rune is gone from its Title.
+- "End adventure" also puts every rune on the table back in the bag. "Reset to the default bag" sets the starting runes back to the hero card and keeps the gained runes and the Title runes.
+- Old saves read their bag contents as starting runes, with no gained rune and no Title.
+- Each hero has a list of Titles. The players type the name of a Title and pick its runes (0 or more; for an icon with two types, they pick one). The app has no catalog and no card text. A Title has an active flag and a mandatory flag. The effects of Titles are out of scope: the players apply them at the table.
+- The runes of an active Title are the Title runes. They are in the bag and in every odds. The runes of an inactive Title are not.
+- A new Title is active when the hero has fewer than 4 active Titles, and its runes go in the bag at once (R p.15). Otherwise it is added inactive. The form has a checkbox "Its rune is already in the bag as a gained rune": when it is checked and the Title is active, a gained rune of each Title rune type, when there is one, becomes the Title rune, so the bag does not count it twice.
+- The players turn a Title on or off at any time, in no combat, no test and with no rune on the table. The bag follows at once. At most 4 Titles are active. A mandatory Title cannot be turned off (R p.15).
+- Removing a Title asks for a confirmation. An active Title takes its runes out of the bag, under the same conditions as turning it off.
+- Each add, toggle and removal is one undo step. Titles are in JSON exports and share links. Files and links with no Title still load.
 - Outside a combat and a test, a free draw takes the number of runes a card effect asks for, with no 7-rune limit. The player puts them back with a tap, one by one, or all at once. Combats and tests replace the old free draw mode (Draw 3, Test 7, Exhaust 3, see ADR 0001). Old saves load with the runes of that mode back in the bag. The runes of a saved combat or a saved test stay on the table.

@@ -110,7 +110,7 @@ export class Table {
 }
 
 const { Kattly, Lydana, Maelling, Volgr } = CharacterName
-const { Dark, Earth, Fire, Water, Wind } = RuneType
+const { Dark, Earth, Fire, Water, Wild, Wind } = RuneType
 
 const party = () => new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
 
@@ -495,6 +495,32 @@ export const SCENARIOS: Record<string, Scenario> = {
                     undoKind: 'level-up'
                 }))
                 .act(Volgr, (ids) => ({ type: 'character/select', ...ids }))
+                .state()
+        }
+    },
+    'titles': {
+        description:
+            'Titles: Lydana (active) with 3 active Titles (1 mandatory) and 1 inactive, and a gained Wild rune; Volgr with none.',
+        build: () => {
+            const table = party()
+            const title = (name: string, runes: RuneType[], mandatory = false) =>
+                table.act(Lydana, (ids) => ({
+                    type: 'title/add',
+                    ...ids,
+                    name,
+                    runes,
+                    mandatory,
+                    fromGained: false
+                }))
+            title('Bearer of the Ember', [Fire], true)
+            title('Wanderer of the Mist', [Water, Wind])
+            title('Oathkeeper', [])
+            title('Old Companion', [Earth])
+            const idle = table.character(Lydana).titles.at(-1)
+            if (!idle) throw new Error('Lydana has no Title.')
+            return table
+                .act(Lydana, (ids) => ({ type: 'title/toggle', ...ids, titleId: idle.id }))
+                .act(Lydana, (ids) => ({ type: 'character/rune', ...ids, rune: Wild, delta: 1 }))
                 .state()
         }
     },
