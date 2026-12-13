@@ -1467,4 +1467,161 @@ describe('storage', () => {
             expect(parseImport(JSON.stringify(odd), [])[0]?.characters[0]?.health).toBeNull()
         })
     })
+
+    describe('status tokens', () => {
+        const { Dark } = RuneType
+        /** A campaign of the app before status tokens: no status field on the heroes and steps. */
+        const beforeStatuses = (campaign: Campaign) => ({
+            ...campaign,
+            characters: campaign.characters.map(
+                ({ statuses: _statuses, ...character }) => character
+            ),
+            undo: campaign.undo.map(({ statuses: _statuses, ...entry }) => entry),
+            combats: campaign.combats.map((combat) => ({
+                ...combat,
+                resolution: combat.resolution?.map(({ statuses: _statuses, ...effect }) => effect)
+            }))
+        })
+
+        /** Volgr with 2 tokens, then in a combat, Start resolution with a full Miss track. */
+        const played = () => {
+            const campaign = sample()
+            const [, second] = campaign.characters
+            if (!second) throw new Error('No hero')
+            const ids = { campaignId: campaign.id, characterId: second.id }
+            let state = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+            state = reducer(state, {
+                type: 'character/status-add',
+                ...ids,
+                token: { aspect: 'attack', side: 'negative' }
+            })
+            state = reducer(state, {
+                type: 'character/status-add',
+                ...ids,
+                token: { aspect: 'health', side: 'negative' }
+            })
+            state = reducer(state, { type: 'combat/start', combatId: 'c1', ...ids })
+            state = reducer(state, { type: 'combat/draw', ...ids, runes: [Dark, Dark, Dark] })
+            state = reducer(state, { type: 'combat/draw', ...ids, runes: [Dark, Dark] })
+            state = reducer(state, {
+                type: 'combat/resolve',
+                campaignId: campaign.id,
+                combatId: 'c1'
+            })
+            const [result] = state.campaigns
+            if (!result) throw new Error('No campaign')
+            return result
+        }
+
+        it('keeps the tokens, the effects and their undo steps through a reload and an export', () => {
+            const campaign = played()
+            expect(campaign.characters[1]?.statuses).toHaveLength(2)
+            expect(campaign.combats[0]?.resolution?.[0]?.statuses).toEqual({
+                health: -3,
+                chronicle: 0,
+                attack: -1,
+                defense: 0
+            })
+            saveAppData({ campaigns: [campaign] })
+            const [loaded] = loadAppData().campaigns
+            expect(loaded).toEqual(campaign)
+            expect(loaded?.undo.map((entry) => entry.kind).slice(0, 2)).toEqual([
+                'status-add',
+                'status-add'
+            ])
+            const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
+            expect(imported?.characters).toEqual(campaign.characters)
+            expect(imported?.combats).toEqual(campaign.combats)
+        })
+
+        it('loads an old save and an old export file with an empty track', () => {
+            const old = beforeStatuses(played())
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            for (const hero of loaded?.characters ?? []) expect(hero.statuses).toEqual([])
+            for (const entry of loaded?.undo ?? []) expect(entry.statuses).toBeUndefined()
+            // A resolution saved before status tokens shows no status effect.
+            expect(loaded?.combats[0]?.resolution?.[0]).toEqual({
+                characterId: old.characters[1]?.id,
+                zone: 'negative',
+                heroCardMiss: false
+            })
+            const [imported] = parseImport(
+                JSON.stringify({ ...exportFile([played()]), campaigns: [old] }),
+                []
+            )
+            for (const hero of imported?.characters ?? []) expect(hero.statuses).toEqual([])
+        })
+
+        it('drops a token that is not one of the 8 sides, and keeps 3 tokens at most', () => {
+            const campaign = played()
+            const odd = (statuses: unknown) =>
+                parseImport(
+                    JSON.stringify({
+                        ...campaign,
+                        characters: campaign.characters.map((hero) => ({ ...hero, statuses }))
+                    }),
+                    []
+                )[0]?.characters[0]?.statuses
+            const health = { aspect: 'health', side: 'positive' }
+            const attack = { aspect: 'attack', side: 'negative' }
+            expect(odd('health')).toEqual([])
+            expect(odd(null)).toEqual([])
+            expect(odd([health, { aspect: 'luck', side: 'positive' }, 'x', attack])).toEqual([
+                health,
+                attack
+            ])
+            expect(odd([health, { aspect: 'defense', side: 'blue' }])).toEqual([health])
+            expect(odd([health, attack, health, attack])).toEqual([health, attack, health])
+            // Extra fields of a token stay out.
+            expect(odd([{ ...health, note: 'x' }])).toEqual([health])
+        })
+
+        it('drops status effects that are not whole numbers, and clamps the others', () => {
+            const campaign = played()
+            const odd = (statuses: unknown) =>
+                parseImport(
+                    JSON.stringify({
+                        ...campaign,
+                        combats: campaign.combats.map((combat) => ({
+                            ...combat,
+                            resolution: combat.resolution?.map((effect) => ({
+                                ...effect,
+                                statuses
+                            }))
+                        }))
+                    }),
+                    []
+                )[0]?.combats[0]?.resolution?.[0]
+            expect(odd({ health: -3, chronicle: 0, attack: 1.5, defense: 0 })).not.toHaveProperty(
+                'statuses'
+            )
+            expect(odd({ health: -3, chronicle: 0, attack: 0 })).not.toHaveProperty('statuses')
+            expect(odd('x')).not.toHaveProperty('statuses')
+            expect(odd({ health: -40, chronicle: 9, attack: 0, defense: 0 })?.statuses).toEqual({
+                health: -5,
+                chronicle: 5,
+                attack: 0,
+                defense: 0
+            })
+        })
+
+        it('undoes a step saved before status tokens and keeps the tokens the hero has now', () => {
+            const campaign = played()
+            const old = {
+                ...beforeStatuses(campaign),
+                characters: campaign.characters,
+                combats: campaign.combats
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            if (!loaded) throw new Error('No campaign')
+            let state: AppData = { campaigns: [loaded] }
+            while ((state.campaigns[0]?.undo.length ?? 0) > 0)
+                state = reducer(state, { type: 'campaign/undo', campaignId: loaded.id })
+            expect(state.campaigns[0]?.characters[1]?.statuses).toEqual(
+                campaign.characters[1]?.statuses
+            )
+        })
+    })
 })

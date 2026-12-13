@@ -12,7 +12,7 @@ import {
 } from '../domain/campaign'
 import { totalDrawn } from '../domain/luck'
 import { changeXp, levelUp, renameFeat } from '../domain/progress'
-import type { AppData, FeatCardId } from '../types'
+import type { AppData, FeatCardId, StatusToken } from '../types'
 import { reducer } from './reducer'
 
 const setup = () => {
@@ -977,9 +977,21 @@ describe('reducer party combat', () => {
         expect(rescued.campaigns[0]?.combats[0]?.heroes[1]?.missTrack).toHaveLength(3)
 
         const resolved = resolve(done)
+        // With no status token, the permanent statuses trigger: Gain 1 Chronicle point for A,
+        // Lose 2 health for B (R p.20).
         expect(combatsOf(resolved)[0]?.resolution).toEqual([
-            { characterId: a.characterId, zone: 'positive', heroCardMiss: false },
-            { characterId: b.characterId, zone: 'negative', heroCardMiss: false }
+            {
+                characterId: a.characterId,
+                zone: 'positive',
+                heroCardMiss: false,
+                statuses: { health: 0, chronicle: 1, attack: 0, defense: 0 }
+            },
+            {
+                characterId: b.characterId,
+                zone: 'negative',
+                heroCardMiss: false,
+                statuses: { health: -2, chronicle: 0, attack: 0, defense: 0 }
+            }
         ])
         const steps = resolved.campaigns[0]?.undo.slice(-2) ?? []
         expect(steps.map((entry) => entry.kind)).toEqual(['combat-resolve', 'combat-resolve'])
@@ -1120,7 +1132,7 @@ describe('reducer party combat', () => {
         next = reducer(next, { type: 'character/remove', ...b })
         expect(combatsOf(next)[0]?.heroes).toHaveLength(1)
         expect(combatsOf(next)[0]?.resolution).toBeUndefined()
-        expect(combatsOf(resolve(next))[0]?.resolution).toEqual([
+        expect(combatsOf(resolve(next))[0]?.resolution).toMatchObject([
             { characterId: a.characterId, zone: 'positive', heroCardMiss: false }
         ])
     })
@@ -1634,5 +1646,143 @@ describe('reducer health and Chronicle points', () => {
         next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
         expect(next.campaigns[0]?.characters).toEqual(played.campaigns[0]?.characters)
         expect(next.campaigns[0]?.undo).toHaveLength(steps)
+    })
+})
+
+describe('reducer status tokens', () => {
+    const { Dark } = RuneType
+    const heroOf = (state: AppData, id: string) =>
+        state.campaigns[0]?.characters.find((character) => character.id === id)
+    const undo = (state: AppData) =>
+        reducer(state, { type: 'campaign/undo', campaignId: state.campaigns[0]?.id ?? '' })
+    const token = (aspect: StatusToken['aspect'], side: StatusToken['side']): StatusToken => ({
+        aspect,
+        side
+    })
+
+    it('adds a token in the leftmost slot and removes one, each as an undo step', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        const add = (from: AppData, added: StatusToken) =>
+            reducer(from, { type: 'character/status-add', ...ids, token: added })
+        let next = add(state, token('defense', 'negative'))
+        next = add(next, token('defense', 'positive'))
+        next = add(next, token('attack', 'negative'))
+        const full = next
+        // A fourth token pushes the third out of the track: it is discarded (R p.20).
+        next = add(next, token('health', 'positive'))
+        expect(heroOf(next, hero.id)?.statuses).toEqual([
+            token('health', 'positive'),
+            token('attack', 'negative'),
+            token('defense', 'positive')
+        ])
+        expect(next.campaigns[0]?.undo.map((entry) => entry.kind)).toEqual([
+            'status-add',
+            'status-add',
+            'status-add',
+            'status-add'
+        ])
+        next = reducer(next, { type: 'character/status-remove', ...ids, index: 1 })
+        expect(heroOf(next, hero.id)?.statuses).toEqual([
+            token('health', 'positive'),
+            token('defense', 'positive')
+        ])
+        expect(next.campaigns[0]?.undo.at(-1)?.kind).toBe('status-remove')
+        expect(reducer(next, { type: 'character/status-remove', ...ids, index: 2 })).toBe(next)
+        next = undo(undo(next))
+        expect(heroOf(next, hero.id)?.statuses).toEqual(heroOf(full, hero.id)?.statuses)
+    })
+
+    it('refuses a token that is not one of the 8 sides', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        const bad = { aspect: 'luck', side: 'positive' } as unknown as StatusToken
+        expect(reducer(state, { type: 'character/status-add', ...ids, token: bad })).toBe(state)
+    })
+
+    it('applies the health and Chronicle point effects once at Start resolution, in its undo step', () => {
+        const { state, campaign, hero, other } = setup()
+        // Lydana (max health 8 from her card) and Ulf (no max health) fight in one region.
+        const a = { campaignId: campaign.id, characterId: hero.id }
+        const b = { campaignId: campaign.id, characterId: other.id }
+        let next = reducer(state, {
+            type: 'character/status-add',
+            ...a,
+            token: token('health', 'negative')
+        })
+        next = reducer(next, {
+            type: 'character/status-add',
+            ...a,
+            token: token('attack', 'negative')
+        })
+        next = reducer(next, {
+            type: 'character/status-add',
+            ...a,
+            token: token('chronicle', 'positive')
+        })
+        next = reducer(next, { type: 'character/chronicle', ...a, delta: 1 })
+        next = reducer(next, {
+            type: 'character/status-add',
+            ...b,
+            token: token('chronicle', 'positive')
+        })
+        next = reducer(next, {
+            type: 'character/status-add',
+            ...b,
+            token: token('health', 'positive')
+        })
+        next = reducer(next, {
+            type: 'character/status-add',
+            ...b,
+            token: token('defense', 'positive')
+        })
+        next = reducer(next, {
+            type: 'combat/start',
+            combatId: 'c1',
+            ...a,
+            others: [b.characterId]
+        })
+        // Lydana fills the Miss track (negative); Ulf stops with an empty one (positive).
+        next = reducer(next, { type: 'combat/draw', ...a, runes: [Dark, Dark, Dark] })
+        next = reducer(next, { type: 'combat/draw', ...a, runes: [Dark, Dark] })
+        next = reducer(next, { type: 'combat/stop', ...b })
+        const ready = next
+        const steps = ready.campaigns[0]?.undo.length ?? 0
+        next = reducer(next, { type: 'combat/resolve', campaignId: campaign.id, combatId: 'c1' })
+        // Lydana: Lose 2 health and Lose 1 health; her Chronicle points do not move.
+        expect(heroOf(next, hero.id)).toMatchObject({ health: 5, chroniclePoints: 1 })
+        // Ulf: Gain 1 Chronicle point twice; no health while his max health is unknown.
+        expect(heroOf(next, other.id)).toMatchObject({ health: null, chroniclePoints: 2 })
+        expect(next.campaigns[0]?.combats[0]?.resolution?.map((item) => item.statuses)).toEqual([
+            { health: -3, chronicle: 0, attack: -1, defense: 0 },
+            { health: 1, chronicle: 2, attack: 0, defense: 1 }
+        ])
+        // The tokens stay on the track.
+        expect(heroOf(next, hero.id)?.statuses).toHaveLength(3)
+        expect(next.campaigns[0]?.undo).toHaveLength(steps + 2)
+        // Once only: a second tap changes nothing.
+        expect(
+            reducer(next, { type: 'combat/resolve', campaignId: campaign.id, combatId: 'c1' })
+        ).toBe(next)
+        // One undo takes it all back: health, Chronicle points, tokens and the combat.
+        const undone = undo(next)
+        expect(undone.campaigns[0]?.characters).toEqual(ready.campaigns[0]?.characters)
+        expect(undone.campaigns[0]?.combats).toEqual(ready.campaigns[0]?.combats)
+    })
+
+    it('clears every token at the end of an adventure, in its undo step (R p.33)', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        const tokened = reducer(state, {
+            type: 'character/status-add',
+            ...ids,
+            token: token('defense', 'positive')
+        })
+        // The token alone makes the end of an adventure.
+        let next = reducer(tokened, { type: 'campaign/end-adventure', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)?.statuses).toEqual([])
+        expect(next.campaigns[0]?.undo.at(-1)?.kind).toBe('end-adventure')
+        next = undo(next)
+        expect(next.campaigns[0]?.characters).toEqual(tokened.campaigns[0]?.characters)
     })
 })

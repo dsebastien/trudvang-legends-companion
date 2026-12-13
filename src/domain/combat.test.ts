@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RuneType } from '../enums'
-import type { BagState, Campaign, Combat, HeroPlanning, PlacedRune } from '../types'
+import type { BagState, Campaign, Combat, HeroPlanning, PlacedRune, StatusToken } from '../types'
 import { isActive, type HandFeat } from './rune-slots'
 import { createCampaign, customCharacter } from './campaign'
 import { freshBag } from './bag'
@@ -441,8 +441,52 @@ describe('party combat', () => {
         }
         expect(stillPlanning(combat)).toEqual([])
         const started = startResolution(combat, (id) => id === 'ulf')
-        expect(resolutionOf(started, 'lydana')).toEqual({ zone: 'positive', heroCardMiss: false })
-        expect(resolutionOf(started, 'ulf')).toEqual({ zone: 'negative', heroCardMiss: true })
+        expect(resolutionOf(started, 'lydana')).toMatchObject({
+            zone: 'positive',
+            heroCardMiss: false
+        })
+        expect(resolutionOf(started, 'ulf')).toMatchObject({ zone: 'negative', heroCardMiss: true })
+    })
+
+    it('keeps the sum of the statuses that the Miss track of each hero triggers (R p.20)', () => {
+        const full = placeGroup(bagOf(Dark, Dark), planningWith('ulf', 3, false), [Dark, Dark])
+        const four = placeGroup(bagOf(Dark), planningWith('brann', 3, false), [Dark])
+        expect(missCount(four.planning)).toBe(4)
+        const combat: Combat = {
+            id: 'region',
+            number: 1,
+            heroes: [planningWith('lydana', 2, true), full.planning, stopPlanning(four.planning)]
+        }
+        const tokens: Record<string, StatusToken[]> = {
+            lydana: [
+                { aspect: 'attack', side: 'positive' },
+                { aspect: 'health', side: 'negative' }
+            ],
+            ulf: [
+                { aspect: 'defense', side: 'negative' },
+                { aspect: 'health', side: 'negative' }
+            ],
+            brann: [{ aspect: 'attack', side: 'positive' }]
+        }
+        const started = startResolution(combat, ready, (id) => tokens[id] ?? [])
+        expect(resolutionOf(started, 'lydana')?.statuses).toEqual({
+            health: 0,
+            chronicle: 1,
+            attack: 1,
+            defense: 0
+        })
+        expect(resolutionOf(started, 'ulf')?.statuses).toEqual({
+            health: -3,
+            chronicle: 0,
+            attack: 0,
+            defense: -1
+        })
+        expect(resolutionOf(started, 'brann')?.statuses).toEqual({
+            health: 0,
+            chronicle: 0,
+            attack: 0,
+            defense: 0
+        })
     })
 
     it('gives the phase of each hero: planning, waiting for the others, ready, resolution', () => {
@@ -501,7 +545,10 @@ describe('party combat', () => {
         const started = startResolution(combat, ready)
         // A later exhaust or refresh does not change the effect shown.
         expect(startResolution(started, () => true)).toBe(started)
-        expect(resolutionOf(started, 'lydana')).toEqual({ zone: 'positive', heroCardMiss: false })
+        expect(resolutionOf(started, 'lydana')).toMatchObject({
+            zone: 'positive',
+            heroCardMiss: false
+        })
     })
 })
 

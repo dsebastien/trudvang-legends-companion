@@ -75,7 +75,24 @@ export type CampaignCharacter = {
     health: number | null
     /** The Chronicle points of the hero, from 0 to 12 (R p.12). */
     chroniclePoints: number
+    /** The status tokens on the status track, from the leftmost slot: 3 at most (R p.20). */
+    statuses: StatusToken[]
 }
+
+/** What a status changes: health, Chronicle points, attack strength or defense (R p.20). */
+export type StatusAspect = 'health' | 'chronicle' | 'attack' | 'defense'
+
+/** The side of a status: positive (blue) or negative (red) (R p.20). */
+export type StatusSide = 'positive' | 'negative'
+
+/** A status token on the status track: one aspect, on its positive or its negative side. */
+export type StatusToken = {
+    aspect: StatusAspect
+    side: StatusSide
+}
+
+/** The sum of the statuses that triggered, for each aspect: +2 is a gain of 2, -1 a loss of 1. */
+export type StatusTotals = Record<StatusAspect, number>
 
 /** The kind of a test. Each test type has its rune: see TEST_RUNE in src/domain/hero-test.ts. */
 export type TestType = 'Charisma' | 'Agility' | 'Intelligence' | 'Strength'
@@ -210,6 +227,11 @@ export type MissTrackEffect = {
     zone: MissZone
     /** True when the Miss effect of the hero card triggers too. */
     heroCardMiss: boolean
+    /**
+     * The sum of the statuses that triggered. Absent in a combat saved before status tokens:
+     * the app did not know them then.
+     */
+    statuses?: StatusTotals
 }
 
 /** The effect of the Miss track of one hero, as it was when resolution started. */
@@ -261,6 +283,8 @@ export type UndoKind =
     | 'chronicle'
     | 'max-health'
     | 'back-in-game'
+    | 'status-add'
+    | 'status-remove'
 
 /** The state of one character before an action, so the action can be undone. */
 export type UndoEntry = {
@@ -287,6 +311,8 @@ export type UndoEntry = {
     maxHealth?: number | null
     health?: number | null
     chroniclePoints?: number
+    /** The status tokens before the action. Absent in a step saved before them: kept as they are. */
+    statuses?: StatusToken[]
     /** The combats of the campaign before the action. Absent: the action changed no combat. */
     combats?: Combat[]
 }

@@ -28,6 +28,8 @@ import type {
     Progress,
     Quest,
     Rune,
+    StatusToken,
+    StatusTotals,
     UndoEntry,
     UndoKind
 } from '../types'
@@ -46,6 +48,7 @@ import {
     MAX_CHRONICLE_POINTS,
     maxHealthOf
 } from '../domain/health'
+import { isStatusToken, STATUS_ASPECTS, STATUS_SLOTS, STATUS_TOTAL_LIMIT } from '../domain/statuses'
 
 export const STORAGE_KEY = 'trudvang-legends-companion:data'
 export const EXPORT_APP = 'trudvang-legends-companion'
@@ -133,6 +136,9 @@ type FieldName =
     | 'maxHealth'
     | 'health'
     | 'chroniclePoints'
+    | 'statuses'
+    | 'aspect'
+    | 'side'
 
 /** An object read from JSON, with the fields this file knows about, each of unknown type. */
 type Json = Partial<Record<FieldName, unknown>>
@@ -176,7 +182,9 @@ const UNDO_KINDS: UndoKind[] = [
     'health',
     'chronicle',
     'max-health',
-    'back-in-game'
+    'back-in-game',
+    'status-add',
+    'status-remove'
 ]
 
 const text = (value: unknown, fallback = ''): string =>
@@ -436,6 +444,23 @@ const isMissZone = (value: unknown): value is MissZone =>
     typeof value === 'string' && (MISS_ZONES as string[]).includes(value)
 
 /**
+ * Reads the sum of the statuses that triggered at the start of resolution. Undefined when one
+ * aspect is not a whole number (a combat saved before status tokens has none): the panel then shows
+ * no status effect. A whole number comes into the range a trigger can give.
+ */
+const parseStatusTotals = (value: unknown): StatusTotals | undefined => {
+    if (!isRecord(value)) return undefined
+    const record = value as Record<string, unknown>
+    const totals: StatusTotals = { health: 0, chronicle: 0, attack: 0, defense: 0 }
+    for (const aspect of STATUS_ASPECTS) {
+        const amount = record[aspect]
+        if (typeof amount !== 'number' || !Number.isSafeInteger(amount)) return undefined
+        totals[aspect] = Math.min(Math.max(amount, -STATUS_TOTAL_LIMIT), STATUS_TOTAL_LIMIT)
+    }
+    return totals
+}
+
+/**
  * Reads the effects kept at the start of resolution. Undefined when they are not valid: a hero of
  * the combat still plans, or a hero has no effect.
  */
@@ -448,7 +473,15 @@ const parseResolution = (value: unknown, heroes: HeroPlanning[]): HeroResolution
         )
         if (!isRecord(item) || !isMissZone(item.zone) || typeof item.heroCardMiss !== 'boolean')
             return []
-        return [{ characterId, zone: item.zone, heroCardMiss: item.heroCardMiss }]
+        const statuses = parseStatusTotals(item.statuses)
+        return [
+            {
+                characterId,
+                zone: item.zone,
+                heroCardMiss: item.heroCardMiss,
+                ...(statuses ? { statuses } : {})
+            }
+        ]
     })
     return effects.length === heroes.length ? effects : undefined
 }
@@ -576,6 +609,8 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                     // A step saved before health tracking has no tracks: an undo keeps those
                     // the hero has then.
                     ...('chroniclePoints' in item ? parseTracks(item, current.template) : {}),
+                    // A step saved before status tokens keeps the tokens the hero has then.
+                    ...('statuses' in item ? { statuses: parseStatuses(item.statuses) } : {}),
                     ...combats
                 }
             ]
@@ -675,6 +710,18 @@ const parseTracks = (
     }
 }
 
+/**
+ * Reads the status track: the tokens that are one of the 8 sides, from the left, 3 at most (R p.20).
+ * A save from before status tokens, or a value that is not a list: an empty track.
+ */
+const parseStatuses = (value: unknown): StatusToken[] =>
+    Array.isArray(value)
+        ? value
+              .filter(isStatusToken)
+              .slice(0, STATUS_SLOTS)
+              .map(({ aspect, side }) => ({ aspect, side }))
+        : []
+
 const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
     if (!isRecord(value)) throw new Error(`Character ${index + 1} is not valid.`)
     const name = requireText(value.name, `The name of character ${index + 1}`)
@@ -701,7 +748,8 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
         // parseCampaign then checks the deck against the cards in hand.
         featDeck: parseFeatDeck(value.featDeck) ?? fullFeatDeck(progress),
         featMode: parseFeatMode(value.featMode),
-        ...parseTracks(value, template)
+        ...parseTracks(value, template),
+        statuses: parseStatuses(value.statuses)
     }
 }
 
