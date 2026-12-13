@@ -216,7 +216,7 @@ describe('UI snapshot scenarios', () => {
         expect(campaign.journal.sessions).toHaveLength(1)
     })
 
-    it('share-campaign: its link fits a QR code that a phone scans well', async () => {
+    it('share-campaign: its link fits a QR code', async () => {
         const campaign = onlyCampaign('share-campaign')
         const link = shareUrl(
             'https://dsebastien.github.io/trudvang-legends-companion/',
