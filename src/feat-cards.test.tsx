@@ -151,16 +151,34 @@ describe('feat cards of a combat', () => {
         expect(more()).toBeDisabled()
     })
 
+    it('shows the name only of a card with no catalog data, and a typed name first', async () => {
+        const user = await start(['Ketil'])
+        await user.click(within(progress()).getByRole('button', { name: 'Edit names' }))
+        await user.type(
+            within(progress()).getByRole('textbox', { name: 'Name of hero feat 1' }),
+            'Soul Shatter'
+        )
+        await user.click(within(progress()).getByRole('button', { name: 'Done' }))
+        await startCombat(user, { Ketil: 'draw' })
+        expect(handNames()).toEqual(['Soul Shatter', 'Hero feat 2', 'Hero feat 3', 'Hero feat 4'])
+        expect(within(hand()).queryAllByRole('img')).toHaveLength(0)
+    })
+
     it('shows a typed name first, and the catalog name of the other cards', async () => {
         const user = await start(['Lydana'])
         await user.click(within(progress()).getByRole('button', { name: 'Edit names' }))
         await user.type(
             within(progress()).getByRole('textbox', { name: 'Name of hero feat 1' }),
-            'Longbow'
+            'Dark Tendrils'
         )
         await user.click(within(progress()).getByRole('button', { name: 'Done' }))
         await startCombat(user, { Lydana: 'draw' })
-        expect(handNames()).toEqual(['Longbow', 'Silence', "Lindwurm's Blood", 'Hand of Death'])
+        expect(handNames()).toEqual([
+            'Dark Tendrils',
+            'Silence',
+            "Lindwurm's Blood",
+            'Hand of Death'
+        ])
     })
 
     it('chooses the mode of each hero of a party in the picker', async () => {
