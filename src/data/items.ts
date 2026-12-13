@@ -1,0 +1,51 @@
+import type { FeatValues } from './feats'
+
+/**
+ * The starting items of the core classes (R p.8, p.14): the owner's item cards, photographed on
+ * 2026-12-13 and recorded on issue #30. The catalog holds the name, the cost in Chronicle points,
+ * the Instant flag and the effects in numbers and keywords (as the feat catalog), never the text
+ * of a card. Other items are typed by the players.
+ */
+export type ItemCard = {
+    name: string
+    /** The Chronicle points a use costs (R p.12). */
+    cost: number
+    /** An Instant item can be used in planning; the others wait for resolution (R p.25, p.27). */
+    instant: boolean
+    values: FeatValues
+}
+
+/** The starting item of each class, by class name. A class not in it has none known. */
+export const STARTING_ITEMS: Partial<Record<string, ItemCard>> = {
+    'Warrior': { name: "Warrior's Weapons", cost: 2, instant: false, values: { damage: 3 } },
+    'Ranger': {
+        name: "Ranger's Traps",
+        cost: 2,
+        instant: false,
+        values: { effects: ['Defeat 1 enemy with 3 health or less'] }
+    },
+    'Bard': {
+        name: "Bard's Instruments",
+        cost: 2,
+        instant: false,
+        values: { fast: true, effects: ['1 Attack of any 1 hero deals +3 damage'] }
+    },
+    'Rogue': {
+        name: "Rogue's Tools",
+        cost: 2,
+        instant: true,
+        values: { effects: ['1 Attack becomes Fast'] }
+    },
+    'Dimwalker': {
+        name: "Dimwalker's Texts",
+        cost: 2,
+        instant: false,
+        values: { damage: 3, effects: ['If the target is a Draugr: gain 1 Chronicle point'] }
+    },
+    'Vitner Weaver': {
+        name: "Vitner Weaver's Spells",
+        cost: 2,
+        instant: false,
+        values: { damage: 1, times: 2 }
+    }
+}
