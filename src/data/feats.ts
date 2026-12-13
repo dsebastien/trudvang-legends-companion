@@ -3,8 +3,8 @@ import type { FeatLevel } from '../types'
 
 /**
  * Feat catalog of Trudvang Legends. Sources: the official rulebook and FAQ, the CMON Kickstarter
- * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, the Warrior, the Ranger
- * and the Bard (photographed on 2026-12-12 and 2026-12-13). The catalog holds the name, the type, the
+ * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and Kattly,
+ * and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes (photographed on 2026-12-12 and 2026-12-13). The catalog holds the name, the type, the
  * rune slots and the values (numbers) of a card at each level, never its text. A null entry is not
  * confirmed by a source: the app shows a placeholder, and players can type the name from their card.
  */
