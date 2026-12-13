@@ -18,7 +18,7 @@ const setup = () => {
     const ids = { campaignId: campaign.id, characterId: hero.id }
     return { state, campaign, hero, ids }
 }
-const heroOf = (state: AppData) => state.campaigns[0]!.characters[0]!
+const heroOf = (state: AppData) => must(must(state.campaigns[0]).characters[0])
 const add = (state: AppData, ids: ReturnType<typeof setup>['ids'], over = {}) =>
     reducer(state, {
         type: 'title/add',
@@ -32,11 +32,16 @@ const add = (state: AppData, ids: ReturnType<typeof setup>['ids'], over = {}) =>
 const undo = (state: AppData, campaignId: string) =>
     reducer(state, { type: 'campaign/undo', campaignId })
 
+const must = <T>(value: T | undefined): T => {
+    if (value === undefined) throw new Error('Missing value')
+    return value
+}
+
 describe('titles in the reducer', () => {
     it('adds, toggles and removes a Title, each as one undo step', () => {
         const { state, campaign, hero, ids } = setup()
         const added = add(state, ids)
-        const title = heroOf(added).titles[0]!
+        const title = must(heroOf(added).titles[0])
         expect(heroOf(added).bag.inBag).toHaveLength(hero.bag.inBag.length + 1)
 
         const off = reducer(added, { type: 'title/toggle', ...ids, titleId: title.id })
@@ -55,7 +60,7 @@ describe('titles in the reducer', () => {
         const { state, ids } = setup()
         const withTitles = add(add(state, ids), ids, { name: 'Bound', mandatory: true })
         const [free, bound] = heroOf(withTitles).titles
-        expect(reducer(withTitles, { type: 'title/toggle', ...ids, titleId: bound!.id })).toBe(
+        expect(reducer(withTitles, { type: 'title/toggle', ...ids, titleId: must(bound).id })).toBe(
             withTitles
         )
 
@@ -66,8 +71,12 @@ describe('titles in the reducer', () => {
             runes: heroOf(withTitles).bag.inBag.slice(0, 7)
         })
         expect(heroOf(inTest).test).not.toBeNull()
-        expect(reducer(inTest, { type: 'title/toggle', ...ids, titleId: free!.id })).toBe(inTest)
-        expect(reducer(inTest, { type: 'title/remove', ...ids, titleId: free!.id })).toBe(inTest)
+        expect(reducer(inTest, { type: 'title/toggle', ...ids, titleId: must(free).id })).toBe(
+            inTest
+        )
+        expect(reducer(inTest, { type: 'title/remove', ...ids, titleId: must(free).id })).toBe(
+            inTest
+        )
     })
 })
 
@@ -75,19 +84,22 @@ describe('titles in saves, exports and share links', () => {
     const played = () => {
         const { state, campaign, ids } = setup()
         const next = add(state, ids)
-        return { campaign: next.campaigns[0]!, original: campaign }
+        return { campaign: must(next.campaigns[0]), original: campaign }
     }
 
     it('keeps the Titles through a reload, an export and an import', () => {
         const { campaign } = played()
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [campaign] }))
-        const loaded = loadAppData().campaigns[0]!
+        const loaded = must(loadAppData().campaigns[0])
         expect(loaded.characters[0]?.titles).toEqual(campaign.characters[0]?.titles)
         expect(loaded.characters[0]?.bag).toEqual(campaign.characters[0]?.bag)
         const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
         expect(imported?.characters[0]?.titles).toEqual(campaign.characters[0]?.titles)
         expect(
-            isBagConsistent(imported!.characters[0]!.bag, heroRunes(imported!.characters[0]!))
+            isBagConsistent(
+                must(must(imported).characters[0]).bag,
+                heroRunes(must(must(imported).characters[0]))
+            )
         ).toBe(true)
         expect(loaded.undo.at(-1)?.titles).toEqual([])
     })
@@ -104,7 +116,7 @@ describe('titles in saves, exports and share links', () => {
 
     it('drops invalid Titles and limits the active ones to 4', () => {
         const { campaign } = played()
-        const hero = campaign.characters[0]!
+        const hero = must(campaign.characters[0])
         const many = Array.from({ length: 6 }, (_, i) => ({
             id: `x${i}`,
             name: `T${i}`,
@@ -114,7 +126,7 @@ describe('titles in saves, exports and share links', () => {
         }))
         const raw = { ...campaign, characters: [{ ...hero, titles: [{ name: '' }, 5, ...many] }] }
         const [imported] = parseImport(JSON.stringify({ campaigns: [raw] }), [])
-        const titles = imported!.characters[0]!.titles
+        const titles = must(must(imported).characters[0]).titles
         expect(titles).toHaveLength(6)
         expect(titles.filter((t) => t.active)).toHaveLength(4)
     })

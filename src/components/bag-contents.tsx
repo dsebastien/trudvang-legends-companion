@@ -2,6 +2,7 @@ import { useContext, useState } from 'react'
 import type { RuneType } from '../enums'
 import { runeOrder } from '../k'
 import { countOf } from '../domain/bag'
+import { titleRunes } from '../domain/titles'
 import { defaultRunesFor } from '../domain/campaign'
 import { AppContext } from '../store/app-context'
 import type { CampaignCharacter } from '../types'
@@ -31,6 +32,8 @@ const BagContents = ({ campaignId, character, lockedBy }: Props) => {
     const hasDefaults = defaultRunesFor(character) !== null
     const totalStarting = character.runes.reduce((sum, rune) => sum + rune.count, 0)
     const totalGained = character.gained.reduce((sum, rune) => sum + rune.count, 0)
+    const title = titleRunes(character.titles)
+    const totalTitle = title.reduce((sum, rune) => sum + rune.count, 0)
 
     const change = (rune: RuneType, delta: 1 | -1) => {
         dispatch({ type: 'character/rune', ...ids, rune, delta, starting: editStarting })
@@ -43,6 +46,7 @@ const BagContents = ({ campaignId, character, lockedBy }: Props) => {
                 <span className='details-title'>Bag contents</span>
                 <span className='bag-contents-total'>
                     {totalStarting} starting · {totalGained} gained
+                    {totalTitle > 0 && ` · ${totalTitle} Title`}
                 </span>
             </summary>
             <p className='edit-hint'>
@@ -51,12 +55,13 @@ const BagContents = ({ campaignId, character, lockedBy }: Props) => {
                 {editStarting
                     ? 'You edit the starting runes of the hero card. They stay in the bag from one adventure to the next.'
                     : !lockedBy &&
-                      'Gain puts a gained rune in the bag. Remove takes a gained rune first, then a starting rune, out of the bag first, then off the table. Gained runes leave the bag at the end of the adventure.'}
+                      'Gain puts a gained rune in the bag. Remove takes a gained rune first, then a starting rune, then a Title rune, out of the bag first, then off the table. Gained runes leave the bag at the end of the adventure.'}
             </p>
             <div className='edit-rune-grid'>
                 {runeOrder.map((type) => {
                     const starting = countOf(character.runes, type)
                     const gained = countOf(character.gained, type)
+                    const fromTitles = countOf(title, type)
                     const onTableOnly =
                         lockedBy !== undefined && !character.bag.inBag.includes(type)
                     return (
@@ -76,7 +81,9 @@ const BagContents = ({ campaignId, character, lockedBy }: Props) => {
                                 }
                                 disabled={
                                     onTableOnly ||
-                                    (editStarting ? starting === 0 : starting + gained === 0)
+                                    (editStarting
+                                        ? starting === 0
+                                        : starting + gained + fromTitles === 0)
                                 }
                                 onClick={() => {
                                     change(type, -1)
@@ -85,13 +92,17 @@ const BagContents = ({ campaignId, character, lockedBy }: Props) => {
                                 <span aria-hidden='true'>−</span>
                             </button>
                             <div className='edit-rune-count'>
-                                <RuneCount rune={{ type, count: starting + gained }} size={40} />
+                                <RuneCount
+                                    rune={{ type, count: starting + gained + fromTitles }}
+                                    size={40}
+                                />
                                 <span className='edit-rune-name'>{type}</span>
                                 <span className='edit-rune-split'>
                                     <span>{starting} starting</span>
                                     <span className={gained > 0 ? 'is-gained' : undefined}>
                                         {gained} gained
                                     </span>
+                                    {fromTitles > 0 && <span>{fromTitles} Title</span>}
                                 </span>
                             </div>
                             <button

@@ -32,6 +32,11 @@ const title = (runes: RuneType[] = [RuneType.Fire], more: Partial<NewTitle> = {}
     ...more
 })
 
+const must = <T>(value: T | undefined): T => {
+    if (value === undefined) throw new Error('Missing value')
+    return value
+}
+
 describe('titles', () => {
     it('adds an active Title: its rune goes in the bag and the bag stays consistent', () => {
         const before = hero()
@@ -92,7 +97,7 @@ describe('titles', () => {
         for (let i = 0; i < MAX_ACTIVE_TITLES + 1; i++) full = addTitle(full, title())
         expect(canToggleTitle(full, full.titles[4]?.id ?? '')).toBe(false)
 
-        const drawn = { ...mandatory, titles: [{ ...mandatory.titles[0]!, mandatory: false }] }
+        const drawn = { ...mandatory, titles: [{ ...must(mandatory.titles[0]), mandatory: false }] }
         const onTable = {
             ...drawn,
             bag: {
