@@ -46,7 +46,9 @@ export const healthOf = (
 }
 
 /**
- * A gain (1) or a loss (-1) of health. A gain stops at the max health, a loss at 0 (R p.12). The
+ * A gain (1) or a loss (-1) of health. A gain stops at the max health, a loss at 0 (R p.12). A
+ * defeated hero gains no health: the hero comes back only with Back in the game (R p.33). A hero
+ * back at max health has no health of its own again, so a later max health takes it along. The
  * same hero when the max health is unknown or the change stops at a limit.
  */
 export const changeHealth = <T extends HeroTracks>(
@@ -56,11 +58,11 @@ export const changeHealth = <T extends HeroTracks>(
 ): T => {
     const max = maxHealthOf(hero, catalog)
     const health = healthOf(hero, catalog)
-    if (max === null || health === null) return hero
+    if (max === null || health === null || (delta > 0 && health === 0)) return hero
     const next = delta > 0 ? Math.min(health + 1, max) : Math.max(health - 1, 0)
     // Above the max health (back in the game with 6), a gain must not take the health down.
     if (delta > 0 ? next <= health : next === health) return hero
-    return { ...hero, health: next }
+    return { ...hero, health: next === max ? null : next }
 }
 
 /** A gain (1) or a loss (-1) of Chronicle points, from 0 to 12 (R p.12). */

@@ -80,6 +80,19 @@ describe('health and Chronicle points', () => {
         expect(healthOf(setMaxHealth(setMaxHealth(hero(), 9), 11))).toBe(11)
     })
 
+    it('keeps a hero healed back to the max at max health, so a later max health follows', () => {
+        const healed = changeHealth(changeHealth(setMaxHealth(hero(), 9), -1), 1)
+        expect(healed.health).toBeNull()
+        expect(healthOf(setMaxHealth(healed, 11))).toBe(11)
+    })
+
+    it('gives no health to a defeated hero: only Back in the game brings the hero back (R p.33)', () => {
+        let down = setMaxHealth(hero(), 2)
+        down = changeHealth(changeHealth(down, -1), -1)
+        expect(isDefeated(down)).toBe(true)
+        expect(changeHealth(down, 1)).toBe(down)
+    })
+
     it('gains and loses Chronicle points within 0 and 12 (R p.12)', () => {
         const start = hero()
         expect(changeChroniclePoints(start, -1)).toBe(start)
