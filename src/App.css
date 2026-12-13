@@ -2119,8 +2119,9 @@ kbd {
 }
 
 .feat-values {
+    /* Muted on the darkest and lightest card backgrounds: 5.6:1 to 6.7:1, above WCAG AA. */
     color: var(--color-muted);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
 }
 

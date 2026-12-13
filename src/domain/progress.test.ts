@@ -151,7 +151,7 @@ describe('progress', () => {
                 name: 'Sacrifice',
                 type: 'Attack',
                 slots: [[Water], [Earth, Water]],
-                values: { damage: 2, varies: true }
+                values: { damage: 2, per: 'health lost', varies: true }
             })
             expect(card('class-3', CharacterName.Volgr)).toEqual({
                 name: 'Defense',

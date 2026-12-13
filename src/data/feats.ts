@@ -22,6 +22,10 @@ export type RuneSlot = readonly [RuneType] | readonly [RuneType, RuneType]
  */
 export type FeatValues = {
     damage?: number
+    /** What the damage counts per, when it is not flat: "health lost", "Attack". */
+    per?: string
+    /** The number of times the damage is dealt, when it is dealt more than once. */
+    times?: number
     block?: number
     /** The damage dealt to the attacker of a Block card. */
     thorns?: number
@@ -168,6 +172,7 @@ export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
         ultimates: [
             card('Ultimate Multi-Shot', 'Attack', threeDual(Earth, Fire), {
                 damage: 2,
+                times: 3,
                 varies: true
             }),
             card('Ultimate Charged Shot', 'Attack', threeDual(Earth, Water), {
@@ -182,6 +187,7 @@ export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
         ultimates: [
             card('Ultimate Charged Strike', 'Attack', threeDual(Earth, Fire), {
                 damage: 3,
+                per: 'Attack',
                 varies: true
             }),
             card('Ultimate Charged Block', 'Block', threeDual(Earth, Fire), {
@@ -285,9 +291,9 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                 'Attack',
                 [[Water], [Earth, Water]],
                 [
-                    { damage: 2, varies: true },
-                    { damage: 3, varies: true },
-                    { damage: 3, varies: true }
+                    { damage: 2, per: 'health lost', varies: true },
+                    { damage: 3, per: 'health lost', varies: true },
+                    { damage: 3, per: 'health lost', varies: true }
                 ],
                 [[Water], [Earth], [Earth, Water]]
             ),

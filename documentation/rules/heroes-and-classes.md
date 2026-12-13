@@ -96,33 +96,33 @@ Slots (Level I and II; Legendary where it differs):
 
 9 Legendary cards have 3 slots (Sacrifice, Defense, Mighty Shot, Crippling Shot, Focus, Quick Shot, Gods' Hymn, Sweet Melody and Strike). Every Ultimate card has 3 dual slots:
 
-| Ultimate card           | Class   | Type   | Slots              | Values kept            |
-| ----------------------- | ------- | ------ | ------------------ | ---------------------- |
-| Ultimate Charged Strike | Warrior | Attack | 3 x Earth or Fire  | 3 damage, varies       |
-| Ultimate Charged Block  | Warrior | Block  | 3 x Earth or Fire  | Block 5, varies        |
-| Ultimate Multi-Shot     | Ranger  | Attack | 3 x Earth or Fire  | 2 damage, varies       |
-| Ultimate Charged Shot   | Ranger  | Attack | 3 x Earth or Water | Fast, 6 damage, varies |
-| Ultimate Sonata         | Bard    | Skill  | 3 x Earth or Wind  | varies                 |
-| Ultimate Resting Song   | Bard    | Skill  | 3 x Earth or Wind  | varies                 |
+| Ultimate card           | Class   | Type   | Slots              | Values kept                 |
+| ----------------------- | ------- | ------ | ------------------ | --------------------------- |
+| Ultimate Charged Strike | Warrior | Attack | 3 x Earth or Fire  | 3 damage per Attack, varies |
+| Ultimate Charged Block  | Warrior | Block  | 3 x Earth or Fire  | Block 5, varies             |
+| Ultimate Multi-Shot     | Ranger  | Attack | 3 x Earth or Fire  | 2 damage, 3 times, varies   |
+| Ultimate Charged Shot   | Ranger  | Attack | 3 x Earth or Water | Fast, 6 damage, varies      |
+| Ultimate Sonata         | Bard    | Skill  | 3 x Earth or Wind  | varies                      |
+| Ultimate Resting Song   | Bard    | Skill  | 3 x Earth or Wind  | varies                      |
 
 ## Feat values
 
 Numbers per level (damage, block; "thorns" is the damage to the attacker):
 
-| Feat           | Level I           | Level II          | Legendary         |
-| -------------- | ----------------- | ----------------- | ----------------- |
-| Crush          | 4 damage          | 5 damage          | 6 damage, varies  |
-| Defense        | Block 2           | Block 3           | Block 4           |
-| Quick Shot     | Fast, 3 damage    | Fast, 4 damage    | Fast, 5 damage    |
-| Dodge          | Block 2           | Block 3           | Block 4           |
-| Parry          | Block 1, thorns 2 | Block 2, thorns 3 | Block 3, thorns 5 |
-| Sacrifice      | 2 damage, varies  | 3 damage, varies  | 3 damage, varies  |
-| Shield Bash    | varies            | varies            | varies            |
-| Crippling Shot | 3 damage, varies  | 4 damage, varies  | 5 damage, varies  |
-| Strike         | 3 damage          | 4 damage          | 5 damage          |
-| Battle Chant   | Block 2           | Block 3           | Block 5           |
+| Feat           | Level I                          | Level II                         | Legendary                        |
+| -------------- | -------------------------------- | -------------------------------- | -------------------------------- |
+| Crush          | 4 damage                         | 5 damage                         | 6 damage, varies                 |
+| Defense        | Block 2                          | Block 3                          | Block 4                          |
+| Quick Shot     | Fast, 3 damage                   | Fast, 4 damage                   | Fast, 5 damage                   |
+| Dodge          | Block 2                          | Block 3                          | Block 4                          |
+| Parry          | Block 1, thorns 2                | Block 2, thorns 3                | Block 3, thorns 5                |
+| Sacrifice      | 2 damage per health lost, varies | 3 damage per health lost, varies | 3 damage per health lost, varies |
+| Shield Bash    | varies                           | varies                           | varies                           |
+| Crippling Shot | 3 damage, varies                 | 4 damage, varies                 | 5 damage, varies                 |
+| Strike         | 3 damage                         | 4 damage                         | 5 damage                         |
+| Battle Chant   | Block 2                          | Block 3                          | Block 5                          |
 
-The Skills (Shieldwall, Mighty Shot, Tracking, Focus, Gods' Hymn, Mocking Song, Brave Ballad, Sweet Melody) have no value in the catalog: their effects are card text. "Varies" marks a damage or a block that depends on a choice or a condition (health lost, the amount blocked, a bonus when a token is discarded or Chronicle points are spent). The number kept is the base or per-unit one. The Ultimate cards are always "varies".
+The Skills (Shieldwall, Mighty Shot, Tracking, Focus, Gods' Hymn, Mocking Song, Brave Ballad, Sweet Melody) have no value in the catalog: their effects are card text. "Varies" marks a damage or a block that depends on a choice or a condition (health lost, the amount blocked, a bonus when a token is discarded or Chronicle points are spent). The number kept is the base or per-unit one, shown with its unit ("per health lost", "per Attack", "3 times"). The Ultimate cards are always "varies".
 
 For the other heroes and classes, no card is in the catalog yet:
 
