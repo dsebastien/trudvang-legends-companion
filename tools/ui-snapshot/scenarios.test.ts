@@ -189,6 +189,29 @@ describe('UI snapshot scenarios', () => {
         expect(planning?.onFeats.at(-1)?.on).toEqual({ card: 'hero-3', slot: 0 })
     })
 
+    it('feats-all-levels: Maelling holds a Legendary, a Level II and the Ultimate card in a combat', () => {
+        const campaign = onlyCampaign('feats-all-levels')
+        const maelling = campaign.characters.find((character) => character.name === 'Maelling')
+        expect(maelling?.progress.feats.map((feat) => feat.level)).toEqual([
+            'Legendary',
+            'II',
+            'II',
+            'I',
+            'I',
+            'I',
+            'I',
+            'I'
+        ])
+        expect(maelling?.progress.ultimate).toBe('Ultimate Multi-Shot')
+        const planning = campaign.combats[0]?.heroes[0]
+        expect(planning?.featCards).toEqual(['hero-0', 'hero-2', 'class-0', 'ultimate'])
+        expect(planning?.onFeats.map((rune) => rune.on)).toEqual([
+            { card: 'hero-0', slot: 0 },
+            { card: 'hero-0', slot: 1 }
+        ])
+        expect(planning?.toPlace.map((rune) => rune.type)).toEqual([RuneType.Fire])
+    })
+
     it('health: Volgr hurt with Chronicle points, Lydana defeated, Ulf with no max health', () => {
         const campaign = onlyCampaign('health')
         const hero = (name: string) => {

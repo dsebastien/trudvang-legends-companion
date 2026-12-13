@@ -442,6 +442,51 @@ export const SCENARIOS: Record<string, Scenario> = {
                 }))
                 .state()
     },
+    'feats-all-levels': {
+        description:
+            'Maelling with feats at Level I, II and Legendary and an Ultimate feat, in a combat holding a Legendary, a Level II and the Ultimate card.',
+        build: () => {
+            const table = new Table('Winter of Giants', [hero(Lydana), hero(Maelling)])
+            const { progress } = table.character(Maelling)
+            const levels = ['Legendary', 'II', 'II', 'I'] as const
+            table.act(Maelling, (ids) => ({
+                type: 'character/progress',
+                ...ids,
+                progress: {
+                    ...progress,
+                    feats: progress.feats.map((feat, index) => ({
+                        ...feat,
+                        level: levels[index] ?? 'I'
+                    })),
+                    ultimate: 'Ultimate Multi-Shot'
+                }
+            }))
+            const cards: FeatCardId[] = ['hero-0', 'hero-2', 'class-0', 'ultimate']
+            return table
+                .act(Maelling, (ids) => ({
+                    type: 'combat/start',
+                    combatId: newId(),
+                    ...ids,
+                    featModes: { [ids.characterId]: 'draw' },
+                    drawnFeats: { [ids.characterId]: cards }
+                }))
+                .placeGroup(Maelling, [Earth, Wind, Fire])
+                .act(Maelling, (ids) => ({
+                    type: 'combat/place',
+                    ...ids,
+                    source: { from: 'toPlace', index: 0 },
+                    to: { card: 'hero-0', slot: 0 }
+                }))
+                .act(Maelling, (ids) => ({
+                    type: 'combat/place',
+                    ...ids,
+                    source: { from: 'toPlace', index: 0 },
+                    to: { card: 'hero-0', slot: 1 }
+                }))
+                .act(Maelling, (ids) => ({ type: 'character/select', ...ids }))
+                .state()
+        }
+    },
     'health': {
         description:
             'Health and Chronicle points: Volgr hurt with 3 points, Lydana defeated, Ulf with no max health.',
