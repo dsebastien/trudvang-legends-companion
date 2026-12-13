@@ -4,6 +4,7 @@ import type {
     Campaign,
     CampaignCharacter,
     Character,
+    Item,
     Journal,
     LogEntry,
     LogKind,
@@ -14,7 +15,8 @@ import { freshBag } from './bag'
 import { fullAttackDeck } from './attack-deck'
 import { fullFeatDeck } from './feat-deck'
 import { emptyLuck } from './luck'
-import { emptyProgress } from './progress'
+import { startingItem } from './items'
+import { catalogClass, emptyProgress } from './progress'
 
 export const MAX_LOG_ENTRIES = 30
 export const MAX_UNDO_ENTRIES = 20
@@ -59,6 +61,12 @@ const newTracks = (): Pick<
     statuses: []
 })
 
+/** The Items deck of a new hero: the starting item of the class (R p.8), when the catalog has one. */
+export const startingDeck = (heroClass: string | null): Item[] => {
+    const item = startingItem(heroClass, newId())
+    return item ? [item] : []
+}
+
 export const characterFromTemplate = (template: Character): CampaignCharacter => {
     const runes = copyRunes(template.runes)
     return {
@@ -68,6 +76,7 @@ export const characterFromTemplate = (template: Character): CampaignCharacter =>
         runes,
         gained: emptyRunes(),
         titles: [],
+        items: startingDeck(catalogClass(template.name)),
         bag: freshBag(runes),
         notes: '',
         log: [],
@@ -90,6 +99,8 @@ export const customCharacter = (name: string, runes: Rune[] = emptyRunes()): Cam
         runes: copied,
         gained: emptyRunes(),
         titles: [],
+        // A custom hero has no class yet, so no starting item: the players add it once they choose one.
+        items: [],
         bag: freshBag(copied),
         notes: '',
         log: [],

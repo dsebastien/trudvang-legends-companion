@@ -44,7 +44,11 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'attack-shuffle': 'enemy attack deck shuffle',
     'title-add': 'new Title',
     'title-toggle': 'Title on or off',
-    'title-remove': 'Title removal'
+    'title-remove': 'Title removal',
+    'item-add': 'new item',
+    'item-move': 'item order',
+    'item-use': 'item use',
+    'item-remove': 'item removal'
 }
 
 /** The text of the button: a party step names the action, a single step also names its hero. */
