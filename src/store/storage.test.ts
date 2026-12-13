@@ -12,7 +12,7 @@ import { gainRune } from '../domain/bag-contents'
 import { addDraw, emptyLuck } from '../domain/luck'
 import { MAX_UNDO_ENTRIES, newId } from '../domain/campaign'
 import { reducer } from './reducer'
-import { emptyProgress, FEAT_SLOTS } from '../domain/progress'
+import { emptyProgress, FEAT_SLOTS, renameFeat } from '../domain/progress'
 import { fullFeatDeck } from '../domain/feat-deck'
 import type { AppData, Campaign, CampaignCharacter, FeatCardId } from '../types'
 import {
@@ -1025,6 +1025,96 @@ describe('storage', () => {
             expect(broken([fire({ card: 'hero-0', slot: -1 })])).toEqual([{ type: Fire, group: 1 }])
             expect(broken([fire('hero-0')])).toEqual([{ type: Fire, group: 1 }])
             expect(broken([fire({ card: 'hero-3', slot: 0 })])).toEqual([{ type: Fire, group: 1 }])
+        })
+
+        /**
+         * Volgr in a combat with a mixed hand drawn in the app: Kick (a typed name, no slot data)
+         * and Parry (Wind, Earth). Wind, Wind, Dark: the second Wind rune goes on Kick by
+         * default, and a tap puts the first one there too. Parry keeps its slots free.
+         */
+        const onTypedCard = () => {
+            const volgr = DEFAULT_CHARACTERS.find(
+                (character) => character.name === CharacterName.Volgr
+            )
+            if (!volgr) throw new Error('No Volgr')
+            const hero = characterFromTemplate(volgr)
+            hero.progress = renameFeat(hero.progress, 'hero-1', 'Kick')
+            const campaign = createCampaign('Winter', [hero])
+            const ids = { campaignId: campaign.id, characterId: hero.id }
+            let state: AppData = { campaigns: [campaign] }
+            state = reducer(state, {
+                type: 'combat/start',
+                combatId: newId(),
+                ...ids,
+                featModes: { [hero.id]: 'draw' },
+                drawnFeats: { [hero.id]: ['hero-1', 'hero-2'] }
+            })
+            state = reducer(state, { type: 'combat/draw', ...ids, runes: [Wind, Wind, Dark] })
+            state = reducer(state, {
+                type: 'combat/place',
+                ...ids,
+                source: { from: 'toPlace', index: 0 },
+                to: null
+            })
+            const result = state.campaigns[0]
+            if (!result) throw new Error('No campaign')
+            /** A tap that puts the first rune on the feats on the Wind slot of Parry. */
+            const toParry = (loaded: Campaign) =>
+                reducer(
+                    { campaigns: [loaded] },
+                    {
+                        type: 'combat/place',
+                        ...ids,
+                        source: { from: 'feats', index: 0 },
+                        to: { card: 'hero-2', slot: 0 }
+                    }
+                ).campaigns[0]?.combats[0]?.heroes[0]?.onFeats[0]
+            return { campaign: result, toParry }
+        }
+
+        it('keeps the runes on a typed card on it through a reload, an export and an undo', () => {
+            const { campaign, toParry } = onTypedCard()
+            const onCard = { type: Wind, group: 1, stays: true }
+            expect(campaign.combats[0]?.heroes[0]?.onFeats).toEqual([onCard, onCard])
+            saveAppData({ campaigns: [campaign] })
+            const [loaded] = loadAppData().campaigns
+            if (!loaded) throw new Error('No campaign')
+            expect(loaded.combats).toEqual(campaign.combats)
+            expect(loaded.undo).toEqual(campaign.undo)
+            expect(toParry(loaded)).toEqual(onCard)
+            const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
+            if (!imported) throw new Error('No campaign')
+            expect(imported.combats).toEqual(campaign.combats)
+            expect(toParry(imported)).toEqual(onCard)
+            // Undo takes the tap back: the rune that went on Kick by itself keeps its record.
+            const undone = reducer(
+                { campaigns: [loaded] },
+                { type: 'campaign/undo', campaignId: loaded.id }
+            ).campaigns[0]
+            expect(undone?.combats[0]?.heroes[0]?.onFeats).toEqual([onCard])
+        })
+
+        it('lets the loose runes of an old save with no record take a slot, as before', () => {
+            const { campaign, toParry } = onTypedCard()
+            const old = withPlanning(campaign, (planning) => {
+                const { onFeats } = planning as { onFeats: { stays?: boolean }[] }
+                return {
+                    ...planning,
+                    onFeats: onFeats.map(({ stays: _stays, ...rune }) => rune)
+                }
+            })
+            saveAppData({ campaigns: [old as Campaign] })
+            const [loaded] = loadAppData().campaigns
+            if (!loaded) throw new Error('No campaign')
+            expect(loaded.combats[0]?.heroes[0]?.onFeats).toEqual([
+                { type: Wind, group: 1 },
+                { type: Wind, group: 1 }
+            ])
+            expect(toParry(loaded)).toEqual({
+                type: Wind,
+                group: 1,
+                on: { card: 'hero-2', slot: 0 }
+            })
         })
 
         it('drops the planning of a hero with a Dark rune to place', () => {
