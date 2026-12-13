@@ -693,6 +693,14 @@ const parseResolution = (value: unknown, heroes: HeroPlanning[]): HeroResolution
     return effects.length === heroes.length ? effects : undefined
 }
 
+/** The id read from JSON, or a new id when it is missing or repeats one in `seen`. */
+const uniqueId = (value: unknown, seen: Set<string>): string => {
+    const read = text(value)
+    const id = read && !seen.has(read) ? read : newId()
+    seen.add(id)
+    return id
+}
+
 /**
  * Reads the enemy kinds of a campaign or of an undo step. A save from before enemies has none. A
  * kind with no name, no health or a stat out of range is dropped; a repeated id gets a new one.
@@ -704,9 +712,7 @@ const parseEnemyKinds = (value: unknown): EnemyKind[] => {
         if (!isRecord(item)) return []
         const kind = enemyKindFrom(item)
         if (!kind) return []
-        const id = text(item.id) && !ids.has(text(item.id)) ? text(item.id) : newId()
-        ids.add(id)
-        return [{ id, ...kind }]
+        return [{ id: uniqueId(item.id, ids), ...kind }]
     })
 }
 
@@ -727,8 +733,7 @@ const parseEnemies = (value: unknown, kindIds: Set<string> | null): Enemy[] => {
             const { damage } = item
             if (typeof damage !== 'number' || !Number.isInteger(damage)) return []
             if (damage < 0 || damage > MAX_ENEMY_DAMAGE) return []
-            const id = text(item.id) && !ids.has(text(item.id)) ? text(item.id) : newId()
-            ids.add(id)
+            const id = uniqueId(item.id, ids)
             return [{ id, kindId: item.kindId, damage, defeated: item.defeated === true }]
         })
         .slice(0, MAX_ENEMIES_IN_COMBAT)
