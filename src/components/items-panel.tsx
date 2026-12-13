@@ -1,4 +1,4 @@
-import { useContext, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { STARTING_ITEMS } from '../data/items'
 import {
     canAddStartingItem,
@@ -64,13 +64,24 @@ type RowProps = {
     count: number
     /** Set in a combat or a test: the deck stays as it is. */
     locked: boolean
+    /** The id of the note that says why the deck is locked. */
+    lockNoteId: string
     onRemoved: () => void
 }
 
-const ItemRow = ({ ids, item, index, count, locked, onRemoved }: RowProps) => {
+const ItemRow = ({ ids, item, index, count, locked, lockNoteId, onRemoved }: RowProps) => {
     const [, dispatch] = useContext(AppContext)
     const [confirming, setConfirming] = useState(false)
+    // The button that takes the focus after a tap on Remove or Keep; none on the first render.
+    const [focus, setFocus] = useState<'confirm' | 'remove' | null>(null)
+    const confirmButton = useRef<HTMLButtonElement>(null)
+    const removeButton = useRef<HTMLButtonElement>(null)
+    useEffect(() => {
+        if (focus === 'confirm') confirmButton.current?.focus()
+        if (focus === 'remove') removeButton.current?.focus()
+    }, [focus])
     const view = itemView(item)
+    const describedBy = locked ? lockNoteId : undefined
     const move = (offset: -1 | 1) => {
         dispatch({ type: 'item/move', ...ids, itemId: item.id, offset })
     }
@@ -83,6 +94,7 @@ const ItemRow = ({ ids, item, index, count, locked, onRemoved }: RowProps) => {
                     className='button button-quiet button-small'
                     aria-label={`Move ${view.name} up`}
                     disabled={locked || index === 0}
+                    aria-describedby={describedBy}
                     onClick={() => {
                         move(-1)
                     }}
@@ -94,6 +106,7 @@ const ItemRow = ({ ids, item, index, count, locked, onRemoved }: RowProps) => {
                     className='button button-quiet button-small'
                     aria-label={`Move ${view.name} down`}
                     disabled={locked || index === count - 1}
+                    aria-describedby={describedBy}
                     onClick={() => {
                         move(1)
                     }}
@@ -103,6 +116,7 @@ const ItemRow = ({ ids, item, index, count, locked, onRemoved }: RowProps) => {
                 {confirming && !locked ? (
                     <>
                         <button
+                            ref={confirmButton}
                             type='button'
                             className='button button-danger button-small'
                             onClick={() => {
@@ -117,6 +131,7 @@ const ItemRow = ({ ids, item, index, count, locked, onRemoved }: RowProps) => {
                             className='button button-quiet button-small'
                             onClick={() => {
                                 setConfirming(false)
+                                setFocus('remove')
                             }}
                         >
                             Keep
@@ -124,12 +139,15 @@ const ItemRow = ({ ids, item, index, count, locked, onRemoved }: RowProps) => {
                     </>
                 ) : (
                     <button
+                        ref={removeButton}
                         type='button'
                         className='button button-quiet button-small'
                         aria-label={`Remove ${view.name}`}
                         disabled={locked}
+                        aria-describedby={describedBy}
                         onClick={() => {
                             setConfirming(true)
+                            setFocus('confirm')
                         }}
                     >
                         Remove
@@ -163,6 +181,7 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
     const ids = { campaignId, characterId: character.id }
     const { items } = character
     const locked = lockedBy !== undefined
+    const lockNoteId = `items-lock-${character.id}`
     const full = items.length >= MAX_ITEMS
     const heroClass = classOf(character.progress, character.template)
     // The starting item of the class, when the deck lacks it: a hero who lost it, or a custom hero.
@@ -208,7 +227,7 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
                 start of each adventure.
             </p>
             {locked && (
-                <p className='lock-note item-lock'>
+                <p id={lockNoteId} className='lock-note item-lock'>
                     Not in a {lockedBy}: the deck keeps its order until the {lockedBy} ends.
                 </p>
             )}
@@ -222,6 +241,7 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
                             index={index}
                             count={items.length}
                             locked={locked}
+                            lockNoteId={lockNoteId}
                             onRemoved={() => {
                                 nameInput.current?.focus()
                             }}

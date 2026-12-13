@@ -77,6 +77,11 @@ describe('Items deck', () => {
             within(deck()).getByRole('button', { name: "Move Dimwalker's Texts up" })
         ).toBeDisabled()
 
+        // Remove asks first, with the focus on the confirmation; Keep takes it back to Remove.
+        await user.click(within(deck()).getByRole('button', { name: 'Remove Rope' }))
+        expect(within(deck()).getByRole('button', { name: 'Confirm remove' })).toHaveFocus()
+        await user.click(within(deck()).getByRole('button', { name: 'Keep' }))
+        expect(within(deck()).getByRole('button', { name: 'Remove Rope' })).toHaveFocus()
         await user.click(within(deck()).getByRole('button', { name: 'Remove Rope' }))
         expect(deckNames()).toHaveLength(3)
         await user.click(within(deck()).getByRole('button', { name: 'Confirm remove' }))
@@ -93,9 +98,15 @@ describe('Items deck', () => {
         await user.click(screen.getByRole('button', { name: 'Start the combat' }))
 
         // The deck changes only outside a combat and a test.
+        const lockNote = 'Not in a combat: the deck keeps its order until the combat ends.'
+        const removeButton = within(deck()).getByRole('button', {
+            name: "Remove Dimwalker's Texts"
+        })
+        expect(removeButton).toBeDisabled()
+        expect(removeButton).toHaveAccessibleDescription(lockNote)
         expect(
-            within(deck()).getByRole('button', { name: "Remove Dimwalker's Texts" })
-        ).toBeDisabled()
+            within(deck()).getByRole('button', { name: "Move Dimwalker's Texts down" })
+        ).toHaveAccessibleDescription(lockNote)
         expect(within(deckPanel()).queryByRole('form', { name: 'Add an item' })).toBeNull()
 
         // In planning, only an Instant item.
