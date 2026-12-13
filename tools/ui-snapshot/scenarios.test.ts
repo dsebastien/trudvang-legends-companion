@@ -8,6 +8,7 @@ import {
     ultimateCards
 } from '../../src/domain/progress'
 import { healthOf, isDefeated, maxHealthOf } from '../../src/domain/health'
+import { itemView } from '../../src/domain/items'
 import { parseAppData } from '../../src/store/storage'
 import { encodeShare, shareUrl } from '../../src/store/share'
 import { CharacterName, RuneType } from '../../src/enums'
@@ -270,6 +271,26 @@ describe('UI snapshot scenarios', () => {
         expect(lydana?.titles.map((title) => title.active)).toEqual([true, true, true, false])
         expect(lydana?.titles[0]?.mandatory).toBe(true)
         expect(lydana?.bag.inBag.length).toBe(15 + 3 + 1)
+    })
+
+    it('items: Volgr (active) plans with 2 items; Briya used her Instant item', () => {
+        const campaign = onlyCampaign('items')
+        const byName = (name: string) => campaign.characters.find((item) => item.name === name)
+        const volgr = byName('Volgr')
+        const briya = byName('Briya')
+        expect(campaign.activeCharacterId).toBe(volgr?.id)
+        expect(volgr?.items.map((item) => itemView(item).name)).toEqual([
+            "Warrior's Weapons",
+            'Horn of the North'
+        ])
+        const [combat] = campaign.combats
+        expect(combat?.resolution).toBeUndefined()
+        expect(combat?.heroes.map((planning) => planning.characterId)).toEqual([
+            volgr?.id,
+            briya?.id
+        ])
+        expect(combat?.heroes[1]?.usedItems).toEqual(briya?.items.map((item) => item.id))
+        expect(briya?.chroniclePoints).toBe(1)
     })
 
     it('statuses-resolution: the status effects of both heroes, applied to the tracks', () => {
