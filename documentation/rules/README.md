@@ -9,6 +9,7 @@ Each statement gives the page of the source. "R" is the rulebook and "FAQ" is th
 - [Tests](tests.md): test types and their runes, difficulty, successes.
 - [Feats and experience](feats-and-experience.md): feat levels, feat types, XP, level ups, Ultimate feats, Wyrd cards.
 - [Health, Chronicle points and statuses](health-and-statuses.md): health, Chronicle points, defeat, the status track and status tokens.
+- [Enemies](enemies.md): enemy stats and types, damage and defeat, the enemies of a combat.
 - [Enemy attack deck](enemy-attack-deck.md): the 12 cards, the modifiers, the ability triggers, the reshuffle.
 - [Heroes and classes](heroes-and-classes.md): the classes, the confirmed class of each hero, what is still unknown.
 - [Items](items.md): the Items deck, the active item, the use of an item in a combat, the starting items.

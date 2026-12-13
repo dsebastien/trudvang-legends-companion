@@ -154,6 +154,29 @@ _Avoid_: Buff, debuff
 What happens to a hero whose health reaches 0. The hero takes no further part in the round and comes back at the start of the next round with 6 health.
 _Avoid_: Death, knockout
 
+## Enemies
+
+**Enemy**:
+A foe of the heroes in a region, with health, attack strength, defense and up to 2 abilities. An enemy is defeated when its damage reaches its health.
+_Avoid_: Monster, mob
+
+**Enemy kind**:
+The stats that the players type once for one type of enemy, from its Enemy card or its Point of Interest: name, health, attack, defense, the words of Ability 1 and Ability 2, and the Boss and Elite flags. Each enemy of a combat is of one kind.
+_Avoid_: Enemy type (the rulebook uses it for regular, Elite, NPC and Boss)
+
+**Damage token**:
+A token that tracks the health an enemy lost: 1 token for each health lost.
+_Avoid_: Wound, hit
+
+**Attack total**:
+The attack of a hero for one Attack, after its feats and statuses. The enemy takes the attack total minus its defense as damage.
+
+**Boss**:
+An enemy with the Boss keyword. Its health is multiplied by the number of heroes in the game, and it attacks once per hero.
+
+**Elite enemy**:
+A stronger version of a regular enemy, marked with an Elite token, with stats from a Point of Interest.
+
 ## Enemy attack deck
 
 **Enemy attack deck**:

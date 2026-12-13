@@ -1,0 +1,44 @@
+# Enemies
+
+## Enemy stats
+
+Every enemy has 3 stats and up to 2 abilities, from its Enemy card or from a Point of Interest (R p.16).
+
+- Health: the maximum health of each enemy. An enemy starts at full health, with no Damage token (R p.16).
+- Attack strength: the attack of each enemy. A non-Boss enemy attacks once per combat (R p.16).
+- Defense: the defense of each enemy (R p.16).
+- Ability 1 and Ability 2: the left and the right ability slots. An enemy attack card activates them (R p.16, p.17). See [Enemy attack deck](enemy-attack-deck.md).
+
+## Enemy types
+
+- Regular enemies: their stats come from their current Enemy card. The Book of Sagas reveals the cards and replaces them during the campaign (R p.12, p.16).
+- Elite enemies: stronger versions of a regular enemy, marked with an Elite token. Their stats come from a Point of Interest (R p.16).
+- NPC enemies: one-time enemies on Enemy tokens. Their stats come from a Point of Interest (R p.16).
+- Bosses: enemies with the Boss keyword. Their health is multiplied by the number of heroes in the game, and they attack once per hero (R p.16, p.17).
+
+## Damage and defeat
+
+- An enemy tracks its health with Damage tokens: 1 token for each health lost (R p.12).
+- A hero attack deals the attack total of the hero minus the defense of the target enemy: 1 Damage token for each point left over (R p.27).
+- An enemy is defeated as soon as its Damage tokens reach its health. Its figure or token leaves the map (R p.12, p.27). So the damage above the health left is lost.
+- An enemy that gains health removes that many Damage tokens, never above its maximum health (R p.12).
+
+## Enemies in a combat
+
+- In the Engage phase, the heroes of a region fight every enemy in that region, of every type (R p.24).
+- A combat ends at once when no enemy is left in the region. Then each hero involved in the combat gains 1 XP (R p.27).
+- Enemies that survive stay in the region and fight again in the next Engage phase (R p.27).
+
+## In the app
+
+- Each campaign keeps the enemy kinds that the players type, in the "Enemy kinds" panel of the play page: a name of up to 60 characters, a health from 1 to 99, an attack and a defense from 0 to 99, a few words (up to 40 characters) for Ability 1 and Ability 2, and the Boss and Elite flags. A campaign keeps 50 kinds at most. The app has no catalog of enemies and no card text: the Enemy cards and the Points of Interest are story cards that the campaign reveals and replaces (R p.12, p.16).
+- A kind can be edited at any time, for a new Enemy card that replaces the old one. An enemy in a combat takes the new stats at once, with its damage kept. A kind can be removed only when no enemy of a combat uses it.
+- "Start combat" also picks the enemies of the region: a count for each kind, 20 enemies at most in a combat. Every hero of the combat fights every enemy of it (R p.24). A combat can start with no enemy: the players then track the enemies at the table, as before.
+- The combat panel lists each enemy with its health left, its attack and its defense, its abilities and its Boss or Elite tag. With several enemies of one kind, each gets a number: "Draugr 1", "Draugr 2".
+- "Attack" on an enemy takes the attack total of the hero, typed by the players. The app shows the damage before it applies it: the total minus the defense of the enemy, at least 0, and only up to the health left (R p.12, p.27). A total that does not pass the defense deals no damage and changes nothing.
+- "Defeat" takes an enemy out of the combat at once, for an effect that defeats an enemy (for example Ranger's Traps). An enemy whose damage reaches its health is defeated too. A defeated enemy shows "Defeated" and takes no more attacks.
+- While an enemy of the combat stands, the combat panel offers "Combat over" only. When the last enemy falls, it says so and offers "Enemies defeated", the end with 1 XP for each hero, with its confirmation (R p.27). A combat with no enemy in the app offers both ends, as before.
+- A Boss is a normal enemy for now: its health is not multiplied yet.
+- Each new, edited or removed kind, each attack and each defeat is one undo step. The JSON export and the share link keep the kinds and the enemies of each running combat. Old saves, old export files and share links of format 1 load with no kind and no enemy.
+
+Not modeled yet: enemy attacks against the heroes, the defending hero, the attacks of a Boss, the enemies that survive a combat, status tokens on enemies (R p.20), the health loss for travel (R p.24), Threat tokens (R p.17) and the map.

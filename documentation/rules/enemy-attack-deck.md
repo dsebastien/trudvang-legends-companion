@@ -55,4 +55,4 @@ Each adventure starts with the basic setup, so the deck is full at the start of 
 - Each recorded or drawn card and each shuffle is one undo step. The end of an adventure is one undo step with the rest of the party.
 - The JSON export and the share link keep the deck. A file or a link made before the deck loads with a full deck.
 
-Not modeled: enemies, their stats and abilities, the defending hero, and effects that look at the top cards of the deck.
+Not modeled: the link between a card and an enemy of a combat (see [Enemies](enemies.md)), the defending hero, and effects that look at the top cards of the deck.
