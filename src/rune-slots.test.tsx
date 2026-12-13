@@ -148,4 +148,47 @@ describe('rune slots in planning', () => {
         // With a feat with no slot data, only Dark runes count in the Miss track odds.
         expect(odds('Next draw fills the Miss track')).toBe('0%')
     })
+
+    it('lets the runes drawn before the cards are picked take a slot later', async () => {
+        const user = userEvent.setup()
+        render(
+            <MemoryRouter initialEntries={['/new']}>
+                <App />
+            </MemoryRouter>
+        )
+        await user.type(screen.getByLabelText('Campaign name'), 'Winter')
+        await user.click(screen.getByRole('button', { name: /Maelling/ }))
+        await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
+        // Maelling's bag: 4 Earth, 2 Fire, 2 Water, 2 Wind, 5 Dark. 0 draws Earth, Earth, Earth
+        // before any card is picked: they go on a feat with no slot.
+        await user.click(button('Draw 3'))
+        expect(within(onFeats()).getAllByRole('img')).toHaveLength(3)
+        const choices = within(planning()).getByRole('group', { name: 'Pick your feat cards' })
+        await user.click(within(choices).getByRole('button', { name: 'Mighty Shot' }))
+        await user.click(within(choices).getByRole('button', { name: 'Focus' }))
+
+        /** The first Earth rune on a feat with no slot. */
+        const loose = () => {
+            const [first] = within(onFeats()).getAllByRole('button', {
+                name: 'Choose the earth rune to place it on a slot'
+            })
+            if (!first) throw new Error('No Earth rune on a feat')
+            return first
+        }
+        await user.click(loose())
+        // A chosen rune may still go to the Miss track.
+        expect(button('Move the earth rune to the Miss track')).toBeInTheDocument()
+        await user.click(button('Place the earth rune on Mighty Shot, slot 1'))
+        await user.click(loose())
+        await user.click(button('Place the earth rune on Mighty Shot, slot 2'))
+        await user.click(loose())
+        await user.click(button('Place the earth rune on Focus, slot 2'))
+        expect(within(onFeats()).queryAllByRole('img')).toHaveLength(0)
+        expect(within(feat('Mighty Shot')).getByText('Active')).toBeInTheDocument()
+        // Focus needs a Water rune: 1 - C(10, 3) / C(12, 3) = 45%.
+        expect(within(feat('Focus')).getByText(/45%/)).toBeInTheDocument()
+        expect(odds('Next draw fills the Miss track')).toBe('0%')
+    })
 })

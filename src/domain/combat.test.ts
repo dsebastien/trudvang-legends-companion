@@ -701,6 +701,32 @@ describe('rune slots in planning', () => {
         expect(placeTargets(planning, [parry], wind).onFeat).toBe(false)
     })
 
+    it('lets a rune drawn before any card take a free slot it fits, from any group', () => {
+        // Pick mode: runes drawn before the cards go on a feat with no slot.
+        let { bag, planning } = drawn([], [Wind, Fire, Dark], [Earth, Dark, Dark])
+        const feats = [parry]
+        const wind = { from: 'feats' as const, index: 0 }
+        expect(placeTargets(planning, feats, wind)).toEqual({
+            slots: [at(parry, 0)],
+            onFeat: false
+        })
+        // The Fire rune fits no slot of Parry: it stays on a feat.
+        expect(placeTargets(planning, feats, { from: 'feats', index: 1 }).slots).toEqual([])
+        ;({ bag, planning } = placeRune(bag, planning, feats, wind, at(parry, 0)))
+        ;({ planning } = placeRune(bag, planning, feats, { from: 'feats', index: 2 }, at(parry, 1)))
+        expect(planning.onFeats).toEqual([
+            { type: Wind, group: 1, on: at(parry, 0) },
+            { type: Fire, group: 1 },
+            { type: Earth, group: 2, on: at(parry, 1) }
+        ])
+        expect(isActive(planning, parry)).toBe(true)
+        // The Wind rune of the first group is on a real slot now: it stays there (R p.19).
+        expect(placeTargets(planning, [parry, shieldBash], wind).slots).toEqual([])
+        // No move once planning is over.
+        const stopped = stopPlanning(drawn([], [Wind, Fire, Dark]).planning)
+        expect(placeTargets(stopped, feats, wind).slots).toEqual([])
+    })
+
     it("keeps today's flow with no feat card or no slot data", () => {
         for (const feats of [[], [typed]]) {
             const { planning } = drawn(feats, [Fire, Dark, Wind])
