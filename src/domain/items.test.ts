@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Item } from '../types'
 import {
     addItem,
+    canAddStartingItem,
     hasStartingItem,
     itemView,
     MAX_ITEMS,
@@ -39,6 +40,13 @@ describe('starting items', () => {
         })
         expect(startingItem('Warlock', 'x')).toBeNull()
         expect(startingItem(null, 'x')).toBeNull()
+    })
+
+    it('offers the starting item of a class with one, when the deck lacks it', () => {
+        expect(canAddStartingItem([rope], 'Warrior')).toBe(true)
+        expect(canAddStartingItem([rope, weapons], 'Warrior')).toBe(false)
+        expect(canAddStartingItem([rope], 'Warlock')).toBe(false)
+        expect(canAddStartingItem([rope], null)).toBe(false)
     })
 
     it('knows whether the deck holds the starting item of a class', () => {

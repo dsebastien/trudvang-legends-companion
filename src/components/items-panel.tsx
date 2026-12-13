@@ -1,7 +1,7 @@
 import { useContext, useRef, useState, type ReactNode } from 'react'
 import { STARTING_ITEMS } from '../data/items'
 import {
-    hasStartingItem,
+    canAddStartingItem,
     itemUseBlock,
     itemView,
     MAX_ITEM_LINE,
@@ -165,9 +165,11 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
     const locked = lockedBy !== undefined
     const full = items.length >= MAX_ITEMS
     const heroClass = classOf(character.progress, character.template)
-    const starting = heroClass !== null ? STARTING_ITEMS[heroClass] : undefined
-    const canAddStarting =
-        heroClass !== null && starting !== undefined && !hasStartingItem(items, heroClass)
+    // The starting item of the class, when the deck lacks it: a hero who lost it, or a custom hero.
+    const starting =
+        heroClass !== null && canAddStartingItem(items, heroClass)
+            ? { heroClass, name: STARTING_ITEMS[heroClass]?.name ?? heroClass }
+            : null
     const active = items[0]
 
     const addTyped = () => {
@@ -263,7 +265,7 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
                                 </label>
                             ))}
                         </div>
-                        {canAddStarting && (
+                        {starting && (
                             <div className='item-starting'>
                                 <button
                                     type='button'
@@ -273,14 +275,17 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
                                             type: 'item/add',
                                             ...ids,
                                             at,
-                                            item: { kind: 'starting', heroClass }
+                                            item: {
+                                                kind: 'starting',
+                                                heroClass: starting.heroClass
+                                            }
                                         })
                                     }}
                                 >
                                     Add {starting.name}
                                 </button>
                                 <span className='lock-note'>
-                                    The starting item of the {heroClass}
+                                    The starting item of the {starting.heroClass}
                                 </span>
                             </div>
                         )}
