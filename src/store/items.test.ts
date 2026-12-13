@@ -347,4 +347,23 @@ describe('the Items deck in saves, exports and share links', () => {
         )
         expect(must(imported).combats[0]?.heroes[0]?.usedItems).toBeUndefined()
     })
+
+    it("keeps only the marks of items in the hero's own deck", () => {
+        const campaign = played()
+        const [volgr, briya] = campaign.characters
+        const [tools] = must(briya).items
+        const otherDeck = must(must(volgr).items[0]).id
+        const combats = campaign.combats.map((combat) => ({
+            ...combat,
+            heroes: combat.heroes.map((planning) => ({
+                ...planning,
+                usedItems: ['ghost', otherDeck, must(tools).id]
+            }))
+        }))
+        const [imported] = parseImport(
+            JSON.stringify({ campaigns: [{ ...campaign, combats }] }),
+            []
+        )
+        expect(must(imported).combats[0]?.heroes[0]?.usedItems).toEqual([must(tools).id])
+    })
 })
