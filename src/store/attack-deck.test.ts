@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { RuneType } from '../enums'
 import { DEFAULT_CHARACTERS } from '../k'
 import { cardsLeft, fullAttackDeck } from '../domain/attack-deck'
 import { characterFromTemplate, createCampaign, customCharacter } from '../domain/campaign'
@@ -170,5 +171,53 @@ describe('enemy attack deck in the saved data', () => {
             parseShared(await decodeShare(await encodeShare(shared)), [])
         expect((await open(campaign)).attackDeck).toEqual(deckOf(used))
         expect((await open(without(campaign) as Campaign)).attackDeck).toEqual(fullAttackDeck())
+    })
+})
+
+describe('enemy attack deck when a hero is removed', () => {
+    const remove = (state: AppData, id: string, characterId: string) =>
+        reducer(state, { type: 'character/remove', campaignId: id, characterId })
+
+    it('keeps the undo of a card when the hero that owns the step leaves', () => {
+        const { state, id } = setup()
+        const [first, second] = state.campaigns[0]?.characters ?? []
+        if (!first || !second) throw new Error('No heroes')
+        const used = reveal(state, id, 'plus1')
+        expect(used.campaigns[0]?.undo[0]?.characterId).toBe(first.id)
+        const removed = remove(used, id, first.id)
+        const undone = reducer(removed, { type: 'campaign/undo', campaignId: id })
+        expect(deckOf(undone)).toEqual(fullAttackDeck())
+        expect(undone.campaigns[0]?.characters.map((hero) => hero.id)).toEqual([second.id])
+    })
+
+    it('undoes the end of the adventure, deck included, when the hero that owns the deck leaves', () => {
+        const { state, id } = setup()
+        const [first, second] = state.campaigns[0]?.characters ?? []
+        if (!first || !second) throw new Error('No heroes')
+        // Both heroes have work, so the end of the adventure gives each hero a step of one group.
+        const used = [first, second].reduce(
+            (data, hero) =>
+                reducer(data, {
+                    type: 'free/draw',
+                    campaignId: id,
+                    characterId: hero.id,
+                    runes: [RuneType.Fire]
+                }),
+            reveal(state, id, 'plus1')
+        )
+        const ended = reducer(used, { type: 'campaign/end-adventure', campaignId: id })
+        const owner = ended.campaigns[0]?.undo.find((entry) => entry.attackDeck)?.characterId
+        const removed = remove(ended, id, owner ?? first.id)
+        const undone = reducer(removed, { type: 'campaign/undo', campaignId: id })
+        expect(deckOf(undone).revealed).toEqual(['plus1'])
+    })
+
+    it('drops the deck steps when no hero remains', () => {
+        const { state, id } = setup()
+        const [first, second] = state.campaigns[0]?.characters ?? []
+        if (!first || !second) throw new Error('No heroes')
+        const used = reveal(state, id, 'plus1')
+        const none = remove(remove(used, id, first.id), id, second.id)
+        expect(none.campaigns[0]?.undo).toEqual([])
     })
 })
