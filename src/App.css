@@ -3350,3 +3350,188 @@ kbd {
     gap: 4px;
     min-width: 0;
 }
+
+/* The enemy kinds of a campaign (R p.16): the stats the players typed, and their form. */
+.enemy-kinds {
+    margin-top: 13px;
+}
+
+.enemy-kind-row,
+.enemy-row {
+    align-items: flex-start;
+    padding: 8px 0;
+    border-top: 1px solid var(--color-border);
+}
+
+.enemy-kind-row:first-child,
+.enemy-row:first-child {
+    border-top: none;
+}
+
+.enemy-info {
+    display: flex;
+    flex: 1 1 14rem;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.enemy-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.enemy-name {
+    overflow-wrap: anywhere;
+    font-weight: 500;
+}
+
+.enemy-tag {
+    padding: 1px 6px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 999px;
+    color: var(--color-gold-bright);
+    font-size: 0.6rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.enemy-stats,
+.enemy-abilities {
+    overflow-wrap: anywhere;
+    color: var(--color-muted);
+    font-size: 0.78rem;
+}
+
+.enemy-kind-note {
+    flex-basis: 100%;
+}
+
+.enemy-kind-form {
+    margin-top: 12px;
+}
+
+.enemy-kind-form .toolbar,
+.enemy-kinds-toolbar,
+.enemy-attack-form .toolbar {
+    justify-content: flex-start;
+    margin: 0;
+}
+
+.enemy-kinds-toolbar {
+    align-items: center;
+    margin-top: 12px;
+}
+
+.enemy-kind-stats {
+    display: grid;
+    gap: 0 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.enemy-kind-abilities {
+    display: grid;
+    gap: 0 10px;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.enemy-kind-flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+}
+
+/* The enemies of a combat (R p.24): health left, attack, defense, Attack and Defeat. */
+.combat-enemies {
+    margin-top: 14px;
+}
+
+.combat-enemies h3 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    margin: 0 0 4px;
+    font-size: 0.95rem;
+}
+
+.enemy-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.enemy-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+}
+
+.enemy-row.is-defeated .enemy-info {
+    opacity: 0.6;
+}
+
+.enemy-numbers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.enemy-attack-form {
+    display: flex;
+    flex: 1 1 16rem;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.enemy-attack-form .form-field {
+    margin: 0;
+}
+
+.enemy-attack-note {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.78rem;
+    line-height: 1.5;
+}
+
+.combat-free {
+    margin: 14px 0 0;
+    color: var(--color-gold-bright);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+/* The enemies of the region in the combat picker: a count per kind. */
+.combat-start-enemies {
+    margin-bottom: 12px;
+}
+
+.combat-start-kinds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 8px;
+}
+
+.combat-start-kind {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-width: 0;
+}
+
+.enemy-count {
+    width: 4.5rem;
+    min-height: 40px;
+    padding: 6px 10px;
+}
