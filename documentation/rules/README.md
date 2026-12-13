@@ -11,6 +11,7 @@ Each statement gives the page of the source. "R" is the rulebook and "FAQ" is th
 - [Health, Chronicle points and statuses](health-and-statuses.md): health, Chronicle points, defeat, the status track and status tokens.
 - [Enemy attack deck](enemy-attack-deck.md): the 12 cards, the modifiers, the ability triggers, the reshuffle.
 - [Heroes and classes](heroes-and-classes.md): the classes, the confirmed class of each hero, what is still unknown.
+- [Items](items.md): the Items deck, the active item, the use of an item in a combat, the starting items.
 - [Sources](sources.md): the documents behind these summaries, and how reliable each one is.
 
 The domain terms are in [GLOSSARY.md](../../GLOSSARY.md). The decisions about how the app models these rules are in [adr/](../adr/).
