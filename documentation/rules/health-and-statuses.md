@@ -83,4 +83,14 @@ At the end of an adventure, the players return every remaining token to the box 
 
 ## In the app
 
-The app does not track health, Chronicle points, defeat or status tokens yet. At the start of resolution, it shows which statuses the Miss track triggers (see [Combat](combat.md)).
+- Each hero has a max health. The catalog of the app gives the max health of the core heroes from their hero cards (R p.8): Lydana 8, Kattly 9, Felerion 10, Briya 10, Maelling 10, Volgr 11. For other heroes and custom heroes, the players set it with "Set max health". A value the players set always wins over the catalog. The max health goes from 1 to 12, the top of the Health and Chronicles track (R p.7).
+- A hero with no max health shows "Set max health" and the app tracks no health until a value is set. Chronicle points track from the start.
+- The hero board shows a minus and a plus button for each track, with the value as "7 / 9" for health and "3 / 12" for Chronicle points. A gain or a loss stops at the limits: 0 to the max health, 0 to 12 (R p.12). The app has no "spend X" shortcut: the players tap minus X times.
+- A new hero starts at max health (once it is known) and with 0 Chronicle points (R p.9). A lower max health brings the health down to it. A hero who has lost no health follows a higher max health.
+- At 0 health, the hero shows "Defeated", and a "Back in the game" button sets health to 6, whatever the max health (R p.33). So a hero whose max health is under 6 comes back above it; the plus button then waits until the health is under the max again. The players tap it at the start of the next round.
+- The app does not model Wyrd cards, the Darkness card or the Defeat card: the players apply them at the table. A defeated hero stays in the combat panel of any combat the hero is in; the players apply the defeat in the combat at the table.
+- The hero switcher shows a short line for each hero, such as "Health 7/9 · Chronicle 3/12", and "Defeated" next to the name of a defeated hero.
+- "End adventure" puts health back to the max and Chronicle points to 0 for every hero (R p.9, p.33), in its single undo step.
+- The taps in a row on one track of one hero are one undo step, as rune placement taps are. "Set max health" and "Back in the game" are undo steps too.
+- A save or an export file from before health tracking loads with no max health of its own (the catalog still gives the max health of the core heroes), at max health, and with 0 Chronicle points.
+- The app does not track status tokens. At the start of resolution, it shows which statuses the Miss track triggers (see [Combat](combat.md)): the players apply their effects on health and Chronicle points with the buttons.
