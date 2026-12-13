@@ -48,7 +48,12 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'item-add': 'new item',
     'item-move': 'item order',
     'item-use': 'item use',
-    'item-remove': 'item removal'
+    'item-remove': 'item removal',
+    'enemy-kind-add': 'new enemy kind',
+    'enemy-kind-edit': 'enemy kind change',
+    'enemy-kind-remove': 'enemy kind removal',
+    'enemy-damage': 'attack on an enemy',
+    'enemy-defeat': 'enemy defeat'
 }
 
 /** The text of the button: a party step names the action, a single step also names its hero. */

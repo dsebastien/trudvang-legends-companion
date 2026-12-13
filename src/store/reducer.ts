@@ -30,6 +30,18 @@ import {
 } from '../domain/campaign'
 import { freeDraw, returnAll, returnRune } from '../domain/bag'
 import { isUntouchedAttackDeck, revealAttackCard, shuffleAttackDeck } from '../domain/attack-deck'
+import {
+    defeatEnemy,
+    enemiesFor,
+    enemiesOf,
+    enemyKindFrom,
+    enemyViews,
+    hitEnemy,
+    isEnemyKindInUse,
+    MAX_ENEMY_KINDS,
+    type EnemyKindInput,
+    type EnemyPick
+} from '../domain/enemies'
 import { addDraw } from '../domain/luck'
 import {
     backInTheGame,
@@ -89,6 +101,8 @@ import type {
     Campaign,
     CampaignCharacter,
     Combat,
+    Enemy,
+    EnemyKind,
     FeatCardId,
     FeatMode,
     HeroPlanning,
@@ -188,6 +202,25 @@ export type Action =
     | { type: 'attack-deck/shuffle'; campaignId: string }
     /** "Record my cards" or "Draw in the app". */
     | { type: 'attack-deck/mode'; campaignId: string; mode: AttackDeckMode }
+    /** An enemy kind the players typed (R p.16). Ignored with no name or a stat out of range. */
+    | { type: 'enemy-kind/add'; campaignId: string; kind: EnemyKindInput }
+    /** New stats for an enemy kind, for a new Enemy card that replaces the old one. */
+    | { type: 'enemy-kind/edit'; campaignId: string; kindId: string; kind: EnemyKindInput }
+    /** Removes an enemy kind that no enemy of a combat uses. */
+    | { type: 'enemy-kind/remove'; campaignId: string; kindId: string }
+    /**
+     * A hero attack on an enemy with its attack total: the enemy takes the total minus its
+     * defense, at least 0, and the damage above its health left is lost (R p.12, p.27).
+     */
+    | {
+          type: 'enemy/attack'
+          campaignId: string
+          combatId: string
+          enemyId: string
+          total: number
+      }
+    /** An effect that defeats an enemy at once. */
+    | { type: 'enemy/defeat'; campaignId: string; combatId: string; enemyId: string }
     | { type: 'campaign/journal'; campaignId: string; journal: Journal }
     | {
           type: 'character/progress'
@@ -226,6 +259,8 @@ export type Action =
            * outside the reducer. A hero in draw mode not in it draws no card.
            */
           drawnFeats?: Record<string, FeatCardId[]> | undefined
+          /** The enemies of the region (R p.24): a kind of the campaign and a count. */
+          enemies?: EnemyPick[] | undefined
       }
     | {
           type: 'combat/draw'
@@ -466,6 +501,66 @@ const updateCharacterWithUndo = (
         return { ...campaign, characters, undo: trimUndo([...campaign.undo, entry]) }
     })
 
+/** The hero that owns a step of the whole campaign: the selected hero, or the first one. */
+const stepOwner = (campaign: Campaign): CampaignCharacter | undefined =>
+    campaign.characters.find((character) => character.id === campaign.activeCharacterId) ??
+    campaign.characters[0]
+
+/**
+ * Replaces the enemy kinds of a campaign, as one undo step that keeps the kinds before the
+ * change, in the same way as the enemy attack deck.
+ */
+const withEnemyKinds = (campaign: Campaign, kind: UndoKind, enemyKinds: EnemyKind[]): Campaign => {
+    const owner = stepOwner(campaign)
+    if (!owner) return { ...campaign, enemyKinds }
+    const entry: UndoEntry = {
+        ...snapshot(owner, kind, newId()),
+        enemyKinds: campaign.enemyKinds
+    }
+    return { ...campaign, enemyKinds, undo: trimUndo([...campaign.undo, entry]) }
+}
+
+/**
+ * Changes one enemy of a combat, as one undo step that keeps the combats before the change. The
+ * step belongs to the selected hero when that hero is in the combat, else to its first hero, in
+ * a group so that an undo does not change the selection. Unchanged when the enemy is not there
+ * or the change does nothing.
+ */
+const withEnemy = (
+    campaign: Campaign,
+    kind: UndoKind,
+    combatId: string,
+    enemyId: string,
+    update: (enemy: Enemy, enemyKind: EnemyKind) => Enemy
+): Campaign => {
+    const combat = campaign.combats.find((item) => item.id === combatId)
+    const view = combat
+        ? enemyViews(enemiesOf(combat), campaign.enemyKinds).find(
+              (item) => item.enemy.id === enemyId
+          )
+        : undefined
+    if (!combat || !view || view.defeated) return campaign
+    const next = update(view.enemy, view.kind)
+    if (next === view.enemy) return campaign
+    const inIt = (id: string) => combat.heroes.some((item) => item.characterId === id)
+    const owner =
+        campaign.characters.find(
+            (character) => character.id === campaign.activeCharacterId && inIt(character.id)
+        ) ?? campaign.characters.find((character) => inIt(character.id))
+    const changed: Combat = {
+        ...combat,
+        enemies: enemiesOf(combat).map((enemy) => (enemy.id === enemyId ? next : enemy))
+    }
+    const combats = campaign.combats.map((item) => (item === combat ? changed : item))
+    if (!owner) return { ...campaign, combats }
+    const entry: UndoEntry = { ...snapshot(owner, kind, newId()), combats: campaign.combats }
+    return { ...campaign, combats, undo: trimUndo([...campaign.undo, entry]) }
+}
+
+/** True when an enemy of the combat still stands: the region is not free. */
+const hasEnemyLeft = (campaign: Campaign, combat: Combat): boolean =>
+    enemyViews(enemiesOf(combat), campaign.enemyKinds).some((view) => !view.defeated)
+
 /**
  * Replaces the enemy attack deck of a campaign. One undo step keeps the deck before the change:
  * it belongs to the first hero of the step list (the selected hero), in a group so that an undo
@@ -473,9 +568,7 @@ const updateCharacterWithUndo = (
  */
 const withAttackDeck = (campaign: Campaign, kind: UndoKind, attackDeck: AttackDeck): Campaign => {
     if (attackDeck === campaign.attackDeck) return campaign
-    const owner =
-        campaign.characters.find((character) => character.id === campaign.activeCharacterId) ??
-        campaign.characters[0]
+    const owner = stepOwner(campaign)
     if (!owner) return { ...campaign, attackDeck }
     const entry: UndoEntry = {
         ...snapshot(owner, kind, newId()),
@@ -504,7 +597,12 @@ const withoutHeroSteps = (
             if (copy) result.push(copy)
             return
         }
-        if (!entry.attackDeck || !owner) return
+        // The parts of the whole campaign that the step keeps: the attack deck and the enemy kinds.
+        const parts: Pick<UndoEntry, 'attackDeck' | 'enemyKinds'> = {
+            ...(entry.attackDeck ? { attackDeck: entry.attackDeck } : {}),
+            ...(entry.enemyKinds ? { enemyKinds: entry.enemyKinds } : {})
+        }
+        if ((!parts.attackDeck && !parts.enemyKinds) || !owner) return
         const sibling =
             entry.group === undefined
                 ? undefined
@@ -512,18 +610,22 @@ const withoutHeroSteps = (
                       (other) => other.group === entry.group && other.characterId !== removedId
                   )
         if (sibling) {
-            sibling.attackDeck = entry.attackDeck
+            Object.assign(sibling, parts)
             return
         }
         const next = campaign.undo.slice(index + 1).find((other) => other.characterId === owner.id)
-        const base = next ?? snapshot(owner, entry.kind)
+        const {
+            attackDeck: _deck,
+            enemyKinds: _kinds,
+            ...base
+        } = next ?? snapshot(owner, entry.kind)
         result.push({
             ...base,
             id: entry.id,
             characterId: owner.id,
             kind: entry.kind,
             ...(entry.group === undefined ? {} : { group: entry.group }),
-            attackDeck: entry.attackDeck
+            ...parts
         })
     })
     return result
@@ -1015,6 +1117,8 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     if (!featDeck) return campaign
                     feats.set(character.id, { featDeck, featMode, featCards })
                 }
+                // The enemies of the region: every hero of the combat fights each one (R p.24).
+                const enemies = enemiesFor(action.enemies ?? [], campaign.enemyKinds, newId)
                 // One undo step for every hero of the start.
                 const group = heroes.length > 1 ? newId() : undefined
                 const entries: UndoEntry[] = []
@@ -1054,7 +1158,8 @@ export const reducer = (state: AppData, action: Action): AppData => {
                         {
                             id: action.combatId,
                             number: nextCombatNumber(campaign.combats),
-                            heroes: plannings
+                            heroes: plannings,
+                            ...(enemies.length > 0 ? { enemies } : {})
                         }
                     ],
                     undo: trimUndo([...campaign.undo, ...entries])
@@ -1208,6 +1313,8 @@ export const reducer = (state: AppData, action: Action): AppData => {
             return updateCampaign(state, action.campaignId, (campaign) => {
                 const combat = campaign.combats.find((item) => item.id === action.combatId)
                 if (!combat) return campaign
+                // The region is free only when its last enemy has fallen (R p.27).
+                if (action.end === 'victory' && hasEnemyLeft(campaign, combat)) return campaign
                 const inIt = (id: string) => combat.heroes.some((item) => item.characterId === id)
                 // One undo step for every hero in the combat; the steps keep the combats too.
                 const group = newId()
@@ -1417,6 +1524,54 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     ? campaign
                     : { ...campaign, attackDeck: { ...campaign.attackDeck, mode: action.mode } }
             )
+        case 'enemy-kind/add':
+            return updateCampaign(state, action.campaignId, (campaign) => {
+                const kind = enemyKindFrom(action.kind)
+                if (!kind || campaign.enemyKinds.length >= MAX_ENEMY_KINDS) return campaign
+                return withEnemyKinds(campaign, 'enemy-kind-add', [
+                    ...campaign.enemyKinds,
+                    { id: newId(), ...kind }
+                ])
+            })
+        case 'enemy-kind/edit':
+            return updateCampaign(state, action.campaignId, (campaign) => {
+                const kind = enemyKindFrom(action.kind)
+                const current = campaign.enemyKinds.find((item) => item.id === action.kindId)
+                if (!kind || !current) return campaign
+                const edited: EnemyKind = { id: current.id, ...kind }
+                if (JSON.stringify(edited) === JSON.stringify(current)) return campaign
+                return withEnemyKinds(
+                    campaign,
+                    'enemy-kind-edit',
+                    campaign.enemyKinds.map((item) => (item === current ? edited : item))
+                )
+            })
+        case 'enemy-kind/remove':
+            return updateCampaign(state, action.campaignId, (campaign) =>
+                !campaign.enemyKinds.some((item) => item.id === action.kindId) ||
+                isEnemyKindInUse(campaign.combats, action.kindId)
+                    ? campaign
+                    : withEnemyKinds(
+                          campaign,
+                          'enemy-kind-remove',
+                          campaign.enemyKinds.filter((item) => item.id !== action.kindId)
+                      )
+            )
+        case 'enemy/attack':
+            if (!Number.isInteger(action.total)) return state
+            return updateCampaign(state, action.campaignId, (campaign) =>
+                withEnemy(
+                    campaign,
+                    'enemy-damage',
+                    action.combatId,
+                    action.enemyId,
+                    (enemy, kind) => hitEnemy(enemy, kind, action.total)
+                )
+            )
+        case 'enemy/defeat':
+            return updateCampaign(state, action.campaignId, (campaign) =>
+                withEnemy(campaign, 'enemy-defeat', action.combatId, action.enemyId, defeatEnemy)
+            )
         case 'campaign/journal':
             return updateCampaign(state, action.campaignId, (campaign) => ({
                 ...campaign,
@@ -1456,12 +1611,17 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const attackDeck = before
                     ? { ...before, mode: campaign.attackDeck.mode }
                     : campaign.attackDeck
+                // A step that changed the enemy kinds restores them.
+                const enemyKinds =
+                    entries.find((item) => item.enemyKinds !== undefined)?.enemyKinds ??
+                    campaign.enemyKinds
                 return {
                     ...campaign,
                     characters: synced,
                     undo,
                     combats,
                     attackDeck,
+                    enemyKinds,
                     activeCharacterId
                 }
             })
