@@ -342,6 +342,24 @@ const parseUsedItems = (value: unknown): { usedItems?: string[] } =>
           }
         : {}
 
+/**
+ * The combats with only the used-item marks of items in the deck of each hero: a mark of an
+ * unknown item, or of an item of another hero, is dropped.
+ */
+const withKnownUsedItems = (
+    combats: Combat[],
+    itemsOf: (characterId: string) => readonly Item[]
+): Combat[] =>
+    combats.map((combat) => ({
+        ...combat,
+        heroes: combat.heroes.map((planning) => {
+            if (planning.usedItems === undefined) return planning
+            const deck = itemsOf(planning.characterId)
+            const usedItems = planning.usedItems.filter((id) => deck.some((item) => item.id === id))
+            return { ...planning, usedItems }
+        })
+    }))
+
 const parseRuneList = (value: unknown): RuneType[] | null =>
     Array.isArray(value) && value.every(isRuneType) ? [...value] : null
 
@@ -758,7 +776,13 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
             // The live bag of the other heroes may have changed since this step: only the
             // runes of the hero of the step are checked.
             const before = parseCombats(item, ids, (id) => (id === characterId ? bag : null))
-            const combats = before === undefined ? {} : { combats: before }
+            // The step restores the deck of its hero: the marks follow that deck.
+            const itemsOf = (id: string) =>
+                id === characterId
+                    ? (items ?? current.items)
+                    : (characters.find((character) => character.id === id)?.items ?? [])
+            const combats =
+                before === undefined ? {} : { combats: withKnownUsedItems(before, itemsOf) }
             return [
                 {
                     id: text(item.id) || newId(),
@@ -973,12 +997,14 @@ export const parseCampaign = (value: unknown): Campaign => {
         characters,
         journal: parseJournal(value.journal),
         undo: parseUndo(value.undo, characters),
-        combats:
+        combats: withKnownUsedItems(
             parseCombats(
                 value,
                 ids,
                 (id) => characters.find((character) => character.id === id)?.bag ?? null
             ) ?? [],
+            (id) => characters.find((character) => character.id === id)?.items ?? []
+        ),
         attackDeck: parseAttackDeck(value.attackDeck)
     }
     return {
