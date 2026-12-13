@@ -1,6 +1,6 @@
 # Combat
 
-A combat happens in the Engage phase when a hero is in a region with enemies. The heroes of that region fight all the enemies there (R p.24). A combat has 2 steps: planning, then resolution (R p.25).
+A combat happens in the Engage phase when a hero is in a region with enemies. The heroes of that region fight all the enemies there (R p.24). The stats, the damage and the defeat of enemies are in [Enemies](enemies.md). A combat has 2 steps: planning, then resolution (R p.25).
 
 ## Planning
 
@@ -45,7 +45,7 @@ The steps of resolution are (R p.27, FAQ p.1):
 4. Heroes use their unused Attacks and Skills.
 5. Heroes use their active items.
 
-An enemy is defeated as soon as the damage on it reaches its health. A combat ends at once when no enemy is left (R p.27).
+An enemy is defeated as soon as the damage on it reaches its health. A combat ends at once when no enemy is left (R p.27). See [Enemies](enemies.md).
 
 ## End of a combat
 
@@ -84,3 +84,4 @@ In a solo game, a hired hand (a second hero) supports the hero. The hired hand's
 - The combat panel shows the active item of the hero under the feat cards, with "Use": an Instant item in planning, any item after "Start resolution", once per combat, paid with Chronicle points. The used item goes to the bottom of the deck. See [Items](items.md).
 - The combat panel shows the feat cards of the hero with their name, type, rune slots and values, from the feat catalog, at the level of each card (the Ultimate card included). A card with no catalog data shows its name only.
 - The combats belong to the campaign and are saved with it. "Enemies defeated" ends a combat when its region is free of enemies: each hero of that combat gains 1 XP, and a hero at 3 XP gets the level up prompt. "Combat over" ends it with no XP, for enemies that survive. Both ask for a confirmation, put every rune of the heroes of that combat back in the bag, put the feat cards drawn in the app in the discard pile of the simulated deck (R p.27), and are one undo step for every hero of that combat. Picked cards just clear. The other combats go on. "End adventure" waits for the end of every combat.
+- "Start combat" also picks the enemies of the region, a count for each enemy kind of the campaign. The combat panel lists them with their health left, attack and defense, with "Attack" (a typed attack total) and "Defeat". While an enemy of the app stands, the panel offers "Combat over" only; when the last one falls, it offers "Enemies defeated". See [Enemies](enemies.md).
