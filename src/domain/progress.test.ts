@@ -184,7 +184,7 @@ describe('progress', () => {
 
         it('keeps the placeholders for heroes and classes with no data', () => {
             const progress = emptyProgress()
-            expect(names(progress, CharacterName.Briya)).toEqual([
+            expect(names(progress, null)).toEqual([
                 'Hero feat 1',
                 'Hero feat 2',
                 'Hero feat 3',
@@ -194,9 +194,9 @@ describe('progress', () => {
                 'Class feat 3',
                 'Class feat 4'
             ])
-            expect(
-                progress.feats.map((feat) => featCard(feat, progress, CharacterName.Briya))
-            ).toEqual(Array(8).fill(null))
+            expect(progress.feats.map((feat) => featCard(feat, progress, null))).toEqual(
+                Array(8).fill(null)
+            )
         })
 
         it('lets a typed name win and finds its card in the catalog of the hero', () => {
@@ -295,7 +295,7 @@ describe('progress', () => {
             expect(featName(feat, leveled, CharacterName.Volgr)).toBe('Parry')
         })
 
-        it('holds the Ultimate cards of the Warrior, the Ranger and the Bard', () => {
+        it('holds the Ultimate cards of the 6 classes', () => {
             const progress = emptyProgress()
             expect(ultimateCards(progress, CharacterName.Volgr).map((card) => card.name)).toEqual([
                 'Ultimate Charged Strike',
@@ -312,7 +312,7 @@ describe('progress', () => {
                 values: { damage: 6, fast: true, varies: true }
             })
             expect(ultimateCards(progress, CharacterName.Felerion)[0]?.type).toBe('Skill')
-            expect(ultimateCards(progress, CharacterName.Lydana)).toEqual([])
+            expect(ultimateCards(progress, null)).toEqual([])
             // The card of the Ultimate the hero took, found by name; a typed name has none.
             const taken = { ...progress, ultimate: 'Ultimate Charged Block' }
             expect(ultimateCard(taken, CharacterName.Volgr)?.values).toEqual({
