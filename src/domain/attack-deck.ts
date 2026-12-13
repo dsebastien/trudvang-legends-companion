@@ -20,7 +20,7 @@ export const ATTACK_CARDS: readonly AttackCard[] = [
         ability: 2,
         copies: 1,
         reshuffle: false,
-        label: '-2, Ability 2'
+        label: '−2, Ability 2'
     },
     {
         kind: 'minus1Ability1',
@@ -28,7 +28,7 @@ export const ATTACK_CARDS: readonly AttackCard[] = [
         ability: 1,
         copies: 1,
         reshuffle: false,
-        label: '-1, Ability 1'
+        label: '−1, Ability 1'
     },
     {
         kind: 'minus1Ability2',
@@ -36,7 +36,7 @@ export const ATTACK_CARDS: readonly AttackCard[] = [
         ability: 2,
         copies: 1,
         reshuffle: false,
-        label: '-1, Ability 2'
+        label: '−1, Ability 2'
     },
     {
         kind: 'zeroAbility1',
