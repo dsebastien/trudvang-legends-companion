@@ -7,11 +7,18 @@ type Props = { children: ReactNode }
  * tab after a deploy), it says so instead of leaving the whole app blank.
  * https://react.dev/reference/react/lazy#troubleshooting
  */
-class LoadError extends Component<Props, { failed: boolean }> {
-    override state = { failed: false }
+/** The code of the page did not arrive: a dynamic import that failed, or a bundler chunk error. */
+const isChunkLoadError = (error: unknown): boolean =>
+    error instanceof Error &&
+    (error.name === 'ChunkLoadError' || error.message.includes('dynamically imported module'))
 
-    static getDerivedStateFromError() {
-        return { failed: true }
+type State = { failed: false } | { failed: true; chunk: boolean }
+
+class LoadError extends Component<Props, State> {
+    override state: State = { failed: false }
+
+    static getDerivedStateFromError(error: unknown): State {
+        return { failed: true, chunk: isChunkLoadError(error) }
     }
 
     override render() {
@@ -19,7 +26,9 @@ class LoadError extends Component<Props, { failed: boolean }> {
         return (
             <main className='page-content'>
                 <p className='notice is-error' role='alert'>
-                    This page could not load. Check the network, then reload.
+                    {this.state.chunk
+                        ? 'This page could not load. Check the network, then reload.'
+                        : 'Something went wrong on this page. Reload to try again.'}
                 </p>
                 <div className='form-footer'>
                     <button
