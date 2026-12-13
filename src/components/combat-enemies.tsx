@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { abilityLine, attackDamage, enemiesOf, enemyViews, type EnemyView } from '../domain/enemies'
 import { AppContext } from '../store/app-context'
 import type { Campaign } from '../types'
@@ -12,13 +12,25 @@ type RowProps = {
     view: EnemyView
     onAttack: (total: number) => void
     onDefeat: () => void
+    /** Gives the focus to the Enemies heading: the row of a defeated enemy has no button. */
+    onFallen: () => void
 }
 
 /** One enemy: its health left, attack and defense, and "Attack" and "Defeat" while it stands. */
-const EnemyRow = ({ view, onAttack, onDefeat }: RowProps) => {
+const EnemyRow = ({ view, onAttack, onDefeat, onFallen }: RowProps) => {
     const [typing, setTyping] = useState(false)
     const [value, setValue] = useState('')
     const { enemy, kind, label, defeated } = view
+    const attackButton = useRef<HTMLButtonElement>(null)
+    // Set when the form closes or the enemy is defeated: the focus goes back to "Attack", or to
+    // the Enemies heading once the enemy has fallen, after the next render.
+    const focusBack = useRef(false)
+    useEffect(() => {
+        if (!focusBack.current) return
+        focusBack.current = false
+        if (defeated) onFallen()
+        else attackButton.current?.focus()
+    })
     const nameId = `enemy-${enemy.id}`
     const total = totalOf(value)
     const damage = total === null ? null : attackDamage(enemy, kind, total)
@@ -26,6 +38,12 @@ const EnemyRow = ({ view, onAttack, onDefeat }: RowProps) => {
     const close = () => {
         setTyping(false)
         setValue('')
+        focusBack.current = true
+    }
+    const onFormKey = (event: KeyboardEvent<HTMLFormElement>) => {
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        close()
     }
     return (
         <li className={`enemy-row${defeated ? ' is-defeated' : ''}`} aria-labelledby={nameId}>
@@ -49,6 +67,7 @@ const EnemyRow = ({ view, onAttack, onDefeat }: RowProps) => {
             {!defeated && !typing && (
                 <div className='manage-row-actions'>
                     <button
+                        ref={attackButton}
                         type='button'
                         className='button button-secondary button-small'
                         aria-label={`Attack ${label}`}
@@ -63,7 +82,10 @@ const EnemyRow = ({ view, onAttack, onDefeat }: RowProps) => {
                         className='button button-quiet button-small'
                         aria-label={`Defeat ${label}`}
                         title='An effect defeats it at once'
-                        onClick={onDefeat}
+                        onClick={() => {
+                            focusBack.current = true
+                            onDefeat()
+                        }}
                     >
                         Defeat
                     </button>
@@ -73,6 +95,7 @@ const EnemyRow = ({ view, onAttack, onDefeat }: RowProps) => {
                 <form
                     className='enemy-attack-form'
                     aria-label={`Attack on ${label}`}
+                    onKeyDown={onFormKey}
                     onSubmit={(event) => {
                         event.preventDefault()
                         if (damage === null || damage === 0 || total === null) return
@@ -134,6 +157,7 @@ const EnemyRow = ({ view, onAttack, onDefeat }: RowProps) => {
  */
 const CombatEnemies = ({ campaign, combatId }: { campaign: Campaign; combatId: string }) => {
     const [, dispatch] = useContext(AppContext)
+    const heading = useRef<HTMLHeadingElement>(null)
     const combat = campaign.combats.find((item) => item.id === combatId)
     const views = combat ? enemyViews(enemiesOf(combat), campaign.enemyKinds) : []
     if (views.length === 0) return null
@@ -141,7 +165,7 @@ const CombatEnemies = ({ campaign, combatId }: { campaign: Campaign; combatId: s
     const ids = { campaignId: campaign.id, combatId }
     return (
         <section className='combat-enemies' aria-label='Enemies'>
-            <h3>
+            <h3 ref={heading} tabIndex={-1}>
                 Enemies{' '}
                 <span className='combat-area-count'>
                     {left === 0 ? 'All defeated' : `${left} of ${views.length} left`}
@@ -162,6 +186,9 @@ const CombatEnemies = ({ campaign, combatId }: { campaign: Campaign; combatId: s
                         }}
                         onDefeat={() => {
                             dispatch({ type: 'enemy/defeat', ...ids, enemyId: view.enemy.id })
+                        }}
+                        onFallen={() => {
+                            heading.current?.focus()
                         }}
                     />
                 ))}
