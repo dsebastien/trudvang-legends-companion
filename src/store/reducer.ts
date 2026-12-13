@@ -835,6 +835,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                         combatOf(campaign, character.id)?.resolution !== undefined
                     const used = applyItemUse(character, action.itemId, {
                         resolution,
+                        drawn: planning.groups > 0,
                         used: planning.usedItems ?? []
                     })
                     return (

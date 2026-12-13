@@ -28,8 +28,8 @@ const rope: Item = {
 }
 const ids = (items: Item[]) => items.map((item) => item.id)
 const hero = (items: Item[], chroniclePoints = 5): HeroItems => ({ items, chroniclePoints })
-const planning = { resolution: false, used: [] }
-const resolution = { resolution: true, used: [] }
+const planning = { resolution: false, drawn: false, used: [] }
+const resolution = { resolution: true, drawn: true, used: [] }
 
 describe('starting items', () => {
     it('gives the starting item of a core class, and none for another class or no class', () => {
@@ -162,13 +162,20 @@ describe('using the active item', () => {
         expect(itemUseBlock(hero([weapons]), 'w', resolution)).toBeNull()
     })
 
+    it('uses an Instant item in planning only until the first rune draw', () => {
+        expect(itemUseBlock(hero([tools]), 't', { ...planning, drawn: true })).toBe('instant-late')
+        expect(itemUseBlock(hero([weapons]), 'w', { ...planning, drawn: true })).toBe(
+            'instant-only'
+        )
+    })
+
     it('needs enough Chronicle points (R p.12)', () => {
         expect(itemUseBlock(hero([weapons], 1), 'w', resolution)).toBe('points')
         expect(itemUseBlock(hero([rope], 0), 'r', resolution)).toBeNull()
     })
 
     it('uses an item once per combat (R p.14)', () => {
-        expect(itemUseBlock(hero([weapons]), 'w', { resolution: true, used: ['w'] })).toBe('used')
+        expect(itemUseBlock(hero([weapons]), 'w', { ...resolution, used: ['w'] })).toBe('used')
     })
 
     it('pays the cost and moves the item to the bottom of the deck', () => {
@@ -187,6 +194,6 @@ describe('using the active item', () => {
         const first = applyItemUse(hero([tools], 5), 't', planning)
         if (!first) throw new Error('The use was refused')
         expect(ids(first.hero.items)).toEqual(['t'])
-        expect(itemUseBlock(first.hero, 't', { resolution: true, used: first.used })).toBe('used')
+        expect(itemUseBlock(first.hero, 't', { ...resolution, used: first.used })).toBe('used')
     })
 })
