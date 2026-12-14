@@ -58,7 +58,7 @@ import { CLASSES } from '../data/feats'
 import { classOf, emptyProgress, FEAT_SLOTS } from '../domain/progress'
 import { isPlanningOver, MISS_TRACK_SIZE, nextCombatNumber, planningOf } from '../domain/combat'
 import { isValidTest } from '../domain/hero-test'
-import { canHoldHeroes, isOutcomePair, nextPartyTestNumber } from '../domain/party-test'
+import { canHoldHeroes, isOutcomePair } from '../domain/party-test'
 import { fullAttackDeck, isAttackCardKind, isValidReveal } from '../domain/attack-deck'
 import {
     enemiesOf,
@@ -918,17 +918,20 @@ const parsePartyTests = (
             }
         ]
     })
-    // A test with no number, or with the number of an earlier test, gets the lowest free number.
-    const kept = tests.filter(
-        (test, index) =>
-            test.number > 0 && !tests.slice(0, index).some((other) => other.number === test.number)
-    )
-    const numbered: PartyTest[] = []
-    for (const test of tests) {
-        if (!kept.includes(test)) test.number = nextPartyTestNumber([...kept, ...numbered])
-        numbered.push(test)
-    }
-    return tests
+    // A test with no number, or with the number of an earlier test, gets the lowest free number:
+    // the numbers that the tests keep are used from the start.
+    const used = new Set(tests.map((test) => test.number).filter((number) => number > 0))
+    const kept = new Set<number>()
+    return tests.map((test) => {
+        if (test.number > 0 && !kept.has(test.number)) {
+            kept.add(test.number)
+            return test
+        }
+        let number = 1
+        while (used.has(number)) number++
+        used.add(number)
+        return { ...test, number }
+    })
 }
 
 const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[] => {
