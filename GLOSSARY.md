@@ -97,6 +97,10 @@ A rune slot that takes a rune of either of 2 types.
 One effect of a feat card at one level, in numbers and keywords: a fixed number, a cost, a condition or one option of a choice.
 _Avoid_: Card text, varies
 
+**Active feat**:
+A feat card in hand with a rune in every rune slot. The hero uses its effects at resolution.
+_Avoid_: Full feat, filled card
+
 **Feat deck**:
 The feat cards of the hero at their current level, from which the hero draws 4 cards at each combat.
 
