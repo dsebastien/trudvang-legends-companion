@@ -1329,8 +1329,7 @@ html {
 /*
  * The hero switcher (sticky): one tab per hero with the class icon, the name, the health and one
  * short state mark. The tabs share the width, so 4 heroes fit at 390 px; with 5 or more the row
- * scrolls, with a fade at the edge that hides tabs. The right end of the bar has room for one
- * more control.
+ * scrolls, with a fade at the edge that hides tabs. Undo sits at the right end of the bar.
  */
 .character-switcher-bar {
     position: sticky;
@@ -1478,6 +1477,19 @@ html {
 .switch-mark.is-exhausted,
 .switch-mark.is-defeated {
     color: var(--color-miss-negative);
+}
+
+/* Undo at the right end of the sticky hero switcher: the icon and the word, as tall as the tabs. */
+.character-switcher-bar .undo-button {
+    flex-direction: column;
+    gap: 1px;
+    padding: 0 8px;
+    white-space: nowrap;
+}
+
+.undo-button .undo-icon {
+    font-size: 1rem;
+    line-height: 1;
 }
 
 /* Links to a hero: the rows of a party test and the "In this combat" line select that hero. */
@@ -1936,7 +1948,7 @@ kbd {
     }
 }
 
-/* Undo, keep screen on, target odds, luck and journal */
+/* Keep screen on, target odds, luck and journal */
 
 .campaign-bar {
     display: flex;
@@ -1990,13 +2002,6 @@ kbd {
 .button.is-on {
     border-color: var(--color-gold);
     color: var(--color-gold-bright);
-}
-
-.undo-button {
-    max-width: 260px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .target-odds {
@@ -2235,10 +2240,6 @@ kbd {
 
     .session-fields {
         grid-template-columns: minmax(0, 1fr);
-    }
-
-    .undo-button {
-        max-width: 100%;
     }
 }
 

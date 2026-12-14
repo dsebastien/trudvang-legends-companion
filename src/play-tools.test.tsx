@@ -46,6 +46,26 @@ describe('play tools', () => {
         expect(screen.getByRole('button', { name: /Undo/ })).toBeDisabled()
     })
 
+    it('puts the one Undo at the right end of the hero switcher, with its full label', async () => {
+        const user = await start(['Lydana', 'Volgr'])
+        const switcher = screen.getByRole('navigation', { name: 'Characters' })
+        const undo = screen.getByRole('button', { name: 'Undo' })
+        // The sticky bar of the switcher holds the row of heroes, then Undo: none in the campaign bar.
+        expect(undo.previousElementSibling).toBe(switcher)
+        expect(screen.getAllByRole('button', { name: /^Undo/ })).toHaveLength(1)
+        expect(undo).toBeDisabled()
+        expect(undo).toHaveAttribute('title', 'Undo')
+        expect(undo).toHaveAttribute('aria-keyshortcuts', 'U Control+Z')
+
+        await user.keyboard('f')
+        const full = screen.getByRole('button', { name: 'Undo Lydana: free draw' })
+        expect(full).toBe(undo)
+        expect(full).toBeEnabled()
+        expect(full).toHaveAttribute('title', 'Undo Lydana: free draw')
+        // The button shows the icon and the word only, so 4 heroes and Undo fit on a phone.
+        expect(full).toHaveTextContent(/^↺\s*Undo$/)
+    })
+
     it('undoes once for a held U or a held Ctrl+Z', async () => {
         const user = await start(['Lydana'])
         await user.keyboard('fff')

@@ -196,7 +196,7 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
 
     const fade = `${edges.start ? 'has-more-before' : ''} ${edges.end ? 'has-more-after' : ''}`
     return (
-        // The right end of the bar has room for one more control, next to the row of heroes.
+        // The bar stays on screen: the row of heroes, then Undo at its right end.
         <div className='character-switcher-bar'>
             <nav ref={rowRef} className={`character-switcher ${fade}`} aria-label='Characters'>
                 {campaign.characters.map((character, index) => {
@@ -248,6 +248,7 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
                     )
                 })}
             </nav>
+            <UndoButton campaign={campaign} />
         </div>
     )
 }
@@ -308,7 +309,6 @@ const Play = () => {
                         </button>
                     )}
                     <EndAdventure campaign={campaign} />
-                    <UndoButton campaign={campaign} />
                 </div>
             </div>
             {active ? (
