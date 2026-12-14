@@ -82,8 +82,7 @@ import {
     canHoldHeroes,
     canJoinPartyTest,
     isOutcomePair,
-    nextPartyTestNumber,
-    partyTestOf
+    nextPartyTestNumber
 } from '../domain/party-test'
 import {
     canPickMore,
@@ -105,6 +104,7 @@ import {
     exhaustInPlanning,
     moveRune,
     nextCombatNumber,
+    partyTestOf,
     placeGroup,
     placeRune,
     planningOf,

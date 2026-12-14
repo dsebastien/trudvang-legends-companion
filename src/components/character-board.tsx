@@ -3,13 +3,14 @@ import { canFreeDraw, DRAW_SIZE, freeDrawSize, pickRunes, TEST_SIZE } from '../d
 import {
     canDrawGroup,
     canJoinCombat,
+    partyTestOf,
     type CombatEnd,
     type CombatParty,
     type RunePlace,
     type RuneSource
 } from '../domain/combat'
 import { testDrawSize } from '../domain/hero-test'
-import { canJoinPartyTest, partyTestOf } from '../domain/party-test'
+import { canJoinPartyTest } from '../domain/party-test'
 import { newId } from '../domain/campaign'
 import { AppContext } from '../store/app-context'
 import type {

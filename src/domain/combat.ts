@@ -9,6 +9,7 @@ import type {
     HeroPlanning,
     MissTrackEffect,
     MissZone,
+    PartyTest,
     PlacedRune,
     Progress,
     SlotRef,
@@ -126,9 +127,11 @@ export const combatOf = (campaign: Campaign, characterId: string): Combat | unde
  * party test.
  */
 export const canJoinCombat = (campaign: Campaign, character: CampaignCharacter): boolean =>
-    !combatOf(campaign, character.id) &&
-    !character.test &&
-    !campaign.partyTests.some((test) => test.heroes.includes(character.id))
+    !combatOf(campaign, character.id) && !character.test && !partyTestOf(campaign, character.id)
+
+/** The party test a hero takes part in, or undefined. */
+export const partyTestOf = (campaign: Campaign, characterId: string): PartyTest | undefined =>
+    campaign.partyTests.find((test) => test.heroes.includes(characterId))
 
 /** The number of a new combat: the lowest number that no running combat holds, from 1. */
 export const nextCombatNumber = (combats: Combat[]): number => {

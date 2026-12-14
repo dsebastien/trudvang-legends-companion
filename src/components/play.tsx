@@ -20,9 +20,9 @@ import {
     isPlanningOver,
     MISS_TRACK_SIZE,
     missCount,
+    partyTestOf,
     planningOf
 } from '../domain/combat'
-import { partyTestOf } from '../domain/party-test'
 import { useWakeLock } from './use-wake-lock'
 import { healthOf, isDefeated, MAX_CHRONICLE_POINTS, maxHealthOf } from '../domain/health'
 import type { CampaignCharacter } from '../types'

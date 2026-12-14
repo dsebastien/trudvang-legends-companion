@@ -3,6 +3,7 @@ import { CharacterName, RuneType } from '../enums'
 import { charMap } from '../k'
 import type { Campaign, CampaignCharacter, Combat, HeroTest, PartyTest } from '../types'
 import { characterFromTemplate, createCampaign } from './campaign'
+import { partyTestOf } from './combat'
 import {
     canHoldHeroes,
     canJoinPartyTest,
@@ -12,8 +13,7 @@ import {
     nextPartyTestNumber,
     OUTCOME_PAIRS,
     outcomeChances,
-    partyOutcome,
-    partyTestOf
+    partyOutcome
 } from './party-test'
 
 const { Dark, Earth, Fire } = RuneType
