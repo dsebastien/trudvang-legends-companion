@@ -3535,3 +3535,10 @@ kbd {
     min-height: 40px;
     padding: 6px 10px;
 }
+
+.enemy-kind-defeats {
+    margin: 0 0 10px;
+    color: var(--color-miss-negative);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
