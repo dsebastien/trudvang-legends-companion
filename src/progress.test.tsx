@@ -24,6 +24,7 @@ const start = async (
         | 'Snorri'
         | 'Ketil'
         | 'Iona'
+        | 'Dora'
         | 'Sigge'
         | 'Morkka'
         | { custom: string } = 'Maelling',
@@ -308,6 +309,29 @@ describe('experience and feats', () => {
         expect(slotsOf(untouchable)).toEqual(['Earth', 'Earth or Wind'])
         expect(slotsOf(rowOf('Discharge'))).toEqual(['Earth or Fire', 'Earth or Fire'])
         expect(within(rowOf('Mud Wall')).getByText('Vitner Weaver · Block')).toBeInTheDocument()
+    })
+
+    it('shows the hero feats of Dora and the class feats of the Bard', async () => {
+        await start('Dora')
+        expect(
+            featRows().map(
+                (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+            )
+        ).toEqual([
+            'Stance Swap',
+            'Squeal Attack',
+            'Shriek Block',
+            'Duet',
+            'Strike',
+            'Strike',
+            'Battle Chant',
+            'Battle Chant'
+        ])
+        const squeal = rowOf('Squeal Attack')
+        expect(within(squeal).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(squeal)).toEqual(['Fire', 'Fire or Wind'])
+        expect(slotsOf(rowOf('Shriek Block'))).toEqual(['Earth', 'Earth or Water'])
+        expect(within(rowOf('Battle Chant')).getByText('Bard · Block')).toBeInTheDocument()
     })
 
     it('shows the feats of Volgr and of the Warrior class', async () => {

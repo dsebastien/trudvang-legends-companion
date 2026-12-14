@@ -21,9 +21,9 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 10 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 11 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 18 on issue #89 (and the owner's Level I
+ * the batches 1 to 14 on issue #30 and batches 15 to 19 on issue #89 (and the owner's Level I
  * photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -138,6 +138,18 @@ const SAMPLE: Record<string, string[]> = {
     ],
     'Vitner Charge': ['Gain 2 Chronicle points', 'Remove 1 of your positive status tokens'],
     'Legendary Discharge': ['4 damage', 'Or all your Chronicle points: 8 damage instead'],
+    // Dora (batch 19 on #89): the stance of Sheik, her companion, in the lines only.
+    'Stance Swap': [
+        '1 Chronicle point: Sheik turns defensive or aggressive',
+        'Not active at resolution: Sheik turns vulnerable'
+    ],
+    'Squeal Attack II': ['4 damage', 'Sheik aggressive: +2 damage, then Sheik turns defensive'],
+    'Legendary Shriek Block': ['Block 3', 'Sheik defensive: +2 block, then Sheik turns aggressive'],
+    'Duet II': [
+        'Gain 2 Chronicle points',
+        'Sheik aggressive: any 1 hero gains 1 positive attack token',
+        'Sheik defensive: any 1 hero gains 1 positive defense token'
+    ],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
     'Defense II': ['Block 3', 'If all damage is blocked: gain 1 Chronicle point and 1 health'],

@@ -51,6 +51,12 @@ describe('UI snapshot scenarios', () => {
         expect(route).toMatch(new RegExp(`^/c/${data.campaigns[0]?.id ?? 'none'}(/|$)`))
     })
 
+    it('dora-feats: a new Dora, with nothing played yet', () => {
+        const campaign = onlyCampaign('dora-feats')
+        expect(campaign.characters.map((character) => character.name)).toEqual(['Dora'])
+        expect(campaign.combats).toEqual([])
+    })
+
     it('two-heroes: a campaign with two heroes and nothing played yet', () => {
         const campaign = onlyCampaign('two-heroes')
         expect(campaign.characters.map((character) => character.name)).toEqual(['Lydana', 'Volgr'])

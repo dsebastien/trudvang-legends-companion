@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 26 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 28 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(26)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(28)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -560,6 +560,107 @@ describe('feat catalog data', () => {
                 type: 'Attack',
                 slots: [dual, dual, dual],
                 values: { damage: 4, effects: [allIn(8)] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Dora as on the owner photos (batch 19 on #89)', () => {
+        const dora = heroFeats(CharacterName.Dora)
+        expect(dora.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Stance Swap', 'Stance Swap II', 'Legendary Stance Swap'],
+            ['Squeal Attack', 'Squeal Attack II', 'Legendary Squeal Attack'],
+            ['Shriek Block', 'Shriek Block II', 'Legendary Shriek Block'],
+            ['Duet', 'Duet II', 'Legendary Duet']
+        ])
+        const [stanceSwap, squeal, shriek, duet] = dora
+        const skillSlots = [[Wind], [Water, Wind]]
+        const vulnerable = 'Not active at resolution: Sheik turns vulnerable'
+        const swap = 'Sheik turns defensive or aggressive'
+        expect(stanceSwap).toEqual({
+            I: {
+                name: 'Stance Swap',
+                type: 'Skill',
+                slots: skillSlots,
+                values: { effects: [`1 Chronicle point: ${swap}`, vulnerable] }
+            },
+            II: {
+                name: 'Stance Swap II',
+                type: 'Skill',
+                slots: skillSlots,
+                values: { effects: [swap, vulnerable] }
+            },
+            Legendary: {
+                name: 'Legendary Stance Swap',
+                type: 'Skill',
+                slots: skillSlots,
+                values: { effects: ['Gain 2 Chronicle points', swap, vulnerable] }
+            }
+        })
+        const aggressive = (n: number) =>
+            `Sheik aggressive: +${n} damage, then Sheik turns defensive`
+        expect(squeal).toEqual({
+            I: {
+                name: 'Squeal Attack',
+                type: 'Attack',
+                slots: [[Fire], [Fire, Wind]],
+                values: { damage: 3, effects: [aggressive(1)] }
+            },
+            II: {
+                name: 'Squeal Attack II',
+                type: 'Attack',
+                slots: [[Fire], [Fire, Wind]],
+                values: { damage: 4, effects: [aggressive(2)] }
+            },
+            Legendary: {
+                name: 'Legendary Squeal Attack',
+                type: 'Attack',
+                slots: [[Fire], [Fire, Wind], [Fire, Wind]],
+                values: { damage: 5, effects: [aggressive(2)] }
+            }
+        })
+        const defensive = (n: number) => `Sheik defensive: +${n} block, then Sheik turns aggressive`
+        expect(shriek).toEqual({
+            I: {
+                name: 'Shriek Block',
+                type: 'Block',
+                slots: [[Earth], [Earth, Water]],
+                values: { block: 2, effects: [defensive(1)] }
+            },
+            II: {
+                name: 'Shriek Block II',
+                type: 'Block',
+                slots: [[Earth], [Earth, Water]],
+                values: { block: 2, effects: [defensive(2)] }
+            },
+            Legendary: {
+                name: 'Legendary Shriek Block',
+                type: 'Block',
+                slots: [[Earth], [Earth, Water], [Earth, Water]],
+                values: { block: 3, effects: [defensive(2)] }
+            }
+        })
+        const tokens = [
+            'Sheik aggressive: any 1 hero gains 1 positive attack token',
+            'Sheik defensive: any 1 hero gains 1 positive defense token'
+        ]
+        expect(duet).toEqual({
+            I: {
+                name: 'Duet',
+                type: 'Skill',
+                slots: skillSlots,
+                values: { effects: ['Gain 1 Chronicle point', ...tokens] }
+            },
+            II: {
+                name: 'Duet II',
+                type: 'Skill',
+                slots: skillSlots,
+                values: { effects: ['Gain 2 Chronicle points', ...tokens] }
+            },
+            Legendary: {
+                name: 'Legendary Duet',
+                type: 'Skill',
+                slots: skillSlots,
+                values: { effects: ['Gain 3 Chronicle points', ...tokens] }
             }
         })
     })

@@ -240,6 +240,24 @@ describe('progress', () => {
             ])
         })
 
+        it('names the Level I feats of Dora and keeps the feats of the Bard class', () => {
+            const progress = emptyProgress()
+            expect(names(progress, CharacterName.Dora)).toEqual([
+                'Stance Swap',
+                'Squeal Attack',
+                'Shriek Block',
+                'Duet',
+                'Strike',
+                'Strike',
+                'Battle Chant',
+                'Battle Chant'
+            ])
+            expect(ultimateCards(progress, CharacterName.Dora).map((card) => card.name)).toEqual([
+                'Ultimate Sonata',
+                'Ultimate Resting Song'
+            ])
+        })
+
         it('gives the type and the rune slots of a Level I feat, dual slots included', () => {
             const progress = emptyProgress()
             const card = (slot: string, template: CharacterName) => {

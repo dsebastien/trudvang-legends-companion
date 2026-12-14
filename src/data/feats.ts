@@ -5,10 +5,10 @@ import type { FeatLevel } from '../types'
  * Feat catalog of Trudvang Legends. Sources: the official rulebook and FAQ, the CMON Kickstarter
  * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
- * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil and Iona (2026-12-14).
- * The catalog holds the name, the type, the rune slots and the values (numbers) of a card at each
- * level, never its text. A null entry is not confirmed by a source: the app shows a placeholder,
- * and players can type the name from their card.
+ * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona and Dora
+ * (2026-12-14). The catalog holds the name, the type, the rune slots and the values (numbers) of
+ * a card at each level, never its text. A null entry is not confirmed by a source: the app shows
+ * a placeholder, and players can type the name from their card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -453,6 +453,33 @@ const loseHealth = (n: number): string => `Lose ${n} health`
 const lowHealth = (health: number, bonus: number): string =>
     `At ${health} health or fewer: +${bonus} damage`
 
+/*
+ * Dora's cards change the stance of Sheik, her companion: vulnerable, defensive or aggressive.
+ * The app does not track the stance (its rules are in the Lost Stories book, #93): the lines name
+ * it, and the players keep it at the table.
+ */
+
+/** The Stance Swap line for a card left without every rune at resolution. */
+const SHEIK_VULNERABLE = 'Not active at resolution: Sheik turns vulnerable'
+
+/** The Stance Swap line: the players choose the new stance. */
+const SHEIK_SWAP = 'Sheik turns defensive or aggressive'
+
+/** The Squeal Attack line: a damage bonus for an aggressive Sheik, who then defends. */
+const sheikAggressive = (n: number): string =>
+    `Sheik aggressive: +${n} damage, then Sheik turns defensive`
+
+/** The Shriek Block line: a block bonus for a defensive Sheik, who then attacks. */
+const sheikDefensive = (n: number): string =>
+    `Sheik defensive: +${n} block, then Sheik turns aggressive`
+
+/** The Duet lines: Chronicle points, and a token that depends on the stance of Sheik. */
+const duet = (points: string): readonly string[] => [
+    `Gain ${points}`,
+    'Sheik aggressive: any 1 hero gains 1 positive attack token',
+    'Sheik defensive: any 1 hero gains 1 positive defense token'
+]
+
 /**
  * The first 2 Gloom lines, the same at every level: the Instant keyword, and 1 rune of the bag
  * that goes to the Miss track of the hero, not to a feat.
@@ -484,9 +511,9 @@ const discharge = (damage: number): string =>
     `Or all your Chronicle points: ${damage} damage instead`
 
 /**
- * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil and Iona (Lost Stories)
- * come from the photographed cards. The other heroes of the expansions have no catalog yet, so
- * their feats stay null and players type them from their cards.
+ * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona and Dora (Lost
+ * Stories) come from the photographed cards. The other heroes of the expansions have no catalog
+ * yet, so their feats stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Briya]: {
@@ -543,6 +570,54 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { damage: 2, fast: true, effects: ['If exhausted: +2 damage'] },
                     { damage: 3, fast: true, effects: ['If exhausted: +3 damage'] },
                     { damage: 4, fast: true, effects: ['If exhausted: +4 damage'] }
+                ]
+            )
+        ]
+    },
+    [CharacterName.Dora]: {
+        feats: [
+            feat(
+                'Stance Swap',
+                'Skill',
+                [[Wind], [Water, Wind]],
+                [
+                    { effects: [`1 Chronicle point: ${SHEIK_SWAP}`, SHEIK_VULNERABLE] },
+                    { effects: [SHEIK_SWAP, SHEIK_VULNERABLE] },
+                    { effects: ['Gain 2 Chronicle points', SHEIK_SWAP, SHEIK_VULNERABLE] }
+                ]
+            ),
+            // The prefill of "Attack" fills the base damage: the players add the bonus of an
+            // aggressive Sheik at the table.
+            feat(
+                'Squeal Attack',
+                'Attack',
+                [[Fire], [Fire, Wind]],
+                [
+                    { damage: 3, effects: [sheikAggressive(1)] },
+                    { damage: 4, effects: [sheikAggressive(2)] },
+                    { damage: 5, effects: [sheikAggressive(2)] }
+                ],
+                [[Fire], [Fire, Wind], [Fire, Wind]]
+            ),
+            feat(
+                'Shriek Block',
+                'Block',
+                [[Earth], [Earth, Water]],
+                [
+                    { block: 2, effects: [sheikDefensive(1)] },
+                    { block: 2, effects: [sheikDefensive(2)] },
+                    { block: 3, effects: [sheikDefensive(2)] }
+                ],
+                [[Earth], [Earth, Water], [Earth, Water]]
+            ),
+            feat(
+                'Duet',
+                'Skill',
+                [[Wind], [Water, Wind]],
+                [
+                    { effects: duet('1 Chronicle point') },
+                    { effects: duet('2 Chronicle points') },
+                    { effects: duet('3 Chronicle points') }
                 ]
             )
         ]

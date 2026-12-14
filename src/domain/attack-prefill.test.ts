@@ -18,7 +18,7 @@ import { newPlanning } from './combat'
 import { featCardView, type FeatCardView } from './feat-deck'
 import { emptyProgress } from './progress'
 
-const { Maelling, Snorri, Volgr } = CharacterName
+const { Dora, Maelling, Snorri, Volgr } = CharacterName
 
 const statuses = (attack: number): StatusTotals => ({
     health: 0,
@@ -203,6 +203,30 @@ describe('attackPrefills', () => {
                     adjust: false,
                     hits: 1,
                     total: damage + 1
+                }
+            ])
+        }
+    })
+
+    it('fills the base damage of Squeal Attack at each level, not the bonus of Sheik', () => {
+        const levels: [FeatLevel, string, number][] = [
+            ['I', 'Squeal Attack', 3],
+            ['II', 'Squeal Attack II', 4],
+            ['Legendary', 'Legendary Squeal Attack', 5]
+        ]
+        for (const [level, name, damage] of levels) {
+            const hand = handOf(leveled('hero-1', level), Dora, [['hero-1']])
+            expect(attackPrefills(withActive(hand, ['hero-1']), hand, statuses(0)).cards).toEqual([
+                {
+                    id: 'hero-1',
+                    name,
+                    damageText: `${damage} damage`,
+                    cost: null,
+                    repeatCost: null,
+                    damage,
+                    adjust: false,
+                    hits: 1,
+                    total: damage
                 }
             ])
         }
