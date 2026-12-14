@@ -116,7 +116,7 @@ export class Table {
     }
 }
 
-const { Briya, Kattly, Lydana, Maelling, Volgr } = CharacterName
+const { Briya, Kattly, Lydana, Maelling, Volgr, Vorkal } = CharacterName
 const { Dark, Earth, Fire, Water, Wild, Wind } = RuneType
 
 const party = () => new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
@@ -483,6 +483,17 @@ const healthTracks = (): Table => {
     return table.act(Volgr, (ids) => ({ type: 'character/select', ...ids }))
 }
 
+/** Vorkal (Darkwoods) with 4 Hum tokens and 2 Chronicle points, active, and Maelling. */
+const humTokens = (): Table => {
+    const table = new Table('Into the Darkwoods', [hero(Vorkal), hero(Maelling)])
+    for (let i = 0; i < 4; i++)
+        table.act(Vorkal, (ids) => ({ type: 'character/hum-tokens', ...ids, delta: 1 }))
+    // Vorkal, the first hero, is active from the start.
+    for (let i = 0; i < 2; i++)
+        table.act(Vorkal, (ids) => ({ type: 'character/chronicle', ...ids, delta: 1 }))
+    return table
+}
+
 /**
  * A campaign of 4 heroes after 3 combats won together, with their XP, then a 4th combat in its
  * planning and a journal: the size of a real campaign, for the share link and its QR code.
@@ -816,6 +827,11 @@ export const SCENARIOS: Record<string, Scenario> = {
             healthTracks()
                 .act(Lydana, (ids) => ({ type: 'character/select', ...ids }))
                 .state()
+    },
+    'hum-tokens': {
+        description:
+            'Hum tokens: Vorkal, active, with 4 Hum tokens and 2 Chronicle points; Maelling.',
+        build: () => humTokens().state()
     },
     'statuses': {
         description:

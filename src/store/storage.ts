@@ -85,6 +85,7 @@ import {
     MAX_CHRONICLE_POINTS,
     maxHealthOf
 } from '../domain/health'
+import { hasHumTokens, MAX_HUM_TOKENS } from '../domain/hum-tokens'
 import { isStatusToken, STATUS_ASPECTS, STATUS_SLOTS, STATUS_TOTAL_LIMIT } from '../domain/statuses'
 
 export const STORAGE_KEY = 'trudvang-legends-companion:data'
@@ -186,6 +187,7 @@ type FieldName =
     | 'maxHealth'
     | 'health'
     | 'chroniclePoints'
+    | 'humTokens'
     | 'statuses'
     | 'aspect'
     | 'side'
@@ -257,6 +259,7 @@ const UNDO_KINDS: UndoKind[] = [
     'feat-deck-reset',
     'health',
     'chronicle',
+    'hum-tokens',
     'max-health',
     'back-in-game',
     'status-add',
@@ -1028,6 +1031,10 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                     ...('chroniclePoints' in item ? parseTracks(item, current.template) : {}),
                     // A step saved before status tokens keeps the tokens the hero has then.
                     ...('statuses' in item ? { statuses: parseStatuses(item.statuses) } : {}),
+                    // A step saved before Hum tokens keeps the tokens the hero has then.
+                    ...('humTokens' in item
+                        ? { humTokens: parseHumTokens(item.humTokens, current.template) }
+                        : {}),
                     // A step that changed the attack deck keeps the deck before the action.
                     ...(isRecord(item.attackDeck)
                         ? { attackDeck: parseAttackDeck(item.attackDeck) }
@@ -1144,6 +1151,13 @@ const parseTracks = (
 }
 
 /**
+ * Reads the Hum tokens of Vorkal (DW p.4): a whole number brought into 0 to 6. A save from before
+ * Hum tokens, a value that is not a whole number, or another hero: 0.
+ */
+const parseHumTokens = (value: unknown, template: CampaignCharacter['template']): number =>
+    hasHumTokens({ template }) ? (intoRange(value, MAX_HUM_TOKENS) ?? 0) : 0
+
+/**
  * Reads the status track: the tokens that are one of the 8 sides, from the left, 3 at most (R p.20).
  * A save from before status tokens, or a value that is not a list: an empty track.
  */
@@ -1186,7 +1200,8 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
         featDeck: parseFeatDeck(value.featDeck) ?? fullFeatDeck(progress),
         featMode: parseFeatMode(value.featMode),
         ...parseTracks(value, template),
-        statuses: parseStatuses(value.statuses)
+        statuses: parseStatuses(value.statuses),
+        humTokens: parseHumTokens(value.humTokens, template)
     }
 }
 

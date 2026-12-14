@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CharacterName, RuneType } from '../enums'
-import { DEFAULT_CHARACTERS } from '../k'
+import { charMap, DEFAULT_CHARACTERS } from '../k'
 import {
     characterFromTemplate,
     createCampaign,
@@ -1562,6 +1562,95 @@ describe('storage', () => {
                 characters: [{ ...first, template: null, maxHealth: null, health: 4 }]
             }
             expect(parseImport(JSON.stringify(odd), [])[0]?.characters[0]?.health).toBeNull()
+        })
+    })
+
+    describe('Hum tokens', () => {
+        /** A campaign of the app before Hum tokens: no Hum token field on the heroes and steps. */
+        const beforeHum = (campaign: Campaign) => ({
+            ...campaign,
+            characters: campaign.characters.map(({ humTokens: _hum, ...character }) => character),
+            undo: campaign.undo.map(({ humTokens: _hum, ...entry }) => entry)
+        })
+
+        /** Vorkal with 3 Hum tokens, and Maelling. */
+        const played = () => {
+            const vorkal = charMap.get(CharacterName.Vorkal)
+            const maelling = charMap.get(CharacterName.Maelling)
+            if (!vorkal || !maelling) throw new Error('Not in the roster')
+            const campaign = createCampaign('Darkwoods', [
+                characterFromTemplate(vorkal),
+                characterFromTemplate(maelling)
+            ])
+            const [hero] = campaign.characters
+            if (!hero) throw new Error('No hero')
+            let state = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+            for (let tap = 0; tap < 3; tap++)
+                state = reducer(state, {
+                    type: 'character/hum-tokens',
+                    campaignId: campaign.id,
+                    characterId: hero.id,
+                    delta: 1
+                })
+            const [result] = state.campaigns
+            if (!result) throw new Error('No campaign')
+            return result
+        }
+
+        it('keeps the Hum tokens and their undo step through a reload and an export', () => {
+            const campaign = played()
+            expect(campaign.characters[0]?.humTokens).toBe(3)
+            saveAppData({ campaigns: [campaign] })
+            const [loaded] = loadAppData().campaigns
+            expect(loaded).toEqual(campaign)
+            expect(loaded?.undo.map((entry) => [entry.kind, entry.humTokens])).toEqual([
+                ['hum-tokens', 0]
+            ])
+            const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
+            expect(imported?.characters).toEqual(campaign.characters)
+        })
+
+        it('loads an old save and an old export file with 0 Hum tokens', () => {
+            const old = beforeHum(played())
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            for (const hero of loaded?.characters ?? []) expect(hero.humTokens).toBe(0)
+            for (const entry of loaded?.undo ?? []) expect(entry.humTokens).toBeUndefined()
+            const [imported] = parseImport(
+                JSON.stringify({ ...exportFile([played()]), campaigns: [old] }),
+                []
+            )
+            expect(imported?.characters.map((hero) => hero.humTokens)).toEqual([0, 0])
+        })
+
+        it('undoes a step saved before Hum tokens and keeps the tokens the hero has now', () => {
+            const campaign = played()
+            const old = { ...beforeHum(campaign), characters: campaign.characters }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            if (!loaded) throw new Error('No campaign')
+            const state = reducer(
+                { campaigns: [loaded] },
+                { type: 'campaign/undo', campaignId: loaded.id }
+            )
+            expect(state.campaigns[0]?.characters[0]?.humTokens).toBe(3)
+        })
+
+        it('brings Hum tokens into 0 to 6, and gives none to another hero', () => {
+            const campaign = played()
+            const odd = (humTokens: unknown) =>
+                parseImport(
+                    JSON.stringify({
+                        ...campaign,
+                        characters: campaign.characters.map((hero) => ({ ...hero, humTokens }))
+                    }),
+                    []
+                )[0]?.characters.map((hero) => hero.humTokens)
+            expect(odd(7)).toEqual([6, 0])
+            expect(odd(-1)).toEqual([0, 0])
+            expect(odd(2.5)).toEqual([0, 0])
+            expect(odd('2')).toEqual([0, 0])
+            expect(odd(6)).toEqual([6, 0])
         })
     })
 

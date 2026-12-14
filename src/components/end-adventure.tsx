@@ -3,29 +3,36 @@ import { isUntouchedAttackDeck } from '../domain/attack-deck'
 import { canEndAdventure } from '../domain/bag-contents'
 import { isFullFeatDeck } from '../domain/feat-deck'
 import { canResetTracks } from '../domain/health'
+import { hasHumTokens } from '../domain/hum-tokens'
 import { AppContext } from '../store/app-context'
 import type { Campaign } from '../types'
 
 /**
  * Ends the adventure for the whole party: every gained rune leaves the bags, every rune goes back
  * in the bag, health goes back to the max, Chronicle points to 0, every status token leaves, and
- * every enemy still on the map goes back to the box (R p.33). It asks for a confirmation first.
+ * every enemy still on the map goes back to the box (R p.33). The Hum tokens of Vorkal go to 0
+ * (DW p.4). It asks for a confirmation first.
  */
 const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
     const [, dispatch] = useContext(AppContext)
     const [confirming, setConfirming] = useState(false)
     // A gained rune, a rune on the table, a feat card out of the deck, health lost,
-    // Chronicle points, a status token, a revealed enemy attack card or an enemy on the map.
+    // Chronicle points, a status token, a Hum token, a revealed enemy attack card or an enemy on
+    // the map.
     const hasWork =
         campaign.characters.some(
             (hero) =>
                 canEndAdventure(hero) ||
                 !isFullFeatDeck(hero.featDeck, hero.progress) ||
                 canResetTracks(hero) ||
-                hero.statuses.length > 0
+                hero.statuses.length > 0 ||
+                hero.humTokens > 0
         ) ||
         !isUntouchedAttackDeck(campaign.attackDeck) ||
         campaign.enemiesOnMap.length > 0
+    // The Hum tokens of Vorkal are named only for a party with him.
+    const hum = campaign.characters.some(hasHumTokens) ? ' and Hum tokens' : ''
+    const noHum = hum ? ', no Hum token' : ''
     // The end of an adventure would break the planning of a combat.
     const inCombat = campaign.combats.length > 0
     const lock = campaign.combats.length > 1 ? 'End every combat first' : 'End the combat first'
@@ -42,8 +49,8 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
                         inCombat
                             ? lock
                             : hasWork
-                              ? 'Remove every gained rune, put every rune back in the bag and every feat card back in the deck, health back to the max, Chronicle points to 0 every status token away, the enemy attack deck shuffled and every enemy still on the map back in the box'
-                              : 'No gained rune, no rune on the table, no feat card out of the deck, no health lost, no Chronicle point, no status token, no enemy attack card revealed and no enemy on the map'
+                              ? `Remove every gained rune, put every rune back in the bag and every feat card back in the deck, health back to the max, Chronicle points${hum} to 0, every status token away, the enemy attack deck shuffled and every enemy still on the map back in the box`
+                              : `No gained rune, no rune on the table, no feat card out of the deck, no health lost, no Chronicle point${noHum}, no status token, no enemy attack card revealed and no enemy on the map`
                     }
                     onClick={() => {
                         setConfirming(true)
@@ -64,8 +71,8 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
             <p>
                 End the adventure? Every gained rune leaves the bags of the party, every rune goes
                 back in the bag, every feat card goes back in the feat deck, health goes back to the
-                max, Chronicle points to 0, every status token leaves the track, the enemy attack
-                deck is shuffled, and every enemy still on the map goes back to the box.
+                max, Chronicle points{hum} to 0, every status token leaves the track, the enemy
+                attack deck is shuffled, and every enemy still on the map goes back to the box.
             </p>
             <div className='toolbar'>
                 <button

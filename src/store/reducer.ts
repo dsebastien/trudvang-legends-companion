@@ -68,6 +68,7 @@ import {
     resetTracks,
     setMaxHealth
 } from '../domain/health'
+import { changeHumTokens, clearHumTokens } from '../domain/hum-tokens'
 import { exhaustHeroCard, refreshHeroCard } from '../domain/hero-card'
 import {
     addStatus,
@@ -211,6 +212,8 @@ export type Action =
     | { type: 'character/health'; campaignId: string; characterId: string; delta: 1 | -1 }
     /** A tap on the Chronicle points track: 1 gains 1 point, -1 loses 1 (R p.12). */
     | { type: 'character/chronicle'; campaignId: string; characterId: string; delta: 1 | -1 }
+    /** A tap on the Hum tokens of Vorkal: 1 gains 1 token, -1 loses 1 (DW p.4). */
+    | { type: 'character/hum-tokens'; campaignId: string; characterId: string; delta: 1 | -1 }
     /** The max health the players read on the hero card (R p.8). */
     | { type: 'character/max-health'; campaignId: string; characterId: string; maxHealth: number }
     /** "Back in the game": a defeated hero returns with 6 health (R p.33). */
@@ -434,7 +437,7 @@ export type Action =
 const TAP_KINDS: UndoKind[] = ['feat-pick', 'rune-place']
 
 /** The undo steps of a series of changes: the changes of one hero in a row share one step. */
-const SERIES_KINDS: UndoKind[] = ['edit', 'xp', 'health', 'chronicle']
+const SERIES_KINDS: UndoKind[] = ['edit', 'xp', 'health', 'chronicle', 'hum-tokens']
 
 /** The deck with a new item, or the same deck when the item is refused. */
 const addNewItem = (character: CampaignCharacter, input: NewItem, at: ItemPlace) => {
@@ -517,7 +520,8 @@ const snapshot = (character: CampaignCharacter, kind: UndoKind, group?: string):
     maxHealth: character.maxHealth,
     health: character.health,
     chroniclePoints: character.chroniclePoints,
-    statuses: character.statuses
+    statuses: character.statuses,
+    humTokens: character.humTokens
 })
 
 const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacter => ({
@@ -541,6 +545,8 @@ const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacte
     chroniclePoints: entry.chroniclePoints ?? current.chroniclePoints,
     // A step saved before status tokens keeps the tokens the character has now.
     statuses: entry.statuses ?? current.statuses,
+    // A step saved before Hum tokens keeps the tokens the character has now.
+    humTokens: entry.humTokens ?? current.humTokens,
     // Names and the class are not undo steps: keep the ones typed since the snapshot.
     progress: {
         ...entry.progress,
@@ -571,8 +577,8 @@ const updateCharacterWithUndo = (
         if (next === current) return campaign
         const characters = [...campaign.characters]
         characters[index] = next
-        // A series of bag, XP, health or Chronicle point changes on one character is one undo
-        // step: it keeps the state before the series.
+        // A series of bag, XP, health, Chronicle point or Hum token changes on one character is
+        // one undo step: it keeps the state before the series.
         const last = campaign.undo.at(-1)
         if (
             SERIES_KINDS.includes(kind) &&
@@ -1210,6 +1216,14 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 'chronicle',
                 (character) => changeChroniclePoints(character, action.delta)
             )
+        case 'character/hum-tokens':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'hum-tokens',
+                (character) => changeHumTokens(character, action.delta)
+            )
         case 'character/max-health':
             return updateCharacterWithUndo(
                 state,
@@ -1257,9 +1271,11 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const entries: UndoEntry[] = []
                 const characters = campaign.characters.map((character) => {
                     // Every feat card goes back in the deck pile too (R p.10), health goes back to
-                    // the max, Chronicle points to 0 (R p.9, p.33), and every status token
-                    // goes back to the box (R p.33).
-                    const next = clearStatuses(resetTracks(withFullDeck(endAdventure(character))))
+                    // the max, Chronicle points to 0 (R p.9, p.33), every status token goes back
+                    // to the box (R p.33), and the Hum tokens leave (DW p.4).
+                    const next = clearHumTokens(
+                        clearStatuses(resetTracks(withFullDeck(endAdventure(character))))
+                    )
                     if (next === character) return character
                     entries.push(snapshot(character, 'end-adventure', group))
                     return withoutTest(next)

@@ -38,6 +38,7 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'feat-deck-reset': 'feat deck reset',
     'health': 'health',
     'chronicle': 'Chronicle points',
+    'hum-tokens': 'Hum tokens',
     'max-health': 'max health',
     'back-in-game': 'back in the game',
     'status-add': 'status token',

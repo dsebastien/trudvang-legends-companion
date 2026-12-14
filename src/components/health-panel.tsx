@@ -15,6 +15,7 @@ import {
     MAX_CHRONICLE_POINTS,
     maxHealthOf
 } from '../domain/health'
+import { hasHumTokens, MAX_HUM_TOKENS } from '../domain/hum-tokens'
 import { AppContext } from '../store/app-context'
 import type { CampaignCharacter } from '../types'
 
@@ -67,7 +68,10 @@ const Counter = ({ value, top, noGain = false, minusRef, unit, onChange }: Count
     </div>
 )
 
-/** The health and the Chronicle points of one hero, as the Health and Chronicles track holds them. */
+/**
+ * The health and the Chronicle points of one hero, as the Health and Chronicles track holds them,
+ * and the Hum tokens of Vorkal (DW p.4).
+ */
 const HealthPanel = ({ campaignId, character }: Props) => {
     const [, dispatch] = useContext(AppContext)
     const ids = { campaignId, characterId: character.id }
@@ -206,6 +210,19 @@ const HealthPanel = ({ campaignId, character }: Props) => {
                     }}
                 />
             </div>
+            {hasHumTokens(character) && (
+                <div className='hero-track' role='group' aria-label='Hum tokens'>
+                    <span className='section-kicker'>Hum tokens</span>
+                    <Counter
+                        value={character.humTokens}
+                        top={MAX_HUM_TOKENS}
+                        unit='Hum token'
+                        onChange={(delta) => {
+                            dispatch({ type: 'character/hum-tokens', ...ids, delta })
+                        }}
+                    />
+                </div>
+            )}
         </section>
     )
 }

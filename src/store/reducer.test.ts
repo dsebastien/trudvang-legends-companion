@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CharacterName, RuneType } from '../enums'
-import { DEFAULT_CHARACTERS } from '../k'
+import { charMap, DEFAULT_CHARACTERS } from '../k'
 import { countOf, isBagConsistent, pickRunes } from '../domain/bag'
 import { allRunes } from '../domain/bag-contents'
 import {
@@ -1872,6 +1872,85 @@ describe('reducer health and Chronicle points', () => {
         next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
         expect(next.campaigns[0]?.characters).toEqual(played.campaigns[0]?.characters)
         expect(next.campaigns[0]?.undo).toHaveLength(steps)
+    })
+})
+
+describe('reducer Hum tokens', () => {
+    /** Vorkal (Darkwoods) and Maelling of the roster. */
+    const vorkalParty = () => {
+        const vorkal = charMap.get(CharacterName.Vorkal)
+        const maelling = charMap.get(CharacterName.Maelling)
+        if (!vorkal || !maelling) throw new Error('Not in the roster')
+        const campaign = createCampaign('Darkwoods', [
+            characterFromTemplate(vorkal),
+            characterFromTemplate(maelling)
+        ])
+        const [hero, other] = campaign.characters
+        if (!hero || !other) throw new Error('No hero')
+        const state: AppData = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+        return { state, campaign, hero, other }
+    }
+    const heroOf = (state: AppData, id: string) =>
+        state.campaigns[0]?.characters.find((character) => character.id === id)
+
+    it('makes one undo step of the taps in a row, from 0 to 6', () => {
+        const { state, campaign, hero } = vorkalParty()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        expect(reducer(state, { type: 'character/hum-tokens', ...ids, delta: -1 })).toBe(state)
+        let next = state
+        for (let tap = 0; tap < 6; tap++)
+            next = reducer(next, { type: 'character/hum-tokens', ...ids, delta: 1 })
+        expect(heroOf(next, hero.id)?.humTokens).toBe(6)
+        // A gain above 6 is lost (DW p.4): the tap changes nothing.
+        expect(reducer(next, { type: 'character/hum-tokens', ...ids, delta: 1 })).toBe(next)
+        next = reducer(next, { type: 'character/hum-tokens', ...ids, delta: -1 })
+        expect(heroOf(next, hero.id)?.humTokens).toBe(5)
+        expect(next.campaigns[0]?.undo.map((entry) => entry.kind)).toEqual(['hum-tokens'])
+        next = reducer(next, { type: 'character/chronicle', ...ids, delta: 1 })
+        next = reducer(next, { type: 'character/hum-tokens', ...ids, delta: -1 })
+        expect(next.campaigns[0]?.undo.map((entry) => entry.kind)).toEqual([
+            'hum-tokens',
+            'chronicle',
+            'hum-tokens'
+        ])
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)).toMatchObject({ humTokens: 5, chroniclePoints: 1 })
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)?.humTokens).toBe(0)
+        expect(next.campaigns[0]?.undo).toEqual([])
+    })
+
+    it('gives no Hum token to another hero', () => {
+        const { state, campaign, other } = vorkalParty()
+        const ids = { campaignId: campaign.id, characterId: other.id }
+        expect(reducer(state, { type: 'character/hum-tokens', ...ids, delta: 1 })).toBe(state)
+    })
+
+    it('moves in a combat too', () => {
+        const { state, campaign, hero } = vorkalParty()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        let next = reducer(state, { type: 'combat/start', combatId: 'c1', ...ids })
+        next = reducer(next, { type: 'character/hum-tokens', ...ids, delta: 1 })
+        expect(heroOf(next, hero.id)?.humTokens).toBe(1)
+        expect(next.campaigns[0]?.combats).toHaveLength(1)
+    })
+
+    it('puts Hum tokens to 0 at the end of an adventure, in its undo step', () => {
+        const { state, campaign, hero } = vorkalParty()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        let next = reducer(state, { type: 'character/hum-tokens', ...ids, delta: 1 })
+        next = reducer(next, { type: 'character/hum-tokens', ...ids, delta: 1 })
+        const played = next
+        // The Hum tokens alone make the end of an adventure.
+        next = reducer(next, { type: 'campaign/end-adventure', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)?.humTokens).toBe(0)
+        expect(next.campaigns[0]?.undo.map((entry) => entry.kind)).toEqual([
+            'hum-tokens',
+            'end-adventure'
+        ])
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(next.campaigns[0]?.characters).toEqual(played.campaigns[0]?.characters)
     })
 })
 
