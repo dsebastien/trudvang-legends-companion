@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CharacterName } from '../enums'
 import type {
+    EnemyKind,
     FeatCardId,
     FeatLevel,
     FeatSlot,
@@ -9,6 +10,7 @@ import type {
     StatusTotals
 } from '../types'
 import { attackPrefills } from './attack-prefill'
+import { attackDamage } from './enemies'
 import { newPlanning } from './combat'
 import { featCardView, type FeatCardView } from './feat-deck'
 import { emptyProgress } from './progress'
@@ -73,13 +75,14 @@ describe('attackPrefills', () => {
                     cost: null,
                     damage: 4,
                     adjust: false,
+                    hits: 1,
                     total: 5
                 }
             ]
         })
     })
 
-    it('fills the base number of a card that counts or repeats its damage', () => {
+    it('fills the base number of a card that counts its damage', () => {
         const progress = leveled('hero-1', 'II')
         const hand = handOf(progress, Volgr, [['hero-1']])
         // Sacrifice II: 3 damage per health lost, and Deal -1 attack triggered: 2.
@@ -93,23 +96,7 @@ describe('attackPrefills', () => {
                     cost: null,
                     damage: 3,
                     adjust: true,
-                    total: 2
-                }
-            ]
-        })
-        const ranger = { ...emptyProgress(), ultimate: 'Multi-Shot' }
-        const ultimate = handOf(ranger, Maelling, [['ultimate']])
-        // Before Start resolution, no status has triggered: the damage alone.
-        expect(attackPrefills(withActive(ultimate, ['ultimate']), ultimate, undefined)).toEqual({
-            statuses: 0,
-            cards: [
-                {
-                    id: 'ultimate',
-                    name: 'Ultimate Multi-Shot',
-                    damageText: '2 damage, 3 times',
-                    cost: '2 Chronicle points or 3 Earth runes',
-                    damage: 2,
-                    adjust: true,
+                    hits: 1,
                     total: 2
                 }
             ]
@@ -129,9 +116,45 @@ describe('attackPrefills', () => {
                 cost: '2 Chronicle points or 3 Earth runes',
                 damage: 6,
                 adjust: false,
+                hits: 1,
                 total: 7
             }
         ])
+    })
+
+    it('fills one hit of a card that hits several times, the statuses in each hit', () => {
+        const ranger = { ...emptyProgress(), ultimate: 'Multi-Shot' }
+        const hand = handOf(ranger, Maelling, [['ultimate']])
+        // Multi-Shot: 2 damage, 3 times. Deal +1 attack counts in each hit: 3 per hit.
+        const [multiShot] = attackPrefills(withActive(hand, ['ultimate']), hand, statuses(1)).cards
+        expect(multiShot).toEqual({
+            id: 'ultimate',
+            name: 'Ultimate Multi-Shot',
+            damageText: '2 damage, 3 times',
+            cost: '2 Chronicle points or 3 Earth runes',
+            damage: 2,
+            adjust: false,
+            hits: 3,
+            total: 3
+        })
+        // Against defense 2, each hit of 3 deals 1 (R p.27).
+        const draugr: EnemyKind = {
+            id: 'draugr',
+            name: 'Draugr',
+            health: 5,
+            attack: 3,
+            defense: 2,
+            ability1: '',
+            ability2: '',
+            boss: false,
+            elite: false
+        }
+        const enemy = { id: 'one', kindId: 'draugr', damage: 0, defeated: false }
+        expect(attackDamage(enemy, draugr, multiShot?.total ?? 0)).toBe(1)
+        // Before Start resolution, no status has triggered: 2 per hit.
+        expect(
+            attackPrefills(withActive(hand, ['ultimate']), hand, undefined).cards[0]?.total
+        ).toBe(2)
     })
 
     it('never fills a total under 0', () => {

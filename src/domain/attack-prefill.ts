@@ -18,9 +18,14 @@ export type AttackPrefill = {
     cost: string | null
     /** The number of the card: the base number when the damage counts or repeats. */
     damage: number
-    /** True when the damage counts something or repeats: the players adjust the total. */
+    /** True when the damage counts something ("per health lost"): the players adjust the total. */
     adjust: boolean
-    /** The damage plus the attack statuses, at least 0. */
+    /**
+     * The hits of the card: 1, or N for a card that deals its damage N times. Each hit is one
+     * attack: the defense comes off each hit (R p.27).
+     */
+    hits: number
+    /** One hit: the damage plus the attack statuses, which count in each hit (FAQ p.1), at least 0. */
     total: number
 }
 
@@ -46,7 +51,8 @@ const choiceCost = (values: FeatValues | undefined): string | null => {
  * The active Attack cards of the hand (every slot filled, R p.19) that have a damage in the feat
  * catalog, at the level each card has in the hand, with the attack statuses that triggered at
  * "Start resolution" (R p.20): each Attack of the hero gets them. An Ultimate card whose damage is
- * one option of a choice stays, with the cost of that option. `statuses` is undefined before
+ * one option of a choice stays, with the cost of that option. A card that hits several times fills
+ * one hit. `statuses` is undefined before
  * resolution, or in a combat saved before status tokens. A card with no catalog data offers none.
  */
 export const attackPrefills = (
@@ -70,7 +76,8 @@ export const attackPrefills = (
                 damageText,
                 cost: choiceCost(values),
                 damage,
-                adjust: values?.per !== undefined || values?.times !== undefined,
+                adjust: values?.per !== undefined,
+                hits: values?.times ?? 1,
                 total: Math.max(0, damage + attack)
             }
         ]
