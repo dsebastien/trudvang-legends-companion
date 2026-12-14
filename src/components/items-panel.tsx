@@ -182,8 +182,16 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
     const addButton = useRef<HTMLButtonElement>(null)
     // The control that takes the focus once the form has opened or closed; none on other renders.
     const nextFocus = useRef<'name' | 'add' | null>(null)
+    // An add that fills the deck turns "Add item" off: the focus goes to the deck then.
+    const deckList = useRef<HTMLOListElement>(null)
     useEffect(() => {
-        const target = nextFocus.current === 'name' ? nameInput.current : addButton.current
+        const button = addButton.current
+        const target =
+            nextFocus.current === 'name'
+                ? nameInput.current
+                : button && !button.disabled
+                  ? button
+                  : deckList.current
         if (nextFocus.current !== null) target?.focus()
         nextFocus.current = null
     })
@@ -247,7 +255,12 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
                 </p>
             )}
             {items.length > 0 ? (
-                <ol className='manage-list item-list' aria-label='Items in the deck'>
+                <ol
+                    ref={deckList}
+                    className='manage-list item-list'
+                    aria-label='Items in the deck'
+                    tabIndex={-1}
+                >
                     {items.map((item, index) => (
                         <ItemRow
                             key={item.id}
@@ -258,9 +271,9 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
                             locked={locked}
                             lockNoteId={lockNoteId}
                             onRemoved={() => {
-                                // The row is gone: the focus goes to the add form or its button.
-                                const target = adding ? nameInput.current : addButton.current
-                                target?.focus()
+                                // The row is gone: the focus goes to the add form or its button,
+                                // once the panel shows the deck without it ("Add item" is on again).
+                                nextFocus.current = adding ? 'name' : 'add'
                             }}
                         />
                     ))}

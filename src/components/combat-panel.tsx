@@ -1,4 +1,4 @@
-import { Fragment, useId, useState, type ReactNode } from 'react'
+import { Fragment, useId, useState, type ReactNode, type Ref } from 'react'
 import { DRAW_SIZE } from '../domain/bag'
 import {
     canDrawGroup,
@@ -113,6 +113,8 @@ type Props = {
      * use, but the hero still gains the XP of "Enemies defeated" (R p.27).
      */
     out?: boolean
+    /** The heading of the panel, that takes the focus once a combat starts. */
+    headingRef?: Ref<HTMLHeadingElement> | undefined
 }
 
 /** The steps of resolution (R p.27), shown as a reminder: the app forces no order. */
@@ -492,7 +494,8 @@ const CombatPanel = ({
     items,
     enemies,
     enemiesLeft,
-    out = false
+    out = false,
+    headingRef
 }: Props) => {
     const [confirming, setConfirming] = useState<CombatEnd | null>(null)
     const [chosen, setChosen] = useState<RuneSource | null>(null)
@@ -643,7 +646,9 @@ const CombatPanel = ({
             <div className='panel-heading'>
                 <div>
                     <span className='section-kicker'>Combat {party.number}</span>
-                    <h2>{resolving ? 'Resolution' : 'Planning'}</h2>
+                    <h2 ref={headingRef} tabIndex={-1}>
+                        {resolving ? 'Resolution' : 'Planning'}
+                    </h2>
                 </div>
                 {!resolving && (
                     <span className='panel-count'>

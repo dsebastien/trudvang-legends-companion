@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
@@ -60,11 +60,28 @@ describe('the order of the panels of the play page', () => {
         expect(scrolled).toHaveBeenCalledTimes(1)
         const [panel] = scrolled.mock.contexts as Element[]
         expect(panel?.contains(combat)).toBe(true)
+        expect(scrolled).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
+        // The heading of the panel takes the focus, for a keyboard or a screen reader.
+        expect(within(combat).getByRole('heading', { name: 'Planning' })).toHaveFocus()
 
         // Back out of the combat, Health comes first again.
         await user.click(screen.getByRole('button', { name: 'Combat over' }))
         await user.click(screen.getByRole('button', { name: 'Confirm combat over' }))
         expect(inOrder(health(), statuses(), region('Free draw'))).toBe(true)
         expect(scrolled).toHaveBeenCalledTimes(1)
+    })
+
+    it('scrolls with no animation when the device asks for reduced motion', async () => {
+        vi.spyOn(window, 'matchMedia').mockImplementation(
+            (query: string) =>
+                ({
+                    matches: query === '(prefers-reduced-motion: reduce)',
+                    media: query
+                }) as MediaQueryList
+        )
+        const user = await start()
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
+        expect(scrolled).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' })
     })
 })
