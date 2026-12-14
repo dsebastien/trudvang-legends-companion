@@ -116,7 +116,7 @@ export class Table {
     }
 }
 
-const { Briya, Kattly, Lydana, Maelling, Sigge, Snorri, Ulf, Volgr, Vorkal } = CharacterName
+const { Briya, Dora, Kattly, Lydana, Maelling, Sigge, Snorri, Ulf, Volgr, Vorkal } = CharacterName
 const { Dark, Earth, Fire, Water, Wild, Wind } = RuneType
 
 const party = () => new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
@@ -853,6 +853,11 @@ export const SCENARIOS: Record<string, Scenario> = {
                     to: { card: 'hero-3', slot: 0 }
                 }))
                 .state()
+    },
+    'dora-feats': {
+        description:
+            'A new Dora (Lost Stories, Bard): max health and bag from her card, no setup card; her hero feats name the stance of Sheik in their effect lines.',
+        build: () => new Table('Lost Stories', [hero(Dora)]).state()
     },
     'feats-all-levels': {
         description:
