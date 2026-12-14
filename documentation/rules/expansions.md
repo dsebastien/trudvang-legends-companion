@@ -27,7 +27,7 @@ The rules are on printed p.4 to 6 of the book. P.3 is the story of the campaign,
     - Forecast X: X face-down Hexes of the pool are revealed. A later cast can choose any Hex, the revealed ones too.
     - Strengthen X: X chosen Hexes move from the second column back to the first.
     - Hex kinds, from the picture on the page: +1 rune in a planning draw; +1 feat card in planning; 1 or 2 health at any time in resolution; 1 or 2 block when the Blocks resolve; 1 or 2 damage when the Attacks resolve; 1 damage when the Fast Attacks resolve.
-- Sentinel feats discard feat cards. Unless the card says otherwise, "discard another feat" takes any feat card: drawn, active or activated (WM p.5). The page does not say whose card it is. Ticket #101.
+- Sentinel feats discard feat cards. Unless the card says otherwise, "discard another feat" takes any feat card: drawn, active or activated (WM p.5). The page does not say whose card it is. In the app, every card in the combat hand of every hero has "Discard", in planning and in resolution (see [Combat](combat.md)). The players decide who may discard what. Where the runes of a discarded card go waits for a photo of the Sentinel cards (#89): until then they stay out of the bag until the combat ends.
 - A Sentinel cannot be the hired hand of a solo game, because a hired hand never discards. A Sentinel can be the solo hero (WM p.5). Not modeled: the app has no hired hand.
 - At the end of the campaign, the components go back to their boxes as in the core box, but the sleeved Location cards stay. Westmark Story cards start with "WM", core ones with "CS" (WM p.6). Not modeled: the app has no cards and no map.
 - The Westmark board can join any other campaign, before or after the Westmark campaign. It adds regions, enemies and Locations (WM p.6). Not modeled: the app has no map. The steps, on top of the usual setup of that campaign (WM p.6):
@@ -66,7 +66,7 @@ The rules are on printed p.4 of the book. P.3 is the story of the campaign, with
 - A hero of a core class takes the class feat cards of that class. Still only 1 hero of each class in a game (DW p.4). The page names only the feat cards, not the class item. In the app, a hero of a core class gets the class feats from the catalog, and the app gives the class starting item in every campaign. Not modeled: the app does not check that the classes of a campaign differ.
 - The first adventure of the campaign is D1 (DW p.4). Not modeled: the app does not track which adventure the players play.
 - From the second adventure, the setup is the core one for an ongoing game (DW p.4). "End adventure" works as in the core box.
-- Vorkal's Hum tokens (DW p.4). Ticket #99.
+- Vorkal's Hum tokens (DW p.4). The app has a Hum tokens row for Vorkal, from 0 to 6, that "End adventure" empties (see [Health, Chronicle points and statuses](health-and-statuses.md)).
     - Only Vorkal gains and uses Hum tokens. His feat cards say when he gains one and when one goes back to the pool.
     - He keeps them next to his hero dashboard. A token leaves only when a feat card says so.
     - He holds 6 at most: a gain above 6 is lost.
@@ -86,4 +86,4 @@ The 2019 Kickstarter updates on these 3 boxes show the design intent, not the fi
 
 - The class list holds the Warlock, the Warlord, the Sentinel and the Demon Hunter.
 - The expansion classes show their official icon (WM p.5, WL p.4, DW p.4). They have no starting item (#90) and no class feats (#89) in the app yet.
-- The app has no Hum token, no guard and no Hex: the players track them at the table until #99, #100 and #102 are done. Its combat hand has no discard yet (#101).
+- The app has no guard and no Hex: the players track them at the table until #100 and #102 are done.

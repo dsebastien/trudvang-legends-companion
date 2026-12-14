@@ -6,6 +6,7 @@ import type {
     Campaign,
     CampaignCharacter,
     Combat,
+    DiscardedFeat,
     Enemy,
     EnemyKind,
     DrawMode,
@@ -181,6 +182,7 @@ type FieldName =
     | 'featCards'
     | 'featLevels'
     | 'extraFeats'
+    | 'discarded'
     | 'featDeck'
     | 'deck'
     | 'discard'
@@ -256,6 +258,7 @@ const UNDO_KINDS: UndoKind[] = [
     'party-test-end',
     'feat-pick',
     'feat-more',
+    'feat-discard',
     'feat-deck-reset',
     'health',
     'chronicle',
@@ -581,22 +584,24 @@ const parsePlanning = (
     })
     const missTrack = parsePlaced(value.missTrack)
     const toPlace = value.toPlace === undefined ? [] : parsePlaced(value.toPlace)
+    const discarded = parseDiscarded(value.discarded)
     if (
         !onFeats ||
         !missTrack ||
         !toPlace ||
         missTrack.length > MISS_TRACK_SIZE ||
-        [...onFeats, ...toPlace].some((rune) => rune.type === RuneType.Dark)
+        [...onFeats, ...toPlace].some((rune) => rune.type === RuneType.Dark) ||
+        discarded.some((card) => card.runes.includes(RuneType.Dark))
     )
         return null
     const table = [...onFeats, ...missTrack, ...toPlace]
     const bag = bagOf(value.characterId)
     if (
         bag &&
-        !sameRunes(
-            bag.drawn,
-            table.map((rune) => rune.type)
-        )
+        !sameRunes(bag.drawn, [
+            ...table.map((rune) => rune.type),
+            ...discarded.flatMap((card) => card.runes)
+        ])
     )
         return null
     const groups = Math.max(count(value.groups), ...table.map((rune) => rune.group))
@@ -613,9 +618,27 @@ const parsePlanning = (
         featCards,
         ...featLevels,
         extraFeats: count(value.extraFeats),
+        ...(discarded.length > 0 ? { discarded } : {}),
         ...parseUsedItems(value.usedItems)
     }
 }
+
+/**
+ * Reads the feat cards discarded in a combat, with the runes of their slots. A card it cannot read
+ * is dropped, and a level it cannot read too. None for a combat saved before the discard.
+ */
+const parseDiscarded = (value: unknown): DiscardedFeat[] =>
+    Array.isArray(value)
+        ? value.flatMap((item): DiscardedFeat[] => {
+              if (!isRecord(item) || !isFeatCardId(item.card)) return []
+              const runes = parseRuneList(item.runes)
+              if (!runes) return []
+              const level = FEAT_LEVELS.includes(item.level as FeatLevel)
+                  ? { level: item.level as FeatLevel }
+                  : {}
+              return [{ card: item.card, runes, ...level }]
+          })
+        : []
 
 /**
  * The level of each card in hand, kept since it joined the hand. Nothing for a combat saved

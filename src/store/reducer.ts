@@ -95,6 +95,7 @@ import {
     withHandLevels,
     isFullFeatDeck,
     togglePickedFeat,
+    discardFeatCard,
     withTrueFeatDeck
 } from '../domain/feat-deck'
 import {
@@ -368,6 +369,11 @@ export type Action =
           characterId: string
           card?: FeatCardId | undefined
       }
+    /**
+     * "Discard" on a card in hand, for an effect that discards a feat card (WM p.5), in planning
+     * or in resolution. Its runes stay out of the bag until the combat ends.
+     */
+    | { type: 'combat/discard-feat'; campaignId: string; characterId: string; card: FeatCardId }
     /** Puts every feat card of a hero back in the deck pile. Not in a combat. */
     | { type: 'character/reset-feat-deck'; campaignId: string; characterId: string }
     | {
@@ -1553,6 +1559,21 @@ export const reducer = (state: AppData, action: Action): AppData => {
                             character.progress,
                             [action.card]
                         )
+                    }
+                }
+            )
+        case 'combat/discard-feat':
+            return updateCombatWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'feat-discard',
+                (character, planning) => {
+                    const result = discardFeatCard(planning, character.featDeck, action.card)
+                    if (!result) return null
+                    return {
+                        character: { ...character, featDeck: result.featDeck },
+                        planning: result.planning
                     }
                 }
             )

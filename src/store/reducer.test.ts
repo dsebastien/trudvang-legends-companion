@@ -10,6 +10,7 @@ import {
     MAX_UNDO_ENTRIES,
     newId
 } from '../domain/campaign'
+import { attackPrefills } from '../domain/attack-prefill'
 import { featFillChance } from '../domain/combat'
 import { featCardView, handFeats } from '../domain/feat-deck'
 import { isDefeated } from '../domain/health'
@@ -1451,6 +1452,196 @@ describe('reducer feat cards', () => {
         expect(heroOf(fighting, a.characterId)?.featDeck).toEqual({
             deck: [...REST, 'ultimate'],
             discard: []
+        })
+    })
+
+    describe('discard from the hand (WM p.5)', () => {
+        const { Earth, Fire, Water, Wind } = RuneType
+        // Maelling: Mighty Shot (Earth, Earth or Wind), Focus (Water, Earth), Quick Shot (Earth,
+        // Fire), Dodge.
+        const HAND: FeatCardId[] = ['hero-0', 'hero-3', 'class-0', 'class-2']
+        const tap = (
+            state: AppData,
+            ids: { campaignId: string; characterId: string },
+            card: FeatCardId,
+            slot: number
+        ) =>
+            reducer(state, {
+                type: 'combat/place',
+                ...ids,
+                source: { from: 'toPlace', index: 0 },
+                to: { card, slot }
+            })
+        const discard = (
+            state: AppData,
+            ids: { campaignId: string; characterId: string },
+            card: FeatCardId
+        ) => reducer(state, { type: 'combat/discard-feat', ...ids, card })
+        /** Mighty Shot and Quick Shot active, 1 rune on Focus, Dodge with no rune. */
+        const table = (mode: 'draw' | 'pick') => {
+            const { state, b } = party()
+            let next = state
+            for (const rune of [Earth, Earth, Wind, Water, Fire])
+                next = reducer(next, { type: 'character/rune', ...b, rune, delta: 1 })
+            next =
+                mode === 'draw'
+                    ? startDraw(next, b, HAND)
+                    : reducer(next, { type: 'combat/start', combatId: newId(), ...b })
+            if (mode === 'pick')
+                for (const card of HAND)
+                    next = reducer(next, { type: 'combat/pick-feat', ...b, card })
+            next = reducer(next, { type: 'combat/draw', ...b, runes: [Earth, Wind, Water] })
+            next = tap(next, b, 'hero-0', 0)
+            next = tap(next, b, 'hero-0', 1)
+            next = tap(next, b, 'hero-3', 0)
+            next = reducer(next, { type: 'combat/draw', ...b, runes: [Earth, Fire] })
+            next = tap(next, b, 'class-0', 0)
+            next = tap(next, b, 'class-0', 1)
+            return { state: next, b }
+        }
+        const resolve = (state: AppData, ids: { campaignId: string; characterId: string }) =>
+            reducer(reducer(state, { type: 'combat/stop', ...ids }), {
+                type: 'combat/resolve',
+                campaignId: ids.campaignId,
+                combatId: state.campaigns[0]?.combats[0]?.id ?? ''
+            })
+        const handOf = (state: AppData, id: string) => {
+            const hero = heroOf(state, id)
+            const planning = planningOf(state, id)
+            if (!hero || !planning) throw new Error('No hero in combat')
+            return {
+                hero,
+                planning,
+                feats: handFeats(planning, hero.progress, hero.template),
+                views: planning.featCards.map((card) =>
+                    featCardView(card, hero.progress, hero.template)
+                )
+            }
+        }
+
+        it('sets up Mighty Shot and Quick Shot active and 1 rune on Focus', () => {
+            const { state, b } = table('draw')
+            const { planning, feats } = handOf(state, b.characterId)
+            expect(planning.toPlace).toEqual([])
+            expect(feats.filter((feat) => isActive(planning, feat)).map((feat) => feat.id)).toEqual(
+                ['hero-0', 'class-0']
+            )
+        })
+
+        it('discards a drawn card and an active card in draw mode, each as one undo step', () => {
+            const { state, b } = table('draw')
+            const before = handOf(state, b.characterId)
+            const focus = before.feats.find((feat) => feat.id === 'hero-3')
+            if (!focus) throw new Error('No Focus')
+            const odds = featFillChance(before.hero.bag.inBag, before.planning, focus)
+            const prefill = attackPrefills(before.planning, before.views, undefined).cards
+            expect(prefill.map((card) => card.id)).toEqual(['class-0'])
+
+            // A drawn card with no rune: to the discard pile of the deck.
+            const drawn = discard(state, b, 'class-2')
+            expect(heroOf(drawn, b.characterId)?.featDeck.discard).toEqual(['class-2'])
+            expect(planningOf(drawn, b.characterId)?.featCards).toEqual([
+                'hero-0',
+                'hero-3',
+                'class-0'
+            ])
+            expect(drawn.campaigns[0]?.undo.at(-1)?.kind).toBe('feat-discard')
+
+            // An active card: its runes stay out of the bag, and nothing counts it any more.
+            const active = discard(drawn, b, 'class-0')
+            const after = handOf(active, b.characterId)
+            expect(after.hero.featDeck.discard).toEqual(['class-2', 'class-0'])
+            expect(after.planning.discarded).toEqual([
+                { card: 'class-2', runes: [], level: 'I' },
+                { card: 'class-0', runes: [Earth, Fire], level: 'I' }
+            ])
+            expect(after.hero.bag.inBag).toEqual(before.hero.bag.inBag)
+            expect([...after.hero.bag.drawn].sort()).toEqual([...before.hero.bag.drawn].sort())
+            expect(after.feats.map((feat) => feat.id)).toEqual(['hero-0', 'hero-3'])
+            expect(after.feats.filter((feat) => isActive(after.planning, feat))).toHaveLength(1)
+            expect(attackPrefills(after.planning, after.views, undefined).cards).toEqual([])
+            expect(featFillChance(after.hero.bag.inBag, after.planning, focus)).toBe(odds)
+
+            // 2 discards, 2 undo steps: the card comes back with its runes.
+            expect(planningOf(undo(active), b.characterId)).toEqual(
+                planningOf(drawn, b.characterId)
+            )
+            expect(heroOf(undo(active), b.characterId)?.featDeck).toEqual(
+                heroOf(drawn, b.characterId)?.featDeck
+            )
+            expect(planningOf(undo(undo(active)), b.characterId)).toEqual(
+                planningOf(state, b.characterId)
+            )
+            expect(heroOf(undo(undo(active)), b.characterId)?.featDeck).toEqual(
+                before.hero.featDeck
+            )
+
+            // The end of the combat: every rune back in the bag, the rest of the hand discarded.
+            const ended = end(active)
+            const hero = heroOf(ended, b.characterId)
+            expect(hero?.bag.drawn).toEqual([])
+            expect(hero?.bag.inBag).toHaveLength(
+                before.hero.bag.inBag.length + before.hero.bag.drawn.length
+            )
+            expect(hero?.featDeck.discard).toEqual(['class-2', 'class-0', 'hero-0', 'hero-3'])
+        })
+
+        it('discards an activated card in resolution, in draw mode', () => {
+            const { state, b } = table('draw')
+            const resolved = resolve(state, b)
+            expect(resolved.campaigns[0]?.combats[0]?.resolution).toBeDefined()
+            const next = discard(resolved, b, 'class-0')
+            expect(planningOf(next, b.characterId)?.featCards).toEqual([
+                'hero-0',
+                'hero-3',
+                'class-2'
+            ])
+            expect(heroOf(next, b.characterId)?.featDeck.discard).toEqual(['class-0'])
+            expect(heroOf(next, b.characterId)?.bag).toEqual(heroOf(resolved, b.characterId)?.bag)
+            expect(planningOf(undo(next), b.characterId)).toEqual(
+                planningOf(resolved, b.characterId)
+            )
+        })
+
+        it('takes a drawn, an active and an activated card out of the hand in pick mode', () => {
+            const { state, b } = table('pick')
+            const deck = heroOf(state, b.characterId)?.featDeck
+            const bag = heroOf(state, b.characterId)?.bag
+            let next = discard(state, b, 'class-2')
+            next = discard(next, b, 'hero-0')
+            expect(planningOf(next, b.characterId)?.discarded).toEqual([
+                { card: 'class-2', runes: [], level: 'I' },
+                { card: 'hero-0', runes: [Earth, Wind], level: 'I' }
+            ])
+            expect(heroOf(next, b.characterId)?.bag.inBag).toEqual(bag?.inBag)
+            const activated = discard(resolve(next, b), b, 'class-0')
+            expect(planningOf(activated, b.characterId)?.featCards).toEqual(['hero-3'])
+            // Picked cards never touch the simulated deck, nor at the end of the combat.
+            expect(heroOf(activated, b.characterId)?.featDeck).toEqual(deck)
+            expect(heroOf(end(activated), b.characterId)?.featDeck).toEqual(deck)
+            expect(heroOf(end(activated), b.characterId)?.bag.drawn).toEqual([])
+            expect(planningOf(undo(activated), b.characterId)?.featCards).toEqual([
+                'hero-3',
+                'class-0'
+            ])
+        })
+
+        it('counts a discarded card against the pick limit', () => {
+            const { state, b } = table('pick')
+            const next = discard(state, b, 'class-2')
+            // 3 cards in hand and 1 discarded: a fifth card waits for "Draw 1 more feat".
+            expect(reducer(next, { type: 'combat/pick-feat', ...b, card: 'class-1' })).toBe(next)
+            const more = reducer(next, { type: 'combat/more-feat', ...b })
+            const picked = reducer(more, { type: 'combat/pick-feat', ...b, card: 'class-1' })
+            expect(planningOf(picked, b.characterId)?.featCards).toHaveLength(4)
+        })
+
+        it('refuses a card not in hand, and any card while runes wait to be placed', () => {
+            const { state, b } = table('draw')
+            expect(discard(state, b, 'class-3')).toBe(state)
+            const waiting = reducer(state, { type: 'combat/draw', ...b, runes: [Earth] })
+            expect(planningOf(waiting, b.characterId)?.toPlace).toHaveLength(1)
+            expect(discard(waiting, b, 'class-0')).toBe(waiting)
         })
     })
 

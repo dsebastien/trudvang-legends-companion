@@ -60,9 +60,11 @@ type FeatLineProps = {
     slots?: ReactNode
     /** A note under the source: the feat is active, or the chance to fill it. */
     note?: ReactNode
+    /** A control under the note, such as "Discard" on a card in hand. */
+    action?: ReactNode
 }
 
-export const FeatLine = ({ view, heroClass, slots, note }: FeatLineProps) => {
+export const FeatLine = ({ view, heroClass, slots, note, action }: FeatLineProps) => {
     const fromHero = view.id !== 'ultimate' && isHeroSlot(view.id)
     const source = view.id === 'ultimate' ? 'Ultimate' : fromHero ? 'Hero' : (heroClass ?? 'Class')
     return (
@@ -82,6 +84,7 @@ export const FeatLine = ({ view, heroClass, slots, note }: FeatLineProps) => {
                 </span>
                 <FeatValuesText values={view.card?.values} />
                 {note}
+                {action}
             </span>
             {slots ?? (view.card && <RuneSlots slots={view.card.slots} />)}
         </li>

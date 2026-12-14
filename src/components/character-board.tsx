@@ -185,6 +185,10 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
         dispatch({ type: 'combat/pick-feat', ...ids, card })
     }
 
+    const discardFeat = (card: FeatCardId) => {
+        dispatch({ type: 'combat/discard-feat', ...ids, card })
+    }
+
     // In draw mode, the extra card comes from the deck at random, here.
     const moreFeat = () => {
         if (!planning) return
@@ -299,6 +303,15 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     feats={{
                         mode: planning.featMode,
                         hand,
+                        discarded: (planning.discarded ?? []).map((item) => ({
+                            view: featCardView(
+                                item.card,
+                                character.progress,
+                                character.template,
+                                item.level
+                            ),
+                            runes: item.runes
+                        })),
                         choices: heroFeatCards(character.progress).map((card) =>
                             featCardView(card, character.progress, character.template)
                         ),
@@ -312,6 +325,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                                   0
                     }}
                     onPickFeat={pickFeat}
+                    onDiscardFeat={discardFeat}
                     onMoreFeat={moreFeat}
                     items={
                         <CombatItems

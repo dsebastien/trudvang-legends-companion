@@ -3,11 +3,13 @@ import type { FeatCard } from '../data/feats'
 import type {
     Campaign,
     CampaignCharacter,
+    DiscardedFeat,
     FeatCardId,
     FeatDeck,
     FeatLevel,
     FeatSlot,
     HeroPlanning,
+    PlacedRune,
     Progress
 } from '../types'
 import type { Rng } from './bag'
@@ -148,6 +150,47 @@ export const withTrueFeatDeck = (
 /** The cards the players may pick: 4, plus 1 for each extra feat. */
 export const pickLimit = (planning: HeroPlanning): number => FEAT_HAND_SIZE + planning.extraFeats
 
+/** The cards of the combat that count against the pick limit: the cards in hand and the discarded ones. */
+const cardsTaken = (planning: HeroPlanning): number =>
+    planning.featCards.length + (planning.discarded?.length ?? 0)
+
+/**
+ * "Discard" on a card in hand, for an effect that discards a feat card, drawn, active or
+ * activated (WM p.5). The card leaves the hand: in draw mode it goes to the discard pile of the
+ * deck, in pick mode it just leaves. The runes on its rune slots leave the slots but stay out of
+ * the bag until the combat ends, as the runes of the other cards do (R p.27). A rune "on a feat"
+ * with no slot stays where it is. Null when the card is not in hand, or while runes wait to be
+ * placed: they keep their free slots.
+ */
+export const discardFeatCard = (
+    planning: HeroPlanning,
+    featDeck: FeatDeck,
+    card: FeatCardId
+): { planning: HeroPlanning; featDeck: FeatDeck } | null => {
+    if (!planning.featCards.includes(card) || planning.toPlace.length > 0) return null
+    const onCard = (rune: PlacedRune) => rune.on?.card === card
+    const level = planning.featLevels?.[card as FeatSlot]
+    const discarded: DiscardedFeat = {
+        card,
+        runes: planning.onFeats.filter(onCard).map((rune) => rune.type),
+        ...(level ? { level } : {})
+    }
+    const next: HeroPlanning = {
+        ...planning,
+        featCards: planning.featCards.filter((item) => item !== card),
+        onFeats: planning.onFeats.filter((rune) => !onCard(rune)),
+        discarded: [...(planning.discarded ?? []), discarded]
+    }
+    if (planning.featLevels) {
+        const { [card as FeatSlot]: _dropped, ...featLevels } = planning.featLevels
+        next.featLevels = featLevels
+    }
+    return {
+        planning: next,
+        featDeck: planning.featMode === 'draw' ? discardFeats(featDeck, [card]) : featDeck
+    }
+}
+
 /** True while 1 more pick makes sense: the limit is below the number of cards of the hero. */
 export const canPickMore = (planning: HeroPlanning, progress: Progress): boolean =>
     pickLimit(planning) < heroFeatCards(progress).length
@@ -172,7 +215,7 @@ export const togglePickedFeat = (
         const { [card as FeatSlot]: _dropped, ...featLevels } = planning.featLevels
         return { ...kept, featLevels }
     }
-    if (!heroFeatCards(progress).includes(card) || planning.featCards.length >= pickLimit(planning))
+    if (!heroFeatCards(progress).includes(card) || cardsTaken(planning) >= pickLimit(planning))
         return planning
     return withHandLevels({ ...planning, featCards: [...planning.featCards, card] }, progress, [
         card

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { CharacterName, RuneType } from '../enums'
 import type { FeatCardId, FeatDeck, HeroPlanning, Progress } from '../types'
-import { featFillChance, newPlanning } from './combat'
+import { exhaustInPlanning, featFillChance, newPlanning, placeGroup } from './combat'
 import {
     canPickMore,
     chooseFeats,
+    discardFeatCard,
     discardFeats,
     drawFeats,
     FEAT_HAND_SIZE,
@@ -18,6 +19,7 @@ import {
     togglePickedFeat
 } from './feat-deck'
 import { emptyProgress } from './progress'
+import type { HandFeat } from './rune-slots'
 
 const EIGHT: FeatCardId[] = [
     'hero-0',
@@ -333,5 +335,117 @@ describe('feat deck', () => {
             'hero-2',
             'hero-0'
         ])
+    })
+
+    describe('discard from the hand (WM p.5)', () => {
+        const { Earth, Fire, Water, Wind } = RuneType
+        const deck: FeatDeck = { deck: ['hero-2', 'hero-3'], discard: ['class-2'] }
+        // hero-0 is active (both slots hold runes), hero-1 holds 1 rune, class-0 holds none.
+        const table = (featMode: 'draw' | 'pick'): HeroPlanning => ({
+            ...newPlanning('hero', featMode, ['hero-0', 'hero-1', 'class-0']),
+            groups: 2,
+            featLevels: { 'hero-0': 'II', 'hero-1': 'I', 'class-0': 'I' },
+            onFeats: [
+                { type: Earth, group: 1, on: { card: 'hero-0', slot: 0 } },
+                { type: Fire, group: 1, on: { card: 'hero-1', slot: 0 } },
+                { type: Wind, group: 2, on: { card: 'hero-0', slot: 1 } }
+            ],
+            missTrack: [{ type: Water, group: 2 }]
+        })
+        const feats: HandFeat[] = [
+            { id: 'hero-0', slots: [[Earth], [Wind]] },
+            { id: 'hero-1', slots: [[Fire], [Water]] },
+            { id: 'class-0', slots: [[Water]] }
+        ]
+
+        it('puts a card drawn in the app in the discard pile of the deck, with no rune', () => {
+            const result = discardFeatCard(table('draw'), deck, 'class-0')
+            expect(result?.featDeck).toEqual({
+                deck: ['hero-2', 'hero-3'],
+                discard: ['class-2', 'class-0']
+            })
+            expect(result?.planning.featCards).toEqual(['hero-0', 'hero-1'])
+            expect(result?.planning.discarded).toEqual([{ card: 'class-0', runes: [], level: 'I' }])
+            expect(result?.planning.onFeats).toEqual(table('draw').onFeats)
+        })
+
+        it('takes an active card out of the hand, with the runes on its slots kept out of the bag', () => {
+            const result = discardFeatCard(table('draw'), deck, 'hero-0')
+            if (!result) throw new Error('The discard was refused')
+            const { planning } = result
+            expect(planning.featCards).toEqual(['hero-1', 'class-0'])
+            expect(planning.featLevels).toEqual({ 'hero-1': 'I', 'class-0': 'I' })
+            expect(planning.discarded).toEqual([
+                { card: 'hero-0', runes: [Earth, Wind], level: 'II' }
+            ])
+            // The runes leave the slots: no card in hand holds them, nothing counts them.
+            expect(planning.onFeats).toEqual([
+                { type: Fire, group: 1, on: { card: 'hero-1', slot: 0 } }
+            ])
+            // The next draw keeps them out of the bag: the bag still has them as drawn.
+            const bag = {
+                inBag: [Water, Fire, Earth],
+                drawn: [Earth, Fire, Wind, Water],
+                mode: 'draw' as const
+            }
+            const next = placeGroup(bag, planning, [Water], feats.slice(1))
+            expect([...next.bag.drawn].sort()).toEqual([Earth, Fire, Wind, Water, Water].sort())
+            expect(next.bag.inBag).toEqual([Fire, Earth])
+        })
+
+        it('takes a card with some runes out of the hand in pick mode, and leaves the deck alone', () => {
+            const result = discardFeatCard(table('pick'), deck, 'hero-1')
+            expect(result?.featDeck).toBe(deck)
+            expect(result?.planning.featCards).toEqual(['hero-0', 'class-0'])
+            expect(result?.planning.discarded).toEqual([
+                { card: 'hero-1', runes: [Fire], level: 'I' }
+            ])
+        })
+
+        it('keeps the runes of a discarded card out of the bag at an exhaust', () => {
+            const result = discardFeatCard(table('draw'), deck, 'hero-0')
+            if (!result) throw new Error('The discard was refused')
+            const hero = {
+                exhausted: false,
+                bag: { inBag: [], drawn: [Earth, Fire, Wind, Water], mode: 'draw' as const }
+            }
+            const exhausted = exhaustInPlanning(hero, result.planning)
+            // Only the Water rune of the last group on the table returns, not the Wind rune of hero-0.
+            expect(exhausted?.returned).toEqual([Water])
+            expect([...(exhausted?.hero.bag.drawn ?? [])].sort()).toEqual(
+                [Earth, Fire, Wind].sort()
+            )
+        })
+
+        it('frees the slots of a card drawn again after its discard', () => {
+            const result = discardFeatCard(table('draw'), deck, 'hero-0')
+            if (!result) throw new Error('The discard was refused')
+            const again = {
+                ...result.planning,
+                featCards: [...result.planning.featCards, 'hero-0' as const]
+            }
+            const [mighty] = feats
+            if (!mighty) throw new Error('No card')
+            // Both slots are empty again: a draw of the 3 runes left fills them.
+            expect(featFillChance([Earth, Wind, Fire], again, mighty)).toBe(1)
+            expect(again.onFeats.some((rune) => rune.on?.card === 'hero-0')).toBe(false)
+        })
+
+        it('refuses a card not in hand, and any card while runes wait to be placed', () => {
+            expect(discardFeatCard(table('draw'), deck, 'class-3')).toBeNull()
+            const waiting = { ...table('draw'), toPlace: [{ type: Earth, group: 2 }] }
+            expect(discardFeatCard(waiting, deck, 'class-0')).toBeNull()
+        })
+
+        it('counts the discarded cards in the pick limit', () => {
+            const progress = emptyProgress()
+            let planning = pickPlanning(['hero-0', 'hero-1', 'class-0', 'class-1'])
+            planning = discardFeatCard(planning, deck, 'class-1')?.planning ?? planning
+            expect(planning.featCards).toHaveLength(3)
+            // 3 in hand and 1 discarded: a new card waits for an extra feat.
+            expect(togglePickedFeat(planning, 'class-2', progress)).toBe(planning)
+            const more = { ...planning, extraFeats: 1 }
+            expect(togglePickedFeat(more, 'class-2', progress).featCards).toHaveLength(4)
+        })
     })
 })
