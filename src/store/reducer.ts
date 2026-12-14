@@ -40,6 +40,7 @@ import {
     withPendingCard
 } from '../domain/enemy-attacks'
 import {
+    combatsAfterHeroCount,
     combatsAfterKindEdit,
     defeatEnemy,
     enemiesFor,
@@ -949,7 +950,12 @@ export const reducer = (state: AppData, action: Action): AppData => {
                         ? (characters[0]?.id ?? null)
                         : campaign.activeCharacterId
                 const undo = withoutHeroSteps(campaign, characters, action.characterId)
-                const combats = keepKnownHeroes(campaign.combats, characters)
+                // A Boss has less health with one hero less in the game (R p.17).
+                const combats = combatsAfterHeroCount(
+                    keepKnownHeroes(campaign.combats, characters),
+                    campaign.enemyKinds,
+                    heroesInGame({ characters })
+                )
                 return { ...campaign, characters, activeCharacterId, undo, combats }
             })
         case 'character/move':
