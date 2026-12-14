@@ -6,6 +6,7 @@ import {
     attacksLeft,
     canAttack,
     canDefend,
+    enemyAttackBlock,
     enemyAttackLine,
     enemyAttacksLeft,
     healthLoss,
@@ -15,6 +16,7 @@ import {
     triggeredAbility
 } from './enemy-attacks'
 import { enemyViews } from './enemies'
+import { fullAttackDeck, revealAttackCard } from './attack-deck'
 
 const draugr: EnemyKind = {
     id: 'draugr',
@@ -114,6 +116,44 @@ describe('heroes who fight on', () => {
         const other = { ...combat, heroes: [] }
         expect(canDefend(other, hero)).toBe(false)
         expect(canAttack(other, hero)).toBe(false)
+    })
+})
+
+describe('why an enemy attack cannot apply', () => {
+    const hero = { ...customCharacter('Ulf'), maxHealth: 9 }
+    const resolved: Combat = {
+        id: 'c1',
+        number: 1,
+        heroes: [newPlanning(hero.id)],
+        resolution: [{ characterId: hero.id, zone: 'neutral', heroCardMiss: false }],
+        enemies: [fresh('e1')]
+    }
+    const campaign = {
+        combats: [resolved],
+        enemyKinds: [draugr],
+        characters: [hero],
+        attackDeck: fullAttackDeck()
+    }
+    const attack = { combatId: 'c1', enemyId: 'e1', characterId: hero.id, card: 'plus2' as const }
+
+    it('applies in resolution, with an attack left, a standing defender and the card left', () => {
+        expect(enemyAttackBlock(campaign, attack)).toBeNull()
+    })
+
+    it('names the card when the deck no longer holds it, for example after an undo', () => {
+        const deck = revealAttackCard(fullAttackDeck(), 'plus2')
+        expect(enemyAttackBlock({ ...campaign, attackDeck: deck }, attack)).toBe('card')
+    })
+
+    it('names the other reasons: no resolution, no attack left, a defender who cannot defend', () => {
+        const { resolution: _resolution, ...planning } = resolved
+        expect(enemyAttackBlock({ ...campaign, combats: [planning] }, attack)).toBe(
+            'not-resolution'
+        )
+        const spent = { ...resolved, enemies: [recordEnemyAttack(fresh('e1'))] }
+        expect(enemyAttackBlock({ ...campaign, combats: [spent] }, attack)).toBe('no-attack')
+        const down = { ...hero, health: 0 }
+        expect(enemyAttackBlock({ ...campaign, characters: [down] }, attack)).toBe('defender')
     })
 })
 

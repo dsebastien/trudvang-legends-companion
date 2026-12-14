@@ -1,6 +1,13 @@
-import type { AttackCardKind, CampaignCharacter, Combat, Enemy, EnemyKind } from '../types'
-import { ATTACK_CARDS } from './attack-deck'
-import type { EnemyView } from './enemies'
+import type {
+    AttackCardKind,
+    Campaign,
+    CampaignCharacter,
+    Combat,
+    Enemy,
+    EnemyKind
+} from '../types'
+import { ATTACK_CARDS, canReveal } from './attack-deck'
+import { enemiesOf, enemyViews, type EnemyView } from './enemies'
 import { isDefeated, type HeroTracks } from './health'
 
 /**
@@ -69,6 +76,39 @@ export const triggeredAbility = (
     const slot = cardOf(card)?.ability ?? null
     if (slot === null) return null
     return { slot, words: slot === 1 ? kind.ability1 : kind.ability2 }
+}
+
+/** One enemy attack, as the players set it up: the enemy, the defending hero and the card. */
+export type EnemyAttackInput = {
+    combatId: string
+    enemyId: string
+    characterId: string
+    card: AttackCardKind
+}
+
+/**
+ * Why an enemy attack cannot apply now: the combat is not in resolution, the enemy has no attack
+ * left (or is gone), the hero cannot defend, or the deck no longer holds the card.
+ */
+export type EnemyAttackBlock = 'not-resolution' | 'no-attack' | 'defender' | 'card'
+
+/**
+ * Why the enemy attack cannot apply to the campaign as it is now, or null when it can. The
+ * campaign can change while the players set the attack up, for example with an undo.
+ */
+export const enemyAttackBlock = (
+    campaign: Pick<Campaign, 'combats' | 'enemyKinds' | 'characters' | 'attackDeck'>,
+    attack: EnemyAttackInput
+): EnemyAttackBlock | null => {
+    const combat = campaign.combats.find((item) => item.id === attack.combatId)
+    if (!combat?.resolution) return 'not-resolution'
+    const view = enemyViews(enemiesOf(combat), campaign.enemyKinds).find(
+        (item) => item.enemy.id === attack.enemyId
+    )
+    if (!view || attacksLeft(view.enemy, view.kind) === 0) return 'no-attack'
+    const defender = campaign.characters.find((item) => item.id === attack.characterId)
+    if (!defender || !canDefend(combat, defender)) return 'defender'
+    return canReveal(campaign.attackDeck, attack.card) ? null : 'card'
 }
 
 /** "Attack 3 + 1 = 4": the attack of the enemy with the modifier of the card. */
