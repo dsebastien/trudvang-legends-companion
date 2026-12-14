@@ -8,7 +8,7 @@ Live version: https://dsebastien.github.io/trudvang-legends-companion/
 
 This project is a fork of [Trudvang Legends Rune Draw](https://github.com/paoloiulita/trudvang-legends-rune-draw) by [Paolo Iulita](https://github.com/paoloiulita). The rune draw rules, the roster of characters with their default rune bags, the rune artwork, and the visual design come from his work. Thank you, Paolo.
 
-Trudvang Legends is a board game by CMON. This project is not affiliated with CMON. The class icons are the official icons of the game, taken from the Trudvang Legends rulebook by CMON. They belong to CMON and will be removed if CMON asks.
+Trudvang Legends is a board game by CMON. This project is not affiliated with CMON. The class icons are the official icons of the game, taken from the Trudvang Legends rulebook and the Westmark, Wildland and Darkwoods rules by CMON. They belong to CMON and will be removed if CMON asks.
 
 ## Features
 

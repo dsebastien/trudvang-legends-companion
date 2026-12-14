@@ -85,5 +85,5 @@ The 2019 Kickstarter updates on these 3 boxes show the design intent, not the fi
 ## In the app
 
 - The class list holds the Warlock, the Warlord and the Sentinel. The Demon Hunter is missing (#98).
-- The expansion classes have no icon (#91), no starting item (#90) and no class feats (#89) in the app yet.
+- The expansion classes show their official icon. They have no starting item (#90) and no class feats (#89) in the app yet.
 - The app has no Hum token, no guard and no Hex: the players track them at the table until #99, #100 and #102 are done. Its combat hand has no discard yet (#101).

@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
+import ClassIcon from './components/class-icon'
+import { CLASSES } from './data/feats'
 
 const CLASS_ICON = /class$/
 
@@ -159,27 +161,34 @@ describe('class icons', () => {
         ).toBeInTheDocument()
     })
 
-    it('shows no icon for an expansion class with no official icon', async () => {
-        const user = await start()
-        await user.click(switcherChip('Astrid'))
-        await user.selectOptions(within(progressPanel()).getByRole('combobox'), 'Warlock')
-        expect(
-            within(switcherChip('Astrid')).queryByRole('img', { name: CLASS_ICON })
-        ).not.toBeInTheDocument()
-    })
+    it.each([
+        ['Warlock', 'warlock'],
+        ['Sentinel', 'sentinel'],
+        ['Warlord', 'warlord'],
+        ['Demon Hunter', 'demon-hunter']
+    ])(
+        'shows the official %s icon once a custom hero takes that expansion class',
+        async (heroClass, file) => {
+            const user = await start()
+            await user.click(switcherChip('Astrid'))
+            const picker = within(progressPanel()).getByRole('combobox', { name: 'Class' })
+            await user.selectOptions(picker, heroClass)
+            expect(picker).toHaveValue(heroClass)
+            const name = `${heroClass} class`
+            const chipIcon = within(switcherChip('Astrid')).getByRole('img', { name })
+            expect(chipIcon.getAttribute('src')).toContain(`/classes/${file}`)
+            expect(within(heroHeader('Astrid')).getByRole('img', { name })).toBeInTheDocument()
+            const field = picker.closest('.class-picker')
+            if (!(field instanceof HTMLElement)) throw new Error('No class picker')
+            expect(classPictures(field, file)).toHaveLength(1)
+        }
+    )
 
-    it('keeps the Demon Hunter class in the picker of a custom hero, with no icon and no crash', async () => {
-        const user = await start()
-        await user.click(switcherChip('Astrid'))
-        const picker = within(progressPanel()).getByRole('combobox', { name: 'Class' })
-        await user.selectOptions(picker, 'Demon Hunter')
-        expect(picker).toHaveValue('Demon Hunter')
-        expect(
-            within(switcherChip('Astrid')).queryByRole('img', { name: CLASS_ICON })
-        ).not.toBeInTheDocument()
-        expect(
-            within(heroHeader('Astrid')).queryByRole('img', { name: CLASS_ICON })
-        ).not.toBeInTheDocument()
-        expect(progressPanel().querySelector('img[src*="/classes/"]')).toBeNull()
+    it('has an icon for each class of the catalog', () => {
+        for (const heroClass of CLASSES) {
+            const { unmount } = render(<ClassIcon heroClass={heroClass} />)
+            expect(screen.getByRole('img', { name: `${heroClass} class` })).toBeInTheDocument()
+            unmount()
+        }
     })
 })
