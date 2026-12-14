@@ -315,6 +315,22 @@ describe('storage', () => {
         )
     })
 
+    it('loads back a Demon Hunter hero unchanged from a save and from an export file', () => {
+        const campaign = sample()
+        const [first, ...rest] = campaign.characters
+        if (!first) throw new Error('No hero')
+        const hunter = {
+            ...campaign,
+            characters: [
+                { ...first, progress: { ...first.progress, heroClass: 'Demon Hunter' } },
+                ...rest
+            ]
+        }
+        saveAppData({ campaigns: [hunter] })
+        expect(loadAppData()).toEqual({ campaigns: [hunter] })
+        expect(parseImport(JSON.stringify(exportFile([hunter])), [])).toEqual([hunter])
+    })
+
     it('drops a class that the app does not know', () => {
         const campaign = sample()
         const [first, ...rest] = campaign.characters
