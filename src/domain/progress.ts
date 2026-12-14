@@ -161,6 +161,21 @@ const LEVEL_STEPS: Record<FeatLevel, number> = { I: 0, II: 1, Legendary: 2 }
 export const heroLevel = (progress: Progress): number =>
     1 + progress.feats.reduce((sum, feat) => sum + LEVEL_STEPS[feat.level], 0)
 
+/** The feats and the XP of a hero on one line: "8 feats · 1 at II · 2 XP". */
+export const featSummary = (progress: Progress): string => {
+    const count = (level: FeatLevel) => progress.feats.filter((feat) => feat.level === level).length
+    const second = count('II')
+    const legendary = count('Legendary')
+    return [
+        `${String(progress.feats.length)} feat${progress.feats.length === 1 ? '' : 's'}`,
+        second > 0 ? `${String(second)} at II` : null,
+        legendary > 0 ? `${String(legendary)} Legendary` : null,
+        `${String(progress.xp)} XP`
+    ]
+        .filter((part) => part !== null)
+        .join(' · ')
+}
+
 export const changeXp = (progress: Progress, delta: number): Progress => {
     const xp = Math.max(0, progress.xp + delta)
     if (xp === progress.xp) return progress

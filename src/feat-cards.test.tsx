@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { FEATS_OPEN_KEY } from './components/progress-panel'
 import { characterFromTemplate, createCampaign } from './domain/campaign'
 import { CharacterName, RuneType } from './enums'
 import { charMap } from './k'
@@ -70,6 +71,8 @@ const endCombat = async (user: User) => {
 describe('feat cards of a combat', () => {
     beforeEach(() => {
         localStorage.clear()
+        // The feats panel open, as a player who opened it once on this device.
+        localStorage.setItem(FEATS_OPEN_KEY, 'true')
         // 0 draws the first card left in the deck pile.
         vi.spyOn(Math, 'random').mockReturnValue(0)
     })

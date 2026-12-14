@@ -9,6 +9,7 @@ import {
     classOf,
     emptyProgress,
     featCard,
+    featSummary,
     featName,
     heroLevel,
     levelUp,
@@ -389,5 +390,13 @@ describe('progress', () => {
                 ultimateCard({ ...progress, ultimate: 'Rain of Arrows' }, CharacterName.Volgr)
             ).toBeNull()
         })
+    })
+
+    it('sums up the feats and the XP on one line, for the folded panel', () => {
+        expect(featSummary(emptyProgress())).toBe('8 feats · 0 XP')
+        const one = levelUp(withXp(5), 'hero-0', entry, 'hero-0')
+        expect(featSummary(one)).toBe('8 feats · 1 at II · 2 XP')
+        const legend = levelUp(changeXp(upgradeAll(emptyProgress()), 3), 'hero-1', entry, 'hero-1')
+        expect(featSummary(legend)).toBe('8 feats · 7 at II · 1 Legendary · 0 XP')
     })
 })

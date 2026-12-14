@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
+import { FEATS_OPEN_KEY } from './components/progress-panel'
 import { loadAppData } from './store/storage'
 
 /** A new campaign with Ulf (Wildland, a Warlord), active, Volgr and Hakon, a custom hero. */
@@ -41,6 +42,8 @@ const classPicker = () =>
 describe('guards of the Warlord', () => {
     beforeEach(() => {
         localStorage.clear()
+        // The feats panel open, as a player who opened it once on this device.
+        localStorage.setItem(FEATS_OPEN_KEY, 'true')
     })
 
     afterEach(() => {

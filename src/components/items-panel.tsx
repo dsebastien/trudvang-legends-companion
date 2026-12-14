@@ -176,8 +176,17 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
     const [cost, setCost] = useState('2')
     const [instant, setInstant] = useState(false)
     const [lines, setLines] = useState('')
-    // After a removal the row is gone: focus goes to the name field of the add form.
+    // The add form opens on "Add item" only, and closes after Add or Cancel.
+    const [adding, setAdding] = useState(false)
     const nameInput = useRef<HTMLInputElement>(null)
+    const addButton = useRef<HTMLButtonElement>(null)
+    // The control that takes the focus once the form has opened or closed; none on other renders.
+    const nextFocus = useRef<'name' | 'add' | null>(null)
+    useEffect(() => {
+        const target = nextFocus.current === 'name' ? nameInput.current : addButton.current
+        if (nextFocus.current !== null) target?.focus()
+        nextFocus.current = null
+    })
     const ids = { campaignId, characterId: character.id }
     const { items } = character
     const locked = lockedBy !== undefined
@@ -190,6 +199,15 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
             ? { heroClass, name: STARTING_ITEMS[heroClass]?.name ?? heroClass }
             : null
     const active = items[0]
+
+    const closeForm = () => {
+        setName('')
+        setCost('2')
+        setInstant(false)
+        setLines('')
+        setAdding(false)
+        nextFocus.current = 'add'
+    }
 
     const addTyped = () => {
         if (name.trim() === '') return
@@ -205,10 +223,7 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
                 effects: lines.split('\n')
             }
         })
-        setName('')
-        setCost('2')
-        setInstant(false)
-        setLines('')
+        closeForm()
     }
 
     return (
@@ -243,7 +258,9 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
                             locked={locked}
                             lockNoteId={lockNoteId}
                             onRemoved={() => {
-                                nameInput.current?.focus()
+                                // The row is gone: the focus goes to the add form or its button.
+                                const target = adding ? nameInput.current : addButton.current
+                                target?.focus()
                             }}
                         />
                     ))}
@@ -251,7 +268,29 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
             ) : (
                 <p className='bag-empty'>No item in the deck.</p>
             )}
-            {!locked && (
+            {!locked && !adding && (
+                <div className='item-add'>
+                    <button
+                        ref={addButton}
+                        type='button'
+                        className='button button-secondary button-small'
+                        disabled={full}
+                        aria-describedby={full ? `items-full-${character.id}` : undefined}
+                        onClick={() => {
+                            setAdding(true)
+                            nextFocus.current = 'name'
+                        }}
+                    >
+                        Add item
+                    </button>
+                    {full && (
+                        <span id={`items-full-${character.id}`} className='lock-note'>
+                            The deck holds {MAX_ITEMS} items at most: remove one first.
+                        </span>
+                    )}
+                </div>
+            )}
+            {!locked && adding && (
                 <form
                     className='item-form'
                     aria-label='Add an item'
@@ -300,6 +339,7 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
                                                 heroClass: starting.heroClass
                                             }
                                         })
+                                        closeForm()
                                     }}
                                 >
                                     Add {starting.name}
@@ -360,13 +400,20 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
                                 }}
                             />
                         </label>
-                        <div className='form-footer'>
+                        <div className='form-footer item-form-footer'>
                             <button
                                 type='submit'
                                 className='button button-primary button-small'
                                 disabled={name.trim() === ''}
                             >
                                 Add item
+                            </button>
+                            <button
+                                type='button'
+                                className='button button-quiet button-small'
+                                onClick={closeForm}
+                            >
+                                Cancel
                             </button>
                         </div>
                     </fieldset>

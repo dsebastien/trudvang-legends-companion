@@ -36,7 +36,12 @@ const combatItems = () =>
     )
 const savedHero = () => loadAppData().campaigns[0]?.characters[0]
 
+const addForm = () => within(deckPanel()).queryByRole('form', { name: 'Add an item' })
+/** The button that opens the add form: the form stays closed until then. */
+const addButton = () => within(deckPanel()).getByRole('button', { name: 'Add item' })
+
 const addTyped = async (user: User, name: string, where: 'Top' | 'Bottom') => {
+    await user.click(addButton())
     const form = within(deckPanel()).getByRole('form', { name: 'Add an item' })
     await user.click(within(form).getByRole('radio', { name: `${where} of the deck` }))
     await user.type(within(form).getByLabelText('Item name'), name)
@@ -67,6 +72,30 @@ describe('Items deck', () => {
         })
     })
 
+    it('opens the add form only on Add item, and closes it after Add or Cancel', async () => {
+        const user = await start()
+        expect(addForm()).toBeNull()
+        await user.click(addButton())
+        const form = addForm()
+        if (!form) throw new Error('No add form')
+        expect(within(form).getByLabelText('Item name')).toHaveFocus()
+        expect(within(deckPanel()).getAllByRole('button', { name: 'Add item' })).toHaveLength(1)
+
+        await user.type(within(form).getByLabelText('Item name'), 'Rope')
+        await user.click(within(form).getByRole('button', { name: 'Cancel' }))
+        expect(addForm()).toBeNull()
+        expect(addButton()).toHaveFocus()
+        expect(deckNames()).toEqual(["Dimwalker's Texts"])
+
+        await addTyped(user, 'Horn', 'Bottom')
+        expect(addForm()).toBeNull()
+        expect(addButton()).toHaveFocus()
+        expect(deckNames()).toEqual(["Dimwalker's Texts", 'Horn'])
+        // The form opens empty again.
+        await user.click(addButton())
+        expect(within(deckPanel()).getByLabelText('Item name')).toHaveValue('')
+    })
+
     it('adds at the top or the bottom, moves, removes after a confirmation, and undoes', async () => {
         const user = await start()
         await addTyped(user, 'Rope', 'Bottom')
@@ -89,6 +118,7 @@ describe('Items deck', () => {
         expect(deckNames()).toHaveLength(3)
         await user.click(within(deck()).getByRole('button', { name: 'Confirm remove' }))
         expect(deckNames()).toEqual(["Dimwalker's Texts", 'Horn'])
+        expect(addButton()).toHaveFocus()
 
         await user.click(screen.getByRole('button', { name: 'Undo Lydana: item removal' }))
         expect(deckNames()).toEqual(["Dimwalker's Texts", 'Horn', 'Rope'])
@@ -110,7 +140,8 @@ describe('Items deck', () => {
         expect(
             within(deck()).getByRole('button', { name: "Move Dimwalker's Texts down" })
         ).toHaveAccessibleDescription(lockNote)
-        expect(within(deckPanel()).queryByRole('form', { name: 'Add an item' })).toBeNull()
+        expect(addForm()).toBeNull()
+        expect(within(deckPanel()).queryByRole('button', { name: 'Add item' })).toBeNull()
 
         // In planning, only an Instant item.
         const use = () => within(combatItems()).getByRole('button', { name: /^Use / })
@@ -144,8 +175,11 @@ describe('Items deck', () => {
         await user.click(within(deck()).getByRole('button', { name: "Remove Dimwalker's Texts" }))
         await user.click(within(deck()).getByRole('button', { name: 'Confirm remove' }))
         expect(within(deckPanel()).queryByRole('list', { name: 'Items in the deck' })).toBeNull()
+        await user.click(addButton())
         await user.click(within(deckPanel()).getByRole('button', { name: "Add Dimwalker's Texts" }))
         expect(deckNames()).toEqual(["Dimwalker's Texts"])
+        expect(addForm()).toBeNull()
+        await user.click(addButton())
         expect(
             within(deckPanel()).queryByRole('button', { name: "Add Dimwalker's Texts" })
         ).toBeNull()
