@@ -11,7 +11,15 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { createServer, runnerImport } from 'vite'
 import { launchBrowser, type Browser, type Cdp } from './browser.ts'
-import { measure, settle, smallTargets, type Measure, type SmallTarget } from './in-page.ts'
+import {
+    measure,
+    settle,
+    smallTargets,
+    smallText,
+    type Measure,
+    type SmallTarget,
+    type SmallText
+} from './in-page.ts'
 import { HELP, parseOptions, shotFileName, type SnapshotOptions } from './options.ts'
 import type * as ScenarioModule from './scenarios.ts'
 
@@ -241,6 +249,8 @@ type Shot = {
     measure: Measure
     /** The controls under the size of --targets, or null with no such option. */
     small: SmallTarget[] | null
+    /** The text under the font size of --text, or null with no such option. */
+    tiny: SmallText[] | null
 }
 
 /** The tallest viewport, in device pixels, that Chrome draws in one piece. */
@@ -276,6 +286,10 @@ const captureWidth = async (
         options.targets === null
             ? null
             : await call<SmallTarget[]>(page, objectId, smallTargets, [options.targets])
+    const tiny =
+        options.text === null
+            ? null
+            : await call<SmallText[]>(page, objectId, smallText, [options.text])
     const height = Math.min(
         Math.max(measured.page.scrollHeight, viewportHeight(width)),
         Math.floor(MAX_DEVICE_HEIGHT / options.scale)
@@ -295,13 +309,21 @@ const captureWidth = async (
         shotFileName(options.scenario, options.region ?? options.selector, width, options.clicks)
     )
     writeFileSync(file, Buffer.from(shot.data, 'base64'))
-    return { file, width, measure: measured, small }
+    return { file, width, measure: measured, small, tiny }
 }
 
 /** The controls listed under the size of --targets, at most this many. */
 const SMALL_TARGETS_SHOWN = 15
 
-const report = (shot: Shot, target: string | null, floor: number | null): string => {
+/** The text listed under the size of --text, at most this many. */
+const SMALL_TEXT_SHOWN = 15
+
+const report = (
+    shot: Shot,
+    target: string | null,
+    floor: number | null,
+    textFloor: number | null
+): string => {
     const { page, element, offenders } = shot.measure
     const lines = [
         `${String(shot.width)} px  ${shot.file}`,
@@ -319,6 +341,15 @@ const report = (shot: Shot, target: string | null, floor: number | null): string
             lines.push(`    ${String(small.width)} x ${String(small.height)}: ${small.element}`)
         if (shot.small.length > SMALL_TARGETS_SHOWN)
             lines.push(`    and ${String(shot.small.length - SMALL_TARGETS_SHOWN)} more`)
+    }
+    if (shot.tiny !== null && textFloor !== null) {
+        lines.push(
+            `  text under ${String(textFloor)} px: ${shot.tiny.length === 0 ? 'none' : String(shot.tiny.length)}`
+        )
+        for (const tiny of shot.tiny.slice(0, SMALL_TEXT_SHOWN))
+            lines.push(`    ${String(Math.round(tiny.size * 100) / 100)} px: ${tiny.element}`)
+        if (shot.tiny.length > SMALL_TEXT_SHOWN)
+            lines.push(`    and ${String(shot.tiny.length - SMALL_TEXT_SHOWN)} more`)
     }
     return lines.join('\n')
 }
@@ -390,7 +421,9 @@ const snapshot = async (options: SnapshotOptions) => {
         )
         for (const width of options.widths) {
             const shot = await captureWidth(page, options, url, width)
-            console.log(report(shot, options.region ?? options.selector, options.targets))
+            console.log(
+                report(shot, options.region ?? options.selector, options.targets, options.text)
+            )
         }
         if (errors.length > 0) console.log(`Errors in the page:\n  ${errors.join('\n  ')}`)
     } finally {

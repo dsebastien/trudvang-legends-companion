@@ -27,6 +27,11 @@ export type SnapshotOptions = {
      * target that are less high or less wide. Null: no such report.
      */
     targets: number | null
+    /**
+     * The smallest font size of text, in CSS pixels: the report lists the elements whose own text
+     * is smaller. Null: no such report.
+     */
+    text: number | null
 }
 
 export type Options = SnapshotOptions | { kind: 'list' } | { kind: 'help' }
@@ -47,6 +52,7 @@ npm run snapshot -- [options]
   --click <name>      click the control with this accessible name before the capture;
                       repeat it to click several, in order (e.g. to open a form)
   --targets <px>      list the controls under <px> CSS pixels high or wide (e.g. 44)
+  --text <px>         list the text with a computed font size under <px> CSS pixels (e.g. 11)
   --list              list the scenarios
   --help              show this help
 
@@ -63,7 +69,8 @@ const VALUE_FLAGS = [
     'out',
     'url',
     'click',
-    'targets'
+    'targets',
+    'text'
 ]
 
 const parseWidths = (value: string): number[] => {
@@ -83,6 +90,13 @@ const parseTargets = (value: string): number => {
     const size = Number(value)
     if (!Number.isInteger(size) || size < 1 || size > 200)
         throw new Error(`The target size must be a whole number from 1 to 200: ${value}`)
+    return size
+}
+
+const parseText = (value: string): number => {
+    const size = Number(value)
+    if (!(size >= 1 && size <= 100))
+        throw new Error(`The font size must be a number from 1 to 100: ${value}`)
     return size
 }
 
@@ -132,7 +146,8 @@ export const parseOptions = (
         out: absolute,
         url: url === undefined ? null : url.endsWith('/') ? url : `${url}/`,
         clicks,
-        targets: values.has('targets') ? parseTargets(values.get('targets') ?? '') : null
+        targets: values.has('targets') ? parseTargets(values.get('targets') ?? '') : null,
+        text: values.has('text') ? parseText(values.get('text') ?? '') : null
     }
 }
 
