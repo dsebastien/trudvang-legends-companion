@@ -186,6 +186,24 @@ describe('progress', () => {
             ])
         })
 
+        it('names the Level I feats of Yrvvi and keeps the feats of the Ranger class', () => {
+            const progress = emptyProgress()
+            expect(names(progress, CharacterName.Yrvvi)).toEqual([
+                'Rotting Gains',
+                'Cleanse',
+                'Corruptive Strike',
+                'Wipe Strike',
+                'Quick Shot',
+                'Quick Shot',
+                'Dodge',
+                'Dodge'
+            ])
+            expect(ultimateCards(progress, CharacterName.Yrvvi).map((card) => card.name)).toEqual([
+                'Ultimate Multi-Shot',
+                'Ultimate Charged Shot'
+            ])
+        })
+
         it('names the Level I feats of Snorri and keeps the feats of the Rogue class', () => {
             const progress = emptyProgress()
             expect(names(progress, CharacterName.Snorri)).toEqual([

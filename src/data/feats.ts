@@ -6,10 +6,10 @@ import type { FeatLevel, StatusSide } from '../types'
  * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
- * Mell, Mordhan, Agnarbork, Hjalmar and Waldkarl (2026-12-14). The catalog holds the name, the
- * type, the rune slots and the values (numbers) of a card at each level, never its text. A null
- * entry is not confirmed by a source: the app shows a placeholder, and players can type the name
- * from their card.
+ * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl and Yrvvi (2026-12-14). The catalog holds the name,
+ * the type, the rune slots and the values (numbers) of a card at each level, never its text. A
+ * null entry is not confirmed by a source: the app shows a placeholder, and players can type the
+ * name from their card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -688,10 +688,35 @@ const swirl = (n: number): string =>
 const multiBlock = (health: number): string =>
     `At ${health} health or fewer after the Block: use again`
 
+/*
+ * Yrvvi's cards give and take skull tokens, a round hero token. The app does not track it (its
+ * name is in the Lost Stories rules, #93): the lines name it in neutral words, and the players
+ * keep the count at the table.
+ */
+
+/** The Rotting Gains lines: Chronicle points and a skull token, and a health loss when unused. */
+const rottingGains = (points: number): readonly string[] => [
+    `Gain ${points} Chronicle points and 1 skull token`,
+    'If not active at resolution: lose 1 health per skull token'
+]
+
+/** The Corruptive Strike line: a paid bonus, open while the hero has few skull tokens. */
+const corruptivePaid = (bonus: number): string =>
+    `If 3 skull tokens or fewer, 1 Chronicle point: +${bonus} damage and gain 1 skull token`
+
+/** The Wipe Strike line: a paid discard of 1 skull token. */
+const WIPE_PAID = '1 Chronicle point: discard 1 skull token'
+
+/** The Cleanse lines from Level II: a second discard, open while the hero has few skull tokens. */
+const cleanseMore = (tokens: number): readonly string[] => [
+    `Discard ${tokens} negative status ${tokens === 1 ? 'token' : 'tokens'}`,
+    'If 2 skull tokens or fewer: discard 1 more negative status token and 1 skull token'
+]
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
- * Mordhan, Agnarbork, Hjalmar and Waldkarl (Lost Stories) come from the photographed cards. The
- * other heroes of the expansions have no catalog yet, so their feats stay null and players type
+ * Mordhan, Agnarbork, Hjalmar, Waldkarl and Yrvvi (Lost Stories) come from the photographed cards.
+ * The other heroes of the expansions have no catalog yet, so their feats stay null and players type
  * them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
@@ -1752,6 +1777,60 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { block: 3, effects: [multiBlock(7)] }
                 ],
                 [[Earth], [Earth, Water], [Earth, Water]]
+            )
+        ]
+    },
+    [CharacterName.Yrvvi]: {
+        feats: [
+            // Misprints: the Level II card of Rotting Gains is titled "Rotting Gains I" on the
+            // owner's copy, and its Legendary card "Rotting Gains II". The values and the slots
+            // settle the levels (3 and 4 Chronicle points, 3 slots on the Legendary card), so the
+            // catalog names them "Rotting Gains II" and "Legendary Rotting Gains" (#164).
+            feat(
+                'Rotting Gains',
+                'Skill',
+                [[Water], [Earth, Water]],
+                [
+                    { effects: rottingGains(2) },
+                    { effects: rottingGains(3) },
+                    { effects: rottingGains(4) }
+                ],
+                [[Water], [Earth, Water], [Earth, Water]]
+            ),
+            feat(
+                'Cleanse',
+                'Skill',
+                [[Water], [Earth, Water]],
+                [
+                    { effects: ['Discard 1 negative status token and 1 skull token'] },
+                    { effects: cleanseMore(1) },
+                    { effects: cleanseMore(2) }
+                ]
+            ),
+            // The prefill of "Attack" fills the base damage: the players add the paid bonus.
+            feat(
+                'Corruptive Strike',
+                'Attack',
+                [[Fire], [Earth, Fire]],
+                [
+                    { damage: 3, effects: [corruptivePaid(3)] },
+                    { damage: 3, effects: [corruptivePaid(4)] },
+                    { damage: 4, effects: [corruptivePaid(5)] }
+                ],
+                [[Fire], [Earth, Fire], [Earth, Fire]]
+            ),
+            feat(
+                'Wipe Strike',
+                'Attack',
+                [
+                    [Fire, Wind],
+                    [Fire, Wind]
+                ],
+                [
+                    { damage: 3, effects: [WIPE_PAID] },
+                    { damage: 4, effects: [WIPE_PAID] },
+                    { damage: 5, effects: [WIPE_PAID] }
+                ]
             )
         ]
     }

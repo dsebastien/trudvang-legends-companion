@@ -19,7 +19,8 @@ import { newPlanning } from './combat'
 import { featCardView, type FeatCardView } from './feat-deck'
 import { emptyProgress } from './progress'
 
-const { Agnarbork, Dora, Hjalmar, Maelling, Mell, Snorri, Tolgjar, Volgr, Waldkarl } = CharacterName
+const { Agnarbork, Dora, Hjalmar, Maelling, Mell, Snorri, Tolgjar, Volgr, Waldkarl, Yrvvi } =
+    CharacterName
 const { Fire, Wild, Wind } = RuneType
 
 const statuses = (attack: number): StatusTotals => ({
@@ -303,6 +304,61 @@ describe('attackPrefills', () => {
             expect(attackPrefills(withActive(hand, ['hero-2']), hand, statuses(0)).cards).toEqual([
                 {
                     id: 'hero-2',
+                    name,
+                    damageText: `${damage} damage`,
+                    cost: null,
+                    repeatCost: null,
+                    damage,
+                    adjust: false,
+                    hits: 1,
+                    total: damage
+                }
+            ])
+        }
+    })
+
+    it('gives a repeat cost to no other card of the catalog', () => {
+        const cards: FeatCard[] = [
+            ...Object.values(HERO_FEATS).flatMap((hero) => hero.feats),
+            ...Object.values(CLASS_FEATS).flatMap((cls) => cls?.feats ?? [])
+        ]
+            .flatMap((feat) => (feat ? [feat.I, feat.II, feat.Legendary] : []))
+            .concat(
+                Object.values(CLASS_FEATS).flatMap((cls) =>
+                    (cls?.ultimates ?? []).filter((card): card is FeatCard => card !== null)
+                )
+            )
+        const hand: FeatCardView[] = cards.map((card) => ({
+            id: 'hero-0',
+            name: card.name,
+            level: 'I',
+            card
+        }))
+        // Each card alone, every slot filled. Dodge and Shield Bash can be used again at Level II
+        // and Legendary, but Dodge is a Block card and Shield Bash has no fixed damage: no prefill.
+        const repeated = hand.flatMap((view) =>
+            attackPrefills(withActive([view], ['hero-0']), [view], undefined)
+                .cards.filter((prefill) => prefill.repeatCost !== null)
+                .map((prefill) => prefill.name)
+        )
+        expect(repeated).toEqual(['Frenzy Strike', 'Frenzy Strike II', 'Legendary Frenzy Strike'])
+    })
+
+    it('fills the base damage of Corruptive Strike and Wipe Strike, not the paid bonus', () => {
+        const levels: [FeatSlot, FeatLevel, string, number][] = [
+            ['hero-2', 'I', 'Corruptive Strike', 3],
+            ['hero-2', 'II', 'Corruptive Strike II', 3],
+            ['hero-2', 'Legendary', 'Legendary Corruptive Strike', 4],
+            ['hero-3', 'I', 'Wipe Strike', 3],
+            ['hero-3', 'II', 'Wipe Strike II', 4],
+            ['hero-3', 'Legendary', 'Legendary Wipe Strike', 5]
+        ]
+        for (const [slot, level, name, damage] of levels) {
+            const hand = handOf(leveled(slot, level), Yrvvi, [[slot]])
+            const cards = attackPrefills(withActive(hand, [slot]), hand, statuses(0)).cards
+            expect(cards).toEqual([
+                {
+                    id: slot,
                     name,
                     damageText: `${damage} damage`,
                     cost: null,
