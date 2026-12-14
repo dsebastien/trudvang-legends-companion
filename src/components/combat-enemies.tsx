@@ -30,6 +30,17 @@ const signed = (value: number): string => (value > 0 ? `+${value}` : String(valu
 const optionText = (prefill: AttackPrefill): string =>
     prefill.cost ? `${prefill.cost}: ${prefill.damageText}` : prefill.damageText
 
+/**
+ * The accessible name of a prefill button when its text is not enough: the cost of each extra use
+ * of a card that can be used again, and the copy number of the second copy of a class card.
+ */
+const prefillLabel = (prefill: AttackPrefill, copy: number): string | undefined => {
+    if (!prefill.repeatCost && copy === 1) return undefined
+    const repeat = prefill.repeatCost ? `, each extra use: ${prefill.repeatCost}` : ''
+    const copyText = copy > 1 ? `, copy ${copy}` : ''
+    return `${prefill.name} ${optionText(prefill)}${repeat}${copyText}`
+}
+
 type PrefillProps = {
     prefills: AttackPrefills
     /** The card that filled the total last, if any. */
@@ -60,11 +71,7 @@ const AttackCards = ({ prefills, chosenId, onChoose }: PrefillProps) => {
                             className={`feat-choice attack-prefill-card${
                                 prefill.id === chosenId ? ' is-on' : ''
                             }`}
-                            aria-label={
-                                copy > 1
-                                    ? `${prefill.name} ${optionText(prefill)}, copy ${copy}`
-                                    : undefined
-                            }
+                            aria-label={prefillLabel(prefill, copy)}
                             aria-pressed={prefill.id === chosenId}
                             onClick={() => {
                                 onChoose(prefill)
@@ -72,6 +79,14 @@ const AttackCards = ({ prefills, chosenId, onChoose }: PrefillProps) => {
                         >
                             <span className='attack-prefill-name'>{prefill.name}</span>{' '}
                             <span className='attack-prefill-damage'>{optionText(prefill)}</span>
+                            {prefill.repeatCost && (
+                                <>
+                                    {' '}
+                                    <span className='attack-prefill-damage'>
+                                        Each extra use: {prefill.repeatCost}
+                                    </span>
+                                </>
+                            )}
                         </button>
                     )
                 })}
@@ -84,6 +99,12 @@ const AttackCards = ({ prefills, chosenId, onChoose }: PrefillProps) => {
             {chosen && chosen.hits > 1 && (
                 <p className='enemy-attack-note'>
                     {chosen.hits} hits: attack once per hit. The total is one hit.
+                </p>
+            )}
+            {chosen?.repeatCost && (
+                <p className='enemy-attack-note'>
+                    Each extra use is one more attack with the card's damage and the attack
+                    statuses: pay {chosen.repeatCost} for it at the table.
                 </p>
             )}
             {chosen?.adjust && (

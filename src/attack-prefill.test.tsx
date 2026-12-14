@@ -11,7 +11,7 @@ import { loadAppData, STORAGE_KEY } from './store/storage'
 import type { AppData, FeatCardId } from './types'
 import { stepperNumber, typeNumber } from './test/steppers'
 
-const { Dark, Earth, Fire, Water } = RuneType
+const { Dark, Earth, Fire, Water, Wind } = RuneType
 
 /**
  * Volgr in a combat against a Draugr (health 5, defense 2), after Start resolution. He picked
@@ -128,6 +128,52 @@ const seedMaelling = (): string => {
     act({ type: 'combat/draw', ...ids, runes: [Earth, Fire, Dark] })
     place('class-0', 0)
     place('class-0', 1)
+    act({ type: 'combat/stop', ...ids })
+    act({ type: 'combat/resolve', campaignId, combatId: 'region' })
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    return campaignId
+}
+
+/**
+ * Snorri against a Draugr (defense 2) after Start resolution, with Frenzy Strike active (Wind and
+ * Fire on its 2 slots). No status token.
+ */
+const seedSnorri = (): string => {
+    const template = charMap.get(CharacterName.Snorri)
+    if (!template) throw new Error('No Snorri')
+    const campaign = createCampaign('Winter', [characterFromTemplate(template)])
+    const campaignId = campaign.id
+    const characterId = campaign.characters[0]?.id ?? ''
+    const ids = { campaignId, characterId }
+    let data: AppData = { campaigns: [campaign] }
+    const act = (action: Action) => {
+        const next = reducer(data, action)
+        if (next === data) throw new Error(`${action.type} changed nothing`)
+        data = next
+    }
+    const kind = { ability1: '', ability2: '', boss: false, elite: false }
+    act({
+        type: 'enemy-kind/add',
+        campaignId,
+        kind: { name: 'Draugr', health: 5, attack: 3, defense: 2, ...kind }
+    })
+    const kindId = data.campaigns[0]?.enemyKinds[0]?.id ?? ''
+    act({
+        type: 'combat/start',
+        ...ids,
+        combatId: 'region',
+        featModes: { [characterId]: 'pick' },
+        enemies: [{ kindId, count: 1 }]
+    })
+    act({ type: 'combat/pick-feat', ...ids, card: 'hero-3' })
+    act({ type: 'combat/draw', ...ids, runes: [Wind, Fire, Dark] })
+    for (const slot of [0, 1])
+        act({
+            type: 'combat/place',
+            ...ids,
+            source: { from: 'toPlace', index: 0 },
+            to: { card: 'hero-3', slot }
+        })
     act({ type: 'combat/stop', ...ids })
     act({ type: 'combat/resolve', campaignId, combatId: 'region' })
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
@@ -299,6 +345,32 @@ describe('attack prefill', () => {
         expect(draugr().queryByText(/change the total to fit/)).toBeNull()
         await user.click(draugr().getByRole('button', { name: 'Deal 1 damage' }))
         expect(draugr().getByText('Health 4/5')).toBeInTheDocument()
+    })
+
+    it('shows the cost of each extra use of Frenzy Strike, and fills 1 use', async () => {
+        const user = userEvent.setup()
+        render(
+            <MemoryRouter initialEntries={[`/c/${seedSnorri()}`]}>
+                <App />
+            </MemoryRouter>
+        )
+        await user.click(draugr().getByRole('button', { name: 'Attack Draugr' }))
+        const cards = within(draugr().getByRole('group', { name: 'From an active Attack card' }))
+        const [frenzy] = cards.getAllByRole('button')
+        expect(frenzy).toHaveTextContent('Frenzy Strike 1 damage Each extra use: 1 Chronicle point')
+        expect(frenzy).toHaveAccessibleName(
+            'Frenzy Strike 1 damage, each extra use: 1 Chronicle point'
+        )
+        if (!frenzy) throw new Error('No Frenzy Strike')
+        // 1 use: 1 damage, no status. Each extra use is one more attack; the app charges nothing.
+        await user.click(frenzy)
+        expect(stepperNumber(draugr(), 'Attack total')).toHaveTextContent('1')
+        expect(
+            draugr().getByText(
+                "Each extra use is one more attack with the card's damage and the attack statuses: pay 1 Chronicle point for it at the table."
+            )
+        ).toBeInTheDocument()
+        expect(draugr().queryByText(/hits: attack once per hit/)).toBeNull()
     })
 
     describe('the attacker', () => {

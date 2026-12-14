@@ -23,6 +23,12 @@ export type AttackPrefill = {
      * choice: "2 Chronicle points or 3 Earth runes". The app charges nothing. Null otherwise.
      */
     cost: string | null
+    /**
+     * The cost of each extra use of a card that can be used again for a cost (Frenzy Strike):
+     * "1 Chronicle point". Each extra use is one more attack; the app charges nothing. Null
+     * otherwise.
+     */
+    repeatCost: string | null
     /** The number of the card: the base number when the damage counts or repeats. */
     damage: number
     /** True when the damage counts something ("per health lost"): the players adjust the total. */
@@ -59,8 +65,9 @@ const choiceCost = (values: FeatValues | undefined): string | null => {
  * catalog, at the level each card has in the hand, with the attack statuses that triggered at
  * "Start resolution" (R p.20): each Attack of the hero gets them. An Ultimate card whose damage is
  * one option of a choice stays, with the cost of that option. A card that hits several times fills
- * one hit. `statuses` is undefined before
- * resolution, or in a combat saved before status tokens. A card with no catalog data offers none.
+ * one hit. A card that can be used again for a cost fills one use, with the cost of each extra use.
+ * `statuses` is undefined before resolution, or in a combat saved before status tokens. A card
+ * with no catalog data offers none.
  */
 export const attackPrefills = (
     planning: HeroPlanning,
@@ -82,6 +89,7 @@ export const attackPrefills = (
                 name: card.name,
                 damageText,
                 cost: choiceCost(values),
+                repeatCost: values?.repeatCost ?? null,
                 damage,
                 adjust: values?.per !== undefined,
                 hits: values?.times ?? 1,

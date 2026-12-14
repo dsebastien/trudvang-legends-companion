@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CLASS_FEATS, HERO_FEATS, type FeatCard } from '../data/feats'
 import { CharacterName } from '../enums'
 import type {
     CampaignCharacter,
@@ -17,7 +18,7 @@ import { newPlanning } from './combat'
 import { featCardView, type FeatCardView } from './feat-deck'
 import { emptyProgress } from './progress'
 
-const { Maelling, Volgr } = CharacterName
+const { Maelling, Snorri, Volgr } = CharacterName
 
 const statuses = (attack: number): StatusTotals => ({
     health: 0,
@@ -75,6 +76,7 @@ describe('attackPrefills', () => {
                     name: 'Quick Shot II',
                     damageText: '4 damage',
                     cost: null,
+                    repeatCost: null,
                     damage: 4,
                     adjust: false,
                     hits: 1,
@@ -96,6 +98,7 @@ describe('attackPrefills', () => {
                     name: 'Sacrifice II',
                     damageText: '3 damage per health lost, up to 3',
                     cost: null,
+                    repeatCost: null,
                     damage: 3,
                     adjust: true,
                     hits: 1,
@@ -116,6 +119,7 @@ describe('attackPrefills', () => {
                 name: 'Ultimate Charged Shot',
                 damageText: '6 damage',
                 cost: '2 Chronicle points or 3 Earth runes',
+                repeatCost: null,
                 damage: 6,
                 adjust: false,
                 hits: 1,
@@ -134,6 +138,7 @@ describe('attackPrefills', () => {
             name: 'Ultimate Multi-Shot',
             damageText: '2 damage, 3 times',
             cost: '2 Chronicle points or 3 Earth runes',
+            repeatCost: null,
             damage: 2,
             adjust: false,
             hits: 3,
@@ -157,6 +162,58 @@ describe('attackPrefills', () => {
         expect(
             attackPrefills(withActive(hand, ['ultimate']), hand, undefined).cards[0]?.total
         ).toBe(2)
+    })
+
+    it('shows the repeat cost of Frenzy Strike at each level: 1 use fills the total', () => {
+        const levels: [FeatLevel, string, number][] = [
+            ['I', 'Frenzy Strike', 1],
+            ['II', 'Frenzy Strike II', 2],
+            ['Legendary', 'Legendary Frenzy Strike', 3]
+        ]
+        for (const [level, name, damage] of levels) {
+            const hand = handOf(leveled('hero-3', level), Snorri, [['hero-3']])
+            // Deal +1 attack counts in each use: each extra use is one more attack.
+            expect(attackPrefills(withActive(hand, ['hero-3']), hand, statuses(1)).cards).toEqual([
+                {
+                    id: 'hero-3',
+                    name,
+                    damageText: `${damage} damage`,
+                    cost: null,
+                    repeatCost: '1 Chronicle point',
+                    damage,
+                    adjust: false,
+                    hits: 1,
+                    total: damage + 1
+                }
+            ])
+        }
+    })
+
+    it('gives a repeat cost to no other card of the catalog', () => {
+        const cards: FeatCard[] = [
+            ...Object.values(HERO_FEATS).flatMap((hero) => hero.feats),
+            ...Object.values(CLASS_FEATS).flatMap((cls) => cls?.feats ?? [])
+        ]
+            .flatMap((feat) => (feat ? [feat.I, feat.II, feat.Legendary] : []))
+            .concat(
+                Object.values(CLASS_FEATS).flatMap((cls) =>
+                    (cls?.ultimates ?? []).filter((card): card is FeatCard => card !== null)
+                )
+            )
+        const hand: FeatCardView[] = cards.map((card) => ({
+            id: 'hero-0',
+            name: card.name,
+            level: 'I',
+            card
+        }))
+        // Each card alone, every slot filled. Dodge and Shield Bash can be used again at Level II
+        // and Legendary, but Dodge is a Block card and Shield Bash has no fixed damage: no prefill.
+        const repeated = hand.flatMap((view) =>
+            attackPrefills(withActive([view], ['hero-0']), [view], undefined)
+                .cards.filter((prefill) => prefill.repeatCost !== null)
+                .map((prefill) => prefill.name)
+        )
+        expect(repeated).toEqual(['Frenzy Strike', 'Frenzy Strike II', 'Legendary Frenzy Strike'])
     })
 
     it('never fills a total under 0', () => {

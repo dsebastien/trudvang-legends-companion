@@ -41,6 +41,11 @@ export type FeatValues = {
     effects?: readonly string[]
     /** The numbers are one alternative of the effect lines: show the lines only. */
     inChoice?: boolean
+    /**
+     * The cost of each extra use of a card that can be used again for a cost, with no limit:
+     * "1 Chronicle point". An effect line says it too. "Attack" shows it on the prefill.
+     */
+    repeatCost?: string
 }
 
 /** A feat card at one level: its name, its type, its rune slots and its values. */
@@ -432,8 +437,11 @@ const advantage = (points: string): readonly string[] => [
     'Or 1 positive attack token'
 ]
 
+/** The cost of each extra use of Frenzy Strike, as many times as paid. */
+const REPEAT_COST = '1 Chronicle point'
+
 /** The Frenzy Strike line: each extra use costs 1 Chronicle point, as many times as paid. */
-const PAID_REPEAT = '1 Chronicle point: use again, with no limit'
+const PAID_REPEAT = `${REPEAT_COST}: use again, with no limit`
 
 /**
  * The feats of the 6 heroes of the core box and of Ivor and Snorri (Lost Stories) come from the
@@ -927,16 +935,16 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { effects: advantage('3 Chronicle points') }
                 ]
             ),
-            // The prefill of "Attack" fills the damage of 1 use: the players pay for each repeat
-            // at the table and enter its damage again.
+            // The prefill of "Attack" fills the damage of 1 use and shows the cost of each extra
+            // use: the players pay for it at the table, and each extra use is one more attack.
             feat(
                 'Frenzy Strike',
                 'Attack',
                 [[Wind], [Fire, Wind]],
                 [
-                    { damage: 1, effects: [PAID_REPEAT] },
-                    { damage: 2, effects: [PAID_REPEAT] },
-                    { damage: 3, effects: [PAID_REPEAT] }
+                    { damage: 1, repeatCost: REPEAT_COST, effects: [PAID_REPEAT] },
+                    { damage: 2, repeatCost: REPEAT_COST, effects: [PAID_REPEAT] },
+                    { damage: 3, repeatCost: REPEAT_COST, effects: [PAID_REPEAT] }
                 ],
                 [[Wind], [Fire, Wind], [Fire, Wind]]
             )
