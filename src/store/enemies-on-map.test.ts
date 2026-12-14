@@ -256,11 +256,27 @@ describe('enemies still on the map in the reducer', () => {
         )
     })
 
-    it('"End adventure" leaves the map as it is', () => {
-        const { state, id } = fought()
+    it('"End adventure" empties the map, in its single undo step (R p.9, p.33)', () => {
+        const { state, id, first, third } = fought()
         const over = combatOver(state, id)
+        // Draugr 1 with 3 damage and Draugr 3 with none stay on the map after the combat.
+        expect(mapOf(over)).toEqual([standing(first.id, 3), standing(third.id, 0)])
         const ended = reducer(over, { type: 'campaign/end-adventure', campaignId: id })
-        expect(mapOf(ended)).toEqual(mapOf(over))
+        expect(mapOf(ended)).toEqual([])
+        // The rest of the end is in the same step: the deck is full again (12 cards).
+        expect(campaignOf(ended).attackDeck.revealed).toEqual([])
+        const undone = undo(ended, id)
+        expect(mapOf(undone)).toEqual([standing(first.id, 3), standing(third.id, 0)])
+        expect(campaignOf(undone).attackDeck).toEqual(campaignOf(over).attackDeck)
+        expect(campaignOf(undone).undo).toEqual(campaignOf(over).undo)
+    })
+
+    it('"End adventure" empties the map even when nothing else changes', () => {
+        const campaign = withMap([standing('a', 2)])
+        const state = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+        const ended = reducer(state, { type: 'campaign/end-adventure', campaignId: campaign.id })
+        expect(mapOf(ended)).toEqual([])
+        expect(mapOf(undo(ended, campaign.id))).toEqual([standing('a', 2)])
     })
 
     it('keeps a kind that an enemy on the map uses', () => {

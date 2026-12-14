@@ -1206,16 +1206,25 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 // The enemy attack deck is shuffled too (R p.9, p.33), in the same undo step.
                 const attackDeck = shuffleAttackDeck(campaign.attackDeck)
                 const deckChanged = !isUntouchedAttackDeck(campaign.attackDeck)
-                if (entries.length === 0 && !deckChanged) return campaign
+                // Every enemy still on the map goes back to the box (R p.33): the next adventure
+                // starts from its own setup (R p.9). Same undo step.
+                const mapChanged = campaign.enemiesOnMap.length > 0
+                if (entries.length === 0 && !deckChanged && !mapChanged) return campaign
                 const first = campaign.characters[0]
-                if (deckChanged && (entries[0] ?? first)) {
+                if ((deckChanged || mapChanged) && (entries[0] ?? first)) {
                     const owner = entries[0] ?? (first && snapshot(first, 'end-adventure', group))
-                    if (owner) entries[0] = { ...owner, attackDeck: campaign.attackDeck }
+                    if (owner)
+                        entries[0] = {
+                            ...owner,
+                            ...(deckChanged ? { attackDeck: campaign.attackDeck } : {}),
+                            ...(mapChanged ? { enemiesOnMap: campaign.enemiesOnMap } : {})
+                        }
                 }
                 return {
                     ...campaign,
                     characters,
                     attackDeck,
+                    enemiesOnMap: mapChanged ? [] : campaign.enemiesOnMap,
                     undo: trimUndo([...campaign.undo, ...entries])
                 }
             })
