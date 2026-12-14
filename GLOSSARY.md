@@ -155,7 +155,7 @@ A token with a positive side and a negative side of the same thing, placed on on
 _Avoid_: Buff, debuff
 
 **Defeat**:
-What happens to a hero whose health reaches 0. The hero takes no further part in the round and comes back at the start of the next round with 6 health.
+What happens to a hero whose health reaches 0. The hero takes no further part in the combat and the round, and comes back at the start of the next round with 6 health. A hero defeated in a combat still gains the XP when the region is freed.
 _Avoid_: Death, knockout
 
 ## Enemies
@@ -174,6 +174,13 @@ _Avoid_: Wound, hit
 
 **Attack total**:
 The attack of a hero for one Attack, after its feats and statuses. The enemy takes the attack total minus its defense as damage.
+
+**Enemy attack**:
+The attack of one enemy on the heroes in resolution. A non-Boss enemy makes 1 per combat. The players choose the defending hero; the enemy attack card gives the modifier and may trigger an ability. The defending hero loses the attack plus the modifier minus the defense of the hero, at least 0.
+
+**Defending hero**:
+The hero who defends one enemy attack, chosen by the players among the heroes of the combat who are not defeated. Blocks and defense statuses give the defense of the hero.
+_Avoid_: Target, tank
 
 **Boss**:
 An enemy with the Boss keyword. Its health is multiplied by the number of heroes in the game, and it attacks once per hero.
