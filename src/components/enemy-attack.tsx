@@ -9,7 +9,7 @@ import {
     MAX_HERO_DEFENSE,
     triggeredAbility
 } from '../domain/enemy-attacks'
-import type { EnemyView } from '../domain/enemies'
+import { heroesInGame, type EnemyView } from '../domain/enemies'
 import { healthOf } from '../domain/health'
 import { AppContext } from '../store/app-context'
 import type { AttackCardKind, Campaign, CampaignCharacter } from '../types'
@@ -58,7 +58,7 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
     const [problem, setProblem] = useState<string | null>(null)
     const button = useRef<HTMLButtonElement>(null)
     const defenseInput = useRef<HTMLInputElement>(null)
-    const left = attacksLeft(view.enemy, view.kind)
+    const left = attacksLeft(view.enemy, view.kind, heroesInGame(campaign))
     // Set when the form closes: the focus goes back to the button, or to the Enemies heading once
     // the enemy has no attack left, after the next render. Set to 'defense' after a draw: the
     // draw button goes, and the focus goes on to the defense.

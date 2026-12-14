@@ -7,7 +7,7 @@ import type {
     EnemyKind
 } from '../types'
 import { ATTACK_CARDS, canReveal } from './attack-deck'
-import { enemiesOf, enemyViews, type EnemyView } from './enemies'
+import { enemiesOf, enemyViews, heroesInGame, type EnemyView } from './enemies'
 import { isDefeated, type HeroTracks } from './health'
 
 /**
@@ -33,17 +33,18 @@ export const isValidDefense = (value: number): boolean =>
 
 /**
  * The attacks of an enemy in one combat: 1 for a non-Boss enemy (R p.16). A Boss attacks once
- * for now too.
+ * per hero in the game, each attack with its own enemy attack card (R p.17).
  */
-export const enemyAttackCount = (_kind: EnemyKind): number => 1
+export const enemyAttackCount = (kind: EnemyKind, heroes: number): number =>
+    kind.boss ? Math.max(1, heroes) : 1
 
 /** The attacks an enemy still makes in this combat. A defeated enemy left the board (R p.27). */
-export const attacksLeft = (enemy: Enemy, kind: EnemyKind): number =>
-    enemy.defeated ? 0 : Math.max(0, enemyAttackCount(kind) - (enemy.attacks ?? 0))
+export const attacksLeft = (enemy: Enemy, kind: EnemyKind, heroes: number): number =>
+    enemy.defeated ? 0 : Math.max(0, enemyAttackCount(kind, heroes) - (enemy.attacks ?? 0))
 
 /** The attacks left of all the enemies of a combat. */
-export const enemyAttacksLeft = (views: EnemyView[]): number =>
-    views.reduce((sum, view) => sum + attacksLeft(view.enemy, view.kind), 0)
+export const enemyAttacksLeft = (views: EnemyView[], heroes: number): number =>
+    views.reduce((sum, view) => sum + attacksLeft(view.enemy, view.kind, heroes), 0)
 
 /** The enemy after one of its attacks: the card drawn for it, if any, is used. */
 export const recordEnemyAttack = (enemy: Enemy): Enemy => {
@@ -119,15 +120,16 @@ export const enemyAttackBlock = (
 
 /** The enemy whose attack the players set up, or why it cannot attack now. */
 const attackingEnemy = (
-    campaign: Pick<Campaign, 'combats' | 'enemyKinds'>,
+    campaign: Pick<Campaign, 'combats' | 'enemyKinds' | 'characters'>,
     target: { combatId: string; enemyId: string }
 ): EnemyView | 'not-resolution' | 'no-attack' => {
     const combat = campaign.combats.find((item) => item.id === target.combatId)
     if (!combat?.resolution) return 'not-resolution'
-    const view = enemyViews(enemiesOf(combat), campaign.enemyKinds).find(
+    const heroes = heroesInGame(campaign)
+    const view = enemyViews(enemiesOf(combat), campaign.enemyKinds, heroes).find(
         (item) => item.enemy.id === target.enemyId
     )
-    return !view || attacksLeft(view.enemy, view.kind) === 0 ? 'no-attack' : view
+    return !view || attacksLeft(view.enemy, view.kind, heroes) === 0 ? 'no-attack' : view
 }
 
 /** Why the app cannot draw a card for an enemy now: as for an attack, or a card already drawn. */
@@ -139,7 +141,7 @@ export type EnemyDrawBlock = 'not-resolution' | 'no-attack' | 'pending' | 'card'
  * the card.
  */
 export const enemyDrawBlock = (
-    campaign: Pick<Campaign, 'combats' | 'enemyKinds' | 'attackDeck'>,
+    campaign: Pick<Campaign, 'combats' | 'enemyKinds' | 'characters' | 'attackDeck'>,
     target: { combatId: string; enemyId: string },
     card: AttackCardKind
 ): EnemyDrawBlock | null => {

@@ -150,7 +150,7 @@ describe('attackPrefills', () => {
             elite: false
         }
         const enemy = { id: 'one', kindId: 'draugr', damage: 0, defeated: false }
-        expect(attackDamage(enemy, draugr, multiShot?.total ?? 0)).toBe(1)
+        expect(attackDamage(enemy, draugr, multiShot?.total ?? 0, 1)).toBe(1)
         // Before Start resolution, no status has triggered: 2 per hit.
         expect(
             attackPrefills(withActive(hand, ['ultimate']), hand, undefined).cards[0]?.total
