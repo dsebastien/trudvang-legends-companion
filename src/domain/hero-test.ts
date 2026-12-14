@@ -76,7 +76,10 @@ export const drawForTest = (
     if (runes.length !== testDrawSize(back.bag.inBag.length)) return null
     const inBag = takeOut(back.bag.inBag, runes)
     if (!inBag) return null
-    return { bag: { inBag, drawn: [...runes], mode: 'test' }, returned: back.returned }
+    // No rune on the table, no mode: the bag keeps one rule everywhere, and a hero who drew 0
+    // runes is known by the test he holds (hero.test), not by the mode of the bag.
+    const mode = runes.length > 0 ? 'test' : null
+    return { bag: { inBag, drawn: [...runes], mode }, returned: back.returned }
 }
 
 /**

@@ -141,7 +141,7 @@ describe('test draws', () => {
 
     it('draws 0 runes from an empty bag: the hero has drawn, with 0 successes (R p.21)', () => {
         const result = drawForTest({ inBag: [], drawn: [], mode: null }, [])
-        expect(result).toEqual({ bag: { inBag: [], drawn: [], mode: 'test' }, returned: [] })
+        expect(result).toEqual({ bag: { inBag: [], drawn: [], mode: null }, returned: [] })
         expect(testResult({ type: 'Strength', difficulty: 1 }, []).success).toBe(false)
         // Runes from an empty bag: refused.
         expect(drawForTest({ inBag: [], drawn: [], mode: null }, [Fire])).toBeNull()

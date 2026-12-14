@@ -3,10 +3,10 @@ import { CharacterName, RuneType } from '../enums'
 import { charMap } from '../k'
 import { characterFromTemplate, createCampaign, customCharacter, newId } from '../domain/campaign'
 import { heroChance, heroResult, outcomeChances, partyOutcome } from '../domain/party-test'
-import type { AppData, CampaignCharacter, HeroTest, OutcomePair } from '../types'
+import type { AppData, Campaign, CampaignCharacter, HeroTest, OutcomePair } from '../types'
 import { reducer, type Action } from './reducer'
 import { decodeShare, encodeShare, parseShared } from './share'
-import { withoutIds } from '../test/share-links'
+import { formatOneLink, withoutIds } from '../test/share-links'
 import { exportFile, loadAppData, parseAppData, parseImport, saveAppData } from './storage'
 
 const { Dark, Earth, Fire, Water, Wind } = RuneType
@@ -344,6 +344,32 @@ describe('saving party tests', () => {
         // A share link gives fresh ids (ADR 0003).
         expect(withoutIds(shared).partyTests).toEqual(withoutIds(campaign).partyTests)
         expect(shared.partyTests).toHaveLength(campaign.partyTests.length)
+    })
+
+    it('keeps the bag of a hero with an empty bag in a party test through every way out', async () => {
+        const { state, campaignId, lydana, start, act, of } = setup()
+        const ulf = customCharacter('Ulf')
+        let next = act(state, { type: 'character/add', campaignId, character: ulf })
+        next = start(next, [lydana.id, ulf.id], 'all')
+        next = act(next, {
+            type: 'test/draw',
+            campaignId,
+            characterId: ulf.id,
+            test: strength2,
+            runes: []
+        })
+        const campaign = of(next)
+        const bagOf = (item: Campaign) => item.characters.find((c) => c.name === 'Ulf')?.bag
+        const bag = bagOf(campaign)
+        expect(bag?.drawn).toEqual([])
+        const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
+        expect(imported && bagOf(imported)).toEqual(bag)
+        const [loaded] = parseAppData(JSON.parse(JSON.stringify(next))).campaigns
+        expect(loaded && bagOf(loaded)).toEqual(bag)
+        const shared = parseShared(await decodeShare(await encodeShare(campaign)), [])
+        expect(bagOf(shared)).toEqual(bag)
+        const old = parseShared(await decodeShare(await formatOneLink(campaign)), [])
+        expect(bagOf(old)).toEqual(bag)
     })
 
     it('reads a save, a file or a link from before party tests with no party test', () => {
