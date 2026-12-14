@@ -461,8 +461,8 @@ const GLOOM = ['Instant', '1 rune from the bag to your Miss track'] as const
 
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri and Ketil (Lost Stories) come from
- * the photographed cards. The other heroes of the expansions have no catalog yet, so their feats stay
- * null and players type them from their cards.
+ * the photographed cards. The other heroes of the expansions have no catalog yet, so their feats
+ * stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Briya]: {
