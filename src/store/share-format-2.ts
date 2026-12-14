@@ -286,24 +286,35 @@ export const packCampaign = (campaign: Json): Json => {
 }
 
 /**
+ * The most id tokens a link of format 2 may hold, counting each use: more than 500 times the 33
+ * of the campaign with every feature of the tests. Each token becomes a 36-character id, so a
+ * small link of tokens alone could unpack to megabytes: past this count it is refused at once.
+ */
+export const MAX_ID_TOKENS = 20_000
+
+export const TOO_MANY_IDS = 'Too many ids.'
+
+/**
  * The JSON of the campaign of a link in format 2, in the shape of format 1: long keys, and an id
  * from `idOf` for each token (the same id for the same token). The import then rebuilds the
- * values that the link leaves out and validates the whole campaign.
+ * values that the link leaves out and validates the whole campaign. Throws TOO_MANY_IDS past
+ * MAX_ID_TOKENS tokens.
  */
 export const unpackCampaign = (value: Json, idOf: (token: string) => string): Json => {
-    if (typeof value === 'string')
-        return value.startsWith(`${TOKEN}${TOKEN}`)
-            ? value.slice(TOKEN.length)
-            : value.startsWith(TOKEN)
-              ? idOf(value.slice(TOKEN.length))
-              : value
-    if (Array.isArray(value)) return value.map((item) => unpackCampaign(item, idOf))
-    if (!isObject(value)) return value
-    // fromEntries defines own keys: a "__proto__" key stays a key, as in JSON.parse.
-    return Object.fromEntries(
-        Object.entries(value).map(([key, item]) => [
-            LONG_KEYS.get(key) ?? key,
-            unpackCampaign(item, idOf)
-        ])
-    )
+    let tokens = 0
+    const unpack = (item: Json): Json => {
+        if (typeof item === 'string') {
+            if (item.startsWith(`${TOKEN}${TOKEN}`)) return item.slice(TOKEN.length)
+            if (!item.startsWith(TOKEN)) return item
+            if (++tokens > MAX_ID_TOKENS) throw new Error(TOO_MANY_IDS)
+            return idOf(item.slice(TOKEN.length))
+        }
+        if (Array.isArray(item)) return item.map(unpack)
+        if (!isObject(item)) return item
+        // fromEntries defines own keys: a "__proto__" key stays a key, as in JSON.parse.
+        return Object.fromEntries(
+            Object.entries(item).map(([key, child]) => [LONG_KEYS.get(key) ?? key, unpack(child)])
+        )
+    }
+    return unpack(value)
 }

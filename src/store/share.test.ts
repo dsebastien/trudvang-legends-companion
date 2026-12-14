@@ -265,12 +265,20 @@ describe('share link', () => {
         it.each([
             ['empty', ''],
             ['no version', 'abcdef'],
-            ['an unknown version', '9.eJzLSM3JyQcABiwCFQ'],
             ['characters outside base64url', '1.eJz+LSM3/JyQcABiwCFQ=='],
             ['bytes that are not deflate', '1.AQIDBAUGBwgJ']
         ])('%s', async (_name, payload) => {
             await expect(decodeShare(payload)).rejects.toThrow(damaged)
         })
+
+        it.each(['3.eJzLSM3JyQcABiwCFQ', '9.', '10.abc'])(
+            'a link of a format this app does not know (%s): it needs a newer version',
+            async (payload) => {
+                await expect(decodeShare(payload)).rejects.toThrow(
+                    'This link needs a newer version of the app.'
+                )
+            }
+        )
 
         it('a truncated link of format 1', async () => {
             const payload = formatOneFixture.trim()
@@ -300,7 +308,10 @@ describe('share link', () => {
             const tokens = new TextEncoder().encode(`[${Array(300_000).fill('"~0"').join(',')}]`)
             const payload = await payloadOf(tokens, 'deflate', '2.')
             expect(payload.length).toBeLessThan(20_000)
-            await expect(decodeShare(payload)).rejects.toThrow(damaged)
+            const refused = decodeShare(payload)
+            await expect(refused).rejects.toThrow(damaged)
+            // Refused at the token cap, before the ids are built, not at the size cap after.
+            await expect(refused).rejects.toHaveProperty('cause.message', 'Too many ids.')
         })
 
         it('text that is not UTF-8', async () => {
