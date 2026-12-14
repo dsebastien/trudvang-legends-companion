@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { DRAW_SIZE } from '../domain/bag'
 import {
     canDrawGroup,
@@ -178,6 +178,8 @@ const FeatHand = ({
     const full = hand.length + discarded.length >= limit
     const names = cardNames(hand)
     const discardedRunes = discarded.flatMap((item) => item.runes)
+    const isDiscarded = (card: FeatCardId) => discarded.some((item) => item.view.id === card)
+    const reasonId = useId()
     return (
         <section className='feat-hand' aria-label='Feat cards'>
             <div className='feat-hand-heading'>
@@ -206,6 +208,11 @@ const FeatHand = ({
                     </button>
                 )}
             </div>
+            {!canDiscard && hand.length > 0 && (
+                <p id={reasonId} className='lock-note feat-discard-wait'>
+                    Discard waits until every rune you drew is placed.
+                </p>
+            )}
             {hand.length === 0 ? (
                 <p className='bag-empty'>
                     {discarded.length > 0
@@ -229,11 +236,8 @@ const FeatHand = ({
                                     className='button button-quiet button-small feat-discard'
                                     aria-label={`Discard ${names.get(view.id) ?? view.name}`}
                                     disabled={!canDiscard}
-                                    title={
-                                        canDiscard
-                                            ? 'For an effect that discards a feat: the runes on its slots stay out of the bag until the combat ends'
-                                            : 'Place every rune first'
-                                    }
+                                    aria-describedby={canDiscard ? undefined : reasonId}
+                                    title='For an effect that discards a feat: the runes on its slots stay out of the bag until the combat ends'
                                     onClick={() => {
                                         onDiscard(view.id)
                                     }}
@@ -263,31 +267,37 @@ const FeatHand = ({
                 <div className='feat-choices' role='group' aria-label='Pick your feat cards'>
                     {feats.choices.map((view, index) => {
                         const on = picked(view.id)
+                        // A discarded card is in the discard pile: it is not picked again.
+                        const out = !on && isDiscarded(view.id)
                         // A class card comes in 2 copies: the second copy says so to a screen reader.
                         const copy =
                             feats.choices
                                 .slice(0, index)
                                 .filter((other) => other.name === view.name).length + 1
+                        const label = `${copy > 1 ? `${view.name}, copy ${copy}` : view.name}${out ? ' (discarded)' : ''}`
                         return (
                             <button
                                 key={view.id}
                                 type='button'
-                                className={`feat-choice${on ? ' is-on' : ''}`}
-                                aria-label={copy > 1 ? `${view.name}, copy ${copy}` : undefined}
+                                className={`feat-choice${on ? ' is-on' : ''}${out ? ' is-discarded' : ''}`}
+                                aria-label={label}
                                 aria-pressed={on}
-                                disabled={!on && full}
+                                disabled={out || (!on && full)}
                                 title={
                                     on
                                         ? 'Tap to unpick'
-                                        : full
-                                          ? 'Draw 1 more feat first'
-                                          : undefined
+                                        : out
+                                          ? 'Discarded in this combat'
+                                          : full
+                                            ? 'Draw 1 more feat first'
+                                            : undefined
                                 }
                                 onClick={() => {
                                     onPick(view.id)
                                 }}
                             >
                                 {view.name}
+                                {out && ' (discarded)'}
                             </button>
                         )
                     })}

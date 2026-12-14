@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { loadAppData } from './store/storage'
+import { characterFromTemplate, createCampaign } from './domain/campaign'
+import { CharacterName, RuneType } from './enums'
+import { charMap } from './k'
+import { reducer } from './store/reducer'
+import { loadAppData, STORAGE_KEY } from './store/storage'
+import type { AppData } from './types'
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -182,6 +187,42 @@ describe('feat cards of a combat', () => {
         // The discarded card filled a place of the hand: a new card waits for an extra feat.
         expect(choice('Mighty Shot')).toBeDisabled()
         expect(deckLine()).toHaveTextContent('8 in the deck, 0 in the discard pile')
+        // The discarded card shows as discarded, and stays out of the hand after 1 more feat.
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 1 more feat' }))
+        expect(choice('Mighty Shot')).toBeEnabled()
+        expect(choice('Dodge (discarded)')).toBeDisabled()
+        await user.click(choice('Dodge (discarded)'))
+        expect(handNames()).toEqual(['Tracking', 'Quick Shot', 'Focus'])
+    })
+
+    it('says on screen why Discard waits while runes wait to be placed', async () => {
+        const template = charMap.get(CharacterName.Maelling)
+        if (!template) throw new Error('No Maelling')
+        const campaign = createCampaign('Winter', [characterFromTemplate(template)])
+        const ids = { campaignId: campaign.id, characterId: campaign.characters[0]?.id ?? '' }
+        let data: AppData = { campaigns: [campaign] }
+        data = reducer(data, {
+            type: 'combat/start',
+            combatId: 'region',
+            ...ids,
+            featModes: { [ids.characterId]: 'draw' },
+            drawnFeats: { [ids.characterId]: ['hero-0', 'hero-3'] }
+        })
+        // Earth fits a free slot of Mighty Shot and of Focus: it waits to be placed.
+        data = reducer(data, { type: 'combat/draw', ...ids, runes: [RuneType.Earth] })
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+        const user = userEvent.setup()
+        renderApp(`/c/${campaign.id}`)
+        const discard = within(hand()).getByRole('button', { name: 'Discard Focus' })
+        expect(discard).toBeDisabled()
+        const reason = within(hand()).getByText(
+            'Discard waits until every rune you drew is placed.'
+        )
+        expect(discard).toHaveAttribute('aria-describedby', reason.id)
+        await user.click(within(planning()).getByRole('button', { name: 'Earth rune to place' }))
+        await user.click(within(planning()).getByRole('button', { name: /Mighty Shot.*slot 1/ }))
+        expect(within(hand()).getByRole('button', { name: 'Discard Focus' })).toBeEnabled()
+        expect(within(hand()).queryByText(/Discard waits/)).not.toBeInTheDocument()
     })
 
     it('turns Draw 1 more feat off in pick mode once every card of the hero can be picked', async () => {
