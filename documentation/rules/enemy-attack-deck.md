@@ -56,7 +56,7 @@ Each adventure starts with the basic setup, so the deck is full at the start of 
 - The JSON export and the share link keep the deck. A file or a link made before the deck loads with a full deck.
 
 - In resolution, "Enemy attack" on an enemy of a combat takes its card from this deck, in the mode of the campaign, with the defending hero and the health loss, as one undo step. See [Enemies](enemies.md). A card tapped or drawn in this panel is not tied to an enemy.
-- The enemy attack form shows the odds of the next card in one line, above its cards or its draw button: the expected modifier, the Miss, and the Ability 1 and Ability 2 triggers that the enemy kind has, in both modes. A form with a card drawn already shows none.
+- The enemy attack form shows the odds of the next card in one line, above its cards or its draw button: the Miss, the expected modifier on a hit (the Miss left out), and the Ability 1 and Ability 2 triggers that the enemy kind has, in both modes. A form with a card drawn already shows none.
 - In "Draw in the app", the card drawn for an enemy attack leaves the deck at the draw, and a +3 or a Miss reshuffles the deck then, not at the resolution. The rulebook reveals the card, applies it, then reshuffles (R p.17); in the app the drawn card is final and already belongs to the enemy, so the reshuffle at the draw changes no outcome, and the deck panel shows at once the cards left for the next draw.
 
 Not modeled: effects that look at the top cards of the deck.
