@@ -29,7 +29,13 @@ import {
     trimUndo
 } from '../domain/campaign'
 import { freeDraw, returnAll, returnRune } from '../domain/bag'
-import { isUntouchedAttackDeck, revealAttackCard, shuffleAttackDeck } from '../domain/attack-deck'
+import {
+    canReveal,
+    isUntouchedAttackDeck,
+    revealAttackCard,
+    shuffleAttackDeck
+} from '../domain/attack-deck'
+import { attacksLeft, healthLoss, isValidDefense, recordEnemyAttack } from '../domain/enemy-attacks'
 import {
     combatsAfterKindEdit,
     defeatEnemy,
@@ -48,6 +54,8 @@ import {
     backInTheGame,
     changeChroniclePoints,
     changeHealth,
+    isDefeated,
+    loseHealth,
     resetTracks,
     setMaxHealth
 } from '../domain/health'
@@ -222,6 +230,22 @@ export type Action =
       }
     /** An effect that defeats an enemy at once. */
     | { type: 'enemy/defeat'; campaignId: string; combatId: string; enemyId: string }
+    /**
+     * An enemy attack in resolution (R p.27): the defending hero, the card of the enemy attack
+     * deck (recorded, or drawn at random outside the reducer) and the defense of the hero. The
+     * hero loses the attack plus the modifier minus the defense, at least 0.
+     */
+    | {
+          type: 'enemy/attack-hero'
+          campaignId: string
+          combatId: string
+          enemyId: string
+          /** The defending hero: in the combat, and not defeated. */
+          characterId: string
+          card: AttackCardKind
+          /** The total defense of the hero: Blocks and defense statuses. */
+          defense: number
+      }
     | { type: 'campaign/journal'; campaignId: string; journal: Journal }
     | {
           type: 'character/progress'
@@ -564,6 +588,48 @@ const withEnemy = (
     if (!owner) return { ...campaign, combats }
     const entry: UndoEntry = { ...snapshot(owner, kind, newId()), combats: campaign.combats }
     return { ...campaign, combats, undo: trimUndo([...campaign.undo, entry]) }
+}
+
+/**
+ * An enemy attack on a defending hero, in resolution (R p.27): the card leaves the enemy attack
+ * deck, the hero loses health through the health rules, and the enemy uses 1 attack. One undo
+ * step, owned by the defender in a group so that an undo keeps the selection. Unchanged when the
+ * combat is not in resolution, the enemy has no attack left, the hero is not a standing hero of
+ * the combat, or no such card is left.
+ */
+const withEnemyAttack = (
+    campaign: Campaign,
+    action: Extract<Action, { type: 'enemy/attack-hero' }>
+): Campaign => {
+    const combat = campaign.combats.find((item) => item.id === action.combatId)
+    if (!combat?.resolution) return campaign
+    const view = enemyViews(enemiesOf(combat), campaign.enemyKinds).find(
+        (item) => item.enemy.id === action.enemyId
+    )
+    if (!view || attacksLeft(view.enemy, view.kind) === 0) return campaign
+    if (!combat.heroes.some((item) => item.characterId === action.characterId)) return campaign
+    const defender = campaign.characters.find((item) => item.id === action.characterId)
+    if (!defender || isDefeated(defender)) return campaign
+    if (!canReveal(campaign.attackDeck, action.card)) return campaign
+    const hero = loseHealth(defender, healthLoss(view.kind, action.card, action.defense))
+    const changed: Combat = {
+        ...combat,
+        enemies: enemiesOf(combat).map((enemy) =>
+            enemy === view.enemy ? recordEnemyAttack(enemy) : enemy
+        )
+    }
+    const entry: UndoEntry = {
+        ...snapshot(defender, 'enemy-attack', newId()),
+        combats: campaign.combats,
+        attackDeck: campaign.attackDeck
+    }
+    return {
+        ...campaign,
+        characters: campaign.characters.map((item) => (item === defender ? hero : item)),
+        combats: campaign.combats.map((item) => (item === combat ? changed : item)),
+        attackDeck: revealAttackCard(campaign.attackDeck, action.card),
+        undo: trimUndo([...campaign.undo, entry])
+    }
 }
 
 /** True when an enemy of the combat still stands: the region is not free. */
@@ -952,7 +1018,8 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     const used = applyItemUse(character, action.itemId, {
                         resolution,
                         drawn: planning.groups > 0,
-                        used: planning.usedItems ?? []
+                        used: planning.usedItems ?? [],
+                        out: isDefeated(character)
                     })
                     return (
                         used && {
@@ -1584,6 +1651,11 @@ export const reducer = (state: AppData, action: Action): AppData => {
         case 'enemy/defeat':
             return updateCampaign(state, action.campaignId, (campaign) =>
                 withEnemy(campaign, 'enemy-defeat', action.combatId, action.enemyId, defeatEnemy)
+            )
+        case 'enemy/attack-hero':
+            if (!isValidDefense(action.defense)) return state
+            return updateCampaign(state, action.campaignId, (campaign) =>
+                withEnemyAttack(campaign, action)
             )
         case 'campaign/journal':
             return updateCampaign(state, action.campaignId, (campaign) => ({

@@ -1,0 +1,301 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { DEFAULT_CHARACTERS } from '../k'
+import { characterFromTemplate, createCampaign, customCharacter } from '../domain/campaign'
+import type { EnemyKindInput } from '../domain/enemies'
+import { healthOf, isDefeated } from '../domain/health'
+import type { AppData, AttackCardKind, Campaign, CampaignCharacter, Enemy } from '../types'
+import { reducer } from './reducer'
+import { decodeShare, encodeShare, parseShared } from './share'
+import { exportFile, loadAppData, parseImport, saveAppData, STORAGE_KEY } from './storage'
+
+const draugr: EnemyKindInput = {
+    name: 'Draugr',
+    health: 5,
+    attack: 3,
+    defense: 2,
+    ability1: 'Poison',
+    ability2: '',
+    boss: false,
+    elite: false
+}
+
+const campaignOf = (state: AppData): Campaign => {
+    const campaign = state.campaigns[0]
+    if (!campaign) throw new Error('No campaign')
+    return campaign
+}
+
+const heroOf = (state: AppData, id: string): CampaignCharacter => {
+    const hero = campaignOf(state).characters.find((item) => item.id === id)
+    if (!hero) throw new Error('No hero')
+    return hero
+}
+
+const enemiesOf = (state: AppData): Enemy[] => campaignOf(state).combats[0]?.enemies ?? []
+
+const enemyId = (state: AppData, index = 0): string => {
+    const enemy = enemiesOf(state)[index]
+    if (!enemy) throw new Error('No enemy')
+    return enemy.id
+}
+
+/**
+ * Lydana (max health 8, from the catalog) and Ulf (no max health) fight 3 Draugr (attack 3);
+ * with `resolve`, both stopped and resolution started.
+ */
+const inCombat = (resolve = true) => {
+    const [first] = DEFAULT_CHARACTERS
+    if (!first) throw new Error('The roster is empty')
+    const hero = characterFromTemplate(first)
+    const other = customCharacter('Ulf')
+    const campaign = createCampaign('Winter', [hero, other])
+    const id = campaign.id
+    let state: AppData = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+    state = reducer(state, { type: 'enemy-kind/add', campaignId: id, kind: draugr })
+    const kindId = campaignOf(state).enemyKinds[0]?.id ?? ''
+    state = reducer(state, {
+        type: 'combat/start',
+        campaignId: id,
+        combatId: 'c1',
+        characterId: hero.id,
+        others: [other.id],
+        enemies: [{ kindId, count: 3 }]
+    })
+    if (resolve) {
+        for (const characterId of [hero.id, other.id])
+            state = reducer(state, { type: 'combat/stop', campaignId: id, characterId })
+        state = reducer(state, { type: 'combat/resolve', campaignId: id, combatId: 'c1' })
+    }
+    return { state, id, hero, other }
+}
+
+const enemyAttack = (
+    state: AppData,
+    id: string,
+    characterId: string,
+    card: AttackCardKind,
+    defense: number,
+    index = 0
+) =>
+    reducer(state, {
+        type: 'enemy/attack-hero',
+        campaignId: id,
+        combatId: 'c1',
+        enemyId: enemyId(state, index),
+        characterId,
+        card,
+        defense
+    })
+
+const undo = (state: AppData, id: string) =>
+    reducer(state, { type: 'campaign/undo', campaignId: id })
+
+describe('enemy attacks in the reducer', () => {
+    it('takes the card, the health loss and the attack count in one undo step', () => {
+        const { state, id, hero } = inCombat()
+        expect(healthOf(heroOf(state, hero.id))).toBe(8)
+        // Attack 3, +1 card, defense 2: Lydana loses 2 health.
+        const next = enemyAttack(state, id, hero.id, 'plus1', 2)
+        expect(healthOf(heroOf(next, hero.id))).toBe(6)
+        expect(campaignOf(next).attackDeck.revealed).toEqual(['plus1'])
+        expect(enemiesOf(next)[0]?.attacks).toBe(1)
+        expect(enemiesOf(next)[1]?.attacks).toBeUndefined()
+        expect(campaignOf(next).undo.at(-1)?.kind).toBe('enemy-attack')
+        expect(campaignOf(next).undo).toHaveLength(campaignOf(state).undo.length + 1)
+
+        const undone = undo(next, id)
+        expect(healthOf(heroOf(undone, hero.id))).toBe(8)
+        expect(campaignOf(undone).attackDeck).toEqual(campaignOf(state).attackDeck)
+        expect(enemiesOf(undone)).toEqual(enemiesOf(state))
+        expect(campaignOf(undone).activeCharacterId).toBe(campaignOf(next).activeCharacterId)
+    })
+
+    it('deals nothing on a Miss, and the deck is reshuffled (R p.17)', () => {
+        const { state, id, hero } = inCombat()
+        const next = enemyAttack(state, id, hero.id, 'miss', 0)
+        expect(healthOf(heroOf(next, hero.id))).toBe(8)
+        expect(campaignOf(next).attackDeck).toMatchObject({ revealed: [], reshuffledBy: 'miss' })
+        expect(enemiesOf(next)[0]?.attacks).toBe(1)
+    })
+
+    it('loses no health when the defense stops the attack', () => {
+        const { state, id, hero } = inCombat()
+        const next = enemyAttack(state, id, hero.id, 'zero', 5)
+        expect(healthOf(heroOf(next, hero.id))).toBe(8)
+        expect(enemiesOf(next)[0]?.attacks).toBe(1)
+    })
+
+    it('counts the attack of a hero with no max health, with no health tracked', () => {
+        const { state, id, other } = inCombat()
+        const next = enemyAttack(state, id, other.id, 'plus2', 0)
+        expect(healthOf(heroOf(next, other.id))).toBeNull()
+        expect(enemiesOf(next)[0]?.attacks).toBe(1)
+    })
+
+    it('lets each non-Boss enemy attack once per combat (R p.16)', () => {
+        const { state, id, hero } = inCombat()
+        const once = enemyAttack(state, id, hero.id, 'zero', 0)
+        expect(enemyAttack(once, id, hero.id, 'plus1', 0)).toBe(once)
+        const second = enemyAttack(once, id, hero.id, 'plus1', 0, 1)
+        expect(enemiesOf(second)[1]?.attacks).toBe(1)
+    })
+
+    it('refuses an attack before resolution, or by a defeated enemy', () => {
+        const planning = inCombat(false)
+        expect(enemyAttack(planning.state, planning.id, planning.hero.id, 'zero', 0)).toBe(
+            planning.state
+        )
+        const { state, id, hero } = inCombat()
+        const fallen = reducer(state, {
+            type: 'enemy/defeat',
+            campaignId: id,
+            combatId: 'c1',
+            enemyId: enemyId(state)
+        })
+        expect(enemyAttack(fallen, id, hero.id, 'zero', 0)).toBe(fallen)
+    })
+
+    it('refuses a defender out of the combat, a defense out of range, or a card not left', () => {
+        const { state, id, hero } = inCombat()
+        expect(enemyAttack(state, id, 'nobody', 'zero', 0)).toBe(state)
+        expect(enemyAttack(state, id, hero.id, 'zero', -1)).toBe(state)
+        expect(enemyAttack(state, id, hero.id, 'zero', 1.5)).toBe(state)
+        // The +2 has 1 copy: once revealed, no +2 is left until a reshuffle.
+        const once = enemyAttack(state, id, hero.id, 'plus2', 9)
+        expect(enemyAttack(once, id, hero.id, 'plus2', 9, 1)).toBe(once)
+    })
+
+    it('defeats a hero at 0 health: out of the combat, no attack defended, no item used', () => {
+        const { state, id, hero, other } = inCombat()
+        // Attack 3 + 3 against defense 0: 6 health of 8. Then 3 + 2: down to 0.
+        const hurt = enemyAttack(state, id, hero.id, 'plus3', 0)
+        expect(healthOf(heroOf(hurt, hero.id))).toBe(2)
+        const down = enemyAttack(hurt, id, hero.id, 'plus2', 0, 1)
+        expect(healthOf(heroOf(down, hero.id))).toBe(0)
+        expect(isDefeated(heroOf(down, hero.id))).toBe(true)
+        // A defeated hero defends no attack.
+        expect(enemyAttack(down, id, hero.id, 'zero', 0, 2)).toBe(down)
+        // A defeated hero uses no item in that combat.
+        const [item] = heroOf(down, hero.id).items
+        if (!item) throw new Error('Lydana has no item')
+        const points = reducer(down, {
+            type: 'character/chronicle',
+            campaignId: id,
+            characterId: hero.id,
+            delta: 1
+        })
+        expect(
+            reducer(points, {
+                type: 'item/use',
+                campaignId: id,
+                characterId: hero.id,
+                itemId: item.id
+            })
+        ).toBe(points)
+        expect(heroOf(down, other.id)).toEqual(heroOf(state, other.id))
+    })
+
+    it('gives the XP of Enemies defeated to a defeated hero too (R p.27)', () => {
+        const { state, id, hero, other } = inCombat()
+        let next = enemyAttack(state, id, hero.id, 'plus3', 0)
+        next = enemyAttack(next, id, hero.id, 'plus2', 0, 1)
+        for (const index of [0, 1, 2])
+            next = reducer(next, {
+                type: 'enemy/defeat',
+                campaignId: id,
+                combatId: 'c1',
+                enemyId: enemyId(next, index)
+            })
+        const won = reducer(next, {
+            type: 'combat/end',
+            campaignId: id,
+            combatId: 'c1',
+            end: 'victory'
+        })
+        expect(heroOf(won, hero.id).progress.xp).toBe(heroOf(state, hero.id).progress.xp + 1)
+        expect(heroOf(won, other.id).progress.xp).toBe(heroOf(state, other.id).progress.xp + 1)
+    })
+})
+
+describe('enemy attacks in the saved data', () => {
+    beforeEach(() => {
+        localStorage.clear()
+    })
+
+    const attacked = () => {
+        const { state, id, hero } = inCombat()
+        return { id, hero, state: enemyAttack(state, id, hero.id, 'plus1', 2) }
+    }
+
+    it('keeps the attacks of each enemy through a save, a load, an export and a share link', async () => {
+        const { state } = attacked()
+        saveAppData(state)
+        expect(campaignOf(loadAppData()).combats[0]?.enemies).toEqual(enemiesOf(state))
+        const [imported] = parseImport(JSON.stringify(exportFile(state.campaigns)), [])
+        expect(imported?.combats[0]?.enemies).toEqual(enemiesOf(state))
+        const opened = parseShared(await decodeShare(await encodeShare(campaignOf(state))), [])
+        expect(opened.combats[0]?.enemies).toEqual(enemiesOf(state))
+    })
+
+    it('undoes an enemy attack after a reload', () => {
+        const { state, id, hero } = attacked()
+        saveAppData(state)
+        const undone = undo(loadAppData(), id)
+        expect(healthOf(heroOf(undone, hero.id))).toBe(8)
+        expect(campaignOf(undone).attackDeck.revealed).toEqual([])
+        expect(enemiesOf(undone)[0]?.attacks).toBeUndefined()
+    })
+
+    it('loads an enemy saved before enemy attacks with no attack made', () => {
+        const { state } = inCombat()
+        const campaign = campaignOf(state)
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [campaign] }))
+        const loaded = campaignOf(loadAppData()).combats[0]?.enemies ?? []
+        expect(loaded).toHaveLength(3)
+        expect(loaded.every((enemy) => enemy.attacks === undefined)).toBe(true)
+    })
+
+    it('drops a count of attacks that is not a whole number from 0', () => {
+        const { state } = inCombat()
+        const campaign = campaignOf(state)
+        const [combat] = campaign.combats
+        const kindId = campaign.enemyKinds[0]?.id ?? ''
+        if (!combat) throw new Error('No combat')
+        const enemy = (id: string, attacks: unknown) => ({
+            id,
+            kindId,
+            damage: 0,
+            defeated: false,
+            attacks
+        })
+        const [imported] = parseImport(
+            JSON.stringify({
+                campaigns: [
+                    {
+                        ...campaign,
+                        combats: [
+                            {
+                                ...combat,
+                                enemies: [
+                                    enemy('a', 1),
+                                    enemy('b', -1),
+                                    enemy('c', 'x'),
+                                    enemy('d', 1.5),
+                                    enemy('e', 0)
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }),
+            []
+        )
+        expect(imported?.combats[0]?.enemies?.map((item) => item.attacks)).toEqual([
+            1,
+            undefined,
+            undefined,
+            undefined,
+            undefined
+        ])
+    })
+})
