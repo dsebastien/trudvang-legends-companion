@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 22 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 24 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(22)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(24)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -356,6 +356,111 @@ describe('feat catalog data', () => {
                 type: 'Attack',
                 slots: [[Wind], [Fire, Wind], [Fire, Wind]],
                 values: { damage: 3, repeatCost: '1 Chronicle point', effects: [repeat] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Ketil as on the owner photos (batch 17 on #89)', () => {
+        const ketil = heroFeats(CharacterName.Ketil)
+        expect(ketil.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Drive', 'Drive II', 'Legendary Drive'],
+            ['Fire Strike', 'Fire Strike II', 'Legendary Fire Strike'],
+            ['Recharge', 'Recharge II', 'Legendary Recharge'],
+            ['Gloom', 'Gloom II', 'Legendary Gloom']
+        ])
+        const [drive, fireStrike, recharge, gloom] = ketil
+        const token = 'Gain 1 positive Chronicle token'
+        const driveSlots = [[Water], [Water, Wind]]
+        expect(drive).toEqual({
+            I: {
+                name: 'Drive',
+                type: 'Skill',
+                slots: driveSlots,
+                values: { effects: [token, 'Lose 2 health'] }
+            },
+            II: {
+                name: 'Drive II',
+                type: 'Skill',
+                slots: driveSlots,
+                values: { effects: [token, 'Lose 1 health'] }
+            },
+            Legendary: {
+                name: 'Legendary Drive',
+                type: 'Skill',
+                slots: driveSlots,
+                values: { effects: [token] }
+            }
+        })
+        const low = (health: number, bonus: number) =>
+            `At ${health} health or fewer: +${bonus} damage`
+        const dual = [
+            [Fire, Wind],
+            [Fire, Wind]
+        ]
+        expect(fireStrike).toEqual({
+            I: {
+                name: 'Fire Strike',
+                type: 'Attack',
+                slots: dual,
+                values: { damage: 3, effects: [low(5, 1)] }
+            },
+            II: {
+                name: 'Fire Strike II',
+                type: 'Attack',
+                slots: dual,
+                values: { damage: 4, effects: [low(5, 2)] }
+            },
+            Legendary: {
+                name: 'Legendary Fire Strike',
+                type: 'Attack',
+                slots: [...dual, [Fire, Wind]],
+                values: { damage: 4, effects: [low(6, 3)] }
+            }
+        })
+        const rechargeSlots = [[Earth], [Earth, Wind]]
+        expect(recharge).toEqual({
+            I: {
+                name: 'Recharge',
+                type: 'Skill',
+                slots: rechargeSlots,
+                values: { effects: ['Gain 2 Chronicle points', 'Lose 1 health'] }
+            },
+            II: {
+                name: 'Recharge II',
+                type: 'Skill',
+                slots: rechargeSlots,
+                values: { effects: ['Gain 3 Chronicle points', 'Lose 2 health'] }
+            },
+            Legendary: {
+                name: 'Legendary Recharge',
+                type: 'Skill',
+                slots: rechargeSlots,
+                values: { effects: ['Gain 4 Chronicle points', 'Lose 3 health'] }
+            }
+        })
+        const missDraw = ['Instant', '1 rune from the bag to your Miss track']
+        expect(gloom).toEqual({
+            I: {
+                name: 'Gloom',
+                type: 'Skill',
+                slots: [[Earth], [Wind]],
+                values: { effects: [...missDraw, 'Each hero gains 1 positive health token'] }
+            },
+            II: {
+                name: 'Gloom II',
+                type: 'Skill',
+                slots: [[Earth], [Wind]],
+                values: {
+                    effects: [...missDraw, 'Each hero picks 1 positive health or defense token']
+                }
+            },
+            Legendary: {
+                name: 'Legendary Gloom',
+                type: 'Skill',
+                slots: [[Earth], [Wind], [Earth, Wind]],
+                values: {
+                    effects: [...missDraw, 'Each hero picks 1 positive status token of any type']
+                }
             }
         })
     })

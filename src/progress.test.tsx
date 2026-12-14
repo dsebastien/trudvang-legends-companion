@@ -22,6 +22,7 @@ const start = async (
         | 'Volgr'
         | 'Ivor'
         | 'Snorri'
+        | 'Ketil'
         | 'Sigge'
         | 'Morkka'
         | { custom: string } = 'Maelling',
@@ -260,6 +261,29 @@ describe('experience and feats', () => {
         expect(slotsOf(frenzy)).toEqual(['Wind', 'Fire or Wind'])
         expect(slotsOf(rowOf('Manipulate'))).toEqual(['Earth or Water', 'Earth or Water'])
         expect(within(rowOf('Great Strike')).getByText('Rogue · Attack')).toBeInTheDocument()
+    })
+
+    it('shows the hero feats of Ketil and the class feats of the Dimwalker', async () => {
+        await start('Ketil')
+        expect(
+            featRows().map(
+                (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+            )
+        ).toEqual([
+            'Drive',
+            'Fire Strike',
+            'Recharge',
+            'Gloom',
+            'Healing Flood',
+            'Healing Flood',
+            'Soul Shatter',
+            'Soul Shatter'
+        ])
+        const fireStrike = rowOf('Fire Strike')
+        expect(within(fireStrike).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(fireStrike)).toEqual(['Fire or Wind', 'Fire or Wind'])
+        expect(slotsOf(rowOf('Gloom'))).toEqual(['Earth', 'Wind'])
+        expect(within(rowOf('Soul Shatter')).getByText('Dimwalker · Attack')).toBeInTheDocument()
     })
 
     it('shows the feats of Volgr and of the Warrior class', async () => {

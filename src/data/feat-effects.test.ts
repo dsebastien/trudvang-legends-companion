@@ -21,9 +21,9 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 8 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 9 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 and 16 on issue #89 (and the owner's Level I
+ * the batches 1 to 14 on issue #30 and batches 15 to 17 on issue #89 (and the owner's Level I
  * photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -104,6 +104,28 @@ const SAMPLE: Record<string, string[]> = {
     ],
     'Advantage II': ['Gain 2 Chronicle points', 'Or 1 positive attack token'],
     'Frenzy Strike': ['1 damage', '1 Chronicle point: use again, with no limit'],
+    // Ketil (batch 17 on #89): a health cost, a bonus under a health threshold, Instant, the Miss
+    // track, a token for every hero.
+    'Drive': ['Gain 1 positive Chronicle token', 'Lose 2 health'],
+    'Legendary Drive': ['Gain 1 positive Chronicle token'],
+    'Fire Strike II': ['4 damage', 'At 5 health or fewer: +2 damage'],
+    'Legendary Fire Strike': ['4 damage', 'At 6 health or fewer: +3 damage'],
+    'Recharge II': ['Gain 3 Chronicle points', 'Lose 2 health'],
+    'Gloom': [
+        'Instant',
+        '1 rune from the bag to your Miss track',
+        'Each hero gains 1 positive health token'
+    ],
+    'Gloom II': [
+        'Instant',
+        '1 rune from the bag to your Miss track',
+        'Each hero picks 1 positive health or defense token'
+    ],
+    'Legendary Gloom': [
+        'Instant',
+        '1 rune from the bag to your Miss track',
+        'Each hero picks 1 positive status token of any type'
+    ],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
     'Defense II': ['Block 3', 'If all damage is blocked: gain 1 Chronicle point and 1 health'],
