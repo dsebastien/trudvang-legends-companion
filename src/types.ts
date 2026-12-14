@@ -265,6 +265,15 @@ export type PlacedRune = {
  * The planning of one hero in a combat. A rune is on a rune slot of a feat card in hand, "on a
  * feat" with no known slot, on the Miss track, or waits to be placed.
  */
+/** A feat card discarded from the hand in a combat, before its end. */
+export type DiscardedFeat = {
+    card: FeatCardId
+    /** The runes that were on its rune slots: out of the bag until the combat ends. */
+    runes: RuneType[]
+    /** The level the card had in the hand. Absent for a card with no stored level. */
+    level?: FeatLevel
+}
+
 export type HeroPlanning = {
     characterId: string
     onFeats: PlacedRune[]
@@ -294,6 +303,12 @@ export type HeroPlanning = {
     featLevels?: Partial<Record<FeatSlot, FeatLevel>>
     /** The extra feat cards that effects gave on top of the 4 (FAQ p.1). */
     extraFeats: number
+    /**
+     * The feat cards discarded from the hand in this combat, in order, with the runes that were on
+     * their rune slots: those runes stay out of the bag until the combat ends. Absent when no card
+     * was discarded (or in a combat saved before the discard).
+     */
+    discarded?: DiscardedFeat[]
     /**
      * The items the hero used in this combat, by id: each item is used once per combat (R p.14).
      * Absent when none is used yet (or in a combat saved before items).
@@ -449,6 +464,7 @@ export type UndoKind =
     | 'party-test-end'
     | 'feat-pick'
     | 'feat-more'
+    | 'feat-discard'
     | 'feat-deck-reset'
     | 'health'
     | 'chronicle'

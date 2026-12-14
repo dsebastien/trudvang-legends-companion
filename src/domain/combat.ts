@@ -53,10 +53,13 @@ export const newPlanning = (
 
 /**
  * The runes on the table, as the live bag keeps them: the feats first, then the Miss track, then
- * the runes to place.
+ * the runes to place, then the runes of the discarded cards, which stay out of the bag until the
+ * combat ends.
  */
-const tableRunes = (planning: HeroPlanning): RuneType[] =>
-    [...planning.onFeats, ...planning.missTrack, ...planning.toPlace].map((rune) => rune.type)
+const tableRunes = (planning: HeroPlanning): RuneType[] => [
+    ...[...planning.onFeats, ...planning.missTrack, ...planning.toPlace].map((rune) => rune.type),
+    ...(planning.discarded ?? []).flatMap((card) => card.runes)
+]
 
 /** Starts the planning of a hero: every rune on the table goes back in the bag first. */
 export const startPlanning = (

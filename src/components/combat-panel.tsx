@@ -22,6 +22,7 @@ import {
 import { formatPercent } from '../domain/odds'
 import { handKind, isActive, runeOn, sameSlot, slotAt, type HandFeat } from '../domain/rune-slots'
 import type { FeatCardView } from '../domain/feat-deck'
+import type { RuneType } from '../enums'
 import type { BagState, FeatCardId, FeatMode, HeroPlanning, PlacedRune, SlotRef } from '../types'
 import DisplayedRune from './displayed-rune'
 import { FeatLine, RuneSlotIcon } from './feat-line'
@@ -93,6 +94,8 @@ type Props = {
     feats: CombatFeats
     /** A tap on a feat card in pick mode: it picks the card, or unpicks a picked one. */
     onPickFeat: (card: FeatCardId) => void
+    /** "Discard" on a card in hand: it leaves the hand, and its runes stay out of the bag. */
+    onDiscardFeat: (card: FeatCardId) => void
     /** "Draw 1 more feat": 1 more card from the deck, or 1 more tap in pick mode. */
     onMoreFeat: () => void
     /** The active item of the hero and its "Use" button, under the feat cards. */
@@ -125,6 +128,8 @@ export type CombatFeats = {
     mode: FeatMode
     /** The cards in hand: drawn in the app, or picked by the players. */
     hand: FeatCardView[]
+    /** The cards discarded from the hand in this combat, with the runes of their slots. */
+    discarded: { view: FeatCardView; runes: RuneType[] }[]
     /** Every card of the hero, to pick from in pick mode. */
     choices: FeatCardView[]
     /** The cards the players may pick: 4, plus the extra feats. */
@@ -143,6 +148,9 @@ type FeatHandProps = {
     open: boolean
     onPick: (card: FeatCardId) => void
     onMore: () => void
+    onDiscard: (card: FeatCardId) => void
+    /** False while runes wait to be placed: they keep their free slots. */
+    canDiscard: boolean
     /** The rune slots of each card in hand, with the runes on them. */
     slotsOf: (view: FeatCardView) => ReactNode
     /** The note of each card in hand: active, or the chance to fill it. */
@@ -150,13 +158,26 @@ type FeatHandProps = {
 }
 
 /**
- * The feat cards of the hero: the cards in hand with their type and rune slots, the cards to pick
- * from in pick mode, and "Draw 1 more feat" for an effect that plays a feat (FAQ p.1).
+ * The feat cards of the hero: the cards in hand with their type and rune slots and "Discard"
+ * (WM p.5), the cards discarded, the cards to pick from in pick mode, and "Draw 1 more feat" for
+ * an effect that plays a feat (FAQ p.1).
  */
-const FeatHand = ({ feats, open, onPick, onMore, slotsOf, noteOf }: FeatHandProps) => {
-    const { mode, hand, limit } = feats
+const FeatHand = ({
+    feats,
+    open,
+    onPick,
+    onMore,
+    onDiscard,
+    canDiscard,
+    slotsOf,
+    noteOf
+}: FeatHandProps) => {
+    const { mode, hand, limit, discarded } = feats
     const picked = (card: FeatCardId) => hand.some((view) => view.id === card)
-    const full = hand.length >= limit
+    // A discarded card took a place of the hand: it counts against the limit.
+    const full = hand.length + discarded.length >= limit
+    const names = cardNames(hand)
+    const discardedRunes = discarded.flatMap((item) => item.runes)
     return (
         <section className='feat-hand' aria-label='Feat cards'>
             <div className='feat-hand-heading'>
@@ -166,6 +187,7 @@ const FeatHand = ({ feats, open, onPick, onMore, slotsOf, noteOf }: FeatHandProp
                         {mode === 'pick'
                             ? `${hand.length} / ${limit} picked`
                             : `${hand.length} drawn in the app`}
+                        {discarded.length > 0 && `, ${discarded.length} discarded`}
                     </span>
                 </h3>
                 {open && (
@@ -186,9 +208,11 @@ const FeatHand = ({ feats, open, onPick, onMore, slotsOf, noteOf }: FeatHandProp
             </div>
             {hand.length === 0 ? (
                 <p className='bag-empty'>
-                    {mode === 'pick'
-                        ? 'Tap the feat cards you drew. Draw runes before or after.'
-                        : 'No feat card left to draw.'}
+                    {discarded.length > 0
+                        ? 'No feat card in hand.'
+                        : mode === 'pick'
+                          ? 'Tap the feat cards you drew. Draw runes before or after.'
+                          : 'No feat card left to draw.'}
                 </p>
             ) : (
                 <ul className='feat-list'>
@@ -199,9 +223,41 @@ const FeatHand = ({ feats, open, onPick, onMore, slotsOf, noteOf }: FeatHandProp
                             heroClass={feats.heroClass}
                             slots={slotsOf(view)}
                             note={noteOf(view)}
+                            action={
+                                <button
+                                    type='button'
+                                    className='button button-quiet button-small feat-discard'
+                                    aria-label={`Discard ${names.get(view.id) ?? view.name}`}
+                                    disabled={!canDiscard}
+                                    title={
+                                        canDiscard
+                                            ? 'For an effect that discards a feat: the runes on its slots stay out of the bag until the combat ends'
+                                            : 'Place every rune first'
+                                    }
+                                    onClick={() => {
+                                        onDiscard(view.id)
+                                    }}
+                                >
+                                    Discard
+                                </button>
+                            }
                         />
                     ))}
                 </ul>
+            )}
+            {discarded.length > 0 && (
+                <p className='feat-discarded'>
+                    Discarded: {discarded.map((item) => item.view.name).join(', ')}.
+                    {discardedRunes.length > 0 && (
+                        <>
+                            {' '}
+                            Their runes stay out of the bag until the combat ends:{' '}
+                            {discardedRunes.map((type, index) => (
+                                <DisplayedRune key={`discarded-${index}`} type={type} size={18} />
+                            ))}
+                        </>
+                    )}
+                </p>
             )}
             {mode === 'pick' && open && (
                 <div className='feat-choices' role='group' aria-label='Pick your feat cards'>
@@ -386,6 +442,7 @@ const CombatPanel = ({
     feats,
     onPickFeat,
     onMoreFeat,
+    onDiscardFeat,
     items,
     enemies,
     enemiesLeft,
@@ -624,6 +681,8 @@ const CombatPanel = ({
                 open={phase !== 'resolution'}
                 onPick={onPickFeat}
                 onMore={onMoreFeat}
+                onDiscard={onDiscardFeat}
+                canDiscard={waiting.length === 0}
                 slotsOf={slotsOf}
                 noteOf={noteOf}
             />

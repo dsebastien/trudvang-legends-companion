@@ -2765,6 +2765,21 @@ kbd {
     margin: 8px 0 0;
 }
 
+.feat-discard {
+    align-self: flex-start;
+    margin-top: 2px;
+}
+
+.feat-discarded {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin: 8px 0 0;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+}
+
 .feat-choices {
     display: flex;
     flex-wrap: wrap;

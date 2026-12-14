@@ -150,6 +150,40 @@ describe('feat cards of a combat', () => {
         expect(deckLine()).toHaveTextContent('8 in the deck, 0 in the discard pile')
     })
 
+    it('discards a card in hand to the discard pile of the deck, with Undo (WM p.5)', async () => {
+        const user = await start()
+        await startCombat(user, { Maelling: 'draw' })
+        expect(handNames()).toEqual(['Mighty Shot', 'Tracking', 'Crippling Shot', 'Focus'])
+        await user.click(within(hand()).getByRole('button', { name: 'Discard Tracking' }))
+        expect(handNames()).toEqual(['Mighty Shot', 'Crippling Shot', 'Focus'])
+        expect(within(hand()).getByText(/3 drawn in the app, 1 discarded/)).toBeInTheDocument()
+        expect(within(hand()).getByText(/Discarded:/)).toHaveTextContent('Discarded: Tracking')
+        expect(deckLine()).toHaveTextContent('4 in the deck, 1 in the discard pile')
+        await user.click(screen.getByRole('button', { name: 'Undo Maelling: feat card discard' }))
+        expect(handNames()).toEqual(['Mighty Shot', 'Tracking', 'Crippling Shot', 'Focus'])
+        expect(within(hand()).queryByText(/Discarded:/)).not.toBeInTheDocument()
+        expect(deckLine()).toHaveTextContent('4 in the deck, 0 in the discard pile')
+        // Each discard is its own step; the end of the combat discards the rest of the hand.
+        await user.click(within(hand()).getByRole('button', { name: 'Discard Focus' }))
+        await user.click(within(hand()).getByRole('button', { name: 'Discard Mighty Shot' }))
+        expect(deckLine()).toHaveTextContent('4 in the deck, 2 in the discard pile')
+        await endCombat(user)
+        expect(deckLine()).toHaveTextContent('4 in the deck, 4 in the discard pile')
+    })
+
+    it('takes a picked card out of the hand, and counts it against the pick limit', async () => {
+        const user = await start()
+        await startCombat(user)
+        for (const name of ['Tracking', 'Quick Shot', 'Dodge', 'Focus'])
+            await user.click(choice(name))
+        await user.click(within(hand()).getByRole('button', { name: 'Discard Dodge' }))
+        expect(handNames()).toEqual(['Tracking', 'Quick Shot', 'Focus'])
+        expect(within(hand()).getByText(/3 \/ 4 picked, 1 discarded/)).toBeInTheDocument()
+        // The discarded card filled a place of the hand: a new card waits for an extra feat.
+        expect(choice('Mighty Shot')).toBeDisabled()
+        expect(deckLine()).toHaveTextContent('8 in the deck, 0 in the discard pile')
+    })
+
     it('turns Draw 1 more feat off in pick mode once every card of the hero can be picked', async () => {
         const user = await start()
         await startCombat(user)

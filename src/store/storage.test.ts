@@ -1094,6 +1094,82 @@ describe('storage', () => {
             expect(imported?.combats).toEqual(campaign.combats)
         })
 
+        /** Volgr with Fire on the first slot of Shield Bash, then Shield Bash discarded. */
+        const discarded = (): Campaign => {
+            const volgr = DEFAULT_CHARACTERS.find(
+                (character) => character.name === CharacterName.Volgr
+            )
+            if (!volgr) throw new Error('No Volgr')
+            const hero = characterFromTemplate(volgr)
+            const campaign = createCampaign('Winter', [hero])
+            const ids = { campaignId: campaign.id, characterId: hero.id }
+            let state: AppData = { campaigns: [campaign] }
+            state = reducer(state, {
+                type: 'combat/start',
+                combatId: newId(),
+                ...ids,
+                featModes: { [hero.id]: 'draw' },
+                drawnFeats: { [hero.id]: ['hero-0', 'hero-2', 'class-0', 'class-2'] }
+            })
+            state = reducer(state, { type: 'combat/draw', ...ids, runes: [Fire, Dark] })
+            state = reducer(state, {
+                type: 'combat/place',
+                ...ids,
+                source: { from: 'toPlace', index: 0 },
+                to: { card: 'hero-0', slot: 0 }
+            })
+            state = reducer(state, { type: 'combat/discard-feat', ...ids, card: 'hero-0' })
+            const result = state.campaigns[0]
+            if (!result) throw new Error('No campaign')
+            return result
+        }
+
+        it('keeps the discarded cards, their runes and the undo step through a reload and an export', () => {
+            const campaign = discarded()
+            expect(campaign.combats[0]?.heroes[0]).toMatchObject({
+                onFeats: [],
+                discarded: [{ card: 'hero-0', runes: [Fire], level: 'I' }]
+            })
+            saveAppData({ campaigns: [campaign] })
+            const [loaded] = loadAppData().campaigns
+            expect(loaded?.combats).toEqual(campaign.combats)
+            expect(loaded?.characters[0]?.featDeck).toEqual(campaign.characters[0]?.featDeck)
+            expect(loaded?.undo).toEqual(campaign.undo)
+            expect(loaded?.undo.at(-1)?.kind).toBe('feat-discard')
+            const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
+            expect(imported?.combats).toEqual(campaign.combats)
+        })
+
+        it('reads a planning with no discarded card, and drops the discarded cards it cannot read', () => {
+            const [old] = parseImport(JSON.stringify(inCombat()), [])
+            expect(old?.combats[0]?.heroes[0]).not.toHaveProperty('discarded')
+            const campaign = discarded()
+            const withDiscarded = (list: unknown) =>
+                withPlanning(campaign, (planning) => ({ ...planning, discarded: list }))
+            const [cleaned] = parseImport(
+                JSON.stringify(
+                    withDiscarded([
+                        { card: 'nope', runes: [] },
+                        { card: 'hero-0', runes: [Fire], level: 'III' },
+                        { card: 'class-3', runes: 'Fire' },
+                        7
+                    ])
+                ),
+                []
+            )
+            expect(cleaned?.combats[0]?.heroes[0]?.discarded).toEqual([
+                { card: 'hero-0', runes: [Fire] }
+            ])
+            // A Dark rune never sits on a rune slot; runes that are not the drawn runes of the bag.
+            const [dark] = parseImport(
+                JSON.stringify(withDiscarded([{ card: 'hero-0', runes: [Dark] }])),
+                []
+            )
+            expect(dark?.combats).toEqual([])
+            const [none] = parseImport(JSON.stringify(withDiscarded([])), [])
+            expect(none?.combats).toEqual([])
+        })
+
         it('reads a planning saved before rune slots: its runes stay on a feat, none to place', () => {
             const campaign = inCombat()
             const old = withPlanning(campaign, (planning) => {
