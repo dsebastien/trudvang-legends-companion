@@ -1,9 +1,10 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { loadAppData } from './store/storage'
+import { MAX_ITEMS } from './domain/items'
+import { loadAppData, saveAppData } from './store/storage'
 
 /** A campaign with Lydana, a Dimwalker: her deck holds Dimwalker's Texts. */
 const start = async () => {
@@ -94,6 +95,40 @@ describe('Items deck', () => {
         // The form opens empty again.
         await user.click(addButton())
         expect(within(deckPanel()).getByLabelText('Item name')).toHaveValue('')
+    })
+
+    it('takes the focus to the deck when an add fills it, as Add item is off then', async () => {
+        const user = await start()
+        // A deck one item short of full, saved and loaded again.
+        const data = loadAppData()
+        const hero = data.campaigns[0]?.characters[0]
+        if (!hero) throw new Error('No hero')
+        hero.items = Array.from({ length: MAX_ITEMS - 1 }, (_, index) => ({
+            id: `item-${String(index)}`,
+            kind: 'typed' as const,
+            name: `Torch ${String(index + 1)}`,
+            cost: 0,
+            instant: false,
+            effects: []
+        }))
+        saveAppData(data)
+        cleanup()
+        render(
+            <MemoryRouter initialEntries={[`/c/${data.campaigns[0]?.id ?? ''}`]}>
+                <App />
+            </MemoryRouter>
+        )
+
+        await addTyped(user, 'Rope', 'Bottom')
+        expect(deckNames()).toHaveLength(MAX_ITEMS)
+        expect(addButton()).toBeDisabled()
+        expect(deck()).toHaveFocus()
+
+        // A removal turns "Add item" on again, and it takes the focus.
+        await user.click(within(deck()).getByRole('button', { name: 'Remove Rope' }))
+        await user.click(within(deck()).getByRole('button', { name: 'Confirm remove' }))
+        expect(addButton()).toBeEnabled()
+        expect(addButton()).toHaveFocus()
     })
 
     it('adds at the top or the bottom, moves, removes after a confirmation, and undoes', async () => {

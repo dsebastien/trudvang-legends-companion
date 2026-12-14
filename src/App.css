@@ -4353,6 +4353,27 @@ kbd {
     font-size: 0.8rem;
 }
 
+.fold-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.combat-panel h2:focus,
+.level-up-notice:focus,
+.ultimate-choice h3:focus,
+.item-list:focus {
+    outline: none;
+}
+
+.combat-panel h2:focus-visible,
+.level-up-notice:focus-visible,
+.ultimate-choice h3:focus-visible,
+.item-list:focus-visible {
+    outline: 2px solid var(--color-gold-bright);
+    outline-offset: 3px;
+}
+
 .feat-toolbar .link-button,
 .class-picker .text-input {
     min-height: 44px;

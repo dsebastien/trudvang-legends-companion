@@ -96,14 +96,38 @@ describe('experience and feats', () => {
         expect(within(featsPanel()).getByText('8 feats · 2 XP')).toBeInTheDocument()
         expect(within(featsPanel()).queryByRole('button', { name: 'Level up' })).toBeNull()
         await user.keyboard('x')
-        expect(within(featsPanel()).getByText('8 feats · 3 XP')).toBeInTheDocument()
+        // The line is a polite live region: X up to 3 XP is heard while the panel is folded.
+        expect(within(featsPanel()).getByText('8 feats · 3 XP')).toHaveAttribute(
+            'aria-live',
+            'polite'
+        )
 
         await user.click(within(featsPanel()).getByRole('button', { name: 'Level up' }))
         expect(featsToggle()).toHaveAttribute('aria-expanded', 'true')
-        expect(within(featsPanel()).getByText(/Level up! Draw 3 cards/)).toBeInTheDocument()
+        // The button leaves with the folded line: the focus goes to the notice it opened.
+        expect(within(featsPanel()).getByText(/Level up! Draw 3 cards/)).toHaveFocus()
         expect(within(featsPanel()).getAllByRole('button', { name: 'Upgrade to II' })).toHaveLength(
             8
         )
+    })
+
+    it('shows Choose Ultimate on the folded line once every Level I feat is upgraded', async () => {
+        const user = await start('Maelling')
+        for (let tap = 0; tap < 24; tap++) await user.keyboard('x')
+        for (let feat = 0; feat < 8; feat++) {
+            const [upgrade] = within(featsPanel()).getAllByRole('button', { name: 'Upgrade to II' })
+            if (!upgrade) throw new Error('No upgrade button')
+            await user.click(upgrade)
+        }
+        await user.click(featsToggle())
+        expect(within(featsPanel()).getByText('8 feats · 8 at II · 0 XP')).toBeInTheDocument()
+        expect(within(featsPanel()).queryByRole('button', { name: 'Level up' })).toBeNull()
+
+        await user.click(within(featsPanel()).getByRole('button', { name: 'Choose Ultimate' }))
+        expect(featsToggle()).toHaveAttribute('aria-expanded', 'true')
+        expect(
+            within(featsPanel()).getByRole('heading', { name: 'Choose an Ultimate feat' })
+        ).toHaveFocus()
     })
 
     it('shows the class of an expansion hero, and no class choice for Morkka', async () => {

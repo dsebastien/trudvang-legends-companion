@@ -8,3 +8,14 @@ afterEach(cleanup)
 Element.prototype.scrollIntoView = function scrollIntoView() {
     // Nothing to scroll in jsdom.
 }
+
+// jsdom has no matchMedia either: no media query matches, unless a test says otherwise.
+window.matchMedia = (query: string) =>
+    ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false
+    }) as unknown as MediaQueryList

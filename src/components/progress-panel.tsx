@@ -1,4 +1,4 @@
-import { useContext, useState, type SubmitEvent } from 'react'
+import { useContext, useEffect, useRef, useState, type SubmitEvent } from 'react'
 import { CLASSES } from '../data/feats'
 import { newId, nowIso } from '../domain/campaign'
 import {
@@ -54,6 +54,22 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
     const upgradeable = canLevelUp(progress) ? upgradeableFeats(progress) : []
     const choices = ultimateCards(progress, template)
     const takenUltimate = ultimateCard(progress, template)
+    const ultimateOpen = canChooseUltimate(progress)
+    // "Level up" and "Choose Ultimate" leave with the folded line: the focus goes to what they open.
+    const levelUpNotice = useRef<HTMLParagraphElement>(null)
+    const ultimateHeading = useRef<HTMLHeadingElement>(null)
+    const nextFocus = useRef<'level-up' | 'ultimate' | null>(null)
+    useEffect(() => {
+        const target =
+            nextFocus.current === 'level-up' ? levelUpNotice.current : ultimateHeading.current
+        if (nextFocus.current !== null) target?.focus()
+        nextFocus.current = null
+    })
+
+    const openAt = (target: 'level-up' | 'ultimate') => {
+        nextFocus.current = target
+        setOpen(true)
+    }
 
     const save = (next: Progress, undoKind?: UndoKind) => {
         dispatch({ type: 'character/progress', ...ids, progress: next, undoKind })
@@ -113,17 +129,32 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
 
             {!open && (
                 <div className='fold-summary'>
-                    <span>{featSummary(progress)}</span>
-                    {upgradeable.length > 0 && (
-                        <button
-                            type='button'
-                            className='button button-primary button-small'
-                            onClick={() => {
-                                setOpen(true)
-                            }}
-                        >
-                            Level up
-                        </button>
+                    <span aria-live='polite'>{featSummary(progress)}</span>
+                    {(upgradeable.length > 0 || ultimateOpen) && (
+                        <span className='fold-actions'>
+                            {upgradeable.length > 0 && (
+                                <button
+                                    type='button'
+                                    className='button button-primary button-small'
+                                    onClick={() => {
+                                        openAt('level-up')
+                                    }}
+                                >
+                                    Level up
+                                </button>
+                            )}
+                            {ultimateOpen && (
+                                <button
+                                    type='button'
+                                    className='button button-primary button-small'
+                                    onClick={() => {
+                                        openAt('ultimate')
+                                    }}
+                                >
+                                    Choose Ultimate
+                                </button>
+                            )}
+                        </span>
                     )}
                 </div>
             )}
@@ -195,7 +226,12 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
                     </div>
 
                     {upgradeable.length > 0 && (
-                        <p className='notice level-up-notice' role='status'>
+                        <p
+                            ref={levelUpNotice}
+                            className='notice level-up-notice'
+                            role='status'
+                            tabIndex={-1}
+                        >
                             Level up! Draw 3 cards from the Feat upgrade deck and keep 1. Then tap
                             the feat you upgraded below. It costs {XP_PER_LEVEL} XP.
                         </p>
@@ -348,9 +384,11 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
                                 </>
                             )}
                         </p>
-                    ) : canChooseUltimate(progress) ? (
+                    ) : ultimateOpen ? (
                         <div className='ultimate-choice'>
-                            <h3>Choose an Ultimate feat</h3>
+                            <h3 ref={ultimateHeading} tabIndex={-1}>
+                                Choose an Ultimate feat
+                            </h3>
                             <p className='edit-hint align-start'>
                                 Every Level I feat is upgraded. Take 1 of the 2 Ultimate feats of
                                 the class and remove the other from the game.

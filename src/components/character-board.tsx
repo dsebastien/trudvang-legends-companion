@@ -115,12 +115,19 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
     const freeOpen = mode === 'free'
     // In a combat, the combat panel comes right under the hero card; "Start the combat" scrolls
     // to it, since the player tapped it further down the page.
+    // The focus goes to the heading of the combat panel too, for a keyboard or a screen reader.
     const drawBoardRef = useRef<HTMLDivElement>(null)
+    const combatHeadingRef = useRef<HTMLHeadingElement>(null)
     const scrollToCombat = useRef(false)
     useEffect(() => {
         if (!scrollToCombat.current || mode !== 'combat') return
         scrollToCombat.current = false
-        drawBoardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        drawBoardRef.current?.scrollIntoView({
+            behavior: reduced ? 'auto' : 'smooth',
+            block: 'start'
+        })
+        combatHeadingRef.current?.focus({ preventScroll: true })
     }, [mode])
 
     // The draw is random, so it happens here; the reducer moves the runes it receives.
@@ -367,6 +374,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     }
                     enemiesLeft={campaign ? enemiesLeftIn(campaign, party.combatId) : undefined}
                     out={isDefeated(character)}
+                    headingRef={combatHeadingRef}
                 />
             )
         }
