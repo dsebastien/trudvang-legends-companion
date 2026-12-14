@@ -197,4 +197,9 @@ describe('max health catalog', () => {
         // A value the players set still wins over the catalog.
         expect(maxHealthOf(hero({ template: CharacterName.Ivor, maxHealth: 8 }))).toBe(8)
     })
+
+    it('knows the max health of Snorri from his hero card', () => {
+        expect(maxHealthOf(hero({ template: CharacterName.Snorri }))).toBe(9)
+        expect(maxHealthOf(hero({ template: CharacterName.Snorri, maxHealth: 11 }))).toBe(11)
+    })
 })

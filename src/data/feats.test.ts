@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 20 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 22 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(20)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(22)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -252,6 +252,110 @@ describe('feat catalog data', () => {
                 type: 'Block',
                 slots: [[Earth], [Earth, Wind]],
                 values: { block: 3, effects: [heal(3)] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Snorri as on the owner photos (batch 16 on #89)', () => {
+        const snorri = heroFeats(CharacterName.Snorri)
+        expect(snorri.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Manipulate', 'Manipulate II', 'Legendary Manipulate'],
+            ['Bloodlust', 'Bloodlust II', 'Legendary Bloodlust'],
+            ['Advantage', 'Advantage II', 'Legendary Advantage'],
+            ['Frenzy Strike', 'Frenzy Strike II', 'Legendary Frenzy Strike']
+        ])
+        const [manipulate, bloodlust, advantage, frenzy] = snorri
+        const double = 'This round, double the effect of your positive attack tokens'
+        const dual = [
+            [Earth, Water],
+            [Earth, Water]
+        ]
+        expect(manipulate).toEqual({
+            I: { name: 'Manipulate', type: 'Skill', slots: dual, values: { effects: [double] } },
+            II: {
+                name: 'Manipulate II',
+                type: 'Skill',
+                slots: dual,
+                values: { effects: [double, '2 Chronicle points: gain 1 positive attack token'] }
+            },
+            Legendary: {
+                name: 'Legendary Manipulate',
+                type: 'Skill',
+                slots: dual,
+                values: { effects: [double, '1 Chronicle point: gain 1 positive attack token'] }
+            }
+        })
+        const second = (gain: string) => `If it is your 2nd Attack card of the round: gain ${gain}`
+        expect(bloodlust).toEqual({
+            I: {
+                name: 'Bloodlust',
+                type: 'Attack',
+                slots: [
+                    [Fire, Wind],
+                    [Fire, Wind]
+                ],
+                values: { damage: 3, effects: [second('1 Chronicle point')] }
+            },
+            II: {
+                name: 'Bloodlust II',
+                type: 'Attack',
+                slots: [
+                    [Fire, Wind],
+                    [Fire, Wind]
+                ],
+                values: { damage: 4, effects: [second('1 Chronicle point')] }
+            },
+            Legendary: {
+                name: 'Legendary Bloodlust',
+                type: 'Attack',
+                slots: [
+                    [Fire, Wind],
+                    [Fire, Wind],
+                    [Fire, Wind]
+                ],
+                values: { damage: 5, effects: [second('2 Chronicle points')] }
+            }
+        })
+        const token = 'Or 1 positive attack token'
+        expect(advantage).toEqual({
+            I: {
+                name: 'Advantage',
+                type: 'Skill',
+                slots: [[Water], [Water, Wind]],
+                values: { effects: ['Gain 1 Chronicle point', token] }
+            },
+            II: {
+                name: 'Advantage II',
+                type: 'Skill',
+                slots: [[Water], [Water, Wind]],
+                values: { effects: ['Gain 2 Chronicle points', token] }
+            },
+            Legendary: {
+                name: 'Legendary Advantage',
+                type: 'Skill',
+                slots: [[Water], [Water, Wind]],
+                values: { effects: ['Gain 3 Chronicle points', token] }
+            }
+        })
+        const repeat = '1 Chronicle point: use again, with no limit'
+        expect(frenzy).toEqual({
+            I: {
+                name: 'Frenzy Strike',
+                type: 'Attack',
+                slots: [[Wind], [Fire, Wind]],
+                values: { damage: 1, effects: [repeat] }
+            },
+            II: {
+                name: 'Frenzy Strike II',
+                type: 'Attack',
+                slots: [[Wind], [Fire, Wind]],
+                values: { damage: 2, effects: [repeat] }
+            },
+            Legendary: {
+                name: 'Legendary Frenzy Strike',
+                type: 'Attack',
+                slots: [[Wind], [Fire, Wind], [Fire, Wind]],
+                values: { damage: 3, effects: [repeat] }
             }
         })
     })

@@ -186,6 +186,24 @@ describe('progress', () => {
             ])
         })
 
+        it('names the Level I feats of Snorri and keeps the feats of the Rogue class', () => {
+            const progress = emptyProgress()
+            expect(names(progress, CharacterName.Snorri)).toEqual([
+                'Manipulate',
+                'Bloodlust',
+                'Advantage',
+                'Frenzy Strike',
+                'Jump',
+                'Jump',
+                'Great Strike',
+                'Great Strike'
+            ])
+            expect(ultimateCards(progress, CharacterName.Snorri).map((card) => card.name)).toEqual([
+                'Ultimate Uppercut',
+                'Ultimate Shiv'
+            ])
+        })
+
         it('gives the type and the rune slots of a Level I feat, dual slots included', () => {
             const progress = emptyProgress()
             const card = (slot: string, template: CharacterName) => {

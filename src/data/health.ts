@@ -2,8 +2,8 @@ import { CharacterName } from '../enums'
 
 /**
  * The max health of the heroes, as their hero cards print it (R p.8): the owner's hero cards of
- * the core box, photographed on 2026-12-13, and of Ivor (Lost Stories), photographed on
- * 2026-12-14 (#88). A hero not in it (another expansion hero, a custom hero) has no max health
+ * the core box, photographed on 2026-12-13, and of Ivor and Snorri (Lost Stories), photographed
+ * on 2026-12-14 (#88). A hero not in it (another expansion hero, a custom hero) has no max health
  * until the players set one, and a value the players set always wins over this catalog.
  */
 export const HERO_MAX_HEALTH: Partial<Record<CharacterName, number>> = {
@@ -13,5 +13,6 @@ export const HERO_MAX_HEALTH: Partial<Record<CharacterName, number>> = {
     [CharacterName.Kattly]: 9,
     [CharacterName.Lydana]: 8,
     [CharacterName.Maelling]: 10,
+    [CharacterName.Snorri]: 9,
     [CharacterName.Volgr]: 11
 }
