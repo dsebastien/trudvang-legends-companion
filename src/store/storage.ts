@@ -58,7 +58,12 @@ import { classOf, emptyProgress, FEAT_SLOTS } from '../domain/progress'
 import { isPlanningOver, MISS_TRACK_SIZE, nextCombatNumber, planningOf } from '../domain/combat'
 import { isValidTest } from '../domain/hero-test'
 import { fullAttackDeck, isAttackCardKind, isValidReveal } from '../domain/attack-deck'
-import { enemyKindFrom, MAX_ENEMIES_IN_COMBAT, MAX_ENEMY_KINDS } from '../domain/enemies'
+import {
+    enemyKindFrom,
+    MAX_ENEMIES_IN_COMBAT,
+    MAX_ENEMY_KINDS,
+    settleEnemy
+} from '../domain/enemies'
 import { fullFeatDeck, withTrueFeatDeck } from '../domain/feat-deck'
 import {
     BACK_IN_THE_GAME_HEALTH,
@@ -720,21 +725,24 @@ const parseEnemyKinds = (value: unknown): EnemyKind[] => {
 const MAX_ENEMY_DAMAGE = 999
 
 /**
- * Reads the enemies of a combat. An enemy of an unknown kind (when `kindIds` is set), or with a
- * damage that is not a whole number from 0, is dropped; a repeated id gets a new one.
+ * Reads the enemies of a combat. An enemy of an unknown kind (when `kinds` is set), or with a
+ * damage that is not a whole number from 0, is dropped; a repeated id gets a new one. An enemy
+ * whose damage reaches the health of its kind is defeated, its damage capped at that health.
  */
-const parseEnemies = (value: unknown, kindIds: Set<string> | null): Enemy[] => {
+const parseEnemies = (value: unknown, kinds: Map<string, EnemyKind> | null): Enemy[] => {
     if (!Array.isArray(value)) return []
     const ids = new Set<string>()
     return value
         .flatMap((item): Enemy[] => {
             if (!isRecord(item) || typeof item.kindId !== 'string') return []
-            if (kindIds && !kindIds.has(item.kindId)) return []
+            const kind = kinds?.get(item.kindId)
+            if (kinds && !kind) return []
             const { damage } = item
             if (typeof damage !== 'number' || !Number.isInteger(damage)) return []
             if (damage < 0 || damage > MAX_ENEMY_DAMAGE) return []
             const id = uniqueId(item.id, ids)
-            return [{ id, kindId: item.kindId, damage, defeated: item.defeated === true }]
+            const enemy = { id, kindId: item.kindId, damage, defeated: item.defeated === true }
+            return [kind ? settleEnemy(enemy, kind) : enemy]
         })
         .slice(0, MAX_ENEMIES_IN_COMBAT)
 }
@@ -748,7 +756,7 @@ const parseCombat = (
     ids: Set<string>,
     bagOf: (characterId: string) => BagState | null,
     seen: Set<string>,
-    kindIds: Set<string> | null
+    kinds: Map<string, EnemyKind> | null
 ): Combat | null => {
     if (!isRecord(value) || !Array.isArray(value.heroes)) return null
     const heroes = value.heroes.flatMap((item): HeroPlanning[] => {
@@ -759,7 +767,7 @@ const parseCombat = (
     })
     if (heroes.length === 0) return null
     const resolution = parseResolution(value.resolution, heroes)
-    const enemies = parseEnemies(value.enemies, kindIds)
+    const enemies = parseEnemies(value.enemies, kinds)
     return {
         id: text(value.id) || newId(),
         // 0 for a combat saved without a number: parseCombats gives it one.
@@ -779,7 +787,7 @@ const parseCombats = (
     ids: Set<string>,
     bagOf: (characterId: string) => BagState | null,
     /** The enemy kinds an enemy may have; null in an undo step, whose kinds may be gone since. */
-    kindIds: Set<string> | null
+    kinds: Map<string, EnemyKind> | null
 ): Combat[] | undefined => {
     const list: unknown[] | undefined = Array.isArray(value.combats)
         ? value.combats
@@ -790,7 +798,7 @@ const parseCombats = (
     const seen = new Set<string>()
     const combatIds = new Set<string>()
     const combats = list.flatMap((item): Combat[] => {
-        const combat = parseCombat(item, ids, bagOf, seen, kindIds)
+        const combat = parseCombat(item, ids, bagOf, seen, kinds)
         if (!combat) return []
         if (combatIds.has(combat.id)) combat.id = newId()
         combatIds.add(combat.id)
@@ -1072,7 +1080,7 @@ export const parseCampaign = (value: unknown): Campaign => {
                 value,
                 ids,
                 (id) => characters.find((character) => character.id === id)?.bag ?? null,
-                new Set(enemyKinds.map((kind) => kind.id))
+                new Map(enemyKinds.map((kind) => [kind.id, kind]))
             ) ?? [],
             (id) => characters.find((character) => character.id === id)?.items ?? []
         ),

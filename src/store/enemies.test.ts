@@ -376,6 +376,40 @@ describe('enemies in the saved data', () => {
         expect(before.combats[0]?.enemies).toBeUndefined()
     })
 
+    it('defeats on load an enemy whose damage reaches the health of its kind', () => {
+        const { state } = inCombat()
+        const campaign = campaignOf(state)
+        const [kind] = campaign.enemyKinds
+        const [combat] = campaign.combats
+        if (!kind || !combat) throw new Error('No kind or no combat')
+        const [imported] = parseImport(
+            JSON.stringify({
+                campaigns: [
+                    {
+                        ...campaign,
+                        combats: [
+                            {
+                                ...combat,
+                                enemies: [
+                                    // Health 5: 7 damage becomes 5, 5 damage is defeated, 4 stands.
+                                    { id: 'a', kindId: kind.id, damage: 7, defeated: false },
+                                    { id: 'b', kindId: kind.id, damage: 5, defeated: false },
+                                    { id: 'c', kindId: kind.id, damage: 4, defeated: false }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }),
+            []
+        )
+        expect(imported?.combats[0]?.enemies).toEqual([
+            { id: 'a', kindId: kind.id, damage: 5, defeated: true },
+            { id: 'b', kindId: kind.id, damage: 5, defeated: true },
+            { id: 'c', kindId: kind.id, damage: 4, defeated: false }
+        ])
+    })
+
     it('drops a kind or an enemy that is not valid', () => {
         const { state } = played()
         const campaign = campaignOf(state)
