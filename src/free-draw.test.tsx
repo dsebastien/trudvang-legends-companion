@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,7 +8,7 @@ import { DEFAULT_CHARACTERS } from './k'
 import { loadAppData, STORAGE_KEY } from './store/storage'
 import { smallControls } from './test/tap-targets'
 
-const start = async () => {
+const start = async (heroes: string[] = ['Lydana']) => {
     const user = userEvent.setup()
     render(
         <MemoryRouter initialEntries={['/new']}>
@@ -16,7 +16,8 @@ const start = async () => {
         </MemoryRouter>
     )
     await user.type(screen.getByLabelText('Campaign name'), 'Winter')
-    await user.click(screen.getByRole('button', { name: /Lydana/ }))
+    for (const hero of heroes)
+        await user.click(screen.getByRole('button', { name: new RegExp(hero) }))
     await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
     return user
 }
@@ -128,6 +129,31 @@ describe('free draw', () => {
         for (const count of [2, 3, 5, 7]) expect(chip(count)).toBeDisabled()
         await user.click(chip(5))
         expect(freeButton('Draw 1')).toBeEnabled()
+    })
+
+    it('draws with F after a tap on a quick count chip', async () => {
+        const user = await start()
+        await user.click(chip(5))
+        expect(chip(5)).toHaveFocus()
+        await user.keyboard('f')
+        expect(drawn()).toBe(5)
+    })
+
+    it('keeps the arrow keys on a quick count chip for the chips, not the hero switcher', async () => {
+        const user = await start(['Lydana', 'Volgr'])
+        const active = () =>
+            within(screen.getByRole('navigation', { name: 'Characters' })).getByRole('button', {
+                pressed: true
+            })
+        const before = active().getAttribute('aria-label')
+        await user.click(chip(1))
+        await user.keyboard('{ArrowRight}')
+        expect(active().getAttribute('aria-label')).toBe(before)
+        // The switcher does not take the key: the browser moves the radio choice.
+        const focused = document.activeElement
+        if (!focused) throw new Error('No focused chip')
+        expect(fireEvent.keyDown(focused, { key: 'ArrowRight' })).toBe(true)
+        expect(active().getAttribute('aria-label')).toBe(before)
     })
 
     it('sums the drawn runes by type in the rune order of the app', async () => {
