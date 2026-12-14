@@ -135,8 +135,9 @@ export type ItemUseContext = {
 
 /**
  * Why the item cannot be used now: not the active item (the top of the deck, R p.14), a
- * defeated hero out of the combat (R p.27), not an Instant item before resolution (R p.25), an Instant item after the first rune draw of the hero
- * in planning, already used in this combat (R p.14), or not enough Chronicle points (R p.12).
+ * defeated hero out of the combat (R p.27), not an Instant item before resolution (R p.25), an
+ * Instant item after the first rune draw of the hero in planning, already used in this combat
+ * (R p.14), or not enough Chronicle points (R p.12).
  *
  * R p.25 puts Instant items at step 1 of planning, before the 4 feat cards. In "Draw in the app"
  * mode the feat cards come with the start of the combat, so the app allows them until the first
