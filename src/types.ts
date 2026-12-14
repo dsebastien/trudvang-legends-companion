@@ -142,6 +142,29 @@ export type HeroTest = {
     difficulty: number
 }
 
+/**
+ * The pair of outcomes of a party test (R p.21): "If at least 1 hero succeeds" or "If all heroes
+ * fail" ('any'), "If all heroes succeed" or "If at least 1 hero fails" ('all'), "If they succeed"
+ * or "If they fail" for a single hero ('single'), and "Each hero that succeeds" or "Each hero that
+ * fails" ('each': each hero on their own).
+ */
+export type OutcomePair = 'any' | 'all' | 'single' | 'each'
+
+/**
+ * A party test: the heroes of one region who test together, each with their own test of the same
+ * type and difficulty (R p.21). Several party tests can run at once, one per region; a hero is in
+ * one test at most. A hero has drawn once their own test is set.
+ */
+export type PartyTest = {
+    id: string
+    /** The number the players see, from 1. Set at the start and kept while the test runs. */
+    number: number
+    /** The ids of the heroes who take part, in party order. */
+    heroes: string[]
+    test: HeroTest
+    outcome: OutcomePair
+}
+
 export type FeatLevel = 'I' | 'II' | 'Legendary'
 
 /** One of the 8 feat slots of a hero: 4 of the hero (hero-0 to hero-3), 4 of the class (class-0 to class-3). */
@@ -478,6 +501,8 @@ export type UndoEntry = {
     enemyKinds?: EnemyKind[]
     /** The enemies still on the map before the action. Absent: the action left them alone. */
     enemiesOnMap?: Enemy[]
+    /** The party tests of the campaign before the action. Absent: the action changed no party test. */
+    partyTests?: PartyTest[]
 }
 
 export type JournalSession = {
@@ -521,6 +546,8 @@ export type Campaign = {
      * in a later combat (R p.27). Empty when there is none.
      */
     enemiesOnMap: Enemy[]
+    /** The party tests in progress, one per region with heroes in a test. Empty when there is none. */
+    partyTests: PartyTest[]
 }
 
 export type AppData = {

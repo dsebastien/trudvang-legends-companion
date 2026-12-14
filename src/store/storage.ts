@@ -1150,7 +1150,8 @@ export const parseCampaign = (value: unknown): Campaign => {
         attackDeck: parseAttackDeck(value.attackDeck),
         enemyKinds,
         // A save from before the map has no enemy on it.
-        enemiesOnMap: parseEnemiesOnMap(value.enemiesOnMap, scale, combats)
+        enemiesOnMap: parseEnemiesOnMap(value.enemiesOnMap, scale, combats),
+        partyTests: []
     }
     return {
         ...campaign,
