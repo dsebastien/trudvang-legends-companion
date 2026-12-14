@@ -10,8 +10,8 @@ import type { Character } from './types'
  * classes come from a fan list of 2019 (#88).
  * The starting runes of the core heroes come from their cards. The bags of the Lost Stories
  * heroes come from the original Rune Draw app; the hero cards of Ivor and Snorri (photographed on
- * 2026-12-14) confirm theirs, and no card confirms the others yet. The other expansion heroes have no bag yet:
- * their cards are needed (#88).
+ * 2026-12-14) confirm theirs, and no card confirms the others yet. The other expansion heroes have
+ * no bag yet: their cards are needed (#88).
  */
 
 const lydana: Character = {

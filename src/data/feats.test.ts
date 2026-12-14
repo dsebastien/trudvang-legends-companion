@@ -285,7 +285,7 @@ describe('feat catalog data', () => {
                 values: { effects: [double, '1 Chronicle point: gain 1 positive attack token'] }
             }
         })
-        const second = (gain: string) => `If it is your 2nd Attack card of the round: gain ${gain}`
+        const second = (gain: string) => `As your 2nd Attack card this round: gain ${gain}`
         expect(bloodlust).toEqual({
             I: {
                 name: 'Bloodlust',

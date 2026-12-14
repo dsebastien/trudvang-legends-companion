@@ -23,9 +23,8 @@ const linesOf = (name: string): string[] => {
 /**
  * The effect lines of a sample of cards: at least 1 card of each of the 8 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 and 16 on issue #89 (and the owner's Level I photos for
- * Crippling Shot), written
- * here by hand, not copied from the catalog.
+ * the batches 1 to 14 on issue #30 and batches 15 and 16 on issue #89 (and the owner's Level I
+ * photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
     // Volgr (batch 2; Level I from the photos).
@@ -101,7 +100,7 @@ const SAMPLE: Record<string, string[]> = {
     ],
     'Legendary Bloodlust': [
         '5 damage',
-        'If it is your 2nd Attack card of the round: gain 2 Chronicle points'
+        'As your 2nd Attack card this round: gain 2 Chronicle points'
     ],
     'Advantage II': ['Gain 2 Chronicle points', 'Or 1 positive attack token'],
     'Frenzy Strike': ['1 damage', '1 Chronicle point: use again, with no limit'],

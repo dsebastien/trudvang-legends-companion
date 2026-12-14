@@ -3,10 +3,12 @@ import type { FeatLevel } from '../types'
 
 /**
  * Feat catalog of Trudvang Legends. Sources: the official rulebook and FAQ, the CMON Kickstarter
- * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and Kattly,
- * and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes (photographed on 2026-12-12 and 2026-12-13), and of Ivor and Snorri (2026-12-14). The catalog holds the name, the type, the
- * rune slots and the values (numbers) of a card at each level, never its text. A null entry is not
- * confirmed by a source: the app shows a placeholder, and players can type the name from their card.
+ * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and
+ * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
+ * (photographed on 2026-12-12 and 2026-12-13), and of Ivor and Snorri (2026-12-14). The catalog
+ * holds the name, the type, the rune slots and the values (numbers) of a card at each level, never
+ * its text. A null entry is not confirmed by a source: the app shows a placeholder, and players
+ * can type the name from their card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -422,8 +424,7 @@ const stanceHeal = (n: number): string =>
 const DOUBLE_ATTACK_TOKENS = 'This round, double the effect of your positive attack tokens'
 
 /** The Bloodlust line: Chronicle points for the 2nd Attack card the hero uses in a round. */
-const secondAttack = (gain: string): string =>
-    `If it is your 2nd Attack card of the round: gain ${gain}`
+const secondAttack = (gain: string): string => `As your 2nd Attack card this round: gain ${gain}`
 
 /** The Advantage lines: Chronicle points, or a positive attack token. */
 const advantage = (points: string): readonly string[] => [
@@ -436,8 +437,8 @@ const PAID_REPEAT = '1 Chronicle point: use again, with no limit'
 
 /**
  * The feats of the 6 heroes of the core box and of Ivor and Snorri (Lost Stories) come from the
- * photographed cards. The other heroes of the expansions have no catalog yet, so their feats stay null and
- * players type them from their cards.
+ * photographed cards. The other heroes of the expansions have no catalog yet, so their feats stay
+ * null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Briya]: {

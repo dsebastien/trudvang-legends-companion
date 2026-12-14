@@ -218,7 +218,7 @@ The lines of every card live in the catalog, `src/data/feats.ts`, written from t
 - Defensive Shot: "3 damage" and "In this Attack, each positive defense token also works as a positive attack token".
 - Defensive Stance: "Block 2" and "1 Chronicle point: if all damage is blocked, gain 2 health" (a cost and a condition).
 - Manipulate: "This round, double the effect of your positive attack tokens" (a bonus for the round, not for 1 Attack).
-- Bloodlust: "3 damage" and "If it is your 2nd Attack card of the round: gain 1 Chronicle point" (a condition on the order of the cards).
+- Bloodlust: "3 damage" and "As your 2nd Attack card this round: gain 1 Chronicle point" (a condition on the order of the cards).
 - Advantage: "Gain 1 Chronicle point" and "Or 1 positive attack token" (a choice).
 - Frenzy Strike: "1 damage" and "1 Chronicle point: use again, with no limit" (a cost the players may pay any number of times; each use deals the damage again).
 
