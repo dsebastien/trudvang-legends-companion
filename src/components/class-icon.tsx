@@ -1,22 +1,31 @@
 import bard from '../assets/classes/bard.svg'
+import demonHunter from '../assets/classes/demon-hunter.svg'
 import dimwalker from '../assets/classes/dimwalker.svg'
 import ranger from '../assets/classes/ranger.svg'
 import rogue from '../assets/classes/rogue.svg'
+import sentinel from '../assets/classes/sentinel.svg'
 import vitnerWeaver from '../assets/classes/vitner-weaver.svg'
+import warlock from '../assets/classes/warlock.svg'
+import warlord from '../assets/classes/warlord.svg'
 import warrior from '../assets/classes/warrior.svg'
 import { classOf } from '../domain/progress'
 import type { CampaignCharacter } from '../types'
 
 /**
- * The official icons of the core classes (rulebook, p. 8). The expansion classes (Warlord,
- * Warlock, Sentinel, and the Demon Hunter of the Darkwoods rules, TRD004, p. 4) have no icon.
+ * The official icons of the classes: the core classes from the rulebook (p. 8), the Warlock and
+ * the Sentinel from the Westmark rules (TRD002, p. 5), the Warlord from the Wildland rules
+ * (TRD003, p. 4) and the Demon Hunter from the Darkwoods rules (TRD004, p. 4).
  */
 const ICONS: Partial<Record<string, string>> = {
     'Bard': bard,
+    'Demon Hunter': demonHunter,
     'Dimwalker': dimwalker,
     'Ranger': ranger,
     'Rogue': rogue,
+    'Sentinel': sentinel,
     'Vitner Weaver': vitnerWeaver,
+    'Warlock': warlock,
+    'Warlord': warlord,
     'Warrior': warrior
 }
 
