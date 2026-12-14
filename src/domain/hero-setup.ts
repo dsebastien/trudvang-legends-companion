@@ -21,6 +21,10 @@ export type SetupDraft = { runes: Rune[]; maxHealth: number }
 /** The number of runes of a list. */
 export const runeTotal = (runes: Rune[]): number => runes.reduce((sum, rune) => sum + rune.count, 0)
 
+/** A short text of the starting runes, such as "5,0,3,2,2,1": it changes when they change. */
+export const setupKey = (runes: Rune[]): string =>
+    runeOrder.map((type) => countOf(runes, type)).join(',')
+
 /** True for a hero with no starting runes or no max health known: the hero card is not copied yet. */
 export const needsSetup = (hero: SetupHero): boolean =>
     runeTotal(hero.runes) === 0 || maxHealthOf(hero) === null

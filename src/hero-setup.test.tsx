@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { RuneType } from './enums'
 import { loadAppData } from './store/storage'
 
 type User = ReturnType<typeof userEvent.setup>
@@ -125,6 +126,50 @@ describe('hero setup card', () => {
         expect(
             bagRegion().getByText('The bag is empty. Put runes back to draw again.')
         ).toBeVisible()
+    })
+
+    it('asks a Lost Stories hero for the max health and keeps the bag', async () => {
+        const user = await start('Ketil')
+        expect(inCard().getByText('Hero card')).toBeInTheDocument()
+        // The card opens with the starting runes of Ketil: 15 runes, 3 of them Water.
+        expect(inCard().getByRole('group', { name: 'Starting Water runes' })).toHaveTextContent('3')
+        expect(inCard().getByText('15 runes')).toBeInTheDocument()
+        // The card asks for the max health: the health panel does not.
+        const health = within(screen.getByRole('region', { name: 'Health and Chronicle points' }))
+        expect(health.queryByRole('button', { name: 'Set max health' })).toBeNull()
+
+        // A rune on the table stays there: the same starting runes keep the bag.
+        await user.keyboard('f')
+        expect(inBag()).toBe(14)
+        await user.click(inCard().getByRole('button', { name: 'Save' }))
+        expect(card()).not.toBeInTheDocument()
+        expect(inBag()).toBe(14)
+        expect(loadAppData().campaigns[0]?.characters[0]?.bag.drawn).toHaveLength(1)
+        expect(health.getByRole('button', { name: 'Change max health' })).toBeInTheDocument()
+    })
+
+    it('reloads the form when the starting runes change elsewhere', async () => {
+        const user = await start({ custom: 'Ulf' })
+        await user.click(screen.getByText('Bag contents'))
+        await user.click(screen.getByRole('button', { name: 'Edit starting runes' }))
+        await user.click(screen.getByRole('button', { name: 'Add starting Fire rune' }))
+        expect(inCard().getByRole('group', { name: 'Starting Fire runes' })).toHaveTextContent('1')
+        expect(inCard().getByRole('group', { name: 'Starting Dark runes' })).toHaveTextContent('0')
+        await user.click(inCard().getByRole('button', { name: 'Save' }))
+        const ulf = loadAppData().campaigns[0]?.characters[0]
+        expect(ulf?.runes.find((rune) => rune.type === RuneType.Fire)?.count).toBe(1)
+        expect(ulf?.runes.reduce((sum, rune) => sum + rune.count, 0)).toBe(1)
+    })
+
+    it('says the bag is empty after draws when the hero drew its gained runes', async () => {
+        const user = await start({ custom: 'Ulf' })
+        await user.click(screen.getByRole('button', { name: 'Gain Wild rune' }))
+        await user.keyboard('f')
+        expect(inBag()).toBe(0)
+        expect(
+            bagRegion().getByText('The bag is empty. Put runes back to draw again.')
+        ).toBeVisible()
+        expect(card()).toBeInTheDocument()
     })
 
     it('never shows for a hero with starting runes and a max health', async () => {

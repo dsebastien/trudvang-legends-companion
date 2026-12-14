@@ -26,6 +26,14 @@ const start = async (...heroes: ('Maelling' | 'Volgr' | { custom: string })[]) =
 }
 
 const panel = () => screen.getByRole('region', { name: 'Health and Chronicle points' })
+
+/** Saves the setup card of a new hero: 5 Dark runes and the max health given (it opens at 10). */
+const setUp = async (user: ReturnType<typeof userEvent.setup>, maxHealth: number) => {
+    const card = within(screen.getByRole('region', { name: 'Hero setup' }))
+    for (let value = 10; value > maxHealth; value--)
+        await user.click(card.getByRole('button', { name: 'One less max health' }))
+    await user.click(card.getByRole('button', { name: 'Save' }))
+}
 const track = (name: 'Health' | 'Chronicle points') => within(panel()).getByRole('group', { name })
 const button = (name: string) => within(panel()).getByRole('button', { name })
 const chip = (name: string) =>
@@ -50,11 +58,9 @@ describe('health and Chronicle points', () => {
         expect(within(track('Chronicle points')).getByText('0 / 12')).toBeInTheDocument()
         expect(within(chip('Ulf')).getByText(/Health not set · Chronicle 0\/12/)).toBeVisible()
 
-        await user.click(button('Set max health'))
-        const input = within(panel()).getByRole('spinbutton', { name: 'Max health' })
-        await user.clear(input)
-        await user.type(input, '9')
-        await user.click(button('Save max health'))
+        // The setup card asks for the max health: the panel shows no "Set max health".
+        expect(within(panel()).queryByRole('button', { name: 'Set max health' })).toBeNull()
+        await setUp(user, 9)
         expect(within(track('Health')).getByText('9 / 9')).toBeInTheDocument()
         expect(loadAppData().campaigns[0]?.characters[0]?.maxHealth).toBe(9)
 
@@ -117,10 +123,12 @@ describe('health and Chronicle points', () => {
 
     it('moves the keyboard focus through the max health form', async () => {
         const user = await start({ custom: 'Ulf' })
-        await user.click(button('Set max health'))
+        await setUp(user, 9)
+        await user.click(button('Change max health'))
         const input = within(panel()).getByRole('spinbutton', { name: 'Max health' })
         expect(input).toHaveFocus()
-        await user.type(input, '9')
+        await user.clear(input)
+        await user.type(input, '8')
         await user.click(button('Save max health'))
         expect(button('Change max health')).toHaveFocus()
 

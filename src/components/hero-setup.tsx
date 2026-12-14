@@ -96,7 +96,7 @@ const HeroSetup = ({ campaignId, character, lockedBy }: Props) => {
         <section className='rune-panel hero-setup' aria-label='Hero setup'>
             <div className='panel-heading'>
                 <div>
-                    <span className='section-kicker'>New hero</span>
+                    <span className='section-kicker'>Hero card</span>
                     <h2>Set up {character.name}</h2>
                 </div>
             </div>

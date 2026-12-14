@@ -2433,9 +2433,16 @@ kbd {
 
 .hero-setup-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     padding-top: 12px;
+}
+
+/* 2 columns on a phone, 3 from 620 px: the 6 rune types fill whole rows. */
+@media (min-width: 620px) {
+    .hero-setup-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 
 .hero-setup-stepper {
