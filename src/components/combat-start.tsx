@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { MAX_ENEMIES_IN_COMBAT, type EnemyPick, type EnemyView } from '../domain/enemies'
 import type { CampaignCharacter, EnemyKind, FeatMode } from '../types'
 import { EnemyTags } from './enemy-kinds-panel'
+import Stepper from './stepper'
 
 type Props = {
     /** The heroes who can fight: those not in a combat yet, in party order. */
@@ -41,11 +42,10 @@ const CombatStart = ({ heroes, activeId, enemyKinds, onMap = [], onStart, onCanc
     const [modes, setModes] = useState<Record<string, FeatMode>>(() =>
         Object.fromEntries(heroes.map((hero) => [hero.id, hero.featMode]))
     )
-    // The number of enemies of each kind in the region, as typed.
-    const [counts, setCounts] = useState<Record<string, string>>({})
+    // The number of enemies of each kind in the region.
+    const [counts, setCounts] = useState<Record<string, number>>({})
     const picks: EnemyPick[] = enemyKinds.flatMap((kind) => {
-        const typed = counts[kind.id]?.trim() ?? ''
-        const count = /^\d+$/.test(typed) ? Number(typed) : 0
+        const count = counts[kind.id] ?? 0
         return count > 0 ? [{ kindId: kind.id, count }] : []
     })
     // The enemies still on the map that fight in this combat, by id.
@@ -152,24 +152,21 @@ const CombatStart = ({ heroes, activeId, enemyKinds, onMap = [], onStart, onCanc
                             <span className='combat-start-label'>New enemies, by kind:</span>
                         )}
                         {enemyKinds.map((kind) => (
-                            <label key={kind.id} className='combat-start-kind'>
-                                <input
-                                    className='text-input enemy-count'
-                                    type='number'
-                                    inputMode='numeric'
+                            <div key={kind.id} className='combat-start-kind'>
+                                <Stepper
+                                    label={`Number of ${kind.name}`}
+                                    unit={kind.name}
+                                    value={counts[kind.id] ?? 0}
                                     min={0}
                                     max={MAX_ENEMIES_IN_COMBAT}
-                                    placeholder='0'
-                                    aria-label={`Number of ${kind.name}`}
-                                    value={counts[kind.id] ?? ''}
-                                    onChange={(event) => {
-                                        const { value } = event.target
-                                        setCounts((current) => ({ ...current, [kind.id]: value }))
+                                    typeable
+                                    onChange={(count) => {
+                                        setCounts((current) => ({ ...current, [kind.id]: count }))
                                     }}
                                 />
                                 <span className='enemy-name'>{kind.name}</span>
                                 <EnemyTags kind={kind} />
-                            </label>
+                            </div>
                         ))}
                     </div>
                 )}

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { canHoldHeroes, OUTCOME_PAIR_LABELS, OUTCOME_PAIRS } from '../domain/party-test'
 import type { CampaignCharacter, HeroTest, OutcomePair } from '../types'
+import ChoiceChips from './choice-chips'
 import { TestChoiceFields, type TestChoice } from './test-panel'
 
 type Props = {
@@ -23,6 +24,7 @@ const PartyTestStart = ({ heroes, activeId, onStart, onCancel }: Props) => {
     )
     const [choice, setChoice] = useState<TestChoice>({ type: null, difficulty: 1 })
     const [outcome, setOutcome] = useState<OutcomePair>('any')
+    const pairsId = useId()
     const fits = canHoldHeroes(outcome, picked.length)
     const toggle = (id: string, on: boolean) => {
         setPicked((current) => (on ? [...current, id] : current.filter((item) => item !== id)))
@@ -66,22 +68,21 @@ const PartyTestStart = ({ heroes, activeId, onStart, onCancel }: Props) => {
                 )}
             </div>
             <TestChoiceFields choice={choice} onChoose={setChoice} />
-            <fieldset className='party-test-pairs'>
-                <legend>Outcome pair</legend>
-                {OUTCOME_PAIRS.map((pair) => (
-                    <label key={pair} className='check-field'>
-                        <input
-                            type='radio'
-                            name='party-test-outcome'
-                            checked={pair === outcome}
-                            onChange={() => {
-                                setOutcome(pair)
-                            }}
-                        />
-                        <span>{OUTCOME_PAIR_LABELS[pair]}</span>
-                    </label>
-                ))}
-            </fieldset>
+            <div className='party-test-pairs'>
+                <span id={pairsId} className='party-test-pairs-label'>
+                    Outcome pair
+                </span>
+                <ChoiceChips
+                    labelledBy={pairsId}
+                    name='party-test-outcome'
+                    options={OUTCOME_PAIRS.map((pair) => ({
+                        value: pair,
+                        label: OUTCOME_PAIR_LABELS[pair]
+                    }))}
+                    value={outcome}
+                    onChange={setOutcome}
+                />
+            </div>
             {type === null && <p className='lock-note'>Pick the test type.</p>}
             {outcome === 'single' && picked.length > 1 && (
                 <p className='lock-note'>A single hero: pick exactly 1 hero.</p>

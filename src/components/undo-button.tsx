@@ -63,6 +63,7 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'enemy-kind-remove': 'enemy kind removal',
     'enemy-damage': 'attack on an enemy',
     'enemy-defeat': 'enemy defeat',
+    'enemy-remove': 'enemy removal',
     'enemy-attack': 'enemy attack',
     'enemy-card': 'enemy attack card draw',
     'enemy-map-remove': 'enemy removal from the map'

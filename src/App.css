@@ -426,6 +426,7 @@ h2 {
 
 .button {
     display: inline-flex;
+    min-width: 44px;
     min-height: 44px;
     align-items: center;
     justify-content: center;
@@ -684,9 +685,9 @@ h2 {
 
 .rune-adjust-button {
     display: grid;
-    width: 42px;
-    height: 42px;
-    flex: 0 0 42px;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
     place-items: center;
     border: 1px solid var(--color-border);
     border-radius: 12px;
@@ -959,9 +960,6 @@ h2 {
     }
 
     .rune-adjust-button {
-        width: 38px;
-        height: 40px;
-        flex-basis: 38px;
         border-radius: 10px;
     }
 
@@ -1007,7 +1005,7 @@ h2 {
 }
 
 .button-small {
-    min-height: 34px;
+    min-height: 44px;
     padding: 0 10px;
     font-size: 0.7rem;
 }
@@ -1367,6 +1365,57 @@ h2 {
         var(--color-surface-raised);
 }
 
+/* One choice among a few: chips in a row that wraps, each a radio button, the chosen one lit. */
+.choice-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.choice-chip {
+    position: relative;
+    display: inline-flex;
+    min-height: 44px;
+    max-width: 100%;
+    align-items: center;
+    padding: 6px 14px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 99px;
+    background: rgb(0 0 0 / 15%);
+    color: var(--color-text);
+    cursor: pointer;
+    font-size: 0.85rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.choice-chip:hover {
+    border-color: var(--color-gold);
+}
+
+.choice-chip.is-on {
+    border-color: var(--color-gold);
+    background: rgb(215 183 123 / 16%);
+    color: var(--color-gold-bright);
+    font-weight: 600;
+}
+
+/* The radio button stays for the keyboard and the screen readers; the chip shows the choice. */
+.choice-chip-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    opacity: 0;
+}
+
+.choice-chip:has(.choice-chip-input:focus-visible) {
+    outline: 2px solid var(--color-gold-bright);
+    outline-offset: 1px;
+}
+
 .switch-name {
     display: flex;
     align-items: center;
@@ -1434,8 +1483,8 @@ kbd {
 }
 
 .segmented button {
-    min-width: 38px;
-    min-height: 34px;
+    min-width: 44px;
+    min-height: 44px;
     border: 0;
     border-right: 1px solid var(--color-border);
     background: transparent;
@@ -1827,8 +1876,8 @@ kbd {
 }
 
 .target-stepper button {
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
     border: 1px solid var(--color-border);
     border-radius: 9px;
     background: var(--color-surface-raised);
@@ -2397,6 +2446,85 @@ kbd {
     white-space: nowrap;
 }
 
+/*
+ * The shared stepper: −, the number shown large, +. Each control is at least 44 px, at every
+ * width: the panels are used at the table with one hand.
+ */
+.stepper {
+    display: inline-flex;
+    min-width: 0;
+    max-width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid rgb(255 255 255 / 6%);
+    border-radius: 13px;
+    background: rgb(0 0 0 / 12%);
+}
+
+.stepper.is-wide {
+    grid-column: 1 / -1;
+    max-width: 320px;
+}
+
+.stepper-value {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--color-gold-bright);
+    font-size: 1.05rem;
+}
+
+.stepper .rune-adjust-button.stepper-button {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+}
+
+/* A stepper of a form keeps its − and + close together, under the label. */
+.form-field > .stepper {
+    align-self: flex-start;
+    min-width: 200px;
+    letter-spacing: normal;
+}
+
+/* The number of a stepper the player can type: a tap opens the number field. */
+.stepper-number {
+    min-width: 56px;
+    min-height: 44px;
+    padding: 0 6px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--color-gold-bright);
+    cursor: text;
+    font: inherit;
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-align: center;
+}
+
+.stepper-number:hover {
+    border-color: var(--color-border);
+}
+
+.stepper-field {
+    width: 4.2em;
+    border-color: var(--color-border-strong);
+    background: var(--color-surface);
+    cursor: auto;
+}
+
+.stepper-number:focus-visible {
+    outline: 2px solid var(--color-gold-bright);
+    outline-offset: 1px;
+}
+
 .track-unset {
     color: var(--color-muted);
     font-size: 0.8rem;
@@ -2445,49 +2573,12 @@ kbd {
     }
 }
 
-.hero-setup-stepper {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    padding: 6px;
-    border: 1px solid rgb(255 255 255 / 6%);
-    border-radius: 13px;
-    background: rgb(0 0 0 / 12%);
-}
-
-.hero-setup-stepper.is-wide {
-    grid-column: 1 / -1;
-    max-width: 320px;
-}
-
-.hero-setup-value {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    gap: 6px;
-    color: var(--color-gold-bright);
-    font-size: 1.05rem;
-}
-
 .hero-setup-label {
     color: var(--color-muted);
     white-space: nowrap;
     font-size: 0.7rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-}
-
-/* At least 44 px high, at every width: the card is used with one hand. */
-.hero-setup .hero-setup-control {
-    min-height: 44px;
-}
-
-.hero-setup .rune-adjust-button.hero-setup-control {
-    width: 44px;
-    height: 44px;
-    flex: 0 0 44px;
 }
 
 .hero-setup-footer {
@@ -2627,8 +2718,8 @@ kbd {
 
 .status-remove {
     display: grid;
-    width: 32px;
-    height: 32px;
+    width: 44px;
+    height: 44px;
     place-items: center;
     padding: 0;
     border: 0;
@@ -2665,7 +2756,7 @@ kbd {
 }
 
 .status-choice {
-    min-height: 34px;
+    min-height: 44px;
     padding: 4px 10px;
     border: 1px solid;
     border-radius: 999px;
@@ -2722,7 +2813,7 @@ kbd {
 /* The typed number of runes, between − and +. */
 .free-draw-count {
     width: 3.4em;
-    height: 32px;
+    height: 44px;
     padding: 0 4px;
     border: 1px solid var(--color-border-strong);
     border-radius: 9px;
@@ -2815,7 +2906,7 @@ kbd {
 
 .feat-mode-select {
     width: auto;
-    min-height: 40px;
+    min-height: 44px;
     padding: 6px 10px;
     font-size: 0.85rem;
 }
@@ -2912,7 +3003,8 @@ kbd {
 }
 
 .feat-choice {
-    min-height: 40px;
+    min-width: 44px;
+    min-height: 44px;
     padding: 6px 12px;
     border: 1px solid var(--color-border-strong);
     border-radius: 99px;
@@ -3405,24 +3497,16 @@ kbd {
 }
 
 .party-test-pairs {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-    gap: 0 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     min-width: 0;
     margin: 12px 0;
-    padding: 0;
-    border: none;
 }
 
-.party-test-pairs legend {
-    padding: 0;
+.party-test-pairs-label {
     color: var(--color-text);
     font-size: 0.85rem;
-}
-
-.party-test-pairs .check-field {
-    min-height: 44px;
-    margin-top: 0;
 }
 
 .party-test-panel {
@@ -3848,6 +3932,23 @@ kbd {
     line-height: 1.5;
 }
 
+/* The "More" menu of an enemy, under its row: Defeat and Remove, away from Attack. */
+.enemy-more {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: rgb(0 0 0 / 15%);
+}
+
+.enemy-more .enemy-attack-note {
+    flex: 1 1 12rem;
+}
+
 /* The active Attack cards of the hero: a tap fills the attack total. */
 .attack-prefill {
     display: flex;
@@ -3927,6 +4028,7 @@ kbd {
 }
 
 .combat-start-map .check-field {
+    min-height: 44px;
     margin-top: 0;
 }
 
@@ -3938,12 +4040,6 @@ kbd {
 
 .enemy-map-confirm {
     flex-basis: 100%;
-}
-
-.enemy-count {
-    width: 4.5rem;
-    min-height: 40px;
-    padding: 6px 10px;
 }
 
 .enemy-kind-defeats {

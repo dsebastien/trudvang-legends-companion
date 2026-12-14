@@ -6,6 +6,7 @@ import App from './App'
 import { characterFromTemplate, createCampaign } from './domain/campaign'
 import { DEFAULT_CHARACTERS } from './k'
 import { loadAppData, STORAGE_KEY } from './store/storage'
+import { smallControls } from './test/tap-targets'
 
 const start = async () => {
     const user = userEvent.setup()
@@ -54,6 +55,13 @@ describe('free draw', () => {
     it('draws any number of runes, with no 7-rune limit, and logs the draw', async () => {
         const user = await start()
         expect(within(runesToDraw()).getByRole('button', { name: 'Fewer runes' })).toBeDisabled()
+        // Every control of the panel is a tap target of 44 px at least.
+        expect(
+            smallControls([
+                ...within(freeDraw()).getAllByRole('button'),
+                within(freeDraw()).getByRole('spinbutton')
+            ])
+        ).toEqual([])
         for (let i = 0; i < 8; i++)
             await user.click(within(runesToDraw()).getByRole('button', { name: 'More runes' }))
         await user.click(freeButton('Draw 9'))

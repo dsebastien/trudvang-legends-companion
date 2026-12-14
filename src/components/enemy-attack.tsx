@@ -12,13 +12,8 @@ import { attacksLeft, type EnemyView } from '../domain/enemies'
 import { healthOf } from '../domain/health'
 import { AppContext } from '../store/app-context'
 import type { AttackCardKind, Campaign, CampaignCharacter } from '../types'
-
-/** The whole number the players typed as a defense, or null. */
-const defenseOf = (value: string): number | null => {
-    if (!/^\d+$/.test(value.trim())) return null
-    const defense = Number(value)
-    return isValidDefense(defense) ? defense : null
-}
+import ChoiceChips from './choice-chips'
+import Stepper from './stepper'
 
 type Props = {
     campaign: Campaign
@@ -62,11 +57,12 @@ const EnemyAttack = ({
     const [chosen, setChosen] = useState<string | null>(null)
     // The card the players tapped in "Record my cards".
     const [tapped, setTapped] = useState<AttackCardKind | null>(null)
-    const [value, setValue] = useState('0')
+    // The defense of the defending hero: 0 with no Block.
+    const [defense, setDefense] = useState(0)
     // Why "Resolve the attack" did not apply: the campaign changed while the form was open.
     const [problem, setProblem] = useState<string | null>(null)
     const button = useRef<HTMLButtonElement>(null)
-    const defenseInput = useRef<HTMLInputElement>(null)
+    const defenseNumber = useRef<HTMLButtonElement>(null)
     const left = attacksLeft(view.enemy, view.kind, heroes)
     // Set when the form closes: the focus goes back to the button, or to the Enemies heading once
     // the enemy has no attack left, after the next render. Set to 'defense' after a draw: the
@@ -75,7 +71,7 @@ const EnemyAttack = ({
     useEffect(() => {
         const wanted = focusNext.current
         focusNext.current = null
-        if (wanted === 'defense') defenseInput.current?.focus()
+        if (wanted === 'defense') defenseNumber.current?.focus()
         else if (wanted === 'back') {
             if (left === 0) onSpent()
             else button.current?.focus()
@@ -97,7 +93,6 @@ const EnemyAttack = ({
         defenders.find((hero) => hero.id === characterId) ??
         defenders[0]
     if (!defender) return null
-    const defense = defenseOf(value)
     // A card drawn in the app is final: it stays on the enemy until its attack is resolved, through
     // Cancel, Escape and a reload.
     const pending = view.enemy.pending ?? null
@@ -106,7 +101,7 @@ const EnemyAttack = ({
         setOpen(false)
         setChosen(null)
         setTapped(null)
-        setValue('0')
+        setDefense(0)
         setProblem(null)
         focusNext.current = 'back'
     }
@@ -152,7 +147,7 @@ const EnemyAttack = ({
         )
 
     const health = healthOf(defender)
-    const loss = card === null || defense === null ? null : healthLoss(kind, card, defense)
+    const loss = card === null ? null : healthLoss(kind, card, defense)
     const total = card === null ? null : enemyAttackLine(kind, card)
     const ability = card === null ? null : abilityText(view, card)
     const note =
@@ -162,17 +157,15 @@ const EnemyAttack = ({
                 : 'Draw the enemy attack card.'
             : card === 'miss'
               ? `Miss: ${defender.name} loses no health.`
-              : defense === null
-                ? `Type the defense of ${defender.name}: 0 with no Block.`
-                : loss === 0
-                  ? `No health lost: the attack does not pass defense ${defense}.`
-                  : `${defender.name} loses ${loss} health.${
-                        health === null
-                            ? ` ${defender.name} has no max health: the app tracks no health.`
-                            : (loss ?? 0) >= health
-                              ? ` ${defender.name} is defeated: out of this combat.`
-                              : ''
-                    }`
+              : loss === 0
+                ? `No health lost: the attack does not pass defense ${defense}.`
+                : `${defender.name} loses ${loss} health.${
+                      health === null
+                          ? ` ${defender.name} has no max health: the app tracks no health.`
+                          : (loss ?? 0) >= health
+                            ? ` ${defender.name} is defeated: out of this combat.`
+                            : ''
+                  }`
     return (
         <form
             className='enemy-attack-form enemy-strike-form'
@@ -180,7 +173,7 @@ const EnemyAttack = ({
             onKeyDown={onFormKey}
             onSubmit={(event) => {
                 event.preventDefault()
-                if (card === null || defense === null) return
+                if (card === null || !isValidDefense(defense)) return
                 const attack = {
                     combatId,
                     enemyId: view.enemy.id,
@@ -207,29 +200,17 @@ const EnemyAttack = ({
             <span className='enemy-strike-label' id={`defender-${view.enemy.id}`}>
                 Defending hero
             </span>
-            <fieldset className='item-fieldset'>
-                <div
-                    className='item-place'
-                    role='radiogroup'
-                    aria-labelledby={`defender-${view.enemy.id}`}
-                >
-                    {defenders.map((hero) => (
-                        <label key={hero.id} className='title-check'>
-                            <input
-                                type='radio'
-                                name={`defender-${view.enemy.id}`}
-                                checked={hero.id === defender.id}
-                                autoFocus={hero.id === defender.id}
-                                onChange={() => {
-                                    setChosen(hero.id)
-                                    setProblem(null)
-                                }}
-                            />{' '}
-                            {hero.name}
-                        </label>
-                    ))}
-                </div>
-            </fieldset>
+            <ChoiceChips
+                labelledBy={`defender-${view.enemy.id}`}
+                name={`defender-${view.enemy.id}`}
+                options={defenders.map((hero) => ({ value: hero.id, label: hero.name }))}
+                value={defender.id}
+                autoFocus
+                onChange={(id) => {
+                    setChosen(id)
+                    setProblem(null)
+                }}
+            />
             <span className='enemy-strike-label' id={`attack-card-${view.enemy.id}`}>
                 Enemy attack card
             </span>
@@ -273,22 +254,20 @@ const EnemyAttack = ({
                     {ability && <> · {ability}</>}
                 </p>
             )}
-            <label className='form-field'>
+            <div className='form-field'>
                 <span>Defense of {defender.name}</span>
-                <input
-                    ref={defenseInput}
-                    className='text-input'
-                    type='number'
-                    inputMode='numeric'
+                <Stepper
+                    label={`Defense of ${defender.name}`}
+                    unit='defense'
+                    value={defense}
                     min={0}
                     max={MAX_HERO_DEFENSE}
-                    value={value}
-                    aria-describedby={`defense-hint-${view.enemy.id}`}
-                    onChange={(event) => {
-                        setValue(event.target.value)
-                    }}
+                    typeable
+                    valueRef={defenseNumber}
+                    describedBy={`defense-hint-${view.enemy.id}`}
+                    onChange={setDefense}
                 />
-            </label>
+            </div>
             <p id={`defense-hint-${view.enemy.id}`} className='enemy-attack-note'>
                 The total defense of the hero: Blocks and defense statuses.
             </p>
@@ -304,7 +283,7 @@ const EnemyAttack = ({
                 <button
                     type='submit'
                     className='button button-primary button-small'
-                    disabled={card === null || defense === null}
+                    disabled={card === null}
                 >
                     Resolve the attack
                 </button>

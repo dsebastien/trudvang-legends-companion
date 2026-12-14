@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { healthOf } from './domain/health'
 import { loadAppData } from './store/storage'
+import { stepperNumber, typeNumber } from './test/steppers'
+import { smallControls } from './test/tap-targets'
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -59,9 +61,7 @@ const resolveCombat = async (user: User, count: number, others: string[] = []) =
         await user.click(
             within(picker.getByRole('group', { name: 'Heroes in the combat' })).getByLabelText(name)
         )
-    const field = picker.getByLabelText('Number of Draugr')
-    await user.clear(field)
-    await user.type(field, String(count))
+    await typeNumber(user, picker, 'Number of Draugr', count)
     await user.click(picker.getByRole('button', { name: 'Start the combat' }))
     const first = screen
         .getByRole('navigation', { name: 'Characters' })
@@ -92,8 +92,7 @@ describe('enemy attacks', () => {
         await addDraugr(user)
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
         const picker = within(screen.getByRole('region', { name: 'Start combat' }))
-        await user.clear(picker.getByLabelText('Number of Draugr'))
-        await user.type(picker.getByLabelText('Number of Draugr'), '1')
+        await user.click(picker.getByRole('button', { name: 'One more Draugr' }))
         await user.click(picker.getByRole('button', { name: 'Start the combat' }))
         // Before resolution, the enemies do not attack.
         expect(enemies().queryByRole('button', { name: 'Draugr attacks' })).toBeNull()
@@ -115,9 +114,12 @@ describe('enemy attacks', () => {
         expect(strike('Draugr').getByRole('button', { name: 'Resolve the attack' })).toBeDisabled()
         await user.click(strike('Draugr').getByRole('button', { name: '+1' }))
         expect(strike('Draugr').getByText('Attack 3 + 1 = 4')).toBeVisible()
-        const defense = strike('Draugr').getByLabelText('Defense of Lydana')
-        await user.clear(defense)
-        await user.type(defense, '2')
+        // The defense starts at 0 (no Block): + raises it, with no number field.
+        expect(stepperNumber(strike('Draugr'), 'Defense of Lydana')).toHaveTextContent('0')
+        expect(strike('Draugr').getByText('Lydana loses 4 health.')).toBeVisible()
+        expect(strike('Draugr').queryByRole('spinbutton')).toBeNull()
+        await user.click(strike('Draugr').getByRole('button', { name: 'One more defense' }))
+        await user.click(strike('Draugr').getByRole('button', { name: 'One more defense' }))
         expect(strike('Draugr').getByText('Lydana loses 2 health.')).toBeVisible()
         await user.click(strike('Draugr').getByRole('button', { name: 'Resolve the attack' }))
 
@@ -187,7 +189,7 @@ describe('enemy attacks', () => {
         expect(strike('Draugr').queryByRole('group', { name: 'Enemy attack card' })).toBeNull()
         await user.click(strike('Draugr').getByRole('button', { name: 'Draw the attack card' }))
         expect(strike('Draugr').getByText(/Drawn: −2, Ability 2\./)).toBeVisible()
-        expect(strike('Draugr').getByLabelText('Defense of Lydana')).toHaveFocus()
+        expect(stepperNumber(strike('Draugr'), 'Defense of Lydana')).toHaveFocus()
         expect(strike('Draugr').getByText('Lydana loses 1 health.')).toBeVisible()
         // The draw is final: the card left the deck and stays on the enemy.
         expect(loadAppData().campaigns[0]?.attackDeck.revealed).toEqual(['minus2Ability2'])
@@ -242,11 +244,30 @@ describe('enemy attacks', () => {
         const defenders = within(
             strike('Draugr 1').getByRole('radiogroup', { name: 'Defending hero' })
         )
-        // The hero of the panel (Volgr, selected last) defends by default.
-        expect(defenders.getByLabelText('Volgr')).toBeChecked()
-        await user.click(defenders.getByLabelText('Lydana'))
+        // The hero of the panel (Volgr, selected last) defends by default: its chip is lit and
+        // has the focus.
+        const volgr = defenders.getByRole('radio', { name: 'Volgr' })
+        const lydana = defenders.getByRole('radio', { name: 'Lydana' })
+        expect(volgr).toBeChecked()
+        expect(volgr).toHaveFocus()
+        expect(volgr.closest('label')).toHaveClass('choice-chip', 'is-on')
+        // The arrow keys move the choice, as in any radio group; a tap on a chip chooses it.
+        await user.keyboard('{ArrowLeft}')
+        expect(lydana).toBeChecked()
+        expect(lydana.closest('label')).toHaveClass('is-on')
+        await user.click(defenders.getByText('Volgr'))
+        expect(volgr).toBeChecked()
+        // Every control of the form is a tap target of 44 px at least: a chip for each radio.
+        const chips = defenders.getAllByRole('radio').map((radio) => radio.closest('label'))
+        expect(
+            smallControls([
+                ...strike('Draugr 1').getAllByRole('button'),
+                ...chips.filter((chip) => chip !== null)
+            ])
+        ).toEqual([])
+        await user.click(defenders.getByText('Lydana'))
         await user.click(strike('Draugr 1').getByRole('button', { name: '+3, reshuffle' }))
-        expect(strike('Draugr 1').getByLabelText('Defense of Lydana')).toBeVisible()
+        expect(strike('Draugr 1').getByRole('group', { name: 'Defense of Lydana' })).toBeVisible()
         await user.click(strike('Draugr 1').getByRole('button', { name: 'Resolve the attack' }))
         expect(heroHealth('Lydana')).toBe(2)
         expect(heroHealth('Volgr')).toBe(11)
@@ -278,8 +299,10 @@ describe('enemy attacks', () => {
         // Lydana has the starting item of the Dimwalker.
         expect(items.getByRole('button', { name: /^Use / })).toBeDisabled()
         expect(items.getByText('Defeated: out of this combat (R p.27).')).toBeVisible()
-        for (const label of ['Draugr 1', 'Draugr 2'])
+        for (const label of ['Draugr 1', 'Draugr 2']) {
+            await user.click(enemy(label).getByRole('button', { name: `More for ${label}` }))
             await user.click(enemy(label).getByRole('button', { name: `Defeat ${label}` }))
+        }
         const xp = loadAppData().campaigns[0]?.characters[0]?.progress.xp ?? 0
         await user.click(planning().getByRole('button', { name: 'Enemies defeated' }))
         await user.click(planning().getByRole('button', { name: 'Confirm enemies defeated' }))

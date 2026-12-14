@@ -214,6 +214,26 @@ describe('enemies in a combat', () => {
         expect(enemiesOf(undo(out, id))[1]?.defeated).toBe(false)
     })
 
+    it('removes an enemy from the combat at once, as one undo step', () => {
+        const { state, id } = inCombat()
+        const [first, second] = enemiesOf(state)
+        const remove = (data: AppData, enemy = second?.id ?? '') =>
+            reducer(data, { type: 'enemy/remove', campaignId: id, combatId: 'c1', enemyId: enemy })
+        const out = remove(state)
+        // Gone from the combat: not defeated, and not back on the map.
+        expect(enemiesOf(out)).toEqual([first])
+        expect(campaignOf(out).enemiesOnMap).toEqual([])
+        expect(lastKinds(out).at(-1)).toBe('enemy-remove')
+        expect(remove(out)).toBe(out)
+        expect(enemiesOf(undo(out, id))).toEqual([first, second])
+        // The last enemy gone: a combat with no enemy in the app, ended at the table.
+        const none = remove(out, first?.id)
+        expect(campaignOf(none).combats[0]?.enemies).toBeUndefined()
+        // A defeated enemy stays: it counts for the end of the combat.
+        const fallen = defeat(state, id, 1)
+        expect(remove(fallen)).toBe(fallen)
+    })
+
     it('ends with "Enemies defeated" only once the last enemy has fallen', () => {
         const { state, id, hero } = inCombat()
         const win = (data: AppData) =>

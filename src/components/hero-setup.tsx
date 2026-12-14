@@ -1,4 +1,4 @@
-import { useContext, useState, type ReactNode } from 'react'
+import { useContext, useState } from 'react'
 import type { RuneType } from '../enums'
 import { runeOrder } from '../k'
 import { countOf } from '../domain/bag'
@@ -8,6 +8,7 @@ import { runeTotal, setupDraft } from '../domain/hero-setup'
 import { AppContext } from '../store/app-context'
 import type { CampaignCharacter } from '../types'
 import DisplayedRune from './displayed-rune'
+import Stepper from './stepper'
 
 type Props = {
     campaignId: string
@@ -20,51 +21,6 @@ const LOCK_HINTS = {
     combat: 'End the combat first: the runes on the table belong to it.',
     test: 'End the test first: the runes on the table belong to it.'
 } as const
-
-type StepperProps = {
-    label: string
-    /** The words of the buttons: "One less Dark rune", "One more Dark rune". */
-    unit: string
-    value: number
-    min: number
-    max: number
-    onChange: (value: number) => void
-    children?: ReactNode
-    /** A stepper on a row of its own. */
-    wide?: boolean
-}
-
-/** A minus button, the value and a plus button, each at least 44 px high. */
-const Stepper = ({ label, unit, value, min, max, onChange, children, wide }: StepperProps) => (
-    <div className={`hero-setup-stepper ${wide ? 'is-wide' : ''}`} role='group' aria-label={label}>
-        <button
-            type='button'
-            className='rune-adjust-button hero-setup-control'
-            aria-label={`One less ${unit}`}
-            disabled={value <= min}
-            onClick={() => {
-                onChange(value - 1)
-            }}
-        >
-            <span aria-hidden='true'>−</span>
-        </button>
-        <span className='hero-setup-value'>
-            {children}
-            <strong>{value}</strong>
-        </span>
-        <button
-            type='button'
-            className='rune-adjust-button hero-setup-control'
-            aria-label={`One more ${unit}`}
-            disabled={value >= max}
-            onClick={() => {
-                onChange(value + 1)
-            }}
-        >
-            <span aria-hidden='true'>+</span>
-        </button>
-    </div>
-)
 
 /**
  * The setup card of a hero with no starting runes or no max health: the players copy the hero
@@ -140,7 +96,7 @@ const HeroSetup = ({ campaignId, character, lockedBy }: Props) => {
                 </strong>
                 <button
                     type='button'
-                    className='button button-primary hero-setup-control'
+                    className='button button-primary'
                     disabled={total === 0 || lockedBy !== undefined}
                     onClick={save}
                 >

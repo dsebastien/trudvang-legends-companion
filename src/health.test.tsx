@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { loadAppData } from './store/storage'
+import { smallControls } from './test/tap-targets'
 
 const start = async (...heroes: ('Maelling' | 'Volgr' | { custom: string })[]) => {
     const user = userEvent.setup()
@@ -80,6 +81,8 @@ describe('health and Chronicle points', () => {
         expect(within(track('Health')).getByText('10 / 10')).toBeInTheDocument()
         expect(button('Gain 1 health')).toBeDisabled()
         expect(button('Lose 1 Chronicle point')).toBeDisabled()
+        // Every control of the panel is a tap target of 44 px at least.
+        expect(smallControls(within(panel()).getAllByRole('button'))).toEqual([])
 
         await user.click(button('Lose 1 health'))
         await user.click(button('Lose 1 health'))

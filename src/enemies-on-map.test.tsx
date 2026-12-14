@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { loadAppData } from './store/storage'
+import { typeNumber } from './test/steppers'
+import { smallControls } from './test/tap-targets'
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -50,10 +52,10 @@ const survivors = async () => {
     await addDraugr(user)
     await user.click(screen.getByRole('button', { name: 'Start combat' }))
     const picker = within(screen.getByRole('region', { name: 'Start combat' }))
-    await user.type(picker.getByLabelText('Number of Draugr'), '2')
+    await typeNumber(user, picker, 'Number of Draugr', 2)
     await user.click(picker.getByRole('button', { name: 'Start the combat' }))
     await user.click(enemy('Draugr 1').getByRole('button', { name: 'Attack Draugr 1' }))
-    await user.type(enemy('Draugr 1').getByLabelText('Attack total'), '5')
+    await typeNumber(user, enemy('Draugr 1'), 'Attack total', 5)
     await user.click(enemy('Draugr 1').getByRole('button', { name: 'Deal 3 damage' }))
     await user.click(planning().getByRole('button', { name: 'Combat over' }))
     const confirm = within(planning().getByRole('group', { name: 'End the combat' }))
@@ -85,7 +87,11 @@ describe('enemies still on the map', () => {
         const picker = within(screen.getByRole('region', { name: 'Start combat' }))
         const fromMap = within(picker.getByRole('group', { name: 'Enemies still on the map' }))
         await user.click(fromMap.getByRole('checkbox', { name: /Draugr 1/ }))
-        await user.type(picker.getByLabelText('Number of Draugr'), '1')
+        // Every button and select of the picker is a tap target of 44 px at least.
+        expect(
+            smallControls([...picker.getAllByRole('button'), ...picker.getAllByRole('combobox')])
+        ).toEqual([])
+        await user.click(picker.getByRole('button', { name: 'One more Draugr' }))
         await user.click(picker.getByRole('button', { name: 'Start the combat' }))
         expect(enemy('Draugr 1').getByText('Health 2/5')).toBeInTheDocument()
         expect(enemy('Draugr 2').getByText('Health 5/5')).toBeInTheDocument()
