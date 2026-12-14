@@ -1321,6 +1321,11 @@ h2 {
     margin-right: 6px;
 }
 
+/* Focused controls stay clear of the sticky hero switcher at the top of the play page. */
+html {
+    scroll-padding-top: 80px;
+}
+
 /*
  * The hero switcher (sticky): one tab per hero with the class icon, the name, the health and one
  * short state mark. The tabs share the width, so 4 heroes fit at 390 px; with 5 or more the row
@@ -1383,8 +1388,8 @@ h2 {
     flex: 1 1 0;
     flex-direction: column;
     justify-content: center;
-    gap: 2px;
-    padding: 5px 8px;
+    gap: 1px;
+    padding: 4px 8px;
     border: 1px solid var(--color-border);
     border-radius: 10px;
     background: var(--color-surface);

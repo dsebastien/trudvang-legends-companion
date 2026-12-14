@@ -158,6 +158,7 @@ describe('party tests', () => {
         )
         await user.click(heroes.getByRole('button', { name: /^Volgr/ }))
         expect(screen.getByRole('heading', { level: 1, name: 'Volgr' })).toBeInTheDocument()
+        expect(document.activeElement).toBe(chip('Volgr'))
         await user.click(within(heroTest()).getByRole('button', { name: 'Draw 7' }))
         expect(heroRow('Volgr')).toHaveTextContent('4 successes: Success')
         expect(within(party()).getByRole('status')).toHaveTextContent(
