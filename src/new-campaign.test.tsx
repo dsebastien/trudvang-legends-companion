@@ -35,6 +35,23 @@ const expectStillOnNewCampaign = () => {
     expect(loadAppData().campaigns).toHaveLength(0)
 }
 
+/** The summary of the box of the roster picker with this name. */
+const summaryOf = (box: string) => {
+    const summary = screen.getByRole('heading', { level: 3, name: box }).closest('summary')
+    if (!summary) throw new Error(`No box ${box}`)
+    return summary
+}
+
+const boxSummaries = () =>
+    [...document.querySelectorAll('.roster-box > summary')].map((summary) => summary.textContent)
+
+const openBoxes = () =>
+    [...document.querySelectorAll('.roster-box[open] h3')].map((heading) => heading.textContent)
+
+const openBox = async (user: ReturnType<typeof userEvent.setup>, box: string) => {
+    await user.click(summaryOf(box))
+}
+
 const partyOfTheCampaign = () =>
     loadAppData().campaigns[0]?.characters.map((character) => character.name)
 
@@ -92,38 +109,62 @@ describe('New campaign', () => {
         expect(partyOfTheCampaign()).toEqual(['Volgr', 'Astrid'])
     })
 
-    it('groups the roster by box and shows the class of each hero', () => {
+    it('groups the roster by box, with only the Core box open, and shows the class of each hero', async () => {
+        const user = userEvent.setup()
         renderApp('/new')
-        const boxes = screen
-            .getAllByRole('heading', { level: 3 })
-            .map((heading) => heading.textContent)
-        expect(boxes).toEqual([
-            'Core box',
-            'Lost Stories',
-            'Westmark',
-            'Wildland',
-            'Darkwoods',
-            'Muspelheim'
+        expect(boxSummaries()).toEqual([
+            'Core box6 heroes',
+            'Lost Stories13 heroes',
+            'Westmark6 heroes',
+            'Wildland4 heroes',
+            'Darkwoods3 heroes',
+            'Muspelheim5 heroes'
         ])
-        expect(screen.getAllByRole('button', { pressed: false })).toHaveLength(37)
+        expect(openBoxes()).toEqual(['Core box'])
+        expect(screen.getByRole('button', { name: /Volgr/ })).toBeVisible()
+        expect(screen.getByRole('button', { name: /Johrus/, hidden: true })).not.toBeVisible()
+
+        await openBox(user, 'Darkwoods')
         const darkwoods = screen.getByRole('list', { name: 'Darkwoods' })
         expect(within(darkwoods).getByRole('button', { name: /Johrus/ })).toHaveTextContent(
             'Demon Hunter'
         )
+        await openBox(user, 'Lost Stories')
         const lostStories = screen.getByRole('list', { name: 'Lost Stories' })
         expect(within(lostStories).getByRole('button', { name: /Hjalmar/ })).toHaveTextContent(
             'Warrior'
         )
+        await openBox(user, 'Muspelheim')
         const muspelheim = screen.getByRole('list', { name: 'Muspelheim' })
         expect(within(muspelheim).getByRole('button', { name: /Morkka/ })).toHaveTextContent(
             'No class'
         )
+        const inOpenBoxes = screen
+            .getAllByRole('button', { pressed: false })
+            .filter((button) => button.closest('details')?.open)
+        expect(inOpenBoxes).toHaveLength(6 + 13 + 3 + 5)
+    })
+
+    it('reaches the boxes with the keyboard, counts the picked heroes and keeps them open', async () => {
+        const user = userEvent.setup()
+        renderApp('/new')
+        screen.getByLabelText('Campaign name').focus()
+        await user.tab()
+        expect(summaryOf('Core box')).toHaveFocus()
+        await openBox(user, 'Wildland')
+        expect(openBoxes()).toEqual(['Core box', 'Wildland'])
+        await user.click(screen.getByRole('button', { name: /Ulf/ }))
+        expect(summaryOf('Wildland')).toHaveTextContent('Wildland4 heroes, 1 picked')
+        await user.click(screen.getByRole('button', { name: /Volgr/ }))
+        expect(summaryOf('Core box')).toHaveTextContent('Core box6 heroes, 1 picked')
+        expect(openBoxes()).toEqual(['Core box', 'Wildland'])
     })
 
     it('starts an expansion hero with an empty bag and no max health', async () => {
         const user = userEvent.setup()
         renderApp('/new')
         await user.type(screen.getByLabelText('Campaign name'), 'Westmark')
+        await openBox(user, 'Westmark')
         await user.click(screen.getByRole('button', { name: /Sigge/ }))
         await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
         const [sigge] = loadAppData().campaigns[0]?.characters ?? []
@@ -168,6 +209,9 @@ describe('Manage, add characters', () => {
 
         const add = screen.getByRole('region', { name: 'Add characters' })
         expect(within(add).queryByRole('button', { name: /Volgr/ })).not.toBeInTheDocument()
+        expect(summaryOf('Core box')).toHaveTextContent('Core box5 heroes')
+        expect(openBoxes()).toEqual(['Core box'])
+        await openBox(user, 'Wildland')
         const ulf = within(add).getByRole('button', { name: /Ulf/ })
         expect(ulf).toHaveTextContent('Warlord')
         await user.click(ulf)
