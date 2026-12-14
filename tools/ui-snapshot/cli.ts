@@ -157,7 +157,9 @@ const CONTROL_ROLES = new Set([
     'tab',
     'menuitem',
     'option',
-    'combobox'
+    'combobox',
+    // The summary of a details element, to open it.
+    'DisclosureTriangle'
 ])
 
 /** Clicks the control with this accessible name, once the page shows it (20 s at most). */
