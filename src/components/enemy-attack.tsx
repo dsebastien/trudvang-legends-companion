@@ -1,5 +1,11 @@
-import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ATTACK_CARDS, attackCardLabel, canReveal, drawAttackCard } from '../domain/attack-deck'
+import { Fragment, useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import {
+    ATTACK_CARDS,
+    attackCardLabel,
+    canReveal,
+    drawAttackCard,
+    nextCardOdds
+} from '../domain/attack-deck'
 import {
     enemyAttackBlock,
     enemyAttackLine,
@@ -214,11 +220,24 @@ const EnemyAttack = ({
             <span className='enemy-strike-label' id={`attack-card-${view.enemy.id}`}>
                 Enemy attack card
             </span>
+            {pending ? null : (
+                // The odds of the next card, from the cards left: a card drawn already has none.
+                <p className='enemy-strike-odds' id={`attack-odds-${view.enemy.id}`}>
+                    Next card:{' '}
+                    {nextCardOdds(deck, kind).map((part, index) => (
+                        <Fragment key={part}>
+                            {index > 0 && ' · '}
+                            <span className='enemy-strike-odds-part'>{part}</span>
+                        </Fragment>
+                    ))}
+                </p>
+            )}
             {pending ? null : deck.mode === 'record' ? (
                 <div
                     className='feat-choices'
                     role='group'
                     aria-labelledby={`attack-card-${view.enemy.id}`}
+                    aria-describedby={`attack-odds-${view.enemy.id}`}
                 >
                     {ATTACK_CARDS.map(({ kind: cardKind, label: cardLabel }) => (
                         <button
@@ -241,6 +260,7 @@ const EnemyAttack = ({
                     <button
                         type='button'
                         className='button button-primary button-small'
+                        aria-describedby={`attack-odds-${view.enemy.id}`}
                         onClick={draw}
                     >
                         Draw the attack card

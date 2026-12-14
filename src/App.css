@@ -4360,6 +4360,21 @@ kbd {
     font-size: 0.85rem;
 }
 
+/* The odds of the next attack card, above the cards of the enemy attack form (#119). */
+.enemy-strike-odds {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* One outcome stays on one line: "Ability 2 17%" never breaks. */
+.enemy-strike-odds-part {
+    white-space: nowrap;
+}
+
 .resolution-steps {
     display: grid;
     gap: 2px;

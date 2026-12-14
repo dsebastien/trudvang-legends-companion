@@ -31,6 +31,8 @@ const planning = () =>
 const enemies = () => within(planning().getByRole('region', { name: 'Enemies' }))
 const enemy = (label: string) => within(enemies().getByRole('listitem', { name: label }))
 const strike = (label: string) => within(enemies().getByRole('form', { name: `${label} attacks` }))
+/** The odds line of the next card in the enemy attack form. */
+const odds = (label: string) => strike(label).getByText(/^Next card:/)
 const switcher = () => within(screen.getByRole('navigation', { name: 'Characters' }))
 
 /** A Draugr kind: health 5, attack 3, defense 2, Ability 1 "Poison". */
@@ -212,6 +214,42 @@ describe('enemy attacks', () => {
         await user.click(screen.getByRole('button', { name: 'Undo enemy attack card draw' }))
         expect(enemy('Draugr').getByText('1 attack left')).toBeVisible()
         expect(loadAppData().campaigns[0]?.attackDeck.revealed).toEqual([])
+    })
+
+    it('shows the odds of the next card above the cards, with the abilities of the kind', async () => {
+        const user = await start(['Lydana'])
+        await addDraugr(user)
+        await resolveCombat(user, 1)
+        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        // Draugr has Ability 1 only: Ability 2 does not show.
+        const full = 'Next card: expected +0.3 · Miss 8% · Ability 1 25%'
+        expect(odds('Draugr').textContent).toBe(full)
+        expect(odds('Draugr')).toBeVisible()
+        // A tapped card is not in the deck yet: the odds stay.
+        await user.click(strike('Draugr').getByRole('button', { name: '+1' }))
+        expect(odds('Draugr').textContent).toBe(full)
+        // A card recorded in the deck panel changes them: 11 left, (−2 −2 +0 +2 +3) / 10.
+        await user.click(screen.getByRole('button', { name: 'Record +2' }))
+        expect(odds('Draugr').textContent).toBe(
+            'Next card: expected +0.1 · Miss 9% · Ability 1 27%'
+        )
+    })
+
+    it('shows the odds of the next card before a draw in the app, and not once drawn', async () => {
+        const user = await start(['Lydana'])
+        await addDraugr(user)
+        await user.click(screen.getByRole('button', { name: 'Draw in the app' }))
+        await resolveCombat(user, 1)
+        vi.spyOn(Math, 'random').mockReturnValue(0)
+        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        expect(odds('Draugr').textContent).toBe(
+            'Next card: expected +0.3 · Miss 8% · Ability 1 25%'
+        )
+        await user.click(strike('Draugr').getByRole('button', { name: 'Draw the attack card' }))
+        expect(strike('Draugr').queryByText(/^Next card:/)).toBeNull()
+        await user.click(strike('Draugr').getByRole('button', { name: 'Cancel' }))
+        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        expect(strike('Draugr').queryByText(/^Next card:/)).toBeNull()
     })
 
     it('keeps a drawn card through a reload', async () => {
