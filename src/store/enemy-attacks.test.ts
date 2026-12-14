@@ -208,6 +208,25 @@ describe('enemy attacks in the reducer', () => {
         expect(enemiesOf(undone)[0]?.attacks).toBeUndefined()
     })
 
+    it('refuses a hero attack by a defeated hero or a hero out of that combat (R p.27)', () => {
+        const { state, id, hero, other } = inCombat()
+        const heroAttack = (from: AppData, characterId: string) =>
+            reducer(from, {
+                type: 'enemy/attack',
+                campaignId: id,
+                combatId: 'c1',
+                enemyId: enemyId(from),
+                characterId,
+                total: 4
+            })
+        expect(enemiesOf(heroAttack(state, other.id))[0]?.damage).toBe(2)
+        expect(heroAttack(state, 'nobody')).toBe(state)
+        let down = enemyAttack(state, id, hero.id, 'plus3', 0)
+        down = enemyAttack(down, id, hero.id, 'plus2', 0, 1)
+        expect(heroAttack(down, hero.id)).toBe(down)
+        expect(enemiesOf(heroAttack(down, other.id))[0]?.damage).toBe(2)
+    })
+
     it('gives the XP of Enemies defeated to a defeated hero too (R p.27)', () => {
         const { state, id, hero, other } = inCombat()
         let next = enemyAttack(state, id, hero.id, 'plus3', 0)

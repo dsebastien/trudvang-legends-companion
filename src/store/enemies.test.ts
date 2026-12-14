@@ -82,6 +82,7 @@ const attack = (state: AppData, id: string, total: number, index = 0) =>
         campaignId: id,
         combatId: 'c1',
         enemyId: enemyId(state, index),
+        characterId: campaignOf(state).combats[0]?.heroes[0]?.characterId ?? '',
         total
     })
 
