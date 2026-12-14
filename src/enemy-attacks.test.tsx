@@ -153,6 +153,28 @@ describe('enemy attacks', () => {
         expect(heroHealth('Lydana')).toBe(8)
     })
 
+    it('keeps the form open with a message when the deck no longer holds the card', async () => {
+        const user = await start(['Lydana'])
+        await addDraugr(user)
+        await resolveCombat(user, 1)
+        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        await user.click(strike('Draugr').getByRole('button', { name: '+2' }))
+        // The only +2 leaves the deck while the form is open.
+        await user.click(screen.getByRole('button', { name: 'Record +2' }))
+        await user.click(strike('Draugr').getByRole('button', { name: 'Resolve the attack' }))
+        expect(
+            strike('Draugr').getByText(
+                'The deck changed: no +2 card is left. Tap the card you revealed.'
+            )
+        ).toBeVisible()
+        expect(heroHealth('Lydana')).toBe(8)
+        // Another card clears the message, and the attack applies.
+        await user.click(strike('Draugr').getByRole('button', { name: '+1' }))
+        expect(strike('Draugr').queryByText(/The deck changed/)).toBeNull()
+        await user.click(strike('Draugr').getByRole('button', { name: 'Resolve the attack' }))
+        expect(heroHealth('Lydana')).toBe(4)
+    })
+
     it('draws the card in the app in "Draw in the app" mode', async () => {
         const user = await start(['Lydana'])
         await addDraugr(user)
