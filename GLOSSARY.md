@@ -168,6 +168,10 @@ _Avoid_: Monster, mob
 The stats that the players type once for one type of enemy, from its Enemy card or its Point of Interest: name, health, attack, defense, the words of Ability 1 and Ability 2, and the Boss and Elite flags. Each enemy of a combat is of one kind.
 _Avoid_: Enemy type (the rulebook uses it for regular, Elite, NPC and Boss)
 
+**Enemies still on the map**:
+The enemies that survived a combat, with their damage. They stay in their region and fight in a later combat there.
+_Avoid_: Survivors list, enemy pool
+
 **Damage token**:
 A token that tracks the health an enemy lost: 1 token for each health lost.
 _Avoid_: Wound, hit
