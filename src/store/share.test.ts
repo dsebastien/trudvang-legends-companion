@@ -3,7 +3,11 @@ import { CharacterName, RuneType } from '../enums'
 import { charMap, DEFAULT_CHARACTERS } from '../k'
 import { characterFromTemplate, createCampaign } from '../domain/campaign'
 import { emptyLuck } from '../domain/luck'
+import { expectEqualApartFromIds, formatOneLink, idsOf } from '../test/share-links'
+import { everyFeatureCampaign } from '../test/every-feature-campaign'
 import type { Campaign } from '../types'
+import formatOneFixture from './fixtures/share-format-1.txt?raw'
+import formatTwoFixture from './fixtures/share-format-2.txt?raw'
 import { reducer } from './reducer'
 import { decodeShare, encodeShare, parseShared, shareUrl } from './share'
 
@@ -33,8 +37,12 @@ const played = (): Campaign => {
     return result
 }
 
-/** Builds a payload of the share format from raw bytes, to forge damaged links. */
-const payloadOf = async (bytes: Uint8Array<ArrayBuffer>, format: CompressionFormat = 'deflate') => {
+/** Builds a payload of the share format from raw bytes, to forge damaged links and old links. */
+const payloadOf = async (
+    bytes: Uint8Array<ArrayBuffer>,
+    format: CompressionFormat = 'deflate',
+    version = '1.'
+) => {
     const compressed = new Uint8Array(
         await new Response(
             new Response(bytes).body?.pipeThrough(new CompressionStream(format)) ?? null
@@ -42,26 +50,109 @@ const payloadOf = async (bytes: Uint8Array<ArrayBuffer>, format: CompressionForm
     )
     let binary = ''
     for (const byte of compressed) binary += String.fromCharCode(byte)
-    return `1.${btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`
+    return `${version}${btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`
 }
 
 const share = async (campaign: Campaign, existingIds: string[] = []) =>
     parseShared(await decodeShare(await encodeShare(campaign)), existingIds)
+
+/** The campaign as a link shares it, without the draw logs and the undo steps. */
+const sharedPart = (campaign: Campaign): Campaign => ({
+    ...campaign,
+    undo: [],
+    characters: campaign.characters.map((hero) => ({ ...hero, log: [] }))
+})
+
+/** A link of format 1 opened today. */
+const shareOld = async (campaign: Campaign, existingIds: string[] = []) =>
+    parseShared(await decodeShare(await formatOneLink(campaign)), existingIds)
 
 describe('share link', () => {
     afterEach(() => {
         vi.unstubAllGlobals()
     })
 
-    it('a shared campaign imports equal to the original, without the draw logs and undo steps', async () => {
+    it('a shared campaign imports equal to the original apart from ids, without the draw logs and undo steps', async () => {
         const campaign = played()
         expect(campaign.characters.every((hero) => hero.log.length > 0)).toBe(true)
         expect(campaign.undo.length).toBeGreaterThan(0)
-        expect(await share(campaign)).toEqual({
-            ...campaign,
-            undo: [],
-            characters: campaign.characters.map((hero) => ({ ...hero, log: [] }))
-        })
+        expectEqualApartFromIds(await share(campaign), sharedPart(campaign))
+        // A link of format 1 keeps the ids.
+        expect(await shareOld(campaign)).toEqual(sharedPart(campaign))
+    })
+
+    it('a campaign with every feature imports equal to the original apart from ids', async () => {
+        const campaign = everyFeatureCampaign()
+        const payload = await encodeShare(campaign)
+        expect(payload).toMatch(/^2\./)
+        const imported = parseShared(await decodeShare(payload), [])
+        // Equal to the import of the format 1 link of the same campaign, apart from ids. (The
+        // import, of both formats, also turns the empty bag of a hero in a party test from
+        // mode "test" to no mode: this campaign is not equal to its share as it is.)
+        expectEqualApartFromIds(imported, await shareOld(campaign))
+    })
+
+    it('two opens of the same link give different ids, so both can live on one device', async () => {
+        const payload = await encodeShare(everyFeatureCampaign())
+        const first = parseShared(await decodeShare(payload), [])
+        const second = parseShared(await decodeShare(payload), [first.id])
+        const ids = new Set(idsOf(first))
+        expect(idsOf(second).some((id) => ids.has(id))).toBe(false)
+        expect(second.id).not.toBe(first.id)
+        expect(second.name).toBe(`${first.name} (imported)`)
+    })
+
+    it('opens a link of format 1 made before format 2 (fixture)', async () => {
+        const payload = formatOneFixture.trim()
+        expect(payload).toMatch(/^1\./)
+        const imported = parseShared(await decodeShare(payload), [])
+        expect(imported.name).toBe('Every feature ~ of the app')
+        expect(imported.characters.map((hero) => hero.name)).toEqual([
+            'Lydana',
+            'Volgr',
+            'Vorkal',
+            'Ulf',
+            'Maelling'
+        ])
+        expect(imported.combats[0]?.enemies).toHaveLength(2)
+        expect(imported.enemiesOnMap).toHaveLength(1)
+        expect(imported.partyTests).toHaveLength(1)
+        expect(imported.characters[2]?.humTokens).toBe(3)
+        expect(imported.characters[3]?.guards).toEqual([
+            { health: 0, exhausted: true },
+            { health: 4, exhausted: true }
+        ])
+        // The same campaign in format 2 imports equal to it, apart from ids.
+        expectEqualApartFromIds(
+            parseShared(await decodeShare(await encodeShare(imported)), []),
+            imported
+        )
+    })
+
+    it('opens a link of format 2 made by the first version of format 2 (fixture)', async () => {
+        const payload = formatTwoFixture.trim()
+        expect(payload).toMatch(/^2\./)
+        const fromFormat1 = parseShared(await decodeShare(formatOneFixture.trim()), [])
+        expectEqualApartFromIds(parseShared(await decodeShare(payload), []), fromFormat1)
+    })
+
+    it('a format 2 link is at least 30% shorter than the format 1 link', async () => {
+        const campaign = everyFeatureCampaign()
+        const format2 = await encodeShare(campaign)
+        const format1 = await formatOneLink(campaign)
+        expect(format2.length).toBeLessThan(format1.length * 0.7)
+    })
+
+    it('keeps a text equal to an id of the campaign: such a link stays in format 1', async () => {
+        const campaign = everyFeatureCampaign()
+        const [first, ...rest] = campaign.characters
+        if (!first) throw new Error('No hero')
+        const itemId = first.items[0]?.id ?? first.titles[0]?.id ?? ''
+        expect(itemId).not.toBe('')
+        const odd = { ...campaign, characters: [{ ...first, notes: itemId }, ...rest] }
+        const payload = await encodeShare(odd)
+        expect(payload).toMatch(/^1\./)
+        expect(parseShared(await decodeShare(payload), [])).toEqual(await shareOld(odd))
     })
 
     it('a shared campaign with a Demon Hunter hero keeps the class', async () => {
@@ -88,7 +179,7 @@ describe('share link', () => {
             ...campaign,
             characters: [{ ...first, name: 'Hjalamr', template: 'Hjalamr' }, ...rest]
         } as unknown as Campaign
-        const [hero, ...others] = (await share(old)).characters
+        const [hero, ...others] = (await shareOld(old)).characters
         expect(hero).toEqual({
             ...first,
             name: 'Hjalmar',
@@ -109,7 +200,7 @@ describe('share link', () => {
         // A link made before Hum tokens: no Hum token field on the hero.
         const { humTokens: _hum, ...before } = hero
         const old = { ...campaign, characters: [before] } as unknown as Campaign
-        expect((await share(old)).characters[0]).toEqual({ ...hero, humTokens: 0 })
+        expect((await shareOld(old)).characters[0]).toEqual({ ...hero, humTokens: 0 })
     })
 
     it('keeps the guards of a Warlord, and opens an old link with 2 guards at 5', async () => {
@@ -127,7 +218,7 @@ describe('share link', () => {
         // A link made before guards: no guard field on the hero.
         const { guards: _guards, ...before } = hero
         const old = { ...campaign, characters: [before] } as unknown as Campaign
-        expect((await share(old)).characters[0]).toEqual(hero)
+        expect((await shareOld(old)).characters[0]).toEqual(hero)
         expect(hero.guards).toEqual([
             { health: 5, exhausted: false },
             { health: 5, exhausted: false }
@@ -144,7 +235,7 @@ describe('share link', () => {
     })
 
     it('makes a payload of URL-safe characters only, with a format version', async () => {
-        expect(await encodeShare(played())).toMatch(/^1\.[A-Za-z0-9_-]+$/)
+        expect(await encodeShare(played())).toMatch(/^2\.[A-Za-z0-9_-]+$/)
     })
 
     it('gives a new id and name to a campaign whose id is in use, as a JSON import does', async () => {
@@ -181,9 +272,35 @@ describe('share link', () => {
             await expect(decodeShare(payload)).rejects.toThrow(damaged)
         })
 
+        it('a truncated link of format 1', async () => {
+            const payload = formatOneFixture.trim()
+            await expect(decodeShare(payload.slice(0, -12))).rejects.toThrow(damaged)
+        })
+
         it('data after the end of the compressed campaign', async () => {
             const payload = await encodeShare(played())
             await expect(decodeShare(`${payload}AAAA`)).rejects.toThrow(damaged)
+            await expect(decodeShare(`${formatOneFixture.trim()}AAAA`)).rejects.toThrow(damaged)
+        })
+
+        it('a link with a changed character (the checksum of deflate)', async () => {
+            const payload = await encodeShare(everyFeatureCampaign())
+            const middle = Math.floor(payload.length / 2)
+            const changed = `${payload.slice(0, middle)}${payload[middle] === 'A' ? 'B' : 'A'}${payload.slice(middle + 1)}`
+            await expect(decodeShare(changed)).rejects.toThrow(damaged)
+        })
+
+        it('a link of format 2 that is not JSON', async () => {
+            const payload = await payloadOf(new TextEncoder().encode('{nope'), 'deflate', '2.')
+            await expect(decodeShare(payload)).rejects.toThrow(damaged)
+        })
+
+        it('a link of format 2 whose ids unpack to more than the limit', async () => {
+            // 300,000 id tokens: 1.5 MB packed, under the limit; 11 MB with fresh ids.
+            const tokens = new TextEncoder().encode(`[${Array(300_000).fill('"~0"').join(',')}]`)
+            const payload = await payloadOf(tokens, 'deflate', '2.')
+            expect(payload.length).toBeLessThan(20_000)
+            await expect(decodeShare(payload)).rejects.toThrow(damaged)
         })
 
         it('text that is not UTF-8', async () => {
@@ -192,11 +309,18 @@ describe('share link', () => {
             ).rejects.toThrow(damaged)
         })
 
-        it('a payload that unpacks to more than the limit (a compression bomb)', async () => {
-            const bomb = await payloadOf(new Uint8Array(3 * 1024 * 1024).fill(32))
-            expect(bomb.length).toBeLessThan(10_000)
-            await expect(decodeShare(bomb)).rejects.toThrow(damaged)
-        })
+        it.each(['1.', '2.'])(
+            'a payload of format %s that unpacks to more than the limit (a compression bomb)',
+            async (version) => {
+                const bomb = await payloadOf(
+                    new Uint8Array(3 * 1024 * 1024).fill(32),
+                    'deflate',
+                    version
+                )
+                expect(bomb.length).toBeLessThan(10_000)
+                await expect(decodeShare(bomb)).rejects.toThrow(damaged)
+            }
+        )
 
         it('a compression bomb stops being unpacked at the limit, not at its end', async () => {
             // A stand-in with the backpressure of the standard (a TransformStream): each input byte
@@ -221,16 +345,22 @@ describe('share link', () => {
             expect(consumed).toBeLessThan(4096)
         })
 
-        it('a payload longer than any real link, refused before any decompression', async () => {
-            const decompress = vi.spyOn(globalThis, 'DecompressionStream')
-            const payload = await encodeShare(played())
-            await expect(
-                decodeShare(`${payload}${'A'.repeat(20_001 - payload.length)}`)
-            ).rejects.toThrow(damaged)
-            expect(decompress).not.toHaveBeenCalled()
-            await expect(decodeShare(payload)).resolves.toContain('Winter of Giants')
-            expect(decompress).toHaveBeenCalledTimes(1)
-        })
+        it.each([
+            ['2', () => encodeShare(played())],
+            ['1', () => formatOneLink(played())]
+        ])(
+            'a payload of format %s longer than any real link, refused before any decompression',
+            async (_format, encode) => {
+                const payload = await encode()
+                const decompress = vi.spyOn(globalThis, 'DecompressionStream')
+                await expect(
+                    decodeShare(`${payload}${'A'.repeat(20_001 - payload.length)}`)
+                ).rejects.toThrow(damaged)
+                expect(decompress).not.toHaveBeenCalled()
+                await expect(decodeShare(payload)).resolves.toContain('Winter of Giants')
+                expect(decompress).toHaveBeenCalledTimes(1)
+            }
+        )
 
         it('a __proto__ key does not reach the prototype of objects', async () => {
             const raw = await decodeShare(
@@ -238,6 +368,23 @@ describe('share link', () => {
                     new TextEncoder().encode(
                         '{"__proto__":{"polluted":true},"name":"Proto","characters":[]}'
                     )
+                )
+            )
+            const campaign = parseShared(raw, [])
+            expect(campaign.name).toBe('Proto')
+            expect(({} as Record<string, unknown>)['polluted']).toBeUndefined()
+            expect(Object.getPrototypeOf(campaign)).toBe(Object.prototype)
+        })
+
+        it('a __proto__ key of a link of format 2 does not reach the prototype of objects', async () => {
+            const raw = await decodeShare(
+                await payloadOf(
+                    new TextEncoder().encode(
+                        // Long keys stay long in format 2.
+                        '{"__proto__":{"polluted":true},"name":"Proto","characters":[]}'
+                    ),
+                    'deflate',
+                    '2.'
                 )
             )
             const campaign = parseShared(raw, [])

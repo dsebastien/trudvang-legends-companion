@@ -5,6 +5,7 @@ import type { EnemyKindInput } from '../domain/enemies'
 import type { AppData, Campaign, Enemy } from '../types'
 import { reducer, type Action } from './reducer'
 import { decodeShare, encodeShare, parseShared } from './share'
+import { formatOneLink, withoutIds } from '../test/share-links'
 import { exportFile, loadAppData, parseImport, saveAppData, STORAGE_KEY } from './storage'
 
 const draugr: EnemyKindInput = {
@@ -421,10 +422,15 @@ describe('enemies in the saved data', () => {
         const campaign = campaignOf(state)
         const open = async (shared: Campaign) =>
             parseShared(await decodeShare(await encodeShare(shared)), [])
-        const opened = await open(campaign)
-        expect(opened.enemyKinds).toEqual(campaign.enemyKinds)
-        expect(opened.combats[0]?.enemies).toEqual(enemiesOf(state))
-        const before = await open(old(campaign) as Campaign)
+        // A share link gives fresh ids (ADR 0003).
+        const opened = withoutIds(await open(campaign))
+        expect(opened.enemyKinds).toEqual(withoutIds(campaign).enemyKinds)
+        expect(opened.combats[0]?.enemies).toEqual(withoutIds(campaign).combats[0]?.enemies)
+        expect(opened.combats[0]?.enemies).toHaveLength(enemiesOf(state).length)
+        const before = parseShared(
+            await decodeShare(await formatOneLink(old(campaign) as Campaign)),
+            []
+        )
         expect(before.enemyKinds).toEqual([])
         expect(before.combats[0]?.enemies).toBeUndefined()
     })

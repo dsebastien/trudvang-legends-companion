@@ -7,6 +7,7 @@ import { isBagConsistent } from '../domain/bag'
 import type { AppData, Campaign } from '../types'
 import { reducer } from './reducer'
 import { decodeShare, encodeShare, parseShared } from './share'
+import { withoutIds } from '../test/share-links'
 import { exportFile, parseImport, STORAGE_KEY, loadAppData } from './storage'
 
 const setup = () => {
@@ -205,6 +206,12 @@ describe('titles in saves, exports and share links', () => {
         const payload = await encodeShare(campaign)
         const raw = await decodeShare(payload.replace(/^.*\//, ''))
         const shared: Campaign = parseShared(raw, [])
-        expect(shared.characters[0]?.titles).toEqual(campaign.characters[0]?.titles)
+        // A share link gives fresh ids (ADR 0003).
+        expect(withoutIds(shared).characters[0]?.titles).toEqual(
+            withoutIds(campaign).characters[0]?.titles
+        )
+        expect(shared.characters[0]?.titles).toHaveLength(
+            campaign.characters[0]?.titles.length ?? -1
+        )
     })
 })

@@ -6,6 +6,7 @@ import { healthOf, isDefeated } from '../domain/health'
 import type { AppData, AttackCardKind, Campaign, CampaignCharacter, Enemy } from '../types'
 import { reducer } from './reducer'
 import { decodeShare, encodeShare, parseShared } from './share'
+import { withoutIds } from '../test/share-links'
 import { exportFile, loadAppData, parseImport, saveAppData, STORAGE_KEY } from './storage'
 
 const draugr: EnemyKindInput = {
@@ -266,7 +267,13 @@ describe('enemy attacks in the saved data', () => {
         const [imported] = parseImport(JSON.stringify(exportFile(state.campaigns)), [])
         expect(imported?.combats[0]?.enemies).toEqual(enemiesOf(state))
         const opened = parseShared(await decodeShare(await encodeShare(campaignOf(state))), [])
-        expect(opened.combats[0]?.enemies).toEqual(enemiesOf(state))
+        // A share link gives fresh ids (ADR 0003).
+        expect(withoutIds(opened).combats[0]?.enemies).toEqual(
+            withoutIds(campaignOf(state)).combats[0]?.enemies
+        )
+        expect(opened.combats[0]?.enemies?.map((enemy) => enemy.attacks)).toEqual(
+            enemiesOf(state).map((enemy) => enemy.attacks)
+        )
     })
 
     it('undoes an enemy attack after a reload', () => {
@@ -422,7 +429,12 @@ describe('a card drawn in the app for an enemy attack', () => {
         const [imported] = parseImport(JSON.stringify(exportFile(drawn.campaigns)), [])
         expect(imported?.combats[0]?.enemies).toEqual(enemiesOf(drawn))
         const opened = parseShared(await decodeShare(await encodeShare(campaignOf(drawn))), [])
-        expect(opened.combats[0]?.enemies).toEqual(enemiesOf(drawn))
+        expect(withoutIds(opened).combats[0]?.enemies).toEqual(
+            withoutIds(campaignOf(drawn)).combats[0]?.enemies
+        )
+        expect(opened.combats[0]?.enemies?.map((enemy) => enemy.pending)).toEqual(
+            enemiesOf(drawn).map((enemy) => enemy.pending)
+        )
         expect(
             campaignOf(undo(loadAppData(), id)).combats[0]?.enemies?.[0]?.pending
         ).toBeUndefined()
