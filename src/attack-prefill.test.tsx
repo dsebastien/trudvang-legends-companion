@@ -138,9 +138,9 @@ const seedMaelling = (): string => {
  * Volgr (active), Maelling and Lydana in one combat against a Draugr (defense 2), after Start
  * resolution. Volgr has Sacrifice and Crush active, Maelling has Quick Shot active; only Volgr's
  * attack token triggers (Deal +1 attack). Lydana stopped with no card. The heroes named in
- * `defeated` have no health left.
+ * `health` have that health left: 0 is defeated.
  */
-const seedParty = (defeated: CharacterName[] = []): string => {
+const seedParty = (health: Partial<Record<CharacterName, number>> = {}): string => {
     const heroes = [CharacterName.Volgr, CharacterName.Maelling, CharacterName.Lydana].map(
         (name) => {
             const template = charMap.get(name)
@@ -213,12 +213,13 @@ const seedParty = (defeated: CharacterName[] = []): string => {
     act({ type: 'combat/stop', campaignId, characterId: maelling })
     act({ type: 'combat/stop', campaignId, characterId: lydana })
     act({ type: 'combat/resolve', campaignId, combatId: 'region' })
-    const out = new Set<string>(defeated)
     data = {
         campaigns: data.campaigns.map((item) => ({
             ...item,
             characters: item.characters.map((hero) =>
-                out.has(hero.name) ? { ...hero, health: 0 } : hero
+                hero.template !== null && health[hero.template] !== undefined
+                    ? { ...hero, health: health[hero.template] ?? null }
+                    : hero
             )
         }))
     }
@@ -361,18 +362,48 @@ describe('attack prefill', () => {
                 kind: 'enemy-damage',
                 characterId: maelling?.id
             })
-            // The form opens again on the active hero.
+            // The form opens again on the last attacker: one attack per hit of a card.
             await user.click(draugr().getByRole('button', { name: 'Attack Draugr' }))
+            expect(draugr().getByRole('radio', { name: 'Maelling' })).toBeChecked()
+            expect(cardNames()).toEqual(['Quick Shot 3 damage'])
+        })
+
+        it('keeps a typed total through a change of attacker', async () => {
+            const user = await open(seedParty())
+            await typeNumber(user, draugr(), 'Attack total', 7)
+            await user.click(draugr().getByRole('radio', { name: 'Maelling' }))
+            // A total typed by hand is the players' own: no card of Volgr filled it.
+            expect(stepperNumber(draugr(), 'Attack total')).toHaveTextContent('7')
+            expect(draugr().getByRole('button', { name: 'Deal 5 damage' })).toBeEnabled()
+        })
+
+        it('goes back to the active hero when the last attacker is defeated', async () => {
+            // Maelling has 1 health left: the enemy attack of the Draugr defeats her.
+            const user = await open(seedParty({ [CharacterName.Maelling]: 1 }))
+            await user.click(draugr().getByRole('radio', { name: 'Maelling' }))
+            await typeNumber(user, draugr(), 'Attack total', 3)
+            await user.click(draugr().getByRole('button', { name: 'Deal 1 damage' }))
+            await user.click(draugr().getByRole('button', { name: 'Draugr attacks' }))
+            const strike = within(draugr().getByRole('form', { name: 'Draugr attacks' }))
+            await user.click(strike.getByRole('radio', { name: 'Maelling' }))
+            await user.click(strike.getByRole('button', { name: '+2' }))
+            await user.click(strike.getByRole('button', { name: 'Resolve the attack' }))
+            expect(
+                loadAppData().campaigns[0]?.characters.find((hero) => hero.name === 'Maelling')
+                    ?.health
+            ).toBe(0)
+            await user.click(draugr().getByRole('button', { name: 'Attack Draugr' }))
+            expect(chips()).toEqual(['Volgr', 'Lydana'])
             expect(draugr().getByRole('radio', { name: 'Volgr' })).toBeChecked()
         })
 
         it('leaves out a defeated hero', async () => {
-            await open(seedParty([CharacterName.Lydana]))
+            await open(seedParty({ [CharacterName.Lydana]: 0 }))
             expect(chips()).toEqual(['Volgr', 'Maelling'])
         })
 
         it('shows no choice with a single possible attacker', async () => {
-            await open(seedParty([CharacterName.Maelling, CharacterName.Lydana]))
+            await open(seedParty({ [CharacterName.Maelling]: 0, [CharacterName.Lydana]: 0 }))
             expect(attackers()).toBeNull()
             expect(cardNames()).toEqual([
                 'Sacrifice 2 damage per health lost, up to 3',
@@ -381,7 +412,7 @@ describe('attack prefill', () => {
         })
 
         it('lets another hero attack when the active hero is defeated', async () => {
-            await open(seedParty([CharacterName.Volgr, CharacterName.Lydana]))
+            await open(seedParty({ [CharacterName.Volgr]: 0, [CharacterName.Lydana]: 0 }))
             expect(attackers()).toBeNull()
             expect(cardNames()).toEqual(['Quick Shot 3 damage'])
             expect(draugr().getByText(/Set the attack total of Maelling/)).toBeInTheDocument()
