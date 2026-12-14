@@ -256,6 +256,59 @@ const enemiesCombat = (): Table => {
 }
 
 /**
+ * Volgr alone against 2 Draugr (health 5, defense 2), after Start resolution. He picked Sacrifice,
+ * Crush and Shield Bash: Water and Earth fill Sacrifice, 2 Fire fill Crush, Shield Bash stays
+ * empty. His positive attack token triggers: Deal +1 attack. "Attack" on a Draugr offers
+ * Sacrifice (2 damage per health lost, total 3) and Crush (4 damage, total 5).
+ */
+const attackPrefillCombat = (): Table => {
+    const table = new Table('Winter of Giants', [hero(Volgr)])
+    const volgr = table.character(Volgr).id
+    addTokens(table, Volgr, [{ aspect: 'attack', side: 'positive' }])
+    table.dispatch({
+        type: 'enemy-kind/add',
+        campaignId: table.campaignId,
+        kind: {
+            name: 'Draugr',
+            health: 5,
+            attack: 3,
+            defense: 2,
+            ability1: 'Fear',
+            ability2: '',
+            boss: false,
+            elite: false
+        }
+    })
+    const [draugr] = table.campaign.enemyKinds
+    if (!draugr) throw new Error('No enemy kind.')
+    const place = (card: FeatCardId, slot: number) =>
+        table.act(Volgr, (ids) => ({
+            type: 'combat/place',
+            ...ids,
+            source: { from: 'toPlace', index: 0 },
+            to: { card, slot }
+        }))
+    table.act(Volgr, (ids) => ({
+        type: 'combat/start',
+        combatId: 'region',
+        ...ids,
+        featModes: { [volgr]: 'pick' },
+        enemies: [{ kindId: draugr.id, count: 2 }]
+    }))
+    for (const card of ['hero-1', 'class-0', 'hero-0'] as const)
+        table.act(Volgr, (ids) => ({ type: 'combat/pick-feat', ...ids, card }))
+    table.placeGroup(Volgr, [Water, Earth, Fire])
+    place('hero-1', 0)
+    place('hero-1', 1)
+    place('class-0', 0)
+    table.placeGroup(Volgr, [Fire, Dark, Dark])
+    place('class-0', 1)
+    return table
+        .act(Volgr, (ids) => ({ type: 'combat/stop', ...ids }))
+        .dispatch({ type: 'combat/resolve', campaignId: table.campaignId, combatId: 'region' })
+}
+
+/**
  * Health and Chronicle points: Volgr (max health 11) lost 2 health and has 3 Chronicle points,
  * Lydana (max health 8) is defeated, Maelling is at max health, and the custom hero Ulf has no max
  * health yet. Volgr is active.
@@ -705,6 +758,11 @@ export const SCENARIOS: Record<string, Scenario> = {
             hit(chief.id, 12)
             return table.state()
         }
+    },
+    'combat-attack-prefill': {
+        description:
+            'Volgr after Start resolution against 2 Draugr, Sacrifice and Crush active, attack +1: "Attack" offers both cards (use --click "Attack Draugr 1").',
+        build: () => attackPrefillCombat().state()
     },
     'share-campaign': {
         description:

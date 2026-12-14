@@ -9,6 +9,8 @@ import {
 } from '../../src/domain/progress'
 import { healthOf, isDefeated, maxHealthOf } from '../../src/domain/health'
 import { itemView } from '../../src/domain/items'
+import { attackPrefills } from '../../src/domain/attack-prefill'
+import { featCardView } from '../../src/domain/feat-deck'
 import { parseAppData } from '../../src/store/storage'
 import { encodeShare, shareUrl } from '../../src/store/share'
 import { CharacterName, RuneType } from '../../src/enums'
@@ -318,6 +320,31 @@ describe('UI snapshot scenarios', () => {
             [5, true],
             [0, true],
             [8, true]
+        ])
+    })
+
+    it('combat-attack-prefill: Volgr after resolution, Sacrifice and Crush active, attack +1', () => {
+        const campaign = onlyCampaign('combat-attack-prefill')
+        const [combat] = campaign.combats
+        const [planning] = combat?.heroes ?? []
+        const volgr = campaign.characters[0]
+        if (!combat || !planning || !volgr) throw new Error('No combat')
+        expect(planning.featCards).toEqual(['hero-1', 'class-0', 'hero-0'])
+        const hand = planning.featCards.map((card) =>
+            featCardView(card, volgr.progress, volgr.template)
+        )
+        expect(
+            attackPrefills(planning, hand, combat.resolution?.[0]?.statuses).map((prefill) => [
+                prefill.name,
+                prefill.total
+            ])
+        ).toEqual([
+            ['Sacrifice', 3],
+            ['Crush', 5]
+        ])
+        expect(combat.enemies?.map((enemy) => [enemy.damage, enemy.defeated])).toEqual([
+            [0, false],
+            [0, false]
         ])
     })
 
