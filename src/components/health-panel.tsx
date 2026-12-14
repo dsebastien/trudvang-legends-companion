@@ -22,7 +22,10 @@ import Counter from './track-counter'
 type Props = {
     campaignId: string
     character: CampaignCharacter
-    /** True while the setup card shows: it asks for the max health, so this panel does not. */
+    /**
+     * True while the setup card shows: it asks for the max health, so this panel has no button
+     * for it. Without the card, the max health is known and the panel offers to change it.
+     */
     setupShown?: boolean
 }
 
@@ -54,7 +57,7 @@ const HealthPanel = ({ campaignId, character, setupShown = false }: Props) => {
     })
 
     const openForm = () => {
-        setTyped(max === null ? '' : String(max))
+        setTyped(String(max))
         setEditing(true)
         focusNext.current = 'input'
     }
@@ -115,14 +118,14 @@ const HealthPanel = ({ campaignId, character, setupShown = false }: Props) => {
                         </button>
                     </>
                 )}
-                {!editing && !setupShown && (
+                {!editing && !setupShown && max !== null && (
                     <button
                         ref={toggle}
                         type='button'
-                        className={`button button-small ${max === null ? 'button-secondary' : 'button-quiet'}`}
+                        className='button button-small button-quiet'
                         onClick={openForm}
                     >
-                        {max === null ? 'Set max health' : 'Change max health'}
+                        Change max health
                     </button>
                 )}
                 {editing && (
