@@ -176,14 +176,14 @@ _Avoid_: Wound, hit
 The attack of a hero for one Attack, after its feats and statuses. The enemy takes the attack total minus its defense as damage.
 
 **Enemy attack**:
-The attack of one enemy on the heroes in resolution. A non-Boss enemy makes 1 per combat. The players choose the defending hero; the enemy attack card gives the modifier and may trigger an ability. The defending hero loses the attack plus the modifier minus the defense of the hero, at least 0.
+The attack of one enemy on the heroes in resolution. A non-Boss enemy makes 1 per combat, a Boss 1 per hero in the game. The players choose the defending hero; the enemy attack card gives the modifier and may trigger an ability. The defending hero loses the attack plus the modifier minus the defense of the hero, at least 0.
 
 **Defending hero**:
 The hero who defends one enemy attack, chosen by the players among the heroes of the combat who are not defeated. Blocks and defense statuses give the defense of the hero.
 _Avoid_: Target, tank
 
 **Boss**:
-An enemy with the Boss keyword. Its health is multiplied by the number of heroes in the game, and it attacks once per hero.
+An enemy with the Boss keyword. Its health is multiplied by the number of heroes in the game, and it attacks once per hero. The heroes in the game are the heroes of the campaign.
 
 **Elite enemy**:
 A stronger version of a regular enemy, marked with an Elite token, with stats from a Point of Interest.
