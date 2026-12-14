@@ -331,3 +331,142 @@ describe('enemy attacks in the saved data', () => {
         ])
     })
 })
+
+describe('a card drawn in the app for an enemy attack', () => {
+    beforeEach(() => {
+        localStorage.clear()
+    })
+
+    /** The combat in resolution with the deck in "Draw in the app". */
+    const drawMode = () => {
+        const base = inCombat()
+        const state = reducer(base.state, {
+            type: 'attack-deck/mode',
+            campaignId: base.id,
+            mode: 'draw'
+        })
+        return { ...base, state }
+    }
+
+    const draw = (state: AppData, id: string, card: AttackCardKind, index = 0) =>
+        reducer(state, {
+            type: 'enemy/draw-card',
+            campaignId: id,
+            combatId: 'c1',
+            enemyId: enemyId(state, index),
+            card
+        })
+
+    it('takes the card from the deck and keeps it on the enemy, as one undo step', () => {
+        const { state, id } = drawMode()
+        const drawn = draw(state, id, 'plus1')
+        expect(enemiesOf(drawn)[0]?.pending).toBe('plus1')
+        expect(campaignOf(drawn).attackDeck.revealed).toEqual(['plus1'])
+        expect(campaignOf(drawn).undo.at(-1)?.kind).toBe('enemy-card')
+        expect(campaignOf(drawn).undo).toHaveLength(campaignOf(state).undo.length + 1)
+        const undone = undo(drawn, id)
+        expect(enemiesOf(undone)[0]?.pending).toBeUndefined()
+        expect(campaignOf(undone).attackDeck).toEqual(campaignOf(state).attackDeck)
+    })
+
+    it('draws no other card for that enemy until its attack is resolved', () => {
+        const { state, id } = drawMode()
+        const drawn = draw(state, id, 'plus1')
+        expect(draw(drawn, id, 'zero')).toBe(drawn)
+        expect(enemiesOf(draw(drawn, id, 'zero', 1))[1]?.pending).toBe('zero')
+    })
+
+    it('draws only in resolution, in "Draw in the app", a card the deck holds', () => {
+        const planning = inCombat(false)
+        const inPlanning = reducer(planning.state, {
+            type: 'attack-deck/mode',
+            campaignId: planning.id,
+            mode: 'draw'
+        })
+        expect(draw(inPlanning, planning.id, 'plus1')).toBe(inPlanning)
+        const record = inCombat()
+        expect(draw(record.state, record.id, 'plus1')).toBe(record.state)
+        const { state, id } = drawMode()
+        const once = draw(state, id, 'plus2')
+        expect(draw(once, id, 'plus2', 1)).toBe(once)
+    })
+
+    it('reshuffles the deck at the draw of a +3 or a Miss (R p.17)', () => {
+        const { state, id } = drawMode()
+        const drawn = draw(state, id, 'miss')
+        expect(enemiesOf(drawn)[0]?.pending).toBe('miss')
+        expect(campaignOf(drawn).attackDeck).toMatchObject({ revealed: [], reshuffledBy: 'miss' })
+    })
+
+    it('resolves the attack with the drawn card, with no new card from the deck', () => {
+        const { state, id, hero } = drawMode()
+        const drawn = draw(state, id, 'plus1')
+        expect(enemyAttack(drawn, id, hero.id, 'zero', 0)).toBe(drawn)
+        const resolved = enemyAttack(drawn, id, hero.id, 'plus1', 2)
+        // Attack 3 + 1 against defense 2: Lydana loses 2 health.
+        expect(healthOf(heroOf(resolved, hero.id))).toBe(6)
+        expect(campaignOf(resolved).attackDeck).toEqual(campaignOf(drawn).attackDeck)
+        expect(enemiesOf(resolved)[0]).toMatchObject({ attacks: 1 })
+        expect(enemiesOf(resolved)[0]?.pending).toBeUndefined()
+        // The resolution is its own undo step: the card stays drawn.
+        const undone = undo(resolved, id)
+        expect(enemiesOf(undone)[0]?.pending).toBe('plus1')
+        expect(healthOf(heroOf(undone, hero.id))).toBe(8)
+    })
+
+    it('keeps the drawn card through a save, a load, an export and a share link', async () => {
+        const { state, id } = drawMode()
+        const drawn = draw(state, id, 'plus1')
+        saveAppData(drawn)
+        expect(campaignOf(loadAppData()).combats[0]?.enemies).toEqual(enemiesOf(drawn))
+        const [imported] = parseImport(JSON.stringify(exportFile(drawn.campaigns)), [])
+        expect(imported?.combats[0]?.enemies).toEqual(enemiesOf(drawn))
+        const opened = parseShared(await decodeShare(await encodeShare(campaignOf(drawn))), [])
+        expect(opened.combats[0]?.enemies).toEqual(enemiesOf(drawn))
+        expect(
+            campaignOf(undo(loadAppData(), id)).combats[0]?.enemies?.[0]?.pending
+        ).toBeUndefined()
+    })
+
+    it('drops a drawn card that is not a card of the deck, or on a defeated enemy', () => {
+        const { state } = drawMode()
+        const campaign = campaignOf(state)
+        const [combat] = campaign.combats
+        const kindId = campaign.enemyKinds[0]?.id ?? ''
+        if (!combat) throw new Error('No combat')
+        const enemy = (id: string, pending: unknown, defeated = false) => ({
+            id,
+            kindId,
+            damage: 0,
+            defeated,
+            pending
+        })
+        const [imported] = parseImport(
+            JSON.stringify({
+                campaigns: [
+                    {
+                        ...campaign,
+                        combats: [
+                            {
+                                ...combat,
+                                enemies: [
+                                    enemy('a', 'plus1'),
+                                    enemy('b', 'plus4'),
+                                    enemy('c', 3),
+                                    enemy('d', 'zero', true)
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }),
+            []
+        )
+        expect(imported?.combats[0]?.enemies?.map((item) => item.pending)).toEqual([
+            'plus1',
+            undefined,
+            undefined,
+            undefined
+        ])
+    })
+})

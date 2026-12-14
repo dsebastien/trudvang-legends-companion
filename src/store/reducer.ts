@@ -33,9 +33,11 @@ import { isUntouchedAttackDeck, revealAttackCard, shuffleAttackDeck } from '../d
 import {
     canAttack,
     enemyAttackBlock,
+    enemyDrawBlock,
     healthLoss,
     isValidDefense,
-    recordEnemyAttack
+    recordEnemyAttack,
+    withPendingCard
 } from '../domain/enemy-attacks'
 import {
     combatsAfterKindEdit,
@@ -248,6 +250,18 @@ export type Action =
           card: AttackCardKind
           /** The total defense of the hero: Blocks and defense statuses. */
           defense: number
+      }
+    /**
+     * "Draw the attack card" for the next attack of an enemy, in "Draw in the app" mode: the card
+     * drawn at random outside the reducer, among the cards left. It stays on the enemy until its
+     * attack is resolved.
+     */
+    | {
+          type: 'enemy/draw-card'
+          campaignId: string
+          combatId: string
+          enemyId: string
+          card: AttackCardKind
       }
     | { type: 'campaign/journal'; campaignId: string; journal: Journal }
     | {
@@ -629,9 +643,36 @@ const withEnemyAttack = (
         ...campaign,
         characters: campaign.characters.map((item) => (item === defender ? hero : item)),
         combats: campaign.combats.map((item) => (item === combat ? changed : item)),
-        attackDeck: revealAttackCard(campaign.attackDeck, action.card),
+        // A card drawn in the app already left the deck at the draw.
+        attackDeck:
+            view.enemy.pending === undefined
+                ? revealAttackCard(campaign.attackDeck, action.card)
+                : campaign.attackDeck,
         undo: trimUndo([...campaign.undo, entry])
     }
+}
+
+/**
+ * "Draw the attack card" in "Draw in the app" mode: the card drawn at random outside the reducer
+ * leaves the deck at once, a +3 or a Miss reshuffling it then (R p.17), and stays on the enemy
+ * until its attack is resolved. One undo step keeps the deck and the combats before the draw.
+ */
+const withDrawnCard = (
+    campaign: Campaign,
+    action: Extract<Action, { type: 'enemy/draw-card' }>
+): Campaign => {
+    if (campaign.attackDeck.mode !== 'draw') return campaign
+    if (enemyDrawBlock(campaign, action, action.card) !== null) return campaign
+    const next = withEnemy(campaign, 'enemy-card', action.combatId, action.enemyId, (enemy) =>
+        withPendingCard(enemy, action.card)
+    )
+    if (next === campaign) return campaign
+    const last = next.undo.at(-1)
+    const undo =
+        last && next.undo !== campaign.undo
+            ? [...next.undo.slice(0, -1), { ...last, attackDeck: campaign.attackDeck }]
+            : next.undo
+    return { ...next, attackDeck: revealAttackCard(campaign.attackDeck, action.card), undo }
 }
 
 /** True when an enemy of the combat still stands: the region is not free. */
@@ -1660,6 +1701,10 @@ export const reducer = (state: AppData, action: Action): AppData => {
         case 'enemy/defeat':
             return updateCampaign(state, action.campaignId, (campaign) =>
                 withEnemy(campaign, 'enemy-defeat', action.combatId, action.enemyId, defeatEnemy)
+            )
+        case 'enemy/draw-card':
+            return updateCampaign(state, action.campaignId, (campaign) =>
+                withDrawnCard(campaign, action)
             )
         case 'enemy/attack-hero':
             if (!isValidDefense(action.defense)) return state
