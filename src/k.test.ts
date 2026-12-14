@@ -121,6 +121,16 @@ describe('roster', () => {
         expect(counts).toEqual({ Water: 2, Wind: 4, Earth: 3, Fire: 1, Dark: 5, Wild: 0 })
     })
 
+    it('gives Agnarbork the starting runes of his hero card (#88)', () => {
+        const counts = Object.fromEntries(
+            (charMap.get(CharacterName.Agnarbork)?.runes ?? []).map((rune) => [
+                rune.type,
+                rune.count
+            ])
+        )
+        expect(counts).toEqual({ Water: 2, Wind: 1, Earth: 4, Fire: 3, Dark: 5, Wild: 0 })
+    })
+
     it('spells Hjalmar right', () => {
         expect(charMap.get(CharacterName.Hjalmar)?.slug).toBe('hjalmar')
         expect(Object.values(CharacterName)).not.toContain('Hjalamr')

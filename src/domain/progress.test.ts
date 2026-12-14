@@ -204,6 +204,23 @@ describe('progress', () => {
             ])
         })
 
+        it('names the Level I feats of Agnarbork and keeps the feats of the Rogue class', () => {
+            const progress = emptyProgress()
+            expect(names(progress, CharacterName.Agnarbork)).toEqual([
+                'Selection',
+                'Weakness Strike',
+                'Resting Mind',
+                'Chamber Dream',
+                'Jump',
+                'Jump',
+                'Great Strike',
+                'Great Strike'
+            ])
+            expect(
+                ultimateCards(progress, CharacterName.Agnarbork).map((card) => card.name)
+            ).toEqual(['Ultimate Uppercut', 'Ultimate Shiv'])
+        })
+
         it('names the Level I feats of Ketil and keeps the feats of the Dimwalker class', () => {
             const progress = emptyProgress()
             expect(names(progress, CharacterName.Ketil)).toEqual([

@@ -464,6 +464,58 @@ const attackPrefillHits = (): Table => {
 }
 
 /**
+ * Agnarbork alone against a Draugr (defense 2), after Start resolution, with 2 negative status
+ * tokens (health, defense) and a positive attack token. Earth and Fire fill Weakness Strike. The
+ * Miss track holds 1 rune: Deal +1 attack triggers. "Attack" offers Weakness Strike: 3 damage,
+ * +2 for the 2 negative tokens, +1: total 6.
+ */
+const attackPrefillTokens = (): Table => {
+    const name = CharacterName.Agnarbork
+    const table = new Table('Winter of Giants', [hero(name)])
+    const agnarbork = table.character(name).id
+    addTokens(table, name, [
+        { aspect: 'health', side: 'negative' },
+        { aspect: 'defense', side: 'negative' },
+        { aspect: 'attack', side: 'positive' }
+    ])
+    table.dispatch({
+        type: 'enemy-kind/add',
+        campaignId: table.campaignId,
+        kind: {
+            name: 'Draugr',
+            health: 5,
+            attack: 3,
+            defense: 2,
+            ability1: 'Fear',
+            ability2: '',
+            boss: false,
+            elite: false
+        }
+    })
+    const [draugr] = table.campaign.enemyKinds
+    if (!draugr) throw new Error('No enemy kind.')
+    table.act(name, (ids) => ({
+        type: 'combat/start',
+        combatId: 'region',
+        ...ids,
+        featModes: { [agnarbork]: 'pick' },
+        enemies: [{ kindId: draugr.id, count: 1 }]
+    }))
+    table.act(name, (ids) => ({ type: 'combat/pick-feat', ...ids, card: 'hero-1' }))
+    table.placeGroup(name, [Earth, Fire, Dark])
+    for (const slot of [0, 1])
+        table.act(name, (ids) => ({
+            type: 'combat/place',
+            ...ids,
+            source: { from: 'toPlace', index: 0 },
+            to: { card: 'hero-1', slot }
+        }))
+    return table
+        .act(name, (ids) => ({ type: 'combat/stop', ...ids }))
+        .dispatch({ type: 'combat/resolve', campaignId: table.campaignId, combatId: 'region' })
+}
+
+/**
  * Snorri alone against a Draugr (defense 2), after Start resolution. Fire and Wind fill
  * Bloodlust, Wind and Fire fill Frenzy Strike. His positive attack token triggers: Deal +1
  * attack. "Attack" offers Bloodlust (total 4) and Frenzy Strike (total 2) with the cost of each
@@ -1149,6 +1201,11 @@ export const SCENARIOS: Record<string, Scenario> = {
         description:
             'Maelling after Start resolution against a Draugr, Quick Shot and Ultimate Multi-Shot active, attack +1: the cost of an Ultimate option and 3 hits (use --click "Attack Draugr").',
         build: () => attackPrefillHits().state()
+    },
+    'combat-attack-prefill-tokens': {
+        description:
+            'Agnarbork after Start resolution against a Draugr, Weakness Strike active, 2 negative status tokens and attack +1: the bonus of Weakness Strike (use --click "Attack Draugr").',
+        build: () => attackPrefillTokens().state()
     },
     'combat-attack-prefill-repeat': {
         description:

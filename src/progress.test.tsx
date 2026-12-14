@@ -28,6 +28,7 @@ const start = async (
         | 'Tolgjar'
         | 'Mell'
         | 'Mordhan'
+        | 'Agnarbork'
         | 'Sigge'
         | 'Morkka'
         | { custom: string } = 'Maelling',
@@ -265,6 +266,29 @@ describe('experience and feats', () => {
         expect(within(frenzy).getByText('Hero · Attack')).toBeInTheDocument()
         expect(slotsOf(frenzy)).toEqual(['Wind', 'Fire or Wind'])
         expect(slotsOf(rowOf('Manipulate'))).toEqual(['Earth or Water', 'Earth or Water'])
+        expect(within(rowOf('Great Strike')).getByText('Rogue · Attack')).toBeInTheDocument()
+    })
+
+    it('shows the hero feats of Agnarbork and the class feats of the Rogue', async () => {
+        await start('Agnarbork')
+        expect(
+            featRows().map(
+                (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+            )
+        ).toEqual([
+            'Selection',
+            'Weakness Strike',
+            'Resting Mind',
+            'Chamber Dream',
+            'Jump',
+            'Jump',
+            'Great Strike',
+            'Great Strike'
+        ])
+        const weakness = rowOf('Weakness Strike')
+        expect(within(weakness).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(weakness)).toEqual(['Earth or Fire', 'Earth or Fire'])
+        expect(slotsOf(rowOf('Chamber Dream'))).toEqual(['Earth', 'Wind'])
         expect(within(rowOf('Great Strike')).getByText('Rogue · Attack')).toBeInTheDocument()
     })
 

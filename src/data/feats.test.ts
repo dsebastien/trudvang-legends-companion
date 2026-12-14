@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 34 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 36 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(34)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(36)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -982,6 +982,127 @@ describe('feat catalog data', () => {
                         '1 Chronicle point: any 2 heroes each discard their rightmost status token'
                     ]
                 }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Agnarbork as on the owner photos (batch 23 on #89)', () => {
+        const agnarbork = heroFeats(CharacterName.Agnarbork)
+        expect(agnarbork.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Selection', 'Selection II', 'Legendary Selection'],
+            ['Weakness Strike', 'Weakness Strike II', 'Legendary Weakness Strike'],
+            ['Resting Mind', 'Resting Mind II', 'Legendary Resting Mind'],
+            ['Chamber Dream', 'Chamber Dream II', 'Legendary Chamber Dream']
+        ])
+        const [selection, weakness, resting, chamber] = agnarbork
+        const selectionSlots = [[Water], [Earth, Water]]
+        expect(selection).toEqual({
+            I: {
+                name: 'Selection',
+                type: 'Skill',
+                slots: selectionSlots,
+                values: {
+                    effects: [
+                        'Gain 1 negative status token of a type you lack',
+                        'Next Attack: Fast'
+                    ]
+                }
+            },
+            II: {
+                name: 'Selection II',
+                type: 'Skill',
+                slots: selectionSlots,
+                values: {
+                    effects: [
+                        'Gain 1 negative status token of a type you lack',
+                        'Next Attack: Fast, +1 damage'
+                    ]
+                }
+            },
+            Legendary: {
+                name: 'Legendary Selection',
+                type: 'Skill',
+                slots: [[Water], [Earth, Water], [Earth, Water]],
+                values: {
+                    effects: [
+                        'Gain 2 negative status tokens of any type',
+                        'Next Attack: Fast, +1 damage'
+                    ]
+                }
+            }
+        })
+        const weak = (bonus: number) => `With 2 or more negative status tokens: +${bonus} damage`
+        const bonus = (damage: number) => ({ side: 'negative', atLeast: 2, damage })
+        const dual = [Earth, Fire]
+        expect(weakness).toEqual({
+            I: {
+                name: 'Weakness Strike',
+                type: 'Attack',
+                slots: [dual, dual],
+                values: { damage: 3, tokenBonus: bonus(2), effects: [weak(2)] }
+            },
+            II: {
+                name: 'Weakness Strike II',
+                type: 'Attack',
+                slots: [dual, dual],
+                values: { damage: 4, tokenBonus: bonus(2), effects: [weak(2)] }
+            },
+            Legendary: {
+                name: 'Legendary Weakness Strike',
+                type: 'Attack',
+                slots: [dual, dual, dual],
+                values: { damage: 5, tokenBonus: bonus(3), effects: [weak(3)] }
+            }
+        })
+        const rest = (gain: number, paid: number) => [
+            `With 2 or more negative status tokens: gain ${gain} health`,
+            `1 Chronicle point: +${paid} health`
+        ]
+        const restingSlots = [[Water], [Water, Wind]]
+        expect(resting).toEqual({
+            I: {
+                name: 'Resting Mind',
+                type: 'Skill',
+                slots: restingSlots,
+                values: { effects: rest(1, 1) }
+            },
+            II: {
+                name: 'Resting Mind II',
+                type: 'Skill',
+                slots: restingSlots,
+                values: { effects: rest(2, 1) }
+            },
+            Legendary: {
+                name: 'Legendary Resting Mind',
+                type: 'Skill',
+                slots: restingSlots,
+                values: { effects: rest(3, 2) }
+            }
+        })
+        const dream = (perBlock: number, defeat: string) => [
+            'No Blocks this round',
+            `Gain ${perBlock} Chronicle points per Block in your hand`,
+            `${defeat}: defeat 1 non-Boss enemy`
+        ]
+        const chamberSlots = [[Earth], [Wind]]
+        expect(chamber).toEqual({
+            I: {
+                name: 'Chamber Dream',
+                type: 'Skill',
+                slots: chamberSlots,
+                values: { effects: dream(2, '4 Chronicle points') }
+            },
+            II: {
+                name: 'Chamber Dream II',
+                type: 'Skill',
+                slots: chamberSlots,
+                values: { effects: dream(2, '3 Chronicle points') }
+            },
+            Legendary: {
+                name: 'Legendary Chamber Dream',
+                type: 'Skill',
+                slots: chamberSlots,
+                values: { effects: dream(3, '3 Chronicle points') }
             }
         })
     })

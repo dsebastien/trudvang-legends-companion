@@ -1,14 +1,14 @@
 import { CharacterName, RuneType } from '../enums'
-import type { FeatLevel } from '../types'
+import type { FeatLevel, StatusSide } from '../types'
 
 /**
  * Feat catalog of Trudvang Legends. Sources: the official rulebook and FAQ, the CMON Kickstarter
  * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
- * Mell and Mordhan (2026-12-14). The catalog holds the name, the type, the rune slots and the
- * values (numbers) of a card at each level, never its text. A null entry is not confirmed by a
- * source: the app shows a placeholder, and players can type the name from their card.
+ * Mell, Mordhan and Agnarbork (2026-12-14). The catalog holds the name, the type, the rune slots
+ * and the values (numbers) of a card at each level, never its text. A null entry is not confirmed
+ * by a source: the app shows a placeholder, and players can type the name from their card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -52,11 +52,24 @@ export type FeatValues = {
      * on the slots and adds the bonus to the prefill.
      */
     runeBonus?: RuneBonus
+    /**
+     * A damage bonus while the hero has a number of status tokens of one side on the status track:
+     * Weakness Strike deals +2 damage with 2 or more negative status tokens. An effect line says it
+     * too. "Attack" counts the tokens of the hero when it fills the total and adds the bonus.
+     */
+    tokenBonus?: TokenBonus
 }
 
 /** The damage a card adds for each rune of one type on its own slots. */
 export type RuneBonus = {
     rune: RuneType
+    damage: number
+}
+
+/** The damage a card adds while the hero has at least `atLeast` status tokens of one side. */
+export type TokenBonus = {
+    side: StatusSide
+    atLeast: number
     damage: number
 }
 
@@ -583,12 +596,104 @@ const shuffle = (heroes: string, health: number): string =>
 const BOUNCE = '1 Chronicle point: any 1 hero discards their rightmost status token'
 const BOUNCE_TWO = '1 Chronicle point: any 2 heroes each discard their rightmost status token'
 
+/** The Selection lines: negative status tokens gained (red on the card), and a Fast next Attack. */
+const selection = (tokens: string, attack: string): readonly string[] => [
+    `Gain ${tokens}`,
+    `Next Attack: ${attack}`
+]
+
+/** The condition of the Agnarbork cards: 2 or more negative status tokens (red, R p.7). */
+const WEAKENED = 'With 2 or more negative status tokens'
+
 /**
- * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell
- * and Mordhan (Lost Stories) come from the photographed cards. The other heroes of the expansions
- * have no catalog yet, so their feats stay null and players type them from their cards.
+ * The Weakness Strike values: the damage, and a bonus with 2 or more negative status tokens on the
+ * track. The prefill of "Attack" adds the bonus when the hero has them.
+ */
+const weaknessStrike = (damage: number, bonus: number): FeatValues => ({
+    damage,
+    tokenBonus: { side: 'negative', atLeast: 2, damage: bonus },
+    effects: [`${WEAKENED}: +${bonus} damage`]
+})
+
+/** The Resting Mind lines: health with 2 or more negative status tokens, more health for a cost. */
+const restingMind = (gain: number, paid: number): readonly string[] => [
+    `${WEAKENED}: gain ${gain} health`,
+    `1 Chronicle point: +${paid} health`
+]
+
+/**
+ * The Chamber Dream lines: no Block this round, Chronicle points for each Block card in the hand,
+ * and a paid defeat of an enemy that is not a Boss.
+ */
+const chamberDream = (perBlock: number, defeat: string): readonly string[] => [
+    'No Blocks this round',
+    `Gain ${perBlock} Chronicle points per Block in your hand`,
+    `${defeat}: defeat 1 non-Boss enemy`
+]
+
+/**
+ * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
+ * Mordhan and Agnarbork (Lost Stories) come from the photographed cards. The other heroes of the
+ * expansions have no catalog yet, so their feats stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
+    [CharacterName.Agnarbork]: {
+        feats: [
+            feat(
+                'Selection',
+                'Skill',
+                [[Water], [Earth, Water]],
+                [
+                    { effects: selection('1 negative status token of a type you lack', 'Fast') },
+                    {
+                        effects: selection(
+                            '1 negative status token of a type you lack',
+                            'Fast, +1 damage'
+                        )
+                    },
+                    {
+                        effects: selection(
+                            '2 negative status tokens of any type',
+                            'Fast, +1 damage'
+                        )
+                    }
+                ],
+                [[Water], [Earth, Water], [Earth, Water]]
+            ),
+            // The prefill of "Attack" adds the bonus when the hero has 2 or more negative status
+            // tokens on the track.
+            feat(
+                'Weakness Strike',
+                'Attack',
+                [
+                    [Earth, Fire],
+                    [Earth, Fire]
+                ],
+                [weaknessStrike(3, 2), weaknessStrike(4, 2), weaknessStrike(5, 3)],
+                threeDual(Earth, Fire)
+            ),
+            feat(
+                'Resting Mind',
+                'Skill',
+                [[Water], [Water, Wind]],
+                [
+                    { effects: restingMind(1, 1) },
+                    { effects: restingMind(2, 1) },
+                    { effects: restingMind(3, 2) }
+                ]
+            ),
+            feat(
+                'Chamber Dream',
+                'Skill',
+                [[Earth], [Wind]],
+                [
+                    { effects: chamberDream(2, '4 Chronicle points') },
+                    { effects: chamberDream(2, '3 Chronicle points') },
+                    { effects: chamberDream(3, '3 Chronicle points') }
+                ]
+            )
+        ]
+    },
     [CharacterName.Briya]: {
         feats: [
             feat(
