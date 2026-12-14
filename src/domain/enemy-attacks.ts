@@ -1,6 +1,21 @@
-import type { AttackCardKind, Enemy, EnemyKind } from '../types'
+import type { AttackCardKind, CampaignCharacter, Combat, Enemy, EnemyKind } from '../types'
 import { ATTACK_CARDS } from './attack-deck'
 import type { EnemyView } from './enemies'
+import { isDefeated, type HeroTracks } from './health'
+
+/**
+ * True when the hero can defend an enemy attack of this combat: a hero of the combat who is not
+ * defeated. A hero at 0 health is out of the combat (R p.27).
+ */
+export const canDefend = (
+    combat: Combat,
+    character: Pick<CampaignCharacter, 'id'> & HeroTracks
+): boolean =>
+    combat.heroes.some((planning) => planning.characterId === character.id) &&
+    !isDefeated(character)
+
+/** A hero attack on an enemy follows the same rule: a defeated hero no longer attacks (R p.27). */
+export const canAttack = canDefend
 
 /** The highest defense the players can type for a defending hero. */
 export const MAX_HERO_DEFENSE = 99

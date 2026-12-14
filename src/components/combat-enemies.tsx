@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { AttackPrefill, AttackPrefills } from '../domain/attack-prefill'
 import { abilityLine, attackDamage, enemiesOf, enemyViews, type EnemyView } from '../domain/enemies'
-import { enemyAttacksLeft } from '../domain/enemy-attacks'
+import { canDefend, enemyAttacksLeft } from '../domain/enemy-attacks'
 import { isDefeated } from '../domain/health'
 import { AppContext } from '../store/app-context'
 import type { Campaign, FeatCardId } from '../types'
@@ -291,11 +291,7 @@ const CombatEnemies = ({ campaign, combatId, characterId, prefills = NO_PREFILLS
     // The enemies attack in resolution (R p.27): each hero of the combat who is not defeated may
     // defend.
     const resolution = combat.resolution !== undefined
-    const defenders = campaign.characters.filter(
-        (character) =>
-            combat.heroes.some((planning) => planning.characterId === character.id) &&
-            !isDefeated(character)
-    )
+    const defenders = campaign.characters.filter((character) => canDefend(combat, character))
     const attacks = enemyAttacksLeft(views)
     return (
         <section className='combat-enemies' aria-label='Enemies'>
