@@ -4309,3 +4309,75 @@ kbd {
     font-size: 0.78rem;
     text-align: center;
 }
+
+/* A shorter play page: the folded feats, the Add item button, the combat panel on top (#117) */
+
+.fold-heading {
+    margin: 0;
+}
+
+.fold-toggle {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.fold-toggle .fold-state {
+    color: var(--color-gold);
+    font-size: 0.72rem;
+    letter-spacing: 0;
+    white-space: nowrap;
+}
+
+.progress-panel.is-folded .panel-heading {
+    padding-bottom: 0;
+    border-bottom: 0;
+}
+
+.fold-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+}
+
+.feat-toolbar .link-button,
+.class-picker .text-input {
+    min-height: 44px;
+}
+
+.item-place .title-check,
+.item-numbers .title-check {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-bottom: 0;
+}
+
+.item-add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 14px;
+}
+
+.item-form-footer {
+    gap: 10px;
+}
+
+.hero-card-bar + .draw-board {
+    margin-bottom: 14px;
+}

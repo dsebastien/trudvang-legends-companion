@@ -356,8 +356,9 @@ describe('resolution and end of combat', () => {
         ).not.toBeInTheDocument()
         expect(inBag()).toBe(15)
         expect(xpShown()).toBe('3 / 3')
+        // The feats panel is folded: its line offers the level up.
         const progress = screen.getByRole('region', { name: 'Experience and feats' })
-        expect(within(progress).getByText(/Level up! Draw 3 cards/)).toBeInTheDocument()
+        expect(within(progress).getByRole('button', { name: 'Level up' })).toBeInTheDocument()
 
         // One undo step puts the XP, the runes and the combat back.
         await user.click(screen.getByRole('button', { name: 'Undo enemies defeated' }))
@@ -365,7 +366,7 @@ describe('resolution and end of combat', () => {
         expect(within(missTrack()).getByText('3 / 5')).toBeInTheDocument()
         expect(runesIn(onFeats())).toBe(3)
         expect(inBag()).toBe(9)
-        expect(within(progress).queryByText(/Level up! Draw 3 cards/)).toBeNull()
+        expect(within(progress).queryByRole('button', { name: 'Level up' })).toBeNull()
     })
 
     it('keeps the end of a combat and its undo step through a reload', async () => {

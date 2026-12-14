@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { canFreeDraw, DRAW_SIZE, freeDrawSize, pickRunes, TEST_SIZE } from '../domain/bag'
 import {
     canDrawGroup,
@@ -113,6 +113,15 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
     const freeSize = freeDrawSize(bag, freeCount)
     // The free draw is there only out of a combat and a test.
     const freeOpen = mode === 'free'
+    // In a combat, the combat panel comes right under the hero card; "Start the combat" scrolls
+    // to it, since the player tapped it further down the page.
+    const drawBoardRef = useRef<HTMLDivElement>(null)
+    const scrollToCombat = useRef(false)
+    useEffect(() => {
+        if (!scrollToCombat.current || mode !== 'combat') return
+        scrollToCombat.current = false
+        drawBoardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, [mode])
 
     // The draw is random, so it happens here; the reducer moves the runes it receives.
     const freeDraw = () => {
@@ -169,6 +178,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
         const [first, ...others] = characterIds
         setPicking(false)
         if (!first) return
+        scrollToCombat.current = characterIds.includes(character.id)
         const drawnFeats: Record<string, FeatCardId[]> = {}
         for (const hero of available) {
             if (characterIds.includes(hero.id) && featModes[hero.id] === 'draw')
@@ -389,6 +399,31 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
         )
     }
 
+    // The panel of the draw (a combat, a test, or the free draw) beside the runes in the bag.
+    const drawBoard = (
+        <div className='draw-board' ref={drawBoardRef}>
+            {drawPanel()}
+            <section className='rune-panel bag-panel' aria-label='In the bag'>
+                <div className='panel-heading'>
+                    <div>
+                        <span className='section-kicker'>Ready when you are</span>
+                        <h2>In the bag</h2>
+                    </div>
+                    <span className='panel-count'>{bag.inBag.length} runes</span>
+                </div>
+                {bag.inBag.length > 0 ? (
+                    <RuneList runes={bag.inBag} size={34} />
+                ) : (
+                    <p className='bag-empty'>
+                        {runeTotal(heroRunes(character)) === 0
+                            ? 'No starting runes yet: set them up above.'
+                            : 'The bag is empty. Put runes back to draw again.'}
+                    </p>
+                )}
+            </section>
+        </div>
+    )
+
     // Shortcuts for the table. Out of a combat and a test: C starts a combat (or opens the picker
     // of heroes), T opens a test, P opens the picker of a party test, F makes a free draw, R puts
     // it back. While a picker is open, only Escape (close it, checked first) and X act. In a combat: D draws 3, S stops, E exhausts the hero card,
@@ -495,6 +530,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                 onForcedExhaust={forcedExhaust}
                 onRefresh={refresh}
             />
+            {mode === 'combat' && drawBoard}
             {setupShown && (
                 <HeroSetup
                     // A change of the starting runes elsewhere (Edit starting runes) reloads the form.
@@ -589,27 +625,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
             {campaign && partyTest && (
                 <PartyTestPanel campaign={campaign} partyTest={partyTest} onEnd={endPartyTest} />
             )}
-            <div className='draw-board'>
-                {drawPanel()}
-                <section className='rune-panel bag-panel' aria-label='In the bag'>
-                    <div className='panel-heading'>
-                        <div>
-                            <span className='section-kicker'>Ready when you are</span>
-                            <h2>In the bag</h2>
-                        </div>
-                        <span className='panel-count'>{bag.inBag.length} runes</span>
-                    </div>
-                    {bag.inBag.length > 0 ? (
-                        <RuneList runes={bag.inBag} size={34} />
-                    ) : (
-                        <p className='bag-empty'>
-                            {runeTotal(heroRunes(character)) === 0
-                                ? 'No starting runes yet: set them up above.'
-                                : 'The bag is empty. Put runes back to draw again.'}
-                        </p>
-                    )}
-                </section>
-            </div>
+            {mode !== 'combat' && drawBoard}
             {/* Resolution draws no rune: the odds and "What do you need?" are for planning. */}
             {party?.phase !== 'resolution' && (
                 <OddsPanel

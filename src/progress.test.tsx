@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
-import { loadAppData } from './store/storage'
+import { FEATS_OPEN_KEY } from './components/progress-panel'
+import { loadAppData, STORAGE_KEY } from './store/storage'
+import { featsPanel, featsToggle, openFeats } from './test/folds'
 
 /** Clicks the roster card of a hero, after opening the box of the hero when it is closed. */
 const pickHero = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
@@ -15,7 +17,8 @@ const pickHero = async (user: ReturnType<typeof userEvent.setup>, name: string) 
 }
 
 const start = async (
-    hero: 'Maelling' | 'Volgr' | 'Ivor' | 'Sigge' | 'Morkka' | { custom: string } = 'Maelling'
+    hero: 'Maelling' | 'Volgr' | 'Ivor' | 'Sigge' | 'Morkka' | { custom: string } = 'Maelling',
+    { open = true }: { open?: boolean } = {}
 ) => {
     const user = userEvent.setup()
     render(
@@ -31,6 +34,7 @@ const start = async (
         await user.click(screen.getByRole('button', { name: 'Add' }))
     }
     await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
+    if (open) await openFeats(user)
     return user
 }
 
@@ -53,6 +57,53 @@ const slotsOf = (row: HTMLElement) =>
 describe('experience and feats', () => {
     beforeEach(() => {
         localStorage.clear()
+    })
+
+    it('is folded by default to one line, and keeps its open state on the device only', async () => {
+        const user = await start('Maelling', { open: false })
+        expect(featsToggle()).toHaveAttribute('aria-expanded', 'false')
+        expect(within(featsPanel()).getByText('8 feats · 0 XP')).toBeInTheDocument()
+        expect(within(featsPanel()).queryByRole('list', { name: 'Feats' })).toBeNull()
+        expect(within(featsPanel()).queryByRole('button', { name: 'Level up' })).toBeNull()
+
+        // Opening the panel writes nothing to the campaigns: the state has a key of its own.
+        const saved = localStorage.getItem(STORAGE_KEY)
+        await user.click(featsToggle())
+        expect(featsToggle()).toHaveAttribute('aria-expanded', 'true')
+        expect(within(featsPanel()).getByRole('list', { name: 'Feats' })).toBeInTheDocument()
+        expect(within(featsPanel()).queryByText('8 feats · 0 XP')).toBeNull()
+        expect(localStorage.getItem(STORAGE_KEY)).toBe(saved)
+        expect(localStorage.getItem(FEATS_OPEN_KEY)).toBe('true')
+        expect(JSON.stringify(loadAppData())).not.toContain('open')
+
+        // The device remembers it through a reload.
+        cleanup()
+        render(
+            <MemoryRouter initialEntries={[`/c/${loadAppData().campaigns[0]?.id ?? ''}`]}>
+                <App />
+            </MemoryRouter>
+        )
+        expect(featsToggle()).toHaveAttribute('aria-expanded', 'true')
+        await user.click(featsToggle())
+        expect(featsToggle()).toHaveAttribute('aria-expanded', 'false')
+        expect(localStorage.getItem(FEATS_OPEN_KEY)).toBe('false')
+    })
+
+    it('shows Level up on the folded line once 3 XP are ready', async () => {
+        const user = await start('Maelling', { open: false })
+        await user.keyboard('x')
+        await user.keyboard('x')
+        expect(within(featsPanel()).getByText('8 feats · 2 XP')).toBeInTheDocument()
+        expect(within(featsPanel()).queryByRole('button', { name: 'Level up' })).toBeNull()
+        await user.keyboard('x')
+        expect(within(featsPanel()).getByText('8 feats · 3 XP')).toBeInTheDocument()
+
+        await user.click(within(featsPanel()).getByRole('button', { name: 'Level up' }))
+        expect(featsToggle()).toHaveAttribute('aria-expanded', 'true')
+        expect(within(featsPanel()).getByText(/Level up! Draw 3 cards/)).toBeInTheDocument()
+        expect(within(featsPanel()).getAllByRole('button', { name: 'Upgrade to II' })).toHaveLength(
+            8
+        )
     })
 
     it('shows the class of an expansion hero, and no class choice for Morkka', async () => {
