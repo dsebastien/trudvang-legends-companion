@@ -136,7 +136,7 @@ describe('hero setup card', () => {
         expect(inCard().getByText('15 runes')).toBeInTheDocument()
         // The card asks for the max health: the health panel does not.
         const health = within(screen.getByRole('region', { name: 'Health and Chronicle points' }))
-        expect(health.queryByRole('button', { name: 'Set max health' })).toBeNull()
+        expect(health.queryByRole('button', { name: /max health/ })).toBeNull()
 
         // A rune on the table stays there: the same starting runes keep the bag.
         await user.keyboard('f')

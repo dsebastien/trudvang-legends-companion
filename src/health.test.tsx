@@ -58,8 +58,8 @@ describe('health and Chronicle points', () => {
         expect(within(track('Chronicle points')).getByText('0 / 12')).toBeInTheDocument()
         expect(within(chip('Ulf')).getByText(/Health not set · Chronicle 0\/12/)).toBeVisible()
 
-        // The setup card asks for the max health: the panel shows no "Set max health".
-        expect(within(panel()).queryByRole('button', { name: 'Set max health' })).toBeNull()
+        // The setup card asks for the max health: the panel has no button for it.
+        expect(within(panel()).queryByRole('button', { name: /max health/ })).toBeNull()
         await setUp(user, 9)
         expect(within(track('Health')).getByText('9 / 9')).toBeInTheDocument()
         expect(loadAppData().campaigns[0]?.characters[0]?.maxHealth).toBe(9)
