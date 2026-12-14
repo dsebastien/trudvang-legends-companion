@@ -31,6 +31,7 @@ import {
 import { freeDraw, returnAll, returnRune } from '../domain/bag'
 import { isUntouchedAttackDeck, revealAttackCard, shuffleAttackDeck } from '../domain/attack-deck'
 import {
+    combatsAfterKindEdit,
     defeatEnemy,
     enemiesFor,
     enemiesOf,
@@ -508,16 +509,24 @@ const stepOwner = (campaign: Campaign): CampaignCharacter | undefined =>
 
 /**
  * Replaces the enemy kinds of a campaign, as one undo step that keeps the kinds before the
- * change, in the same way as the enemy attack deck.
+ * change, in the same way as the enemy attack deck. An edit that defeats enemies also changes
+ * the combats: the same step keeps them.
  */
-const withEnemyKinds = (campaign: Campaign, kind: UndoKind, enemyKinds: EnemyKind[]): Campaign => {
+const withEnemyKinds = (
+    campaign: Campaign,
+    kind: UndoKind,
+    enemyKinds: EnemyKind[],
+    combats: Combat[] = campaign.combats
+): Campaign => {
     const owner = stepOwner(campaign)
-    if (!owner) return { ...campaign, enemyKinds }
+    const changedCombats = combats !== campaign.combats
+    if (!owner) return { ...campaign, enemyKinds, combats }
     const entry: UndoEntry = {
         ...snapshot(owner, kind, newId()),
-        enemyKinds: campaign.enemyKinds
+        enemyKinds: campaign.enemyKinds,
+        ...(changedCombats ? { combats: campaign.combats } : {})
     }
-    return { ...campaign, enemyKinds, undo: trimUndo([...campaign.undo, entry]) }
+    return { ...campaign, enemyKinds, combats, undo: trimUndo([...campaign.undo, entry]) }
 }
 
 /**
@@ -598,9 +607,11 @@ const withoutHeroSteps = (
             return
         }
         // The parts of the whole campaign that the step keeps: the attack deck and the enemy kinds.
-        const parts: Pick<UndoEntry, 'attackDeck' | 'enemyKinds'> = {
+        // A kind step also keeps the combats when its edit defeated enemies.
+        const parts: Pick<UndoEntry, 'attackDeck' | 'enemyKinds' | 'combats'> = {
             ...(entry.attackDeck ? { attackDeck: entry.attackDeck } : {}),
-            ...(entry.enemyKinds ? { enemyKinds: entry.enemyKinds } : {})
+            ...(entry.enemyKinds ? { enemyKinds: entry.enemyKinds } : {}),
+            ...(entry.enemyKinds && entry.combats ? { combats: entry.combats } : {})
         }
         if ((!parts.attackDeck && !parts.enemyKinds) || !owner) return
         const sibling =
@@ -1540,10 +1551,12 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 if (!kind || !current) return campaign
                 const edited: EnemyKind = { id: current.id, ...kind }
                 if (JSON.stringify(edited) === JSON.stringify(current)) return campaign
+                // A lower health defeats the enemies whose damage reaches it (R p.12).
                 return withEnemyKinds(
                     campaign,
                     'enemy-kind-edit',
-                    campaign.enemyKinds.map((item) => (item === current ? edited : item))
+                    campaign.enemyKinds.map((item) => (item === current ? edited : item)),
+                    combatsAfterKindEdit(campaign.combats, edited)
                 )
             })
         case 'enemy-kind/remove':

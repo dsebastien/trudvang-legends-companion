@@ -252,6 +252,64 @@ describe('enemies in a combat', () => {
     })
 })
 
+describe('an edit of an enemy kind in a running combat', () => {
+    const edit = (state: AppData, id: string, health: number) =>
+        reducer(state, {
+            type: 'enemy-kind/edit',
+            campaignId: id,
+            kindId: kindId(state),
+            kind: { ...draugr, health }
+        })
+
+    it('keeps a fallen enemy defeated when its kind gets more health', () => {
+        const { state, id } = inCombat()
+        // Health 5 with 5 damage: defeated. An edit to health 9 does not bring it back.
+        const fallen = attack(state, id, 7)
+        expect(enemiesOf(fallen)[0]).toMatchObject({ damage: 5, defeated: true })
+        const raised = edit(fallen, id, 9)
+        expect(enemiesOf(raised)[0]).toMatchObject({ damage: 5, defeated: true })
+        expect(enemiesOf(raised)[1]).toMatchObject({ damage: 0, defeated: false })
+    })
+
+    it('defeats an enemy whose damage reaches the new health, in the same undo step', () => {
+        const { state, id } = inCombat()
+        // 4 damage on health 5, then an edit to health 3: defeated, with 3 damage.
+        const hit = attack(state, id, 6)
+        const lowered = edit(hit, id, 3)
+        expect(enemiesOf(lowered)[0]).toEqual({ ...enemiesOf(hit)[0], damage: 3, defeated: true })
+        expect(enemiesOf(lowered)[1]).toEqual(enemiesOf(hit)[1])
+        expect(kindsOf(lowered)[0]?.health).toBe(3)
+        expect(lastKinds(lowered).slice(-2)).toEqual(['enemy-damage', 'enemy-kind-edit'])
+        const undone = undo(lowered, id)
+        expect(kindsOf(undone)[0]?.health).toBe(5)
+        expect(enemiesOf(undone)).toEqual(enemiesOf(hit))
+    })
+
+    it('keeps the combats as they are for an edit that defeats nobody', () => {
+        const { state, id } = inCombat()
+        const hit = attack(state, id, 6)
+        const lowered = edit(hit, id, 4)
+        // 4 damage on health 4: defeated. Health 9 instead: it stands.
+        expect(enemiesOf(lowered)[0]?.defeated).toBe(true)
+        const raised = edit(hit, id, 9)
+        expect(campaignOf(raised).combats).toBe(campaignOf(hit).combats)
+        expect(campaignOf(raised).undo.at(-1)?.combats).toBeUndefined()
+    })
+
+    it('keeps the step of an edit that defeats, when the hero that owns it leaves', () => {
+        const { state, id, hero } = inCombat()
+        const lowered = edit(attack(state, id, 6), id, 3)
+        const removed = reducer(lowered, {
+            type: 'character/remove',
+            campaignId: id,
+            characterId: hero.id
+        })
+        const undone = undo(removed, id)
+        expect(kindsOf(undone)[0]?.health).toBe(5)
+        expect(enemiesOf(undone)[0]).toMatchObject({ damage: 4, defeated: false })
+    })
+})
+
 describe('enemies in the saved data', () => {
     beforeEach(() => {
         localStorage.clear()
