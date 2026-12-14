@@ -181,6 +181,7 @@ type FieldName =
     | 'kindId'
     | 'damage'
     | 'defeated'
+    | 'attacks'
 
 /** An object read from JSON, with the fields this file knows about, each of unknown type. */
 type Json = Partial<Record<FieldName, unknown>>
@@ -240,7 +241,8 @@ const UNDO_KINDS: UndoKind[] = [
     'enemy-kind-edit',
     'enemy-kind-remove',
     'enemy-damage',
-    'enemy-defeat'
+    'enemy-defeat',
+    'enemy-attack'
 ]
 
 const text = (value: unknown, fallback = ''): string =>
@@ -724,6 +726,13 @@ const parseEnemyKinds = (value: unknown): EnemyKind[] => {
 /** The most damage an enemy can hold. */
 const MAX_ENEMY_DAMAGE = 999
 
+/** The most attacks an enemy can have made in a combat. */
+const MAX_ENEMY_ATTACKS = 99
+
+/** True for a count of enemy attacks worth keeping: a whole number from 1. */
+const isAttackCount = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_ENEMY_ATTACKS
+
 /**
  * Reads the enemies of a combat. An enemy of an unknown kind (when `kinds` is set), or with a
  * damage that is not a whole number from 0, is dropped; a repeated id gets a new one. An enemy
@@ -741,7 +750,15 @@ const parseEnemies = (value: unknown, kinds: Map<string, EnemyKind> | null): Ene
             if (typeof damage !== 'number' || !Number.isInteger(damage)) return []
             if (damage < 0 || damage > MAX_ENEMY_DAMAGE) return []
             const id = uniqueId(item.id, ids)
-            const enemy = { id, kindId: item.kindId, damage, defeated: item.defeated === true }
+            // A save from before enemy attacks has no count: no attack made yet.
+            const { attacks } = item
+            const enemy: Enemy = {
+                id,
+                kindId: item.kindId,
+                damage,
+                defeated: item.defeated === true,
+                ...(isAttackCount(attacks) ? { attacks } : {})
+            }
             return [kind ? settleEnemy(enemy, kind) : enemy]
         })
         .slice(0, MAX_ENEMIES_IN_COMBAT)
