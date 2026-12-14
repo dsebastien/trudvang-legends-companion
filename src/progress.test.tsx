@@ -32,6 +32,7 @@ const start = async (
         | 'Hjalmar'
         | 'Waldkarl'
         | 'Yrvvi'
+        | 'Valvoja'
         | 'Sigge'
         | 'Morkka'
         | { custom: string } = 'Maelling',
@@ -270,6 +271,19 @@ describe('experience and feats', () => {
         expect(slotsOf(strike)).toEqual(['Fire', 'Earth or Fire'])
         expect(slotsOf(rowOf('Wipe Strike'))).toEqual(['Fire or Wind', 'Fire or Wind'])
         expect(within(rowOf('Quick Shot')).getByText('Ranger · Attack')).toBeInTheDocument()
+    })
+
+    it('shows the hero feats of Valvoja and keeps the class feats of the Dimwalker', async () => {
+        await start('Valvoja')
+        const names = featRows().map(
+            (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+        )
+        expect(names.slice(0, 4)).toEqual(['Nature Charge', 'Mire', 'Foresee', 'Mold Strike'])
+        expect(names).toHaveLength(8)
+        const mold = rowOf('Mold Strike')
+        expect(within(mold).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(mold)).toEqual(['Earth or Wind', 'Earth or Water'])
+        expect(slotsOf(rowOf('Mire'))).toEqual(['Earth or Wind', 'Earth or Wind'])
     })
 
     it('shows the hero feats of Snorri and the class feats of the Rogue', async () => {

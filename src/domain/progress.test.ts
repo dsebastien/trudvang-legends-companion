@@ -204,6 +204,13 @@ describe('progress', () => {
             ])
         })
 
+        it('names the Level I feats of Valvoja and keeps the feats of the Dimwalker class', () => {
+            const names0 = names(emptyProgress(), CharacterName.Valvoja)
+            expect(names0.slice(0, 4)).toEqual(['Nature Charge', 'Mire', 'Foresee', 'Mold Strike'])
+            expect(names0).toHaveLength(8)
+            expect(names0.slice(4)).not.toContain('Mire')
+        })
+
         it('names the Level I feats of Snorri and keeps the feats of the Rogue class', () => {
             const progress = emptyProgress()
             expect(names(progress, CharacterName.Snorri)).toEqual([

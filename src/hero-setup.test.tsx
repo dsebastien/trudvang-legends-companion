@@ -129,23 +129,21 @@ describe('hero setup card', () => {
         ).toBeVisible()
     })
 
-    it('asks a Lost Stories hero for the max health and keeps the bag', async () => {
-        const user = await start('Valvoja')
+    it('asks an expansion hero for the max health on the setup card', async () => {
+        const user = await start('Njord')
         expect(inCard().getByText('Hero card')).toBeInTheDocument()
-        // The card opens with the starting runes of Valvoja: 15 runes, 3 of them Water.
-        expect(inCard().getByRole('group', { name: 'Starting Water runes' })).toHaveTextContent('3')
-        expect(inCard().getByText('15 runes')).toBeInTheDocument()
+        // The card opens with the Dark preset: 5 runes.
+        expect(inCard().getByRole('group', { name: 'Starting Dark runes' })).toHaveTextContent('5')
+        expect(inCard().getByText('5 runes')).toBeInTheDocument()
         // The card asks for the max health: the health panel does not.
         const health = within(screen.getByRole('region', { name: 'Health and Chronicle points' }))
         expect(health.queryByRole('button', { name: /max health/ })).toBeNull()
 
-        // A rune on the table stays there: the same starting runes keep the bag.
-        await user.keyboard('f')
-        expect(inBag()).toBe(14)
+        // Save keeps the preset runes as the starting runes.
         await user.click(inCard().getByRole('button', { name: 'Save' }))
         expect(card()).not.toBeInTheDocument()
-        expect(inBag()).toBe(14)
-        expect(loadAppData().campaigns[0]?.characters[0]?.bag.drawn).toHaveLength(1)
+        expect(inBag()).toBe(5)
+        expect(loadAppData().campaigns[0]?.characters[0]?.runes).toHaveLength(6)
         expect(health.getByRole('button', { name: 'Change max health' })).toBeInTheDocument()
     })
 
@@ -284,6 +282,15 @@ describe('hero setup card', () => {
         expect(inBag()).toBe(15)
         expect(
             within(screen.getByRole('group', { name: 'Health' })).getByText('10 / 10')
+        ).toBeInTheDocument()
+    })
+
+    it('never shows for Valvoja: her bag and her max health come from her hero card', async () => {
+        await start('Valvoja')
+        expect(card()).not.toBeInTheDocument()
+        expect(inBag()).toBe(15)
+        expect(
+            within(screen.getByRole('group', { name: 'Health' })).getByText('9 / 9')
         ).toBeInTheDocument()
     })
 

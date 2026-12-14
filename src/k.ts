@@ -6,13 +6,13 @@ import type { Character } from './types'
  * The roster: every hero of the core box and of the expansions, with the box and the class.
  * The classes of the core heroes come from the CMON Kickstarter class spotlights (2019) and the
  * hero cards. The rules pages of Westmark, Wildland and Darkwoods give the class of Sigge,
- * Luriele, Ulf and Johrus, and the hero cards of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
- * Mordhan, Agnarbork, Hjalmar, Waldkarl and Yrvvi give theirs; the other expansion classes come
- * from a fan list of 2019 (#88). The starting runes of the core heroes come from their cards. The
- * bags of the Lost Stories heroes come from the original Rune Draw app; the hero cards of Ivor,
- * Snorri, Ketil, Iona, Dora, Tolgjar, Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl and Yrvvi
- * (photographed on 2026-12-14) confirm theirs, and no card confirms the other yet.
- * The other expansion heroes have no bag yet: their cards are needed (#88).
+ * Luriele, Ulf and Johrus, and the hero cards of the 13 Lost Stories heroes (Ivor, Snorri, Ketil,
+ * Iona, Dora, Tolgjar, Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja) give
+ * theirs; the classes of the heroes of Westmark, Wildland, Darkwoods and Muspelheim come from a fan
+ * list of 2019 (#88). The starting runes of the core heroes come from their cards. The bags of the
+ * Lost Stories heroes come from the original Rune Draw app; the hero cards of all 13 (photographed
+ * on 2026-12-14) confirm every one of them. The other expansion heroes have no bag yet: their
+ * cards are needed (#88).
  */
 
 const lydana: Character = {
@@ -121,6 +121,7 @@ const ketil: Character = {
     ]
 }
 
+/** The class and the starting runes match her hero card (#88). */
 const valvoja: Character = {
     name: CharacterName.Valvoja,
     slug: CharacterName.Valvoja.toLowerCase(),
@@ -136,7 +137,6 @@ const valvoja: Character = {
     ]
 }
 
-/** The class and the starting runes match his hero card (#88). */
 /** The class and the starting runes match his hero card (#88). */
 const mordhan: Character = {
     name: CharacterName.Mordhan,

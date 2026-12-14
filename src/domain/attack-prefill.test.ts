@@ -19,8 +19,19 @@ import { newPlanning } from './combat'
 import { featCardView, type FeatCardView } from './feat-deck'
 import { emptyProgress } from './progress'
 
-const { Agnarbork, Dora, Hjalmar, Maelling, Mell, Snorri, Tolgjar, Volgr, Waldkarl, Yrvvi } =
-    CharacterName
+const {
+    Agnarbork,
+    Dora,
+    Hjalmar,
+    Maelling,
+    Mell,
+    Snorri,
+    Tolgjar,
+    Valvoja,
+    Volgr,
+    Waldkarl,
+    Yrvvi
+} = CharacterName
 const { Fire, Wild, Wind } = RuneType
 
 const statuses = (attack: number): StatusTotals => ({
@@ -304,6 +315,30 @@ describe('attackPrefills', () => {
             expect(attackPrefills(withActive(hand, ['hero-2']), hand, statuses(0)).cards).toEqual([
                 {
                     id: 'hero-2',
+                    name,
+                    damageText: `${damage} damage`,
+                    cost: null,
+                    repeatCost: null,
+                    damage,
+                    adjust: false,
+                    hits: 1,
+                    total: damage
+                }
+            ])
+        }
+    })
+
+    it('fills the base damage of Mold Strike at each level, not its health loss', () => {
+        const levels: [FeatLevel, string, number][] = [
+            ['I', 'Mold Strike', 4],
+            ['II', 'Mold Strike II', 5],
+            ['Legendary', 'Legendary Mold Strike', 6]
+        ]
+        for (const [level, name, damage] of levels) {
+            const hand = handOf(leveled('hero-3', level), Valvoja, [['hero-3']])
+            expect(attackPrefills(withActive(hand, ['hero-3']), hand, statuses(0)).cards).toEqual([
+                {
+                    id: 'hero-3',
                     name,
                     damageText: `${damage} damage`,
                     cost: null,
