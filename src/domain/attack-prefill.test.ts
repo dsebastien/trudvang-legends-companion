@@ -63,54 +63,62 @@ describe('attackPrefills', () => {
         // Quick Shot II and Dodge are active; Crippling Shot has empty slots.
         const planning = withActive(hand, ['class-0', 'class-2'])
         // Quick Shot II deals 4, and Deal +1 attack triggered: 5.
-        expect(attackPrefills(planning, hand, statuses(1))).toEqual([
-            {
-                id: 'class-0',
-                name: 'Quick Shot II',
-                damageText: '4 damage',
-                damage: 4,
-                adjust: false,
-                statuses: 1,
-                total: 5
-            }
-        ])
+        expect(attackPrefills(planning, hand, statuses(1))).toEqual({
+            statuses: 1,
+            cards: [
+                {
+                    id: 'class-0',
+                    name: 'Quick Shot II',
+                    damageText: '4 damage',
+                    damage: 4,
+                    adjust: false,
+                    total: 5
+                }
+            ]
+        })
     })
 
     it('fills the base number of a card that counts or repeats its damage', () => {
         const progress = leveled('hero-1', 'II')
         const hand = handOf(progress, Volgr, [['hero-1']])
         // Sacrifice II: 3 damage per health lost, and Deal -1 attack triggered: 2.
-        expect(attackPrefills(withActive(hand, ['hero-1']), hand, statuses(-1))).toEqual([
-            {
-                id: 'hero-1',
-                name: 'Sacrifice II',
-                damageText: '3 damage per health lost, up to 3',
-                damage: 3,
-                adjust: true,
-                statuses: -1,
-                total: 2
-            }
-        ])
+        expect(attackPrefills(withActive(hand, ['hero-1']), hand, statuses(-1))).toEqual({
+            statuses: -1,
+            cards: [
+                {
+                    id: 'hero-1',
+                    name: 'Sacrifice II',
+                    damageText: '3 damage per health lost, up to 3',
+                    damage: 3,
+                    adjust: true,
+                    total: 2
+                }
+            ]
+        })
         const ranger = { ...emptyProgress(), ultimate: 'Multi-Shot' }
         const ultimate = handOf(ranger, Maelling, [['ultimate']])
         // Before Start resolution, no status has triggered: the damage alone.
-        expect(attackPrefills(withActive(ultimate, ['ultimate']), ultimate, undefined)).toEqual([
-            {
-                id: 'ultimate',
-                name: 'Ultimate Multi-Shot',
-                damageText: '2 damage, 3 times',
-                damage: 2,
-                adjust: true,
-                statuses: 0,
-                total: 2
-            }
-        ])
+        expect(attackPrefills(withActive(ultimate, ['ultimate']), ultimate, undefined)).toEqual({
+            statuses: 0,
+            cards: [
+                {
+                    id: 'ultimate',
+                    name: 'Ultimate Multi-Shot',
+                    damageText: '2 damage, 3 times',
+                    damage: 2,
+                    adjust: true,
+                    total: 2
+                }
+            ]
+        })
     })
 
     it('never fills a total under 0', () => {
         const hand = handOf(emptyProgress(), Maelling, [['class-0']])
         // Quick Shot deals 3; attack statuses of -4 leave 0.
-        expect(attackPrefills(withActive(hand, ['class-0']), hand, statuses(-4))[0]?.total).toBe(0)
+        expect(
+            attackPrefills(withActive(hand, ['class-0']), hand, statuses(-4)).cards[0]?.total
+        ).toBe(0)
     })
 
     it('offers no card with no damage in the catalog, no catalog data, or empty slots', () => {
@@ -125,6 +133,6 @@ describe('attackPrefills', () => {
         const hand = handOf(typed, Volgr, [['hero-0'], ['hero-2'], ['hero-1']])
         expect(hand[1]?.card).toBeNull()
         const planning = withActive(hand, ['hero-0', 'hero-2'])
-        expect(attackPrefills(planning, hand, statuses(2))).toEqual([])
+        expect(attackPrefills(planning, hand, statuses(2))).toEqual({ statuses: 2, cards: [] })
     })
 })

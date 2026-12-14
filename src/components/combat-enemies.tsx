@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import type { AttackPrefill } from '../domain/attack-prefill'
+import type { AttackPrefill, AttackPrefills } from '../domain/attack-prefill'
 import { abilityLine, attackDamage, enemiesOf, enemyViews, type EnemyView } from '../domain/enemies'
 import { AppContext } from '../store/app-context'
 import type { Campaign, FeatCardId } from '../types'
@@ -13,7 +13,7 @@ const totalOf = (value: string): number | null =>
 const signed = (value: number): string => (value > 0 ? `+${value}` : String(value))
 
 type PrefillProps = {
-    prefills: AttackPrefill[]
+    prefills: AttackPrefills
     /** The card that filled the total last, if any. */
     chosenId: FeatCardId | null
     onChoose: (prefill: AttackPrefill) => void
@@ -24,16 +24,16 @@ type PrefillProps = {
  * damage of the card plus the attack statuses that triggered. The players can change the total.
  */
 const AttackCards = ({ prefills, chosenId, onChoose }: PrefillProps) => {
-    const statuses = prefills[0]?.statuses ?? 0
-    const chosen = prefills.find((prefill) => prefill.id === chosenId)
+    const { statuses, cards } = prefills
+    const chosen = cards.find((prefill) => prefill.id === chosenId)
     return (
         <fieldset className='attack-prefill'>
             <legend>From an active Attack card</legend>
             <div className='feat-choices'>
-                {prefills.map((prefill, index) => {
+                {cards.map((prefill, index) => {
                     // A class card comes in 2 copies: the second copy says so to a screen reader.
                     const copy =
-                        prefills.slice(0, index).filter((other) => other.name === prefill.name)
+                        cards.slice(0, index).filter((other) => other.name === prefill.name)
                             .length + 1
                     return (
                         <button
@@ -76,7 +76,7 @@ const AttackCards = ({ prefills, chosenId, onChoose }: PrefillProps) => {
 type RowProps = {
     view: EnemyView
     /** The attack totals that the active Attack cards of the hero fill. */
-    prefills: AttackPrefill[]
+    prefills: AttackPrefills
     onAttack: (total: number) => void
     onDefeat: () => void
     /** Gives the focus to the Enemies heading: the row of a defeated enemy has no button. */
@@ -172,7 +172,7 @@ const EnemyRow = ({ view, prefills, onAttack, onDefeat, onFallen }: RowProps) =>
                         close()
                     }}
                 >
-                    {prefills.length > 0 && (
+                    {prefills.cards.length > 0 && (
                         <AttackCards
                             prefills={prefills}
                             chosenId={chosenId}
@@ -229,11 +229,13 @@ const EnemyRow = ({ view, prefills, onAttack, onDefeat, onFallen }: RowProps) =>
     )
 }
 
+const NO_PREFILLS: AttackPrefills = { statuses: 0, cards: [] }
+
 type Props = {
     campaign: Campaign
     combatId: string
     /** The attack totals that the active Attack cards of the hero fill. None by default. */
-    prefills?: AttackPrefill[]
+    prefills?: AttackPrefills
 }
 
 /**
@@ -242,7 +244,7 @@ type Props = {
  * defense and drops the damage above the health left (R p.12, p.27). Nothing shows for a combat
  * with no enemy.
  */
-const CombatEnemies = ({ campaign, combatId, prefills = [] }: Props) => {
+const CombatEnemies = ({ campaign, combatId, prefills = NO_PREFILLS }: Props) => {
     const [, dispatch] = useContext(AppContext)
     const heading = useRef<HTMLHeadingElement>(null)
     const combat = campaign.combats.find((item) => item.id === combatId)
