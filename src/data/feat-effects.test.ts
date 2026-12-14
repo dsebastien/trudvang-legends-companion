@@ -21,10 +21,10 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 11 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 12 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 19 on issue #89 (and the owner's Level I
- * photos for Crippling Shot), written here by hand, not copied from the catalog.
+ * the batches 1 to 14 on issue #30 and batches 15 to 19 and 21 on issue #89 (and the owner's Level
+ * I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
     // Volgr (batch 2; Level I from the photos).
@@ -149,6 +149,18 @@ const SAMPLE: Record<string, string[]> = {
         'Gain 2 Chronicle points',
         'Sheik aggressive: any 1 hero gains 1 positive attack token',
         'Sheik defensive: any 1 hero gains 1 positive defense token'
+    ],
+    // Tolgjar (batch 21 on #89): counts of active feats and Attacks, a paid defense skip.
+    'Offense II': ['Foretell Enemy Attack cards: 1 per active feat, +1'],
+    'Legendary Hysterical Attack': [
+        '6 damage',
+        '1 Chronicle point: enemy defense ignored, negative attack tokens left out'
+    ],
+    'Outrage II': ['Gain 1 Chronicle point', 'Per active Attack: +1 Chronicle point'],
+    'Legendary Outrage': ['Per active Attack: gain 2 Chronicle points'],
+    'Vitner Punch': [
+        '3 damage',
+        '1 Chronicle point and 1 positive status token (discarded): +3 damage'
     ],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],

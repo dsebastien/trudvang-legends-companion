@@ -5,7 +5,7 @@ import type { FeatLevel } from '../types'
  * Feat catalog of Trudvang Legends. Sources: the official rulebook and FAQ, the CMON Kickstarter
  * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
- * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona and Dora
+ * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora and Tolgjar
  * (2026-12-14). The catalog holds the name, the type, the rune slots and the values (numbers) of
  * a card at each level, never its text. A null entry is not confirmed by a source: the app shows
  * a placeholder, and players can type the name from their card.
@@ -510,10 +510,31 @@ const vitnerCharge = (points: number): readonly string[] => [
 const discharge = (damage: number): string =>
     `Or all your Chronicle points: ${damage} damage instead`
 
+/** The Offense line: enemy attack cards to foretell, 1 per active feat of the hero, plus some. */
+const foretellPerFeat = (more: number): string =>
+    `Foretell Enemy Attack cards: 1 per active feat${more > 0 ? `, +${more}` : ''}`
+
 /**
- * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona and Dora (Lost
- * Stories) come from the photographed cards. The other heroes of the expansions have no catalog
- * yet, so their feats stay null and players type them from their cards.
+ * The Hysterical Attack line, the same at every level. The prefill of "Attack" fills the base
+ * damage only: it holds 1 option per card, the reducer always takes the enemy defense off, and the
+ * attack statuses are 1 net number, so the negative tokens cannot be left out.
+ */
+const IGNORE_DEFENSE = '1 Chronicle point: enemy defense ignored, negative attack tokens left out'
+
+/** The Outrage lines: Chronicle points for each active Attack card of the hero. */
+const perActiveAttack = (gain: string): string => `Per active Attack: ${gain}`
+
+/**
+ * The Vitner Punch line: a cost of 1 Chronicle point and 1 positive status token (the blue
+ * octagon on the card, R p.7, as on Crippling Shot Level I), for more damage.
+ */
+const punchBonus = (n: number): string =>
+    `1 Chronicle point and 1 positive status token (discarded): +${n} damage`
+
+/**
+ * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora and Tolgjar
+ * (Lost Stories) come from the photographed cards. The other heroes of the expansions have no
+ * catalog yet, so their feats stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Briya]: {
@@ -1162,6 +1183,59 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { damage: 3, repeatCost: REPEAT_COST, effects: [PAID_REPEAT] }
                 ],
                 [[Wind], [Fire, Wind], [Fire, Wind]]
+            )
+        ]
+    },
+    [CharacterName.Tolgjar]: {
+        feats: [
+            feat(
+                'Offense',
+                'Skill',
+                [[Water], [Earth, Water]],
+                [
+                    { effects: [foretellPerFeat(0)] },
+                    { effects: [foretellPerFeat(1)] },
+                    { effects: [foretellPerFeat(2)] }
+                ]
+            ),
+            feat(
+                'Hysterical Attack',
+                'Attack',
+                [[Fire], [Fire, Wind]],
+                [
+                    { damage: 3, effects: [IGNORE_DEFENSE] },
+                    { damage: 4, effects: [IGNORE_DEFENSE] },
+                    { damage: 6, effects: [IGNORE_DEFENSE] }
+                ],
+                [[Fire], [Fire, Wind], [Fire, Wind]]
+            ),
+            feat(
+                'Outrage',
+                'Skill',
+                [[Water], [Water, Wind]],
+                [
+                    { effects: [perActiveAttack('gain 1 Chronicle point')] },
+                    {
+                        effects: ['Gain 1 Chronicle point', perActiveAttack('+1 Chronicle point')]
+                    },
+                    // Misprint: the Legendary card prints the gain with no unit icon. Levels I and
+                    // II give Chronicle points: the owner reads it as Chronicle points (2026-12-14).
+                    { effects: [perActiveAttack('gain 2 Chronicle points')] }
+                ],
+                [[Water], [Water, Wind], [Water, Wind]]
+            ),
+            feat(
+                'Vitner Punch',
+                'Attack',
+                [
+                    [Earth, Fire],
+                    [Earth, Fire]
+                ],
+                [
+                    { damage: 3, effects: [punchBonus(3)] },
+                    { damage: 4, effects: [punchBonus(4)] },
+                    { damage: 5, effects: [punchBonus(5)] }
+                ]
             )
         ]
     },

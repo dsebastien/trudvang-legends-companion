@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 28 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 30 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(28)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(30)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -661,6 +661,111 @@ describe('feat catalog data', () => {
                 type: 'Skill',
                 slots: skillSlots,
                 values: { effects: ['Gain 3 Chronicle points', ...tokens] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Tolgjar as on the owner photos (batch 21 on #89)', () => {
+        const tolgjar = heroFeats(CharacterName.Tolgjar)
+        expect(tolgjar.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Offense', 'Offense II', 'Legendary Offense'],
+            ['Hysterical Attack', 'Hysterical Attack II', 'Legendary Hysterical Attack'],
+            ['Outrage', 'Outrage II', 'Legendary Outrage'],
+            ['Vitner Punch', 'Vitner Punch II', 'Legendary Vitner Punch']
+        ])
+        const [offense, hysterical, outrage, punch] = tolgjar
+        const foretell = 'Foretell Enemy Attack cards: 1 per active feat'
+        const offenseSlots = [[Water], [Earth, Water]]
+        expect(offense).toEqual({
+            I: {
+                name: 'Offense',
+                type: 'Skill',
+                slots: offenseSlots,
+                values: { effects: [foretell] }
+            },
+            II: {
+                name: 'Offense II',
+                type: 'Skill',
+                slots: offenseSlots,
+                values: { effects: [`${foretell}, +1`] }
+            },
+            Legendary: {
+                name: 'Legendary Offense',
+                type: 'Skill',
+                slots: offenseSlots,
+                values: { effects: [`${foretell}, +2`] }
+            }
+        })
+        const ignore = '1 Chronicle point: enemy defense ignored, negative attack tokens left out'
+        const fireSlots = [[Fire], [Fire, Wind]]
+        expect(hysterical).toEqual({
+            I: {
+                name: 'Hysterical Attack',
+                type: 'Attack',
+                slots: fireSlots,
+                values: { damage: 3, effects: [ignore] }
+            },
+            II: {
+                name: 'Hysterical Attack II',
+                type: 'Attack',
+                slots: fireSlots,
+                values: { damage: 4, effects: [ignore] }
+            },
+            Legendary: {
+                name: 'Legendary Hysterical Attack',
+                type: 'Attack',
+                slots: [[Fire], [Fire, Wind], [Fire, Wind]],
+                values: { damage: 6, effects: [ignore] }
+            }
+        })
+        const perAttack = (gain: string) => `Per active Attack: ${gain}`
+        const waterSlots = [[Water], [Water, Wind]]
+        expect(outrage).toEqual({
+            I: {
+                name: 'Outrage',
+                type: 'Skill',
+                slots: waterSlots,
+                values: { effects: [perAttack('gain 1 Chronicle point')] }
+            },
+            II: {
+                name: 'Outrage II',
+                type: 'Skill',
+                slots: waterSlots,
+                values: {
+                    effects: ['Gain 1 Chronicle point', perAttack('+1 Chronicle point')]
+                }
+            },
+            Legendary: {
+                name: 'Legendary Outrage',
+                type: 'Skill',
+                slots: [[Water], [Water, Wind], [Water, Wind]],
+                values: { effects: [perAttack('gain 2 Chronicle points')] }
+            }
+        })
+        const paid = (n: number) =>
+            `1 Chronicle point and 1 positive status token (discarded): +${n} damage`
+        const dual = [
+            [Earth, Fire],
+            [Earth, Fire]
+        ]
+        expect(punch).toEqual({
+            I: {
+                name: 'Vitner Punch',
+                type: 'Attack',
+                slots: dual,
+                values: { damage: 3, effects: [paid(3)] }
+            },
+            II: {
+                name: 'Vitner Punch II',
+                type: 'Attack',
+                slots: dual,
+                values: { damage: 4, effects: [paid(4)] }
+            },
+            Legendary: {
+                name: 'Legendary Vitner Punch',
+                type: 'Attack',
+                slots: dual,
+                values: { damage: 5, effects: [paid(5)] }
             }
         })
     })
