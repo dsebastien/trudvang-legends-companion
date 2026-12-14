@@ -1,7 +1,11 @@
-import { useState } from 'react'
-import { canFreeDraw } from '../domain/bag'
+import { useId, useState } from 'react'
+import { canFreeDraw, runeCounts } from '../domain/bag'
 import type { BagState } from '../types'
+import ChoiceChips from './choice-chips'
 import RenderDraw from './render-draw'
+
+/** The numbers of runes that card effects ask for most, one tap each. */
+const QUICK_COUNTS = [1, 2, 3, 5, 7] as const
 
 type Props = {
     bag: BagState
@@ -21,6 +25,7 @@ const FreeDrawPanel = ({ bag, count, onCount, onDraw, onReturn, onReturnAll }: P
     // Null: the field shows the number of runes. Leaving the field shows the kept number again.
     const [typed, setTyped] = useState<string | null>(null)
     const left = bag.inBag.length
+    const quickId = useId()
 
     return (
         <section className='rune-panel drawn-panel free-draw-panel' aria-label='Free draw'>
@@ -73,6 +78,25 @@ const FreeDrawPanel = ({ bag, count, onCount, onDraw, onReturn, onReturnAll }: P
                         +
                     </button>
                 </div>
+                <div className='free-draw-quick'>
+                    <span id={quickId} className='visually-hidden'>
+                        Quick count
+                    </span>
+                    <ChoiceChips
+                        labelledBy={quickId}
+                        name={`${quickId}-count`}
+                        options={QUICK_COUNTS.map((quick) => ({
+                            value: String(quick),
+                            label: String(quick),
+                            disabled: quick > left
+                        }))}
+                        value={String(count)}
+                        onChange={(value) => {
+                            setTyped(null)
+                            onCount(Number(value))
+                        }}
+                    />
+                </div>
                 <button
                     type='button'
                     className='button button-primary'
@@ -103,6 +127,11 @@ const FreeDrawPanel = ({ bag, count, onCount, onDraw, onReturn, onReturnAll }: P
             ) : (
                 <>
                     <RenderDraw runes={bag.drawn} onReturn={onReturn} />
+                    <p className='free-draw-sum'>
+                        {runeCounts(bag.drawn)
+                            .map((rune) => `${rune.count} ${rune.type}`)
+                            .join(' · ')}
+                    </p>
                     <p className='edit-hint'>Tap a rune to put it back in the bag.</p>
                 </>
             )}

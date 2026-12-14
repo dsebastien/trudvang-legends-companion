@@ -15,6 +15,12 @@ export const countOf = (runes: Rune[], type: RuneType): number =>
 export const runesFromBag = (runes: Rune[]): RuneType[] =>
     runeOrder.flatMap((type) => Array<RuneType>(countOf(runes, type)).fill(type))
 
+/** The count of each rune type in a list of runes, in the rune order of the app, with no empty type. */
+export const runeCounts = (runes: RuneType[]): Rune[] =>
+    runeOrder
+        .map((type) => ({ type, count: runes.filter((rune) => rune === type).length }))
+        .filter((rune) => rune.count > 0)
+
 export const freshBag = (runes: Rune[]): BagState => ({
     inBag: runesFromBag(runes),
     drawn: [],

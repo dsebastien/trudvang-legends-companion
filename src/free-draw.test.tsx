@@ -27,6 +27,9 @@ const drawn = () => within(freeDraw()).queryAllByRole('img').length
 const inBag = () =>
     within(screen.getByRole('region', { name: 'In the bag' })).queryAllByRole('img').length
 const runesToDraw = () => within(freeDraw()).getByRole('group', { name: 'Runes to draw' })
+const quickCount = () => within(freeDraw()).getByRole('radiogroup', { name: 'Quick count' })
+const chip = (count: number) => within(quickCount()).getByRole('radio', { name: String(count) })
+const sumLine = () => within(freeDraw()).queryByText(/^\d+ (Wild|Earth|Fire|Water|Wind|Dark)/)
 
 describe('free draw', () => {
     // Lydana's bag, in the order of the bag: 2 Earth, 2 Fire, 3 Water, 3 Wind, 5 Dark.
@@ -81,6 +84,67 @@ describe('free draw', () => {
         expect(drawn()).toBe(15)
         expect(inBag()).toBe(0)
         expect(freeButton(/^Draw/)).toBeDisabled()
+    })
+
+    it('sets the number of runes with a quick count chip, next to the stepper', async () => {
+        const user = await start()
+        expect(
+            within(quickCount())
+                .getAllByRole('radio')
+                .map((radio) => radio.closest('label')?.textContent)
+        ).toEqual(['1', '2', '3', '5', '7'])
+        expect(chip(1)).toBeChecked()
+        // Each chip is a tap target of 44 px at least.
+        expect(
+            smallControls(
+                within(quickCount())
+                    .getAllByRole('radio')
+                    .map((radio) => radio.closest('label') ?? radio)
+            )
+        ).toEqual([])
+
+        await user.click(chip(5))
+        expect(chip(5)).toBeChecked()
+        expect(within(runesToDraw()).getByRole('spinbutton')).toHaveValue(5)
+        expect(freeButton('Draw 5')).toBeEnabled()
+        // The stepper stays: a number with no chip leaves every chip off.
+        await user.click(within(runesToDraw()).getByRole('button', { name: 'Fewer runes' }))
+        expect(freeButton('Draw 4')).toBeEnabled()
+        for (const count of [1, 2, 3, 5, 7]) expect(chip(count)).not.toBeChecked()
+    })
+
+    it('disables a quick count chip above the runes left in the bag', async () => {
+        const user = await start()
+        await user.click(chip(7))
+        await user.click(freeButton('Draw 7'))
+        // 8 runes left: every chip still fits.
+        for (const count of [1, 2, 3, 5, 7]) expect(chip(count)).toBeEnabled()
+        await user.click(chip(7))
+        await user.click(freeButton('Draw 7'))
+        // 1 rune left: only the 1 chip fits, and the number falls back to 1.
+        expect(inBag()).toBe(1)
+        expect(chip(1)).toBeEnabled()
+        expect(chip(1)).toBeChecked()
+        for (const count of [2, 3, 5, 7]) expect(chip(count)).toBeDisabled()
+        await user.click(chip(5))
+        expect(freeButton('Draw 1')).toBeEnabled()
+    })
+
+    it('sums the drawn runes by type in the rune order of the app', async () => {
+        const user = await start()
+        expect(sumLine()).not.toBeInTheDocument()
+        // Earth, Earth, Fire, Fire, Water.
+        await user.click(chip(5))
+        await user.click(freeButton('Draw 5'))
+        expect(sumLine()).toHaveTextContent(/^2 Earth · 2 Fire · 1 Water$/)
+        const [earth] = within(freeDraw()).getAllByRole('button', {
+            name: 'Put the earth rune back in the bag'
+        })
+        if (!earth) throw new Error('No Earth rune on the table')
+        await user.click(earth)
+        expect(sumLine()).toHaveTextContent(/^1 Earth · 2 Fire · 1 Water$/)
+        await user.click(freeButton('Put all back'))
+        expect(sumLine()).not.toBeInTheDocument()
     })
 
     it('takes a typed number of runes, kept within 1 and the runes in the bag', async () => {

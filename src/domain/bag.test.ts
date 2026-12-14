@@ -10,7 +10,8 @@ import {
     isBagConsistent,
     pickRunes,
     returnAll,
-    returnRune
+    returnRune,
+    runeCounts
 } from './bag'
 
 const runes: Rune[] = [
@@ -21,6 +22,16 @@ const runes: Rune[] = [
 const first = () => 0
 
 describe('bag', () => {
+    it('counts drawn runes by type in the rune order of the app, with no empty type', () => {
+        const { Dark, Fire, Wild } = RuneType
+        expect(runeCounts([Dark, Fire, Wild, Fire])).toEqual([
+            { type: RuneType.Wild, count: 1 },
+            { type: RuneType.Fire, count: 2 },
+            { type: RuneType.Dark, count: 1 }
+        ])
+        expect(runeCounts([])).toEqual([])
+    })
+
     it('fills a fresh bag from the bag contents', () => {
         const bag = freshBag(runes)
         expect(bag.inBag).toHaveLength(10)

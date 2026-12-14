@@ -1,4 +1,9 @@
-type Option<T extends string> = { value: T; label: string }
+type Option<T extends string> = {
+    value: T
+    label: string
+    /** A chip that cannot be chosen now: it shows, dimmed, and the arrow keys skip it. */
+    disabled?: boolean
+}
 
 type Props<T extends string> = {
     /** The id of the visible label of the group: its accessible name. */
@@ -35,6 +40,7 @@ const ChoiceChips = <T extends string>({
                         className='choice-chip-input'
                         name={name}
                         checked={chosen}
+                        disabled={option.disabled}
                         autoFocus={autoFocus && chosen}
                         onChange={() => {
                             onChange(option.value)
