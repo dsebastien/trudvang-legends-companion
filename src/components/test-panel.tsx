@@ -151,11 +151,15 @@ const TestPanel = ({
                     <button
                         type='button'
                         className='button button-primary'
-                        disabled={type === null || size === 0}
+                        disabled={type === null}
                         onClick={onDraw}
-                        title='Shortcut: D'
+                        title={
+                            size === 0
+                                ? 'Shortcut: D. The bag is empty: the hero draws 0 runes and fails'
+                                : 'Shortcut: D'
+                        }
                     >
-                        <span aria-hidden='true'>✦</span> Draw {size === 0 ? TEST_SIZE : size}
+                        <span aria-hidden='true'>✦</span> Draw {size}
                     </button>
                     {!party && (
                         <button type='button' className='button button-quiet' onClick={onCancel}>

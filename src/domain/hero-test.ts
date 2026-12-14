@@ -63,15 +63,17 @@ export const successChance = (runes: RuneType[], type: TestType, difficulty: num
 
 /**
  * The draw of a test: the runes on the table go back in the bag first, then `runes` (drawn at
- * random outside, from every rune of the bag) come out. Null when the draw is empty, is not the
- * size of a test draw, or holds a rune that is not in the bag.
+ * random outside, from every rune of the bag) come out. The hero draws every rune left when the
+ * bag holds fewer than 7 (R p.21): from an empty bag, the draw is a draw of 0 runes, and the
+ * hero has drawn with 0 successes. Null when the draw is not the size of a test draw, or holds a
+ * rune that is not in the bag.
  */
 export const drawForTest = (
     bag: BagState,
     runes: RuneType[]
 ): { bag: BagState; returned: RuneType[] } | null => {
     const back = returnAll(bag)
-    if (runes.length === 0 || runes.length !== testDrawSize(back.bag.inBag.length)) return null
+    if (runes.length !== testDrawSize(back.bag.inBag.length)) return null
     const inBag = takeOut(back.bag.inBag, runes)
     if (!inBag) return null
     return { bag: { inBag, drawn: [...runes], mode: 'test' }, returned: back.returned }
