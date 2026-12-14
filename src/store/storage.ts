@@ -62,8 +62,10 @@ import {
     enemyKindFrom,
     heroesInGame,
     MAX_ENEMIES_IN_COMBAT,
+    MAX_ENEMIES_ON_MAP,
     MAX_ENEMY_KINDS,
     settleEnemy,
+    survivorsOf,
     withoutSpentCard
 } from '../domain/enemies'
 import { fullFeatDeck, withTrueFeatDeck } from '../domain/feat-deck'
@@ -180,6 +182,7 @@ type FieldName =
     | 'side'
     | 'enemyKinds'
     | 'enemies'
+    | 'enemiesOnMap'
     | 'kindId'
     | 'damage'
     | 'defeated'
@@ -748,7 +751,7 @@ type EnemyScale = { kinds: Map<string, EnemyKind>; heroes: number } | null
  * damage that is not a whole number from 0, is dropped; a repeated id gets a new one. An enemy
  * whose damage reaches its maximum health is defeated, its damage capped at that health.
  */
-const parseEnemies = (value: unknown, scale: EnemyScale): Enemy[] => {
+const parseEnemies = (value: unknown, scale: EnemyScale, max = MAX_ENEMIES_IN_COMBAT): Enemy[] => {
     if (!Array.isArray(value)) return []
     const ids = new Set<string>()
     return value
@@ -777,8 +780,16 @@ const parseEnemies = (value: unknown, scale: EnemyScale): Enemy[] => {
             // A card drawn for an attack the enemy no longer makes is dropped: it stays revealed.
             return [withoutSpentCard(settleEnemy(enemy, kind, scale.heroes), kind, scale.heroes)]
         })
-        .slice(0, MAX_ENEMIES_IN_COMBAT)
+        .slice(0, max)
 }
+
+/**
+ * Reads the enemies still on the map: a save from before them has none. Each is read as an enemy
+ * of a combat, then a defeated enemy leaves the map, and an enemy keeps no attack count and no
+ * drawn card: those belong to a combat.
+ */
+const parseEnemiesOnMap = (value: unknown, scale: EnemyScale): Enemy[] =>
+    survivorsOf(parseEnemies(value, scale, MAX_ENEMIES_ON_MAP))
 
 /**
  * Reads a combat. A hero whose planning is not valid, or who is already in another combat
@@ -932,6 +943,10 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                     // A step that changed the enemy kinds keeps the kinds before the action.
                     ...(Array.isArray(item.enemyKinds)
                         ? { enemyKinds: parseEnemyKinds(item.enemyKinds) }
+                        : {}),
+                    // A step that changed the enemies on the map keeps them before the action.
+                    ...(Array.isArray(item.enemiesOnMap)
+                        ? { enemiesOnMap: parseEnemiesOnMap(item.enemiesOnMap, null) }
                         : {}),
                     ...combats
                 }
@@ -1097,6 +1112,10 @@ export const parseCampaign = (value: unknown): Campaign => {
     const createdAt = text(value.createdAt) || new Date().toISOString()
     // A save from before enemies has no enemy kind.
     const enemyKinds = parseEnemyKinds(value.enemyKinds)
+    const scale = {
+        kinds: new Map(enemyKinds.map((kind) => [kind.id, kind])),
+        heroes: heroesInGame({ characters })
+    }
     const campaign: Campaign = {
         id: text(value.id) || newId(),
         name,
@@ -1112,15 +1131,14 @@ export const parseCampaign = (value: unknown): Campaign => {
                 value,
                 ids,
                 (id) => characters.find((character) => character.id === id)?.bag ?? null,
-                {
-                    kinds: new Map(enemyKinds.map((kind) => [kind.id, kind])),
-                    heroes: heroesInGame({ characters })
-                }
+                scale
             ) ?? [],
             (id) => characters.find((character) => character.id === id)?.items ?? []
         ),
         attackDeck: parseAttackDeck(value.attackDeck),
-        enemyKinds
+        enemyKinds,
+        // A save from before the map has no enemy on it.
+        enemiesOnMap: parseEnemiesOnMap(value.enemiesOnMap, scale)
     }
     return {
         ...campaign,

@@ -143,7 +143,8 @@ export const createCampaign = (name: string, characters: CampaignCharacter[]): C
         undo: [],
         combats: [],
         attackDeck: fullAttackDeck(),
-        enemyKinds: []
+        enemyKinds: [],
+        enemiesOnMap: []
     }
 }
 

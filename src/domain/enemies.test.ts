@@ -21,7 +21,12 @@ import {
     isEnemyDefeated,
     isEnemyKindInUse,
     MAX_ENEMIES_IN_COMBAT,
-    MAX_ENEMY_STAT
+    MAX_ENEMIES_ON_MAP,
+    MAX_ENEMY_STAT,
+    mapAfterKindEdit,
+    survivorsOf,
+    takeFromMap,
+    withSurvivors
 } from './enemies'
 
 const draugr: EnemyKind = {
@@ -91,6 +96,11 @@ describe('enemy kinds', () => {
         expect(isEnemyKindInUse([combat], 'troll')).toBe(true)
         expect(isEnemyKindInUse([combat], 'draugr')).toBe(false)
         expect(isEnemyKindInUse([{ id: 'c2', number: 2, heroes: [] }], 'troll')).toBe(false)
+    })
+
+    it('knows a kind that an enemy still on the map uses', () => {
+        expect(isEnemyKindInUse([], 'troll', [fresh('troll')])).toBe(true)
+        expect(isEnemyKindInUse([], 'draugr', [fresh('troll')])).toBe(false)
     })
 })
 
@@ -351,5 +361,108 @@ describe('the line of a Boss in the combat panel', () => {
 
     it('is empty for an enemy that is not a Boss', () => {
         expect(bossLine(draugr, 3)).toBe('')
+    })
+})
+
+describe('enemies still on the map (R p.27)', () => {
+    it('keeps the standing enemies of a combat with their damage, and no attack or card', () => {
+        const hit: Enemy = { ...fresh('draugr', 'a'), damage: 3, attacks: 1, pending: 'plus1' }
+        const fallen = defeatEnemy(fresh('draugr', 'b'))
+        const troll2: Enemy = { ...fresh('troll', 'c'), damage: 2 }
+        // The attack count would leave the enemy with no attack in its next combat (R p.16).
+        expect(survivorsOf([hit, fallen, troll2])).toEqual([
+            { id: 'a', kindId: 'draugr', damage: 3, defeated: false },
+            { id: 'c', kindId: 'troll', damage: 2, defeated: false }
+        ])
+        expect(survivorsOf([fallen])).toEqual([])
+    })
+
+    it('adds the survivors after the enemies already on the map', () => {
+        const old = fresh('troll', 'o')
+        const onMap = [old]
+        expect(withSurvivors(onMap, [fresh('draugr', 'n')])).toEqual([old, fresh('draugr', 'n')])
+        expect(withSurvivors(onMap, [])).toBe(onMap)
+    })
+
+    it('keeps the newest enemies when the map holds too many', () => {
+        const onMap = Array.from({ length: MAX_ENEMIES_ON_MAP }, (_, index) =>
+            fresh('draugr', `o${index}`)
+        )
+        const next = withSurvivors(onMap, [fresh('troll', 'n')])
+        expect(next).toHaveLength(MAX_ENEMIES_ON_MAP)
+        expect(next[0]?.id).toBe('o1')
+        expect(next.at(-1)?.id).toBe('n')
+    })
+
+    it('takes the picked enemies off the map, with their damage, before the new ones', () => {
+        const a = { ...fresh('draugr', 'a'), damage: 3 }
+        const b = { ...fresh('troll', 'b'), damage: 5 }
+        const c = fresh('draugr', 'c')
+        let n = 0
+        const result = takeFromMap(
+            [a, b, c],
+            ['c', 'a'],
+            [{ kindId: 'troll', count: 1 }],
+            [draugr, troll],
+            () => `e${++n}`
+        )
+        expect(result.enemies).toEqual([
+            a,
+            c,
+            { id: 'e1', kindId: 'troll', damage: 0, defeated: false }
+        ])
+        expect(result.onMap).toEqual([b])
+    })
+
+    it('leaves the map as it is when no enemy of it is picked', () => {
+        const onMap = [fresh('draugr', 'a')]
+        const result = takeFromMap(onMap, ['nope'], [], [draugr], () => 'x')
+        expect(result.enemies).toEqual([])
+        expect(result.onMap).toBe(onMap)
+    })
+
+    it('stops at the most enemies of a combat: the picked enemies past it stay on the map', () => {
+        const onMap = Array.from({ length: MAX_ENEMIES_IN_COMBAT + 2 }, (_, index) =>
+            fresh('draugr', `m${index}`)
+        )
+        const result = takeFromMap(
+            onMap,
+            onMap.map((enemy) => enemy.id),
+            [{ kindId: 'troll', count: 3 }],
+            [draugr, troll],
+            () => 'x'
+        )
+        expect(result.enemies).toHaveLength(MAX_ENEMIES_IN_COMBAT)
+        expect(result.enemies.every((enemy) => enemy.kindId === 'draugr')).toBe(true)
+        expect(result.onMap.map((enemy) => enemy.id)).toEqual(['m20', 'm21'])
+    })
+
+    it('drops off the map the enemies that a lower health of their kind defeats (R p.12)', () => {
+        const hit = { ...fresh('draugr', 'a'), damage: 4 }
+        const light = { ...fresh('draugr', 'b'), damage: 1 }
+        const onMap = [hit, light, { ...fresh('troll', 'c'), damage: 4 }]
+        expect(
+            mapAfterKindEdit(onMap, { ...draugr, health: 4 }, 1).map((enemy) => enemy.id)
+        ).toEqual(['b', 'c'])
+        expect(mapAfterKindEdit(onMap, { ...draugr, health: 9 }, 1)).toBe(onMap)
+    })
+
+    it('checks a Boss on the map against its health for the heroes in the game (R p.17)', () => {
+        const onMap = [{ ...fresh('giant', 'g'), damage: 15 }]
+        // 2 heroes: health 7 is 14, at or below 15 damage; health 8 is 16, above it.
+        expect(mapAfterKindEdit(onMap, { ...giant, health: 7 }, 2)).toEqual([])
+        expect(mapAfterKindEdit(onMap, { ...giant, health: 8 }, 2)).toBe(onMap)
+    })
+
+    it('names the enemies on the map that an edit defeats', () => {
+        const campaign = {
+            enemyKinds: [draugr],
+            combats: [],
+            characters: [],
+            enemiesOnMap: [{ ...fresh('draugr', 'a'), damage: 4 }, fresh('draugr', 'b')]
+        }
+        expect(defeatedByKindEdit(campaign, { ...draugr, health: 3 })).toEqual([
+            { label: 'Draugr 1 on the map', damage: 4 }
+        ])
     })
 })

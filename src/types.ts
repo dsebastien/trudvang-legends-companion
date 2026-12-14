@@ -475,6 +475,8 @@ export type UndoEntry = {
     attackDeck?: AttackDeck
     /** The enemy kinds of the campaign before the action. Absent: the action left them alone. */
     enemyKinds?: EnemyKind[]
+    /** The enemies still on the map before the action. Absent: the action left them alone. */
+    enemiesOnMap?: Enemy[]
 }
 
 export type JournalSession = {
@@ -513,6 +515,11 @@ export type Campaign = {
     attackDeck: AttackDeck
     /** The enemy kinds the players typed, for the enemies of the combats. */
     enemyKinds: EnemyKind[]
+    /**
+     * The enemies that survived a combat, with their damage: they stay in their region and fight
+     * in a later combat (R p.27). Empty when there is none.
+     */
+    enemiesOnMap: Enemy[]
 }
 
 export type AppData = {
