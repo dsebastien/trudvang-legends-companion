@@ -45,6 +45,7 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'guard-1-state': 'guard 1 refreshed or exhausted',
     'guard-2-state': 'guard 2 refreshed or exhausted',
     'max-health': 'max health',
+    'hero-setup': 'hero setup',
     'back-in-game': 'back in the game',
     'status-add': 'status token',
     'status-remove': 'status token removal',

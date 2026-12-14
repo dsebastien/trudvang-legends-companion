@@ -71,6 +71,7 @@ import {
 import { changeHumTokens, clearHumTokens } from '../domain/hum-tokens'
 import { changeGuardHealth, restoreGuards, toggleGuard, type GuardIndex } from '../domain/guards'
 import { exhaustHeroCard, refreshHeroCard } from '../domain/hero-card'
+import { setUpHero } from '../domain/hero-setup'
 import {
     addStatus,
     applyStatusTotals,
@@ -142,6 +143,7 @@ import type {
     OutcomePair,
     PartyTest,
     Progress,
+    Rune,
     SlotRef,
     StatusMoves,
     StatusToken,
@@ -228,6 +230,17 @@ export type Action =
     | { type: 'character/guard-toggle'; campaignId: string; characterId: string; guard: GuardIndex }
     /** The max health the players read on the hero card (R p.8). */
     | { type: 'character/max-health'; campaignId: string; characterId: string; maxHealth: number }
+    /**
+     * The setup card: the starting runes and the max health from the hero card, as one undo
+     * step. Not in a combat or a test.
+     */
+    | {
+          type: 'character/setup'
+          campaignId: string
+          characterId: string
+          runes: Rune[]
+          maxHealth: number
+      }
     /** "Back in the game": a defeated hero returns with 6 health (R p.33). */
     | { type: 'character/back-in-game'; campaignId: string; characterId: string }
     /** "Add status": a status token in the leftmost slot of the status track (R p.20). */
@@ -1281,6 +1294,19 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 action.characterId,
                 'max-health',
                 (character) => setMaxHealth(character, action.maxHealth)
+            )
+        case 'character/setup':
+            if (
+                isInCombat(state, action.campaignId, action.characterId) ||
+                isInTest(state, action.campaignId, action.characterId)
+            )
+                return state
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'hero-setup',
+                (character) => setUpHero(character, action.runes, action.maxHealth)
             )
         case 'character/back-in-game':
             return updateCharacterWithUndo(

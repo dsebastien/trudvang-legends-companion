@@ -116,7 +116,7 @@ export class Table {
     }
 }
 
-const { Briya, Kattly, Lydana, Maelling, Ulf, Volgr, Vorkal } = CharacterName
+const { Briya, Kattly, Lydana, Maelling, Sigge, Ulf, Volgr, Vorkal } = CharacterName
 const { Dark, Earth, Fire, Water, Wild, Wind } = RuneType
 
 const party = () => new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
@@ -668,6 +668,11 @@ export const SCENARIOS: Record<string, Scenario> = {
     'two-heroes': {
         description: 'A new campaign with Lydana and Volgr, nothing played yet.',
         build: () => party().state()
+    },
+    'hero-setup': {
+        description:
+            'A new Sigge, an expansion hero with no bag and no max health: the setup card shows.',
+        build: () => new Table('Westmark', [hero(Sigge)]).state()
     },
     'free-draw': {
         description: 'Lydana after a free draw of 9 runes for a card effect: no 7-rune limit.',

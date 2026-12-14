@@ -45,6 +45,8 @@ import FreeDrawPanel from './free-draw-panel'
 import HeroCard from './hero-card'
 import GuardsPanel from './guards-panel'
 import HealthPanel from './health-panel'
+import HeroSetup from './hero-setup'
+import { needsSetup, runeTotal } from '../domain/hero-setup'
 import StatusPanel from './status-panel'
 import DisplayedRune from './displayed-rune'
 import OddsPanel from './odds-panel'
@@ -490,6 +492,14 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                 onForcedExhaust={forcedExhaust}
                 onRefresh={refresh}
             />
+            {needsSetup(character) && (
+                <HeroSetup
+                    key={`setup-${character.id}`}
+                    campaignId={campaignId}
+                    character={character}
+                    lockedBy={planning ? 'combat' : inTest ? 'test' : undefined}
+                />
+            )}
             <HealthPanel campaignId={campaignId} character={character} />
             <GuardsPanel campaignId={campaignId} character={character} />
             <StatusPanel key={character.id} campaignId={campaignId} character={character} />
@@ -588,7 +598,11 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     {bag.inBag.length > 0 ? (
                         <RuneList runes={bag.inBag} size={34} />
                     ) : (
-                        <p className='bag-empty'>The bag is empty. Put runes back to draw again.</p>
+                        <p className='bag-empty'>
+                            {runeTotal(character.runes) === 0
+                                ? 'No starting runes yet: set them up above.'
+                                : 'The bag is empty. Put runes back to draw again.'}
+                        </p>
                     )}
                 </section>
             </div>
