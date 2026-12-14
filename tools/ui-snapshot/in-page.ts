@@ -132,3 +132,34 @@ export function smallTargets(this: Element, floor: number): SmallTarget[] {
     }
     return found
 }
+
+export type SmallText = { element: string; size: number }
+
+/**
+ * The elements inside `this` whose own text has a computed font size under `floor` CSS pixels:
+ * the text too small to read. White space, hidden text and text with no box count for nothing.
+ */
+export function smallText(this: Element, floor: number): SmallText[] {
+    const describe = (element: Element): string => {
+        const classes = [...element.classList].slice(0, 2).map((name) => `.${name}`)
+        const text = (element.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30)
+        return `${element.tagName.toLowerCase()}${classes.join('')}${text ? ` "${text}"` : ''}`
+    }
+    const skipped = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'])
+    const seen = new Set<Element>()
+    const found: SmallText[] = []
+    const walker = document.createTreeWalker(this, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const element = node.parentElement
+        if (!element || seen.has(element) || !(node.textContent ?? '').trim()) continue
+        seen.add(element)
+        if (skipped.has(element.tagName)) continue
+        const box = element.getBoundingClientRect()
+        if (box.width === 0 || box.height === 0) continue
+        const style = getComputedStyle(element)
+        if (style.visibility === 'hidden') continue
+        const size = parseFloat(style.fontSize)
+        if (size < floor - 0.005) found.push({ element: describe(element), size })
+    }
+    return found
+}

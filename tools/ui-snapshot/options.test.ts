@@ -24,8 +24,14 @@ describe('parseOptions', () => {
             out: join('/tmp', 'trudvang-snapshots'),
             url: null,
             clicks: [],
-            targets: null
+            targets: null,
+            text: null
         })
+    })
+
+    it('takes the smallest font size of text to report', () => {
+        expect(parse('--text', '11')).toMatchObject({ text: 11 })
+        expect(parse('--text=12.5')).toMatchObject({ text: 12.5 })
     })
 
     it('takes the smallest size of a tap target to report', () => {
@@ -82,6 +88,8 @@ describe('parseOptions', () => {
         [['--scale', '5'], /scale/],
         [['--targets', '0'], /target size/],
         [['--targets', '4.5'], /target size/],
+        [['--text', '0'], /font size/],
+        [['--text', 'big'], /font size/],
         [['--region', 'Notes', '--selector', '.notes'], /either a --region or a --selector/],
         [['--out', '/work/tlc/shots'], /outside the repository/],
         [['--out', '/work/tlc'], /outside the repository/],
