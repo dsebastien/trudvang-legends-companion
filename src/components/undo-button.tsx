@@ -76,7 +76,11 @@ const undoLabel = (last: UndoEntry | undefined, owner: CampaignCharacter | undef
     return owner ? `Undo ${owner.name}: ${UNDO_LABELS[last.kind]}` : 'Undo'
 }
 
-/** Undoes the last rune action of the campaign. Shortcut: U, or Ctrl+Z (Cmd+Z on a Mac). */
+/**
+ * Undoes the last rune action of the campaign. Shortcut: U, or Ctrl+Z (Cmd+Z on a Mac). It shows
+ * the icon and the word only, so it fits at the end of the hero switcher on a phone; the full
+ * label ("Undo Volgr: health") is its accessible name and its title.
+ */
 const UndoButton = ({ campaign }: { campaign: Campaign }) => {
     const [, dispatch] = useContext(AppContext)
     const last = campaign.undo.at(-1)
@@ -102,17 +106,23 @@ const UndoButton = ({ campaign }: { campaign: Campaign }) => {
         }
     }, [campaign.id, dispatch])
 
+    const label = undoLabel(last, owner)
     return (
         <button
             type='button'
             className='button button-quiet button-small undo-button'
             disabled={!last}
-            title='Shortcut: U or Ctrl+Z'
+            aria-label={label}
+            aria-keyshortcuts='U Control+Z'
+            title={label}
             onClick={() => {
                 dispatch({ type: 'campaign/undo', campaignId: campaign.id })
             }}
         >
-            <span aria-hidden='true'>↺</span> {undoLabel(last, owner)}
+            <span className='undo-icon' aria-hidden='true'>
+                ↺
+            </span>{' '}
+            Undo
         </button>
     )
 }
