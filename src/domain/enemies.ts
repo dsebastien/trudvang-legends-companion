@@ -103,6 +103,17 @@ export const attacksLeft = (enemy: Enemy, kind: EnemyKind, heroes: number): numb
     enemy.defeated ? 0 : Math.max(0, enemyAttackCount(kind, heroes) - (enemy.attacks ?? 0))
 
 /**
+ * The enemy without the card drawn for its next attack when it makes no more attack: it is
+ * defeated, or a hero left and a Boss has made all its attacks. The card was revealed, so it
+ * stays with the revealed cards of the deck until the next shuffle, as at the table.
+ */
+export const withoutSpentCard = (enemy: Enemy, kind: EnemyKind, heroes: number): Enemy => {
+    if (enemy.pending === undefined || attacksLeft(enemy, kind, heroes) > 0) return enemy
+    const { pending: _pending, ...rest } = enemy
+    return rest
+}
+
+/**
  * "Boss: health 10 × 3 heroes = 30, 3 attacks (R p.17)": how a Boss scales with the heroes in the
  * game. Empty for an enemy that is not a Boss.
  */
@@ -272,7 +283,9 @@ export const combatsAfterKindEdit = (
     heroes: number
 ): Combat[] =>
     settleCombats(combats, (enemy) =>
-        enemy.kindId === edited.id ? settleEnemy(enemy, edited, heroes) : enemy
+        enemy.kindId === edited.id
+            ? withoutSpentCard(settleEnemy(enemy, edited, heroes), edited, heroes)
+            : enemy
     )
 
 /**
@@ -286,5 +299,5 @@ export const combatsAfterHeroCount = (
 ): Combat[] =>
     settleCombats(combats, (enemy) => {
         const kind = kinds.find((item) => item.id === enemy.kindId)
-        return kind ? settleEnemy(enemy, kind, heroes) : enemy
+        return kind ? withoutSpentCard(settleEnemy(enemy, kind, heroes), kind, heroes) : enemy
     })

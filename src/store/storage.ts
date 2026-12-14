@@ -63,7 +63,8 @@ import {
     heroesInGame,
     MAX_ENEMIES_IN_COMBAT,
     MAX_ENEMY_KINDS,
-    settleEnemy
+    settleEnemy,
+    withoutSpentCard
 } from '../domain/enemies'
 import { fullFeatDeck, withTrueFeatDeck } from '../domain/feat-deck'
 import {
@@ -743,18 +744,18 @@ const isAttackCount = (value: unknown): value is number =>
 type EnemyScale = { kinds: Map<string, EnemyKind>; heroes: number } | null
 
 /**
- * Reads the enemies of a combat. An enemy of an unknown kind (when `rules` is set), or with a
+ * Reads the enemies of a combat. An enemy of an unknown kind (when `scale` is set), or with a
  * damage that is not a whole number from 0, is dropped; a repeated id gets a new one. An enemy
  * whose damage reaches its maximum health is defeated, its damage capped at that health.
  */
-const parseEnemies = (value: unknown, rules: EnemyScale): Enemy[] => {
+const parseEnemies = (value: unknown, scale: EnemyScale): Enemy[] => {
     if (!Array.isArray(value)) return []
     const ids = new Set<string>()
     return value
         .flatMap((item): Enemy[] => {
             if (!isRecord(item) || typeof item.kindId !== 'string') return []
-            const kind = rules?.kinds.get(item.kindId)
-            if (rules && !kind) return []
+            const kind = scale?.kinds.get(item.kindId)
+            if (scale && !kind) return []
             const { damage } = item
             if (typeof damage !== 'number' || !Number.isInteger(damage)) return []
             if (damage < 0 || damage > MAX_ENEMY_DAMAGE) return []
@@ -772,7 +773,9 @@ const parseEnemies = (value: unknown, rules: EnemyScale): Enemy[] => {
                 ...(isAttackCount(attacks) ? { attacks } : {}),
                 ...(!defeated && isAttackCardKind(pending) ? { pending } : {})
             }
-            return [kind && rules ? settleEnemy(enemy, kind, rules.heroes) : enemy]
+            if (!kind || !scale) return [enemy]
+            // A card drawn for an attack the enemy no longer makes is dropped: it stays revealed.
+            return [withoutSpentCard(settleEnemy(enemy, kind, scale.heroes), kind, scale.heroes)]
         })
         .slice(0, MAX_ENEMIES_IN_COMBAT)
 }
@@ -786,7 +789,7 @@ const parseCombat = (
     ids: Set<string>,
     bagOf: (characterId: string) => BagState | null,
     seen: Set<string>,
-    rules: EnemyScale
+    scale: EnemyScale
 ): Combat | null => {
     if (!isRecord(value) || !Array.isArray(value.heroes)) return null
     const heroes = value.heroes.flatMap((item): HeroPlanning[] => {
@@ -797,7 +800,7 @@ const parseCombat = (
     })
     if (heroes.length === 0) return null
     const resolution = parseResolution(value.resolution, heroes)
-    const enemies = parseEnemies(value.enemies, rules)
+    const enemies = parseEnemies(value.enemies, scale)
     return {
         id: text(value.id) || newId(),
         // 0 for a combat saved without a number: parseCombats gives it one.
@@ -816,7 +819,7 @@ const parseCombats = (
     value: Json,
     ids: Set<string>,
     bagOf: (characterId: string) => BagState | null,
-    rules: EnemyScale
+    scale: EnemyScale
 ): Combat[] | undefined => {
     const list: unknown[] | undefined = Array.isArray(value.combats)
         ? value.combats
@@ -827,7 +830,7 @@ const parseCombats = (
     const seen = new Set<string>()
     const combatIds = new Set<string>()
     const combats = list.flatMap((item): Combat[] => {
-        const combat = parseCombat(item, ids, bagOf, seen, rules)
+        const combat = parseCombat(item, ids, bagOf, seen, scale)
         if (!combat) return []
         if (combatIds.has(combat.id)) combat.id = newId()
         combatIds.add(combat.id)

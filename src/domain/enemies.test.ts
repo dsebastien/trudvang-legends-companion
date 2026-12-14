@@ -317,6 +317,22 @@ describe('a Boss (R p.17)', () => {
         expect(enemyMaxHealth(giant, heroesInGame({ characters: [] }))).toBe(10)
     })
 
+    it('drops the card drawn for an attack it no longer makes, when a hero leaves', () => {
+        // 3 heroes: 3 attacks, 2 made, a +1 drawn for the third. With 2 heroes: 2 attacks, none left.
+        const drawn: Enemy = { ...fresh('giant', 'g'), attacks: 2, pending: 'plus1' }
+        const combats: Combat[] = [{ id: 'c1', number: 1, heroes: [], enemies: [drawn] }]
+        expect(combatsAfterHeroCount(combats, [giant], 3)).toBe(combats)
+        const [after] = combatsAfterHeroCount(combats, [giant], 2)
+        expect(after?.enemies).toEqual([{ ...fresh('giant', 'g'), attacks: 2 }])
+    })
+
+    it('drops the card drawn for a Boss that a lower number of heroes defeats', () => {
+        const drawn: Enemy = { ...fresh('giant', 'g'), damage: 25, pending: 'zero' }
+        const combats: Combat[] = [{ id: 'c1', number: 1, heroes: [], enemies: [drawn] }]
+        const [after] = combatsAfterHeroCount(combats, [giant], 2)
+        expect(after?.enemies).toEqual([{ ...fresh('giant', 'g'), damage: 20, defeated: true }])
+    })
+
     it('is defeated when a lower number of heroes brings its health to its damage', () => {
         // 25 damage of 30 with 3 heroes; with 2 heroes its health is 20: defeated at 20.
         const hit = { ...fresh('giant', 'g'), damage: 25 }
