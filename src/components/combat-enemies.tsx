@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'rea
 import type { AttackPrefill } from '../domain/attack-prefill'
 import { abilityLine, attackDamage, enemiesOf, enemyViews, type EnemyView } from '../domain/enemies'
 import { AppContext } from '../store/app-context'
-import type { Campaign } from '../types'
+import type { Campaign, FeatCardId } from '../types'
 import { EnemyTags } from './enemy-kinds-panel'
 
 /** The whole number the players typed as an attack total, or null. */
@@ -14,7 +14,8 @@ const signed = (value: number): string => (value > 0 ? `+${value}` : String(valu
 
 type PrefillProps = {
     prefills: AttackPrefill[]
-    chosen: AttackPrefill | null
+    /** The card that filled the total last, if any. */
+    chosenId: FeatCardId | null
     onChoose: (prefill: AttackPrefill) => void
 }
 
@@ -22,28 +23,40 @@ type PrefillProps = {
  * The active Attack cards of the hero, in the attack form: a tap fills the attack total with the
  * damage of the card plus the attack statuses that triggered. The players can change the total.
  */
-const AttackCards = ({ prefills, chosen, onChoose }: PrefillProps) => {
+const AttackCards = ({ prefills, chosenId, onChoose }: PrefillProps) => {
     const statuses = prefills[0]?.statuses ?? 0
+    const chosen = prefills.find((prefill) => prefill.id === chosenId)
     return (
         <fieldset className='attack-prefill'>
             <legend>From an active Attack card</legend>
             <div className='feat-choices'>
-                {prefills.map((prefill) => (
-                    <button
-                        key={prefill.id}
-                        type='button'
-                        className={`feat-choice attack-prefill-card${
-                            chosen?.id === prefill.id ? ' is-on' : ''
-                        }`}
-                        aria-pressed={chosen?.id === prefill.id}
-                        onClick={() => {
-                            onChoose(prefill)
-                        }}
-                    >
-                        <span className='attack-prefill-name'>{prefill.name}</span>{' '}
-                        <span className='attack-prefill-damage'>{prefill.damageText}</span>
-                    </button>
-                ))}
+                {prefills.map((prefill, index) => {
+                    // A class card comes in 2 copies: the second copy says so to a screen reader.
+                    const copy =
+                        prefills.slice(0, index).filter((other) => other.name === prefill.name)
+                            .length + 1
+                    return (
+                        <button
+                            key={prefill.id}
+                            type='button'
+                            className={`feat-choice attack-prefill-card${
+                                prefill.id === chosenId ? ' is-on' : ''
+                            }`}
+                            aria-label={
+                                copy > 1
+                                    ? `${prefill.name} ${prefill.damageText}, copy ${copy}`
+                                    : undefined
+                            }
+                            aria-pressed={prefill.id === chosenId}
+                            onClick={() => {
+                                onChoose(prefill)
+                            }}
+                        >
+                            <span className='attack-prefill-name'>{prefill.name}</span>{' '}
+                            <span className='attack-prefill-damage'>{prefill.damageText}</span>
+                        </button>
+                    )
+                })}
             </div>
             {statuses !== 0 && (
                 <p className='enemy-attack-note'>
@@ -74,7 +87,7 @@ type RowProps = {
 const EnemyRow = ({ view, prefills, onAttack, onDefeat, onFallen }: RowProps) => {
     const [typing, setTyping] = useState(false)
     const [value, setValue] = useState('')
-    const [chosen, setChosen] = useState<AttackPrefill | null>(null)
+    const [chosenId, setChosenId] = useState<FeatCardId | null>(null)
     const { enemy, kind, label, defeated } = view
     const attackButton = useRef<HTMLButtonElement>(null)
     // Set when the form closes or the enemy is defeated: the focus goes back to "Attack", or to
@@ -93,7 +106,7 @@ const EnemyRow = ({ view, prefills, onAttack, onDefeat, onFallen }: RowProps) =>
     const close = () => {
         setTyping(false)
         setValue('')
-        setChosen(null)
+        setChosenId(null)
         focusBack.current = true
     }
     const onFormKey = (event: KeyboardEvent<HTMLFormElement>) => {
@@ -162,9 +175,9 @@ const EnemyRow = ({ view, prefills, onAttack, onDefeat, onFallen }: RowProps) =>
                     {prefills.length > 0 && (
                         <AttackCards
                             prefills={prefills}
-                            chosen={chosen}
+                            chosenId={chosenId}
                             onChoose={(prefill) => {
-                                setChosen(prefill)
+                                setChosenId(prefill.id)
                                 setValue(String(prefill.total))
                             }}
                         />
