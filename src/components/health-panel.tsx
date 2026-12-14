@@ -4,7 +4,6 @@ import {
     useRef,
     useState,
     type KeyboardEvent,
-    type Ref,
     type SubmitEvent
 } from 'react'
 import {
@@ -18,55 +17,12 @@ import {
 import { hasHumTokens, MAX_HUM_TOKENS } from '../domain/hum-tokens'
 import { AppContext } from '../store/app-context'
 import type { CampaignCharacter } from '../types'
+import Counter from './track-counter'
 
 type Props = {
     campaignId: string
     character: CampaignCharacter
 }
-
-type CounterProps = {
-    value: number
-    top: number
-    /** True when a gain is not possible below the top: a defeated hero gains no health. */
-    noGain?: boolean
-    /** The minus button, for the focus after Back in the game. */
-    minusRef?: Ref<HTMLButtonElement>
-    /** The words of the buttons: "Lose 1 health", "Gain 1 health". */
-    unit: string
-    onChange: (delta: 1 | -1) => void
-}
-
-/** A minus button, the value as "7 / 9", and a plus button. Each button stops at its limit. */
-const Counter = ({ value, top, noGain = false, minusRef, unit, onChange }: CounterProps) => (
-    <div className='track-counter'>
-        <button
-            ref={minusRef}
-            type='button'
-            className='rune-adjust-button'
-            aria-label={`Lose 1 ${unit}`}
-            disabled={value <= 0}
-            onClick={() => {
-                onChange(-1)
-            }}
-        >
-            <span aria-hidden='true'>−</span>
-        </button>
-        <strong className='track-value' aria-live='polite'>
-            {value} / {top}
-        </strong>
-        <button
-            type='button'
-            className='rune-adjust-button'
-            aria-label={`Gain 1 ${unit}`}
-            disabled={noGain || value >= top}
-            onClick={() => {
-                onChange(1)
-            }}
-        >
-            <span aria-hidden='true'>+</span>
-        </button>
-    </div>
-)
 
 /**
  * The health and the Chronicle points of one hero, as the Health and Chronicles track holds them,

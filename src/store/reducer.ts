@@ -69,6 +69,7 @@ import {
     setMaxHealth
 } from '../domain/health'
 import { changeHumTokens, clearHumTokens } from '../domain/hum-tokens'
+import { changeGuardHealth, restoreGuards, toggleGuard, type GuardIndex } from '../domain/guards'
 import { exhaustHeroCard, refreshHeroCard } from '../domain/hero-card'
 import {
     addStatus,
@@ -215,6 +216,16 @@ export type Action =
     | { type: 'character/chronicle'; campaignId: string; characterId: string; delta: 1 | -1 }
     /** A tap on the Hum tokens of Vorkal: 1 gains 1 token, -1 loses 1 (DW p.4). */
     | { type: 'character/hum-tokens'; campaignId: string; characterId: string; delta: 1 | -1 }
+    /** A tap on the health of a guard of a Warlord: 1 gains 1 health, -1 loses 1 (WL p.4). */
+    | {
+          type: 'character/guard-health'
+          campaignId: string
+          characterId: string
+          guard: GuardIndex
+          delta: 1 | -1
+      }
+    /** Flips a guard of a Warlord between refreshed and exhausted (WL p.4). */
+    | { type: 'character/guard-toggle'; campaignId: string; characterId: string; guard: GuardIndex }
     /** The max health the players read on the hero card (R p.8). */
     | { type: 'character/max-health'; campaignId: string; characterId: string; maxHealth: number }
     /** "Back in the game": a defeated hero returns with 6 health (R p.33). */
@@ -443,7 +454,18 @@ export type Action =
 const TAP_KINDS: UndoKind[] = ['feat-pick', 'rune-place']
 
 /** The undo steps of a series of changes: the changes of one hero in a row share one step. */
-const SERIES_KINDS: UndoKind[] = ['edit', 'xp', 'health', 'chronicle', 'hum-tokens']
+const SERIES_KINDS: UndoKind[] = [
+    'edit',
+    'xp',
+    'health',
+    'chronicle',
+    'hum-tokens',
+    'guard-1-health',
+    'guard-2-health'
+]
+
+/** The undo step of the health of each guard: the taps in a row on one guard share one step. */
+const GUARD_HEALTH_KINDS = ['guard-1-health', 'guard-2-health'] as const satisfies UndoKind[]
 
 /** The deck with a new item, or the same deck when the item is refused. */
 const addNewItem = (character: CampaignCharacter, input: NewItem, at: ItemPlace) => {
@@ -527,7 +549,8 @@ const snapshot = (character: CampaignCharacter, kind: UndoKind, group?: string):
     health: character.health,
     chroniclePoints: character.chroniclePoints,
     statuses: character.statuses,
-    humTokens: character.humTokens
+    humTokens: character.humTokens,
+    guards: character.guards
 })
 
 const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacter => ({
@@ -553,6 +576,8 @@ const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacte
     statuses: entry.statuses ?? current.statuses,
     // A step saved before Hum tokens keeps the tokens the character has now.
     humTokens: entry.humTokens ?? current.humTokens,
+    // A step saved before guards keeps the guards the character has now.
+    guards: entry.guards ?? current.guards,
     // Names and the class are not undo steps: keep the ones typed since the snapshot.
     progress: {
         ...entry.progress,
@@ -583,8 +608,8 @@ const updateCharacterWithUndo = (
         if (next === current) return campaign
         const characters = [...campaign.characters]
         characters[index] = next
-        // A series of bag, XP, health, Chronicle point or Hum token changes on one character is
-        // one undo step: it keeps the state before the series.
+        // A series of bag, XP, health, Chronicle point, Hum token or guard health changes on one
+        // character is one undo step: it keeps the state before the series.
         const last = campaign.undo.at(-1)
         if (
             SERIES_KINDS.includes(kind) &&
@@ -1230,6 +1255,22 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 'hum-tokens',
                 (character) => changeHumTokens(character, action.delta)
             )
+        case 'character/guard-health':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                GUARD_HEALTH_KINDS[action.guard],
+                (character) => changeGuardHealth(character, action.guard, action.delta)
+            )
+        case 'character/guard-toggle':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'guard-state',
+                (character) => toggleGuard(character, action.guard)
+            )
         case 'character/max-health':
             return updateCharacterWithUndo(
                 state,
@@ -1278,9 +1319,13 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const characters = campaign.characters.map((character) => {
                     // Every feat card goes back in the deck pile too (R p.10), health goes back to
                     // the max, Chronicle points to 0 (R p.9, p.33), every status token goes back
-                    // to the box (R p.33), and the Hum tokens leave (DW p.4).
-                    const next = clearHumTokens(
-                        clearStatuses(resetTracks(withFullDeck(endAdventure(character))))
+                    // to the box (R p.33), the Hum tokens leave (DW p.4), and the guards of a Warlord
+                    // come back to 5 health, refreshed (the reading of the owner: WL p.4 does not
+                    // say).
+                    const next = restoreGuards(
+                        clearHumTokens(
+                            clearStatuses(resetTracks(withFullDeck(endAdventure(character))))
+                        )
                     )
                     if (next === character) return character
                     entries.push(snapshot(character, 'end-adventure', group))

@@ -112,6 +112,28 @@ describe('share link', () => {
         expect((await share(old)).characters[0]).toEqual({ ...hero, humTokens: 0 })
     })
 
+    it('keeps the guards of a Warlord, and opens an old link with 2 guards at 5', async () => {
+        const ulf = charMap.get(CharacterName.Ulf)
+        if (!ulf) throw new Error('Not in the roster')
+        const campaign = createCampaign('Wildland', [characterFromTemplate(ulf)])
+        const [hero] = campaign.characters
+        if (!hero) throw new Error('No hero')
+        const guards = [
+            { health: 0, exhausted: true },
+            { health: 3, exhausted: true }
+        ]
+        const withGuards = { ...campaign, characters: [{ ...hero, guards }] }
+        expect((await share(withGuards)).characters[0]?.guards).toEqual(guards)
+        // A link made before guards: no guard field on the hero.
+        const { guards: _guards, ...before } = hero
+        const old = { ...campaign, characters: [before] } as unknown as Campaign
+        expect((await share(old)).characters[0]).toEqual(hero)
+        expect(hero.guards).toEqual([
+            { health: 5, exhausted: false },
+            { health: 5, exhausted: false }
+        ])
+    })
+
     it('keeps the luck stats, which live apart from the log', async () => {
         const campaign = played()
         const imported = await share(campaign)

@@ -290,6 +290,20 @@ describe('UI snapshot scenarios', () => {
         expect(maelling).toMatchObject({ name: 'Maelling', humTokens: 0 })
     })
 
+    it('warlord-guards: Ulf active with a fallen guard and an exhausted guard, Volgr', () => {
+        const campaign = onlyCampaign('warlord-guards')
+        const [ulf, volgr] = campaign.characters
+        expect(campaign.activeCharacterId).toBe(ulf?.id)
+        expect(ulf).toMatchObject({
+            name: 'Ulf',
+            guards: [
+                { health: 0, exhausted: true },
+                { health: 3, exhausted: true }
+            ]
+        })
+        expect(volgr?.name).toBe('Volgr')
+    })
+
     it('statuses: Volgr with a full track and active, Lydana with 1 token, Maelling with none', () => {
         const campaign = onlyCampaign('statuses')
         const byName = (name: string) => campaign.characters.find((item) => item.name === name)

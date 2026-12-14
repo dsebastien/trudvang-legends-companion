@@ -116,7 +116,7 @@ export class Table {
     }
 }
 
-const { Briya, Kattly, Lydana, Maelling, Volgr, Vorkal } = CharacterName
+const { Briya, Kattly, Lydana, Maelling, Ulf, Volgr, Vorkal } = CharacterName
 const { Dark, Earth, Fire, Water, Wild, Wind } = RuneType
 
 const party = () => new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
@@ -495,6 +495,20 @@ const humTokens = (): Table => {
 }
 
 /**
+ * Ulf (Wildland, a Warlord), active, with his first guard fallen and his second guard at 3 health,
+ * exhausted, and Volgr.
+ */
+const warlordGuards = (): Table => {
+    const table = new Table('Into the Wildland', [hero(Ulf), hero(Volgr)])
+    for (let i = 0; i < 5; i++)
+        table.act(Ulf, (ids) => ({ type: 'character/guard-health', ...ids, guard: 0, delta: -1 }))
+    for (let i = 0; i < 2; i++)
+        table.act(Ulf, (ids) => ({ type: 'character/guard-health', ...ids, guard: 1, delta: -1 }))
+    // Ulf, the first hero, is active from the start.
+    return table.act(Ulf, (ids) => ({ type: 'character/guard-toggle', ...ids, guard: 1 }))
+}
+
+/**
  * A campaign of 4 heroes after 3 combats won together, with their XP, then a 4th combat in its
  * planning and a journal: the size of a real campaign, for the share link and its QR code.
  */
@@ -832,6 +846,11 @@ export const SCENARIOS: Record<string, Scenario> = {
         description:
             'Hum tokens: Vorkal, active, with 4 Hum tokens and 2 Chronicle points; Maelling.',
         build: () => humTokens().state()
+    },
+    'warlord-guards': {
+        description:
+            'Guards of the Warlord: Ulf, active, with a fallen guard and an exhausted guard at 3; Volgr.',
+        build: () => warlordGuards().state()
     },
     'statuses': {
         description:

@@ -2145,6 +2145,118 @@ describe('reducer Hum tokens', () => {
     })
 })
 
+describe('reducer guards of the Warlord', () => {
+    /** Ulf (Wildland, a Warlord) and Volgr of the roster. */
+    const ulfParty = () => {
+        const ulf = charMap.get(CharacterName.Ulf)
+        const volgr = charMap.get(CharacterName.Volgr)
+        if (!ulf || !volgr) throw new Error('Not in the roster')
+        const campaign = createCampaign('Wildland', [
+            characterFromTemplate(ulf),
+            characterFromTemplate(volgr)
+        ])
+        const [hero, other] = campaign.characters
+        if (!hero || !other) throw new Error('No hero')
+        const state: AppData = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+        return { state, campaign, hero, other }
+    }
+    const heroOf = (state: AppData, id: string) =>
+        state.campaigns[0]?.characters.find((character) => character.id === id)
+    const kinds = (state: AppData) => state.campaigns[0]?.undo.map((entry) => entry.kind)
+
+    it('makes one undo step of the taps in a row on one guard', () => {
+        const { state, campaign, hero } = ulfParty()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        const tap = (from: AppData, guard: 0 | 1, delta: 1 | -1) =>
+            reducer(from, { type: 'character/guard-health', ...ids, guard, delta })
+        expect(tap(state, 0, 1)).toBe(state)
+        let next = state
+        for (let i = 0; i < 6; i++) next = tap(next, 0, -1)
+        expect(heroOf(next, hero.id)?.guards[0]).toEqual({ health: 0, exhausted: true })
+        expect(kinds(next)).toEqual(['guard-1-health'])
+        // Plus from 0, for a feat that revives.
+        next = tap(next, 0, 1)
+        expect(kinds(next)).toEqual(['guard-1-health'])
+        next = tap(next, 1, -1)
+        next = tap(next, 1, -1)
+        expect(kinds(next)).toEqual(['guard-1-health', 'guard-2-health'])
+        expect(heroOf(next, hero.id)?.guards).toEqual([
+            { health: 1, exhausted: true },
+            { health: 3, exhausted: false }
+        ])
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)?.guards[1]).toEqual({ health: 5, exhausted: false })
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)?.guards).toEqual(hero.guards)
+        expect(next.campaigns[0]?.undo).toEqual([])
+    })
+
+    it('flips a guard as one undo step each, and keeps a fallen guard exhausted', () => {
+        const { state, campaign, hero } = ulfParty()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        let next = reducer(state, { type: 'character/guard-toggle', ...ids, guard: 1 })
+        next = reducer(next, { type: 'character/guard-toggle', ...ids, guard: 1 })
+        next = reducer(next, { type: 'character/guard-toggle', ...ids, guard: 1 })
+        expect(heroOf(next, hero.id)?.guards[1]).toEqual({ health: 5, exhausted: true })
+        expect(kinds(next)).toEqual(['guard-state', 'guard-state', 'guard-state'])
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)?.guards[1]).toEqual({ health: 5, exhausted: false })
+        for (let i = 0; i < 5; i++)
+            next = reducer(next, { type: 'character/guard-health', ...ids, guard: 0, delta: -1 })
+        const fallen = next
+        expect(reducer(fallen, { type: 'character/guard-toggle', ...ids, guard: 0 })).toBe(fallen)
+    })
+
+    it('gives no guard to a hero of another class', () => {
+        const { state, campaign, other } = ulfParty()
+        const ids = { campaignId: campaign.id, characterId: other.id }
+        expect(
+            reducer(state, { type: 'character/guard-health', ...ids, guard: 0, delta: -1 })
+        ).toBe(state)
+        expect(reducer(state, { type: 'character/guard-toggle', ...ids, guard: 0 })).toBe(state)
+    })
+
+    it('keeps the guards of a hero who changes class, hidden and not lost', () => {
+        const { state, campaign, hero } = ulfParty()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        let next = reducer(state, { type: 'character/guard-health', ...ids, guard: 0, delta: -1 })
+        next = reducer(next, {
+            type: 'character/progress',
+            ...ids,
+            progress: { ...hero.progress, heroClass: 'Warrior' }
+        })
+        expect(heroOf(next, hero.id)?.guards[0]).toEqual({ health: 4, exhausted: false })
+        // End adventure leaves the hidden guards alone.
+        next = reducer(next, { type: 'campaign/end-adventure', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)?.guards[0]).toEqual({ health: 4, exhausted: false })
+    })
+
+    it('brings both guards to 5 health, refreshed, at the end of an adventure, in its undo step', () => {
+        const { state, campaign, hero } = ulfParty()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        let next = state
+        for (let i = 0; i < 5; i++)
+            next = reducer(next, { type: 'character/guard-health', ...ids, guard: 0, delta: -1 })
+        next = reducer(next, { type: 'character/guard-toggle', ...ids, guard: 1 })
+        const played = next
+        // The guards alone make the end of an adventure.
+        next = reducer(next, { type: 'campaign/end-adventure', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)?.guards).toEqual(hero.guards)
+        expect(kinds(next)).toEqual(['guard-1-health', 'guard-state', 'end-adventure'])
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(next.campaigns[0]?.characters).toEqual(played.campaigns[0]?.characters)
+    })
+
+    it('moves the guards in a combat too, and an enemy attack still hits the Warlord', () => {
+        const { state, campaign, hero } = ulfParty()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        let next = reducer(state, { type: 'combat/start', combatId: 'c1', ...ids })
+        next = reducer(next, { type: 'character/guard-health', ...ids, guard: 1, delta: -1 })
+        expect(heroOf(next, hero.id)?.guards[1]?.health).toBe(4)
+        expect(next.campaigns[0]?.combats).toHaveLength(1)
+    })
+})
+
 describe('reducer status tokens', () => {
     const { Dark } = RuneType
     const heroOf = (state: AppData, id: string) =>

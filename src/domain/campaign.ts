@@ -14,6 +14,7 @@ import type {
 import { freshBag } from './bag'
 import { fullAttackDeck } from './attack-deck'
 import { fullFeatDeck } from './feat-deck'
+import { newGuards } from './guards'
 import { emptyLuck } from './luck'
 import { startingItem } from './items'
 import { catalogClass, emptyProgress } from './progress'
@@ -49,17 +50,19 @@ const copyRunes = (runes: Rune[]): Rune[] =>
 
 /**
  * The tracks of a new hero: no max health of its own (the catalog gives it, or the players set
- * it), at max health once it is known, 0 Chronicle points (R p.9), no status token and no Hum token.
+ * it), at max health once it is known, 0 Chronicle points (R p.9), no status token, no Hum token,
+ * and 2 guards at 5 health, refreshed (WL p.4), shown only for a Warlord.
  */
 const newTracks = (): Pick<
     CampaignCharacter,
-    'maxHealth' | 'health' | 'chroniclePoints' | 'statuses' | 'humTokens'
+    'maxHealth' | 'health' | 'chroniclePoints' | 'statuses' | 'humTokens' | 'guards'
 > => ({
     maxHealth: null,
     health: null,
     chroniclePoints: 0,
     statuses: [],
-    humTokens: 0
+    humTokens: 0,
+    guards: newGuards()
 })
 
 /** The Items deck of a new hero: the starting item of the class (R p.8), when the catalog has one. */

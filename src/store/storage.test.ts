@@ -1730,6 +1730,149 @@ describe('storage', () => {
         })
     })
 
+    describe('guards of the Warlord', () => {
+        /** A campaign of the app before guards: no guard field on the heroes and steps. */
+        const beforeGuards = (campaign: Campaign) => ({
+            ...campaign,
+            characters: campaign.characters.map(({ guards: _guards, ...character }) => character),
+            undo: campaign.undo.map(({ guards: _guards, ...entry }) => entry)
+        })
+
+        /** Ulf with a fallen first guard and an exhausted second guard, and Volgr. */
+        const played = () => {
+            const ulf = charMap.get(CharacterName.Ulf)
+            const volgr = charMap.get(CharacterName.Volgr)
+            if (!ulf || !volgr) throw new Error('Not in the roster')
+            const campaign = createCampaign('Wildland', [
+                characterFromTemplate(ulf),
+                characterFromTemplate(volgr)
+            ])
+            const [hero] = campaign.characters
+            if (!hero) throw new Error('No hero')
+            const ids = { campaignId: campaign.id, characterId: hero.id }
+            let state = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+            for (let tap = 0; tap < 5; tap++)
+                state = reducer(state, {
+                    type: 'character/guard-health',
+                    ...ids,
+                    guard: 0,
+                    delta: -1
+                })
+            state = reducer(state, { type: 'character/guard-toggle', ...ids, guard: 1 })
+            const [result] = state.campaigns
+            if (!result) throw new Error('No campaign')
+            return result
+        }
+        const fresh = [
+            { health: 5, exhausted: false },
+            { health: 5, exhausted: false }
+        ]
+
+        it('keeps the guards and their undo steps through a reload and an export', () => {
+            const campaign = played()
+            expect(campaign.characters[0]?.guards).toEqual([
+                { health: 0, exhausted: true },
+                { health: 5, exhausted: true }
+            ])
+            saveAppData({ campaigns: [campaign] })
+            const [loaded] = loadAppData().campaigns
+            expect(loaded).toEqual(campaign)
+            expect(loaded?.undo.map((entry) => [entry.kind, entry.guards?.[0]?.health])).toEqual([
+                ['guard-1-health', 5],
+                ['guard-state', 0]
+            ])
+            const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
+            expect(imported?.characters).toEqual(campaign.characters)
+        })
+
+        it('loads an old save and an old export file with 2 guards at 5 health, refreshed', () => {
+            const old = beforeGuards(played())
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            for (const hero of loaded?.characters ?? []) expect(hero.guards).toEqual(fresh)
+            for (const entry of loaded?.undo ?? []) expect(entry.guards).toBeUndefined()
+            const [imported] = parseImport(
+                JSON.stringify({ ...exportFile([played()]), campaigns: [old] }),
+                []
+            )
+            expect(imported?.characters.map((hero) => hero.guards)).toEqual([fresh, fresh])
+        })
+
+        it('undoes a step saved before guards and keeps the guards the hero has now', () => {
+            const campaign = played()
+            const old = { ...beforeGuards(campaign), characters: campaign.characters }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            if (!loaded) throw new Error('No campaign')
+            const state = reducer(
+                { campaigns: [loaded] },
+                { type: 'campaign/undo', campaignId: loaded.id }
+            )
+            expect(state.campaigns[0]?.characters[0]?.guards).toEqual(
+                campaign.characters[0]?.guards
+            )
+        })
+
+        it('keeps the guards of a hero of another class, hidden', () => {
+            const campaign = played()
+            const [ulf, volgr] = campaign.characters
+            if (!ulf || !volgr) throw new Error('No hero')
+            const asWarrior = {
+                ...ulf,
+                progress: { ...ulf.progress, heroClass: 'Warrior' }
+            }
+            const changed = { ...campaign, characters: [asWarrior, volgr] }
+            saveAppData({ campaigns: [changed] })
+            expect(loadAppData().campaigns[0]?.characters[0]?.guards).toEqual(ulf.guards)
+        })
+
+        it('brings odd guards into 0 to 5, a fallen guard exhausted, and fills missing ones', () => {
+            const campaign = played()
+            const odd = (guards: unknown) =>
+                parseImport(
+                    JSON.stringify({
+                        ...campaign,
+                        characters: campaign.characters.map((hero) => ({ ...hero, guards }))
+                    }),
+                    []
+                )[0]?.characters[0]?.guards
+            expect(
+                odd([
+                    { health: 9, exhausted: true },
+                    { health: -2, exhausted: false }
+                ])
+            ).toEqual([
+                { health: 5, exhausted: true },
+                { health: 0, exhausted: true }
+            ])
+            expect(
+                odd([
+                    { health: 2.5, exhausted: 'yes' },
+                    { health: '3', exhausted: true }
+                ])
+            ).toEqual([
+                { health: 5, exhausted: false },
+                { health: 5, exhausted: true }
+            ])
+            expect(odd([{ health: 3, exhausted: false }])).toEqual([
+                { health: 3, exhausted: false },
+                { health: 5, exhausted: false }
+            ])
+            expect(
+                odd([
+                    { health: 1, exhausted: false },
+                    { health: 2, exhausted: false },
+                    { health: 3, exhausted: false }
+                ])
+            ).toEqual([
+                { health: 1, exhausted: false },
+                { health: 2, exhausted: false }
+            ])
+            expect(odd('guards')).toEqual(fresh)
+            expect(odd([null, 4])).toEqual(fresh)
+        })
+    })
+
     describe('status tokens', () => {
         const { Dark } = RuneType
         /** A campaign of the app before status tokens: no status field on the heroes and steps. */

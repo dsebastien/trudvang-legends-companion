@@ -125,6 +125,18 @@ export type CampaignCharacter = {
     humTokens: number
     /** The status tokens on the status track, from the leftmost slot: 3 at most (R p.20). */
     statuses: StatusToken[]
+    /**
+     * The 2 guards of a Warlord (WL p.4). Every hero holds them, at 5 health and refreshed by
+     * default; only a hero of the Warlord class shows them, so a change of class hides them.
+     */
+    guards: Guard[]
+}
+
+/** A guard of the Warlord: its health, from 0 (fallen) to 5, and its side (WL p.4). */
+export type Guard = {
+    health: number
+    /** True on the exhausted side. A guard at 0 health has fallen and is always exhausted. */
+    exhausted: boolean
 }
 
 /** What a status changes: health, Chronicle points, attack strength or defense (R p.20). */
@@ -469,6 +481,9 @@ export type UndoKind =
     | 'health'
     | 'chronicle'
     | 'hum-tokens'
+    | 'guard-1-health'
+    | 'guard-2-health'
+    | 'guard-state'
     | 'max-health'
     | 'back-in-game'
     | 'status-add'
@@ -524,6 +539,8 @@ export type UndoEntry = {
     statuses?: StatusToken[]
     /** The Hum tokens before the action. Absent in a step saved before them: kept as they are. */
     humTokens?: number
+    /** The guards before the action. Absent in a step saved before them: kept as they are. */
+    guards?: Guard[]
     /** The combats of the campaign before the action. Absent: the action changed no combat. */
     combats?: Combat[]
     /** The enemy attack deck of the campaign before the action. Absent: the action left it alone. */

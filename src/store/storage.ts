@@ -24,6 +24,7 @@ import type {
     FeatMode,
     FeatLevel,
     FeatSlot,
+    Guard,
     LevelUp,
     LuckStats,
     MissZone,
@@ -87,6 +88,7 @@ import {
     maxHealthOf
 } from '../domain/health'
 import { hasHumTokens, MAX_HUM_TOKENS } from '../domain/hum-tokens'
+import { GUARD_HEALTH, newGuards } from '../domain/guards'
 import { isStatusToken, STATUS_ASPECTS, STATUS_SLOTS, STATUS_TOTAL_LIMIT } from '../domain/statuses'
 
 export const STORAGE_KEY = 'trudvang-legends-companion:data'
@@ -190,6 +192,7 @@ type FieldName =
     | 'health'
     | 'chroniclePoints'
     | 'humTokens'
+    | 'guards'
     | 'statuses'
     | 'aspect'
     | 'side'
@@ -263,6 +266,9 @@ const UNDO_KINDS: UndoKind[] = [
     'health',
     'chronicle',
     'hum-tokens',
+    'guard-1-health',
+    'guard-2-health',
+    'guard-state',
     'max-health',
     'back-in-game',
     'status-add',
@@ -1058,6 +1064,8 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                     ...('humTokens' in item
                         ? { humTokens: parseHumTokens(item.humTokens, current.template) }
                         : {}),
+                    // A step saved before guards keeps the guards the hero has then.
+                    ...('guards' in item ? { guards: parseGuards(item.guards) } : {}),
                     // A step that changed the attack deck keeps the deck before the action.
                     ...(isRecord(item.attackDeck)
                         ? { attackDeck: parseAttackDeck(item.attackDeck) }
@@ -1181,6 +1189,21 @@ const parseHumTokens = (value: unknown, template: CampaignCharacter['template'])
     hasHumTokens({ template }) ? (intoRange(value, MAX_HUM_TOKENS) ?? 0) : 0
 
 /**
+ * Reads the 2 guards of a Warlord (WL p.4), for every hero: a hero of another class keeps them,
+ * hidden. A save from before guards, or a value that is not a list: 2 guards at 5 health,
+ * refreshed. A guard that is not an object is a new guard; a health that is not a whole number is
+ * 5, and a whole number comes into 0 to 5; a guard at 0 has fallen, so it is exhausted. Guards
+ * past the second are dropped.
+ */
+const parseGuards = (value: unknown): Guard[] =>
+    newGuards().map((fresh, index) => {
+        const item: unknown = Array.isArray(value) ? value[index] : undefined
+        if (!isRecord(item)) return fresh
+        const health = intoRange(item.health, GUARD_HEALTH) ?? GUARD_HEALTH
+        return { health, exhausted: health === 0 || item.exhausted === true }
+    })
+
+/**
  * Reads the status track: the tokens that are one of the 8 sides, from the left, 3 at most (R p.20).
  * A save from before status tokens, or a value that is not a list: an empty track.
  */
@@ -1224,7 +1247,8 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
         featMode: parseFeatMode(value.featMode),
         ...parseTracks(value, template),
         statuses: parseStatuses(value.statuses),
-        humTokens: parseHumTokens(value.humTokens, template)
+        humTokens: parseHumTokens(value.humTokens, template),
+        guards: parseGuards(value.guards)
     }
 }
 
