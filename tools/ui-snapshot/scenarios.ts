@@ -856,7 +856,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     },
     'dora-feats': {
         description:
-            'A new Dora (Lost Stories, Bard): max health and bag from her card, no setup card; her hero feats name the stance of Sheik in their effect lines.',
+            'A new Dora (Lost Stories, Bard): max health and bag from her card, no setup card; her hero feats name the stance of Sheik in their effect lines. The panel opens folded: with --click "Experience and feats", the Sheik lines show.',
         build: () => new Table('Lost Stories', [hero(Dora)]).state()
     },
     'feats-all-levels': {
