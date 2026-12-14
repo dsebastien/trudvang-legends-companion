@@ -215,6 +215,15 @@ describe('New campaign, why Start is off', () => {
         expect(startButton()).toHaveAccessibleDescription('Pick at least 1 hero')
     })
 
+    it('does not start the campaign on Enter in the name with no hero', async () => {
+        const user = userEvent.setup()
+        renderApp('/new')
+        await user.type(screen.getByLabelText('Campaign name'), 'Winter{Enter}')
+        expect(screen.getByRole('heading', { level: 1, name: 'New campaign' })).toBeInTheDocument()
+        expect(missingSteps()).toEqual(['Pick at least 1 hero'])
+        expect(loadAppData().campaigns).toHaveLength(0)
+    })
+
     it('says nothing and turns the button on when nothing is missing', async () => {
         const user = userEvent.setup()
         renderApp('/new')
