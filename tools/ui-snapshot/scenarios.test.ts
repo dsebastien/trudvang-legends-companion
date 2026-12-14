@@ -386,6 +386,16 @@ describe('UI snapshot scenarios', () => {
         ).toBe('Lydana')
     })
 
+    it('combat-enemy-card-drawn: the app drew +1 for the Draugr chief, not resolved', () => {
+        const campaign = onlyCampaign('combat-enemy-card-drawn')
+        expect(campaign.attackDeck).toMatchObject({ mode: 'draw', revealed: ['plus1'] })
+        expect(campaign.combats[0]?.enemies?.map((enemy) => enemy.pending)).toEqual([
+            undefined,
+            undefined,
+            'plus1'
+        ])
+    })
+
     it('combat-hero-defeated: Lydana, active, is at 0 health in resolution', () => {
         const campaign = onlyCampaign('combat-hero-defeated')
         const active = campaign.characters.find((item) => item.id === campaign.activeCharacterId)
