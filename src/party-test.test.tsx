@@ -167,4 +167,34 @@ describe('party tests', () => {
         expect(heroRow('Lydana')).toHaveTextContent('2 successes: Success')
         expect(heroRow('Volgr')).toHaveTextContent('4 successes: Success')
     })
+
+    it('draws 0 runes for a hero with an empty bag: the hero fails and the outcome comes', async () => {
+        const user = userEvent.setup()
+        render(
+            <MemoryRouter initialEntries={['/new']}>
+                <App />
+            </MemoryRouter>
+        )
+        await user.type(screen.getByLabelText('Campaign name'), 'Winter')
+        await user.click(screen.getByRole('button', { name: /Lydana/ }))
+        await user.type(screen.getByLabelText('Custom character'), 'Ulf')
+        await user.click(screen.getByRole('button', { name: 'Add' }))
+        await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
+        await user.click(screen.getByRole('button', { name: 'Party test' }))
+        await user.click(within(picker()).getByLabelText('Ulf'))
+        await user.click(within(picker()).getByRole('button', { name: 'Strength' }))
+        await user.click(within(picker()).getByLabelText('All succeed / at least 1 fails'))
+        await user.click(within(picker()).getByRole('button', { name: 'Start the test' }))
+        // Ulf has no rune: his chance is 0%, so all succeed is 0%.
+        expect(heroRow('Ulf')).toHaveTextContent('To draw · chance 0%')
+        expect(outcomeChance('All heroes succeed')).toBe('0%')
+        // Lydana draws 2 Fire: a success.
+        await user.click(within(heroTest()).getByRole('button', { name: 'Draw 7' }))
+        await user.click(chip('Ulf'))
+        await user.click(within(heroTest()).getByRole('button', { name: 'Draw 0' }))
+        expect(heroRow('Ulf')).toHaveTextContent('0 successes: Failure')
+        expect(within(party()).getByRole('status')).toHaveTextContent(
+            'Outcome: At least 1 hero fails'
+        )
+    })
 })

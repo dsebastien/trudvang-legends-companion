@@ -132,10 +132,19 @@ describe('test draws', () => {
     it('refuses a draw of the wrong size or of runes that are not in the bag', () => {
         expect(drawForTest(fresh(), [Fire, Fire, Fire])).toBeNull()
         expect(drawForTest(fresh(), [Wild, Fire, Fire, Fire, Fire, Dark, Dark])).toBeNull()
-        expect(drawForTest({ inBag: [], drawn: [], mode: null }, [])).toBeNull()
+        // A bag with runes: a draw of 0 runes is not a test draw.
+        expect(drawForTest(fresh(), [])).toBeNull()
         // A bag of 2 runes: the hero draws both.
         const small = drawForTest({ inBag: [Fire, Dark], drawn: [], mode: null }, [Dark, Fire])
         expect(small?.bag.drawn).toEqual([Dark, Fire])
+    })
+
+    it('draws 0 runes from an empty bag: the hero has drawn, with 0 successes (R p.21)', () => {
+        const result = drawForTest({ inBag: [], drawn: [], mode: null }, [])
+        expect(result).toEqual({ bag: { inBag: [], drawn: [], mode: 'test' }, returned: [] })
+        expect(testResult({ type: 'Strength', difficulty: 1 }, []).success).toBe(false)
+        // Runes from an empty bag: refused.
+        expect(drawForTest({ inBag: [], drawn: [], mode: null }, [Fire])).toBeNull()
     })
 
     it('exhausts the hero card, returns the 7 runes and draws 7 again', () => {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { CharacterName, RuneType } from '../enums'
 import { charMap } from '../k'
-import { characterFromTemplate, createCampaign, newId } from '../domain/campaign'
-import { heroChance, outcomeChances } from '../domain/party-test'
+import { characterFromTemplate, createCampaign, customCharacter, newId } from '../domain/campaign'
+import { heroChance, heroResult, outcomeChances, partyOutcome } from '../domain/party-test'
 import type { AppData, CampaignCharacter, HeroTest, OutcomePair } from '../types'
 import { reducer, type Action } from './reducer'
 import { decodeShare, encodeShare, parseShared } from './share'
@@ -165,6 +165,53 @@ describe('party tests', () => {
         expect(character(undone, lydana.id)?.bag).toEqual(lydana.bag)
         expect(of(undone).partyTests).toEqual(of(started).partyTests)
         expect(anyChance(undone)).toBeCloseTo(1 - 0.8 * (2178 / 6435), 4)
+    })
+
+    it('draws 0 runes from an empty bag: the hero fails and the outcome comes', () => {
+        const { state, campaignId, lydana, start, act, of, character } = setup()
+        const ulf = customCharacter('Ulf')
+        let next = act(state, { type: 'character/add', campaignId, character: ulf })
+        next = start(next, [lydana.id, ulf.id], 'all')
+        next = act(next, {
+            type: 'test/draw',
+            campaignId,
+            characterId: lydana.id,
+            test: strength2,
+            runes: lydanaDraw
+        })
+        next = act(next, {
+            type: 'test/draw',
+            campaignId,
+            characterId: ulf.id,
+            test: strength2,
+            runes: []
+        })
+        const hero = character(next, ulf.id)
+        if (!hero) throw new Error('No Ulf')
+        expect(hero.test).toEqual(strength2)
+        expect(heroResult(hero, strength2)).toBe(false)
+        const results = [lydana.id, ulf.id].map((id) => {
+            const item = character(next, id)
+            return item ? heroResult(item, strength2) : null
+        })
+        expect(partyOutcome('all', results)).toBe('failure')
+        expect(of(next).partyTests).toHaveLength(1)
+    })
+
+    it('draws 0 runes from an empty bag in a test of one hero too', () => {
+        const { state, campaignId, act, character } = setup()
+        const ulf = customCharacter('Ulf')
+        let next = act(state, { type: 'character/add', campaignId, character: ulf })
+        next = act(next, {
+            type: 'test/draw',
+            campaignId,
+            characterId: ulf.id,
+            test: strength2,
+            runes: []
+        })
+        const hero = character(next, ulf.id)
+        expect(hero?.test).toEqual(strength2)
+        expect(hero && heroResult(hero, strength2)).toBe(false)
     })
 
     it('locks the hero of a party test who has not drawn yet out of a free draw', () => {

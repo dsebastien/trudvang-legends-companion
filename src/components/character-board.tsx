@@ -249,8 +249,8 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
         // A hero in a party test draws for the test of the party.
         const { type, difficulty } = partyTest ? partyTest.test : choice
         if (heroTest || planning || type === null) return
+        // From an empty bag, the draw is a draw of 0 runes: the hero has drawn and fails.
         const runes = testPick()
-        if (runes.length === 0) return
         dispatch({ type: 'test/draw', ...ids, test: { type, difficulty }, runes })
     }
 
