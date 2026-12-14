@@ -551,7 +551,7 @@ const CombatPanel = ({
             <span className='feat-odds'>
                 {chance === null
                     ? 'Needs more draws'
-                    : `Next draw fills it: ${formatPercent(chance)}`}
+                    : `Next Draw ${String(DRAW_SIZE)} fills it: ${formatPercent(chance)}`}
             </span>
         )
     }
@@ -795,13 +795,13 @@ const CombatPanel = ({
             {!over && (
                 <div className='combat-odds' aria-label='Combat odds'>
                     <div>
-                        <span>Dark rune in the next {DRAW_SIZE}</span>
+                        <span>Dark rune in the next Draw {DRAW_SIZE}</span>
                         <strong>{formatPercent(odds.dark)}</strong>
                     </div>
                     {/* The runes that wait take free slots: the odds wait for them, as the feat odds do. */}
                     {waiting.length === 0 && (
                         <div>
-                            <span>Next draw fills the Miss track</span>
+                            <span>Next Draw {DRAW_SIZE} fills the Miss track</span>
                             <strong>{formatPercent(odds.fillsMissTrack)}</strong>
                         </div>
                     )}

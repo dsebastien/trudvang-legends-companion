@@ -63,8 +63,8 @@ describe('combat planning', () => {
         expect(within(missTrack()).getByText('0 / 5')).toBeInTheDocument()
         expect(within(missTrack()).getByText(/Positive statuses trigger/)).toBeInTheDocument()
         // 5 Dark runes of 15: 1 - C(10,3) / C(15,3) = 74%. 5 free slots: 3 runes cannot fill them.
-        expect(odds('Dark rune in the next 3')).toBe('74%')
-        expect(odds('Next draw fills the Miss track')).toBe('0%')
+        expect(odds('Dark rune in the next Draw 3')).toBe('74%')
+        expect(odds('Next Draw 3 fills the Miss track')).toBe('0%')
 
         // Earth, Earth, Fire go on the feats. A tap moves one Earth rune to the Miss track.
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
@@ -85,8 +85,8 @@ describe('combat planning', () => {
             within(missTrack()).queryByRole('button', { name: /dark rune/ })
         ).not.toBeInTheDocument()
         // 9 runes left with 2 Dark runes, 1 free slot: 1 - C(7,3) / C(9,3) = 58% for both.
-        expect(odds('Dark rune in the next 3')).toBe('58%')
-        expect(odds('Next draw fills the Miss track')).toBe('58%')
+        expect(odds('Dark rune in the next Draw 3')).toBe('58%')
+        expect(odds('Next Draw 3 fills the Miss track')).toBe('58%')
 
         // Dark, Dark, Wind: the first Dark rune fills the track, the second one fits nowhere.
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))

@@ -70,7 +70,7 @@ describe('rune slots in planning', () => {
     it('places the runes of Volgr on the slots of his feats, with the odds of each feat', async () => {
         const user = await start()
         // Sacrifice needs the 1 Water rune and 1 of the 3 Earth runes: (91 - 55) / 455.
-        expect(within(feat('Sacrifice')).getByText(/8%/)).toBeInTheDocument()
+        expect(within(feat('Sacrifice')).getByText('Next Draw 3 fills it: 8%')).toBeInTheDocument()
         // Parry needs a Wind rune and an Earth rune: (455 - 286 - 220 + 120) / 455.
         expect(within(feat('Parry')).getByText(/15%/)).toBeInTheDocument()
 
@@ -119,9 +119,9 @@ describe('rune slots in planning', () => {
         expect(onFeats()).toHaveTextContent(/on the feat cards/)
         // The odds of a full Miss track wait for the Earth rune: it takes one of the free slots.
         expect(
-            within(planning()).queryByText('Next draw fills the Miss track')
+            within(planning()).queryByText('Next Draw 3 fills the Miss track')
         ).not.toBeInTheDocument()
-        expect(odds('Dark rune in the next 3')).toMatch(/%$/)
+        expect(odds('Dark rune in the next Draw 3')).toMatch(/%$/)
 
         // Exhaust hero card takes the whole last group back, the rune to place included.
         await user.click(button('Exhaust hero card'))
@@ -152,7 +152,7 @@ describe('rune slots in planning', () => {
         expect(toPlace()).not.toBeInTheDocument()
         expect(within(onFeats()).getAllByRole('img')).toHaveLength(2)
         // With a feat with no slot data, only Dark runes count in the Miss track odds.
-        expect(odds('Next draw fills the Miss track')).toBe('0%')
+        expect(odds('Next Draw 3 fills the Miss track')).toBe('0%')
     })
 
     it('keeps a rune put on a typed feat on it, with Parry free (R p.19)', async () => {
@@ -217,7 +217,7 @@ describe('rune slots in planning', () => {
         expect(within(onFeats()).queryAllByRole('img')).toHaveLength(0)
         expect(within(feat('Mighty Shot')).getByText('Active')).toBeInTheDocument()
         // Focus needs a Water rune: 1 - C(10, 3) / C(12, 3) = 45%.
-        expect(within(feat('Focus')).getByText(/45%/)).toBeInTheDocument()
-        expect(odds('Next draw fills the Miss track')).toBe('0%')
+        expect(within(feat('Focus')).getByText('Next Draw 3 fills it: 45%')).toBeInTheDocument()
+        expect(odds('Next Draw 3 fills the Miss track')).toBe('0%')
     })
 })

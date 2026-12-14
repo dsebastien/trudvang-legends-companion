@@ -163,7 +163,8 @@ const TitlesPanel = ({ campaignId, character, lockedBy }: Props) => {
                 <span className='section-kicker'>Extra runes</span>
                 <span className='details-title'>Titles</span>
                 <span className='bag-contents-total'>
-                    {active} active of {MAX_ACTIVE_TITLES} · {character.titles.length} in all
+                    {active} of {MAX_ACTIVE_TITLES} active slots · {character.titles.length}{' '}
+                    {character.titles.length === 1 ? 'Title' : 'Titles'}
                 </span>
             </summary>
             <p className='edit-hint'>
