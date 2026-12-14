@@ -145,6 +145,51 @@ const findRegion = async (page: Cdp, name: string): Promise<string | undefined> 
     return object.objectId
 }
 
+/** Roles of a control that `--click` takes, preferred to a container with the same name. */
+const CONTROL_ROLES = new Set([
+    'button',
+    'link',
+    'checkbox',
+    'radio',
+    'switch',
+    'tab',
+    'menuitem',
+    'option',
+    'combobox'
+])
+
+/** Clicks the control with this accessible name, once the page shows it (20 s at most). */
+const clickControl = async (page: Cdp, name: string): Promise<void> => {
+    for (let waited = 0; waited < 20_000; waited += 250) {
+        const { root } = await page.send<{ root: { nodeId: number } }>('DOM.getDocument', {
+            depth: 0
+        })
+        const { nodes } = await page.send<{ nodes: AxNode[] }>('Accessibility.queryAXTree', {
+            nodeId: root.nodeId,
+            accessibleName: name
+        })
+        const node = nodes.find(
+            (item) =>
+                !item.ignored &&
+                item.backendDOMNodeId !== undefined &&
+                CONTROL_ROLES.has(item.role?.value ?? '')
+        )
+        if (node) {
+            const { object } = await page.send<{ object: { objectId: string } }>(
+                'DOM.resolveNode',
+                { backendNodeId: node.backendDOMNodeId }
+            )
+            await call<boolean>(page, object.objectId, function (this: HTMLElement) {
+                this.click()
+                return true
+            })
+            return
+        }
+        await sleep(250)
+    }
+    throw new Error(`No control named ${name} showed within 20 s.`)
+}
+
 const findSelector = async (page: Cdp, selector: string): Promise<string | undefined> => {
     const response = await page.send<Evaluated<unknown>>('Runtime.evaluate', {
         expression: `document.querySelector(${JSON.stringify(selector)})`
@@ -206,6 +251,14 @@ const captureWidth = async (
     await page.send('Page.navigate', { url: 'about:blank' })
     await page.send('Page.navigate', { url })
     let objectId = await findTarget(page, options)
+    if (options.clicks.length > 0) {
+        for (const name of options.clicks) {
+            await clickControl(page, name)
+            await evaluate(page, `(${settle.toString()})()`)
+        }
+        // A click re-renders the page: find the target again.
+        objectId = await findTarget(page, options)
+    }
     await evaluate(page, `(${settle.toString()})()`)
     // The overflow report comes from the real viewport of the device.
     const measured = await call<Measure>(page, objectId, measure)
@@ -225,7 +278,7 @@ const captureWidth = async (
     })
     const file = join(
         options.out,
-        shotFileName(options.scenario, options.region ?? options.selector, width)
+        shotFileName(options.scenario, options.region ?? options.selector, width, options.clicks)
     )
     writeFileSync(file, Buffer.from(shot.data, 'base64'))
     return { file, width, measure: measured }

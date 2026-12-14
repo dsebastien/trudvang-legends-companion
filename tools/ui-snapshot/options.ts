@@ -17,6 +17,11 @@ export type SnapshotOptions = {
     out: string
     /** The base URL of a running app. Null: the tool starts its own dev server. */
     url: string | null
+    /**
+     * The accessible names of the controls to click before the capture, in order: to show an open
+     * form or a menu.
+     */
+    clicks: string[]
 }
 
 export type Options = SnapshotOptions | { kind: 'list' } | { kind: 'help' }
@@ -34,13 +39,25 @@ npm run snapshot -- [options]
   --out <folder>      folder of the screenshots, outside the repository
                       (default: <temp folder>/trudvang-snapshots)
   --url <url>         base URL of a running app (default: start a dev server)
+  --click <name>      click the control with this accessible name before the capture;
+                      repeat it to click several, in order (e.g. to open a form)
   --list              list the scenarios
   --help              show this help
 
 Chrome or Edge is found in the usual places; CHROME_PATH sets another browser.
 CHROME_FLAGS adds flags to the browser, separated by spaces, e.g. CHROME_FLAGS="--no-sandbox".`
 
-const VALUE_FLAGS = ['scenario', 'route', 'region', 'selector', 'widths', 'scale', 'out', 'url']
+const VALUE_FLAGS = [
+    'scenario',
+    'route',
+    'region',
+    'selector',
+    'widths',
+    'scale',
+    'out',
+    'url',
+    'click'
+]
 
 const parseWidths = (value: string): number[] => {
     const widths = value.split(',').map((item) => Number(item.trim()))
@@ -65,6 +82,7 @@ export const parseOptions = (
     context: { repoRoot: string; tmpDir: string }
 ): Options => {
     const values = new Map<string, string>()
+    const clicks: string[] = []
     for (let i = 0; i < argv.length; i++) {
         const arg = argv[i] ?? ''
         if (arg === '--list') return { kind: 'list' }
@@ -76,7 +94,8 @@ export const parseOptions = (
         const value = match[2] ?? argv[++i]
         if (value === undefined || (match[2] === undefined && value.startsWith('--')))
             throw new Error(`--${flag} needs a value.`)
-        values.set(flag, value)
+        if (flag === 'click') clicks.push(value)
+        else values.set(flag, value)
     }
     const region = values.get('region') ?? null
     const selector = values.get('selector') ?? null
@@ -97,7 +116,8 @@ export const parseOptions = (
         widths: parseWidths(values.get('widths') ?? '390,1440'),
         scale: parseScale(values.get('scale') ?? '1'),
         out: absolute,
-        url: url === undefined ? null : url.endsWith('/') ? url : `${url}/`
+        url: url === undefined ? null : url.endsWith('/') ? url : `${url}/`,
+        clicks
     }
 }
 
@@ -107,9 +127,19 @@ const slug = (text: string): string =>
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '')
 
-/** `<scenario>-<region>-<width>.png`: "app" with no scenario, "page" for the full page. */
-export const shotFileName = (scenario: string | null, target: string | null, width: number) =>
-    `${scenario ?? 'app'}-${target === null ? 'page' : slug(target)}-${width}.png`
+/**
+ * `<scenario>-<region>[-<clicks>]-<width>.png`: "app" with no scenario, "page" for the full page,
+ * and the controls clicked before the capture, so a shot of an open form keeps its own name.
+ */
+export const shotFileName = (
+    scenario: string | null,
+    target: string | null,
+    width: number,
+    clicks: readonly string[] = []
+) =>
+    [scenario ?? 'app', target === null ? 'page' : slug(target), ...clicks.map(slug), width].join(
+        '-'
+    ) + '.png'
 
 /** The usual places of Chrome or Edge, in the order to try them. */
 export const chromeCandidates = (
