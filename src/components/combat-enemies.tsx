@@ -31,14 +31,27 @@ const optionText = (prefill: AttackPrefill): string =>
     prefill.cost ? `${prefill.cost}: ${prefill.damageText}` : prefill.damageText
 
 /**
+ * The damage that the runes on the slots of a card add (Gust Strike): "+2 for 2 Wind runes",
+ * "+0, no Wind rune". The total holds it. Null for a card with no rune bonus.
+ */
+const bonusText = (prefill: AttackPrefill): string | null => {
+    const bonus = prefill.runeBonus
+    if (!bonus) return null
+    if (bonus.runes === 0) return `+0, no ${bonus.rune} rune`
+    return `+${bonus.damage} for ${bonus.runes} ${bonus.rune} rune${bonus.runes > 1 ? 's' : ''}`
+}
+
+/**
  * The accessible name of a prefill button when its text is not enough: the cost of each extra use
  * of a card that can be used again, and the copy number of the second copy of a class card.
  */
 const prefillLabel = (prefill: AttackPrefill, copy: number): string | undefined => {
     if (!prefill.repeatCost && copy === 1) return undefined
+    const bonus = bonusText(prefill)
+    const bonusPart = bonus ? ` ${bonus}` : ''
     const repeat = prefill.repeatCost ? `, each extra use: ${prefill.repeatCost}` : ''
     const copyText = copy > 1 ? `, copy ${copy}` : ''
-    return `${prefill.name} ${optionText(prefill)}${repeat}${copyText}`
+    return `${prefill.name} ${optionText(prefill)}${bonusPart}${repeat}${copyText}`
 }
 
 type PrefillProps = {
@@ -64,6 +77,7 @@ const AttackCards = ({ prefills, chosenId, onChoose }: PrefillProps) => {
                     const copy =
                         cards.slice(0, index).filter((other) => other.name === prefill.name)
                             .length + 1
+                    const bonus = bonusText(prefill)
                     return (
                         <button
                             key={prefill.id}
@@ -79,6 +93,12 @@ const AttackCards = ({ prefills, chosenId, onChoose }: PrefillProps) => {
                         >
                             <span className='attack-prefill-name'>{prefill.name}</span>{' '}
                             <span className='attack-prefill-damage'>{optionText(prefill)}</span>
+                            {bonus && (
+                                <>
+                                    {' '}
+                                    <span className='attack-prefill-damage'>{bonus}</span>
+                                </>
+                            )}
                             {prefill.repeatCost && (
                                 <>
                                     {' '}

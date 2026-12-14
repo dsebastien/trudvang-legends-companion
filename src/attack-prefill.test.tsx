@@ -181,6 +181,52 @@ const seedSnorri = (): string => {
 }
 
 /**
+ * Mell against a Draugr (defense 2) after Start resolution, with Gust Strike active: the runes
+ * given on its 2 slots. No status token.
+ */
+const seedMell = (runes: [RuneType, RuneType]): string => {
+    const template = charMap.get(CharacterName.Mell)
+    if (!template) throw new Error('No Mell')
+    const campaign = createCampaign('Winter', [characterFromTemplate(template)])
+    const campaignId = campaign.id
+    const characterId = campaign.characters[0]?.id ?? ''
+    const ids = { campaignId, characterId }
+    let data: AppData = { campaigns: [campaign] }
+    const act = (action: Action) => {
+        const next = reducer(data, action)
+        if (next === data) throw new Error(`${action.type} changed nothing`)
+        data = next
+    }
+    const kind = { ability1: '', ability2: '', boss: false, elite: false }
+    act({
+        type: 'enemy-kind/add',
+        campaignId,
+        kind: { name: 'Draugr', health: 5, attack: 3, defense: 2, ...kind }
+    })
+    const kindId = data.campaigns[0]?.enemyKinds[0]?.id ?? ''
+    act({
+        type: 'combat/start',
+        ...ids,
+        combatId: 'region',
+        featModes: { [characterId]: 'pick' },
+        enemies: [{ kindId, count: 1 }]
+    })
+    act({ type: 'combat/pick-feat', ...ids, card: 'hero-3' })
+    act({ type: 'combat/draw', ...ids, runes: [...runes, Dark] })
+    for (const slot of [0, 1])
+        act({
+            type: 'combat/place',
+            ...ids,
+            source: { from: 'toPlace', index: 0 },
+            to: { card: 'hero-3', slot }
+        })
+    act({ type: 'combat/stop', ...ids })
+    act({ type: 'combat/resolve', campaignId, combatId: 'region' })
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    return campaignId
+}
+
+/**
  * Volgr (active), Maelling and Lydana in one combat against a Draugr (defense 2), after Start
  * resolution. Volgr has Sacrifice and Crush active, Maelling has Quick Shot active; only Volgr's
  * attack token triggers (Deal +1 attack). Lydana stopped with no card. The heroes named in
@@ -372,6 +418,31 @@ describe('attack prefill', () => {
         ).toBeInTheDocument()
         expect(draugr().queryByText(/hits: attack once per hit/)).toBeNull()
     })
+
+    it.each([
+        [[Wind, Wind] as [RuneType, RuneType], '+2 for 2 Wind runes', '4'],
+        [[Wind, Fire] as [RuneType, RuneType], '+1 for 1 Wind rune', '3'],
+        [[Fire, Fire] as [RuneType, RuneType], '+0, no Wind rune', '2']
+    ])(
+        'adds the bonus of Gust Strike for the Wind runes on its slots (%j)',
+        async (runes, bonus, total) => {
+            const user = userEvent.setup()
+            render(
+                <MemoryRouter initialEntries={[`/c/${seedMell(runes)}`]}>
+                    <App />
+                </MemoryRouter>
+            )
+            await user.click(draugr().getByRole('button', { name: 'Attack Draugr' }))
+            const cards = within(
+                draugr().getByRole('group', { name: 'From an active Attack card' })
+            )
+            const [gust] = cards.getAllByRole('button')
+            if (!gust) throw new Error('No Gust Strike')
+            expect(gust).toHaveAccessibleName(`Gust Strike 2 damage ${bonus}`)
+            await user.click(gust)
+            expect(stepperNumber(draugr(), 'Attack total')).toHaveTextContent(total)
+        }
+    )
 
     describe('the attacker', () => {
         const open = async (campaignId: string) => {

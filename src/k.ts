@@ -6,11 +6,12 @@ import type { Character } from './types'
  * The roster: every hero of the core box and of the expansions, with the box and the class.
  * The classes of the core heroes come from the CMON Kickstarter class spotlights (2019) and the
  * hero cards. The rules pages of Westmark, Wildland and Darkwoods give the class of Sigge,
- * Luriele, Ulf and Johrus, and the hero cards of Ivor, Snorri, Ketil, Iona, Dora and Tolgjar give
- * theirs; the other expansion classes come from a fan list of 2019 (#88).
+ * Luriele, Ulf and Johrus, and the hero cards of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar and Mell
+ * give theirs; the other expansion classes come from a fan list of 2019 (#88).
  * The starting runes of the core heroes come from their cards. The bags of the Lost Stories
- * heroes come from the original Rune Draw app; the hero cards of Ivor, Snorri, Ketil, Iona, Dora
- * and Tolgjar (photographed on 2026-12-14) confirm theirs, and no card confirms the others yet.
+ * heroes come from the original Rune Draw app; the hero cards of Ivor, Snorri, Ketil, Iona, Dora,
+ * Tolgjar and Mell (photographed on 2026-12-14) confirm theirs, and no card confirms the others
+ * yet.
  * The other expansion heroes have no bag yet: their cards are needed (#88).
  */
 
@@ -197,6 +198,7 @@ const agnarbork: Character = {
     ]
 }
 
+/** The class and the starting runes match her hero card (#88). */
 const mell: Character = {
     name: CharacterName.Mell,
     slug: CharacterName.Mell.toLowerCase(),

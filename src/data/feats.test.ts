@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 30 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 32 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(30)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(32)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -766,6 +766,107 @@ describe('feat catalog data', () => {
                 type: 'Attack',
                 slots: dual,
                 values: { damage: 5, effects: [paid(5)] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Mell as on the owner photos (batch 20 on #89)', () => {
+        const mell = heroFeats(CharacterName.Mell)
+        expect(mell.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Diplomatic', 'Diplomatic II', 'Legendary Diplomatic'],
+            ['Intimidation', 'Intimidation II', 'Legendary Intimidation'],
+            ['Influence', 'Influence II', 'Legendary Influence'],
+            ['Gust Strike', 'Gust Strike II', 'Legendary Gust Strike']
+        ])
+        const [diplomatic, intimidation, influence, gust] = mell
+        expect(diplomatic).toEqual({
+            I: {
+                name: 'Diplomatic',
+                type: 'Skill',
+                slots: [[Earth], [Wind]],
+                values: { effects: ['Instant', '1 Dark rune discarded by you and by 1 other hero'] }
+            },
+            II: {
+                name: 'Diplomatic II',
+                type: 'Skill',
+                slots: [[Earth], [Wind]],
+                values: { effects: ['Instant', '1 Dark rune discarded by each hero'] }
+            },
+            Legendary: {
+                name: 'Legendary Diplomatic',
+                type: 'Skill',
+                slots: [[Earth], [Wind], [Earth, Wind]],
+                values: { effects: ['Instant', 'Up to 2 Dark runes discarded by each hero'] }
+            }
+        })
+        const defeat =
+            'Or 2 Chronicle points: the only enemy in the combat is defeated, unless a Boss'
+        expect(intimidation).toEqual({
+            I: {
+                name: 'Intimidation',
+                type: 'Block',
+                slots: [[Earth], [Water]],
+                values: { block: 2, effects: [defeat] }
+            },
+            II: {
+                name: 'Intimidation II',
+                type: 'Block',
+                slots: [[Earth], [Water]],
+                values: { block: 3, effects: [defeat] }
+            },
+            Legendary: {
+                name: 'Legendary Intimidation',
+                type: 'Block',
+                slots: [[Earth], [Water]],
+                values: { block: 4, effects: [defeat] }
+            }
+        })
+        const dual = [
+            [Earth, Water],
+            [Earth, Water]
+        ]
+        const share =
+            'Or 1 of your status tokens to the discard: 1 token of that type to each other hero'
+        expect(influence).toEqual({
+            I: {
+                name: 'Influence',
+                type: 'Skill',
+                slots: dual,
+                values: { effects: ['Gain 1 Chronicle point', share] }
+            },
+            II: {
+                name: 'Influence II',
+                type: 'Skill',
+                slots: dual,
+                values: { effects: ['Gain 2 Chronicle points', share] }
+            },
+            Legendary: {
+                name: 'Legendary Influence',
+                type: 'Skill',
+                slots: dual,
+                values: { effects: ['Gain 3 Chronicle points', share] }
+            }
+        })
+        const fireOrWind = [Fire, Wind]
+        const perWind = (n: number) => `+${n} damage per Wind rune on its slots`
+        expect(gust).toEqual({
+            I: {
+                name: 'Gust Strike',
+                type: 'Attack',
+                slots: [fireOrWind, fireOrWind],
+                values: { damage: 2, runeBonus: { rune: Wind, damage: 1 }, effects: [perWind(1)] }
+            },
+            II: {
+                name: 'Gust Strike II',
+                type: 'Attack',
+                slots: [fireOrWind, fireOrWind],
+                values: { damage: 3, runeBonus: { rune: Wind, damage: 1 }, effects: [perWind(1)] }
+            },
+            Legendary: {
+                name: 'Legendary Gust Strike',
+                type: 'Attack',
+                slots: [fireOrWind, fireOrWind, fireOrWind],
+                values: { damage: 3, runeBonus: { rune: Wind, damage: 2 }, effects: [perWind(2)] }
             }
         })
     })
