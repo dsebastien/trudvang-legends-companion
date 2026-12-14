@@ -46,7 +46,7 @@ import {
     enemiesFor,
     enemiesOf,
     enemyKindFrom,
-    enemyViews,
+    enemyViewsOf,
     heroesInGame,
     hitEnemy,
     isEnemyKindInUse,
@@ -587,9 +587,7 @@ const withEnemy = (
 ): Campaign => {
     const combat = campaign.combats.find((item) => item.id === combatId)
     const view = combat
-        ? enemyViews(enemiesOf(combat), campaign.enemyKinds, heroesInGame(campaign)).find(
-              (item) => item.enemy.id === enemyId
-          )
+        ? enemyViewsOf(campaign, combat).find((item) => item.enemy.id === enemyId)
         : undefined
     if (!combat || !view || view.defeated) return campaign
     const next = update(view.enemy, view.kind)
@@ -623,10 +621,7 @@ const withEnemyAttack = (
     if (enemyAttackBlock(campaign, action) !== null) return campaign
     const combat = campaign.combats.find((item) => item.id === action.combatId)
     const view =
-        combat &&
-        enemyViews(enemiesOf(combat), campaign.enemyKinds, heroesInGame(campaign)).find(
-            (item) => item.enemy.id === action.enemyId
-        )
+        combat && enemyViewsOf(campaign, combat).find((item) => item.enemy.id === action.enemyId)
     const defender = campaign.characters.find((item) => item.id === action.characterId)
     if (!combat || !view || !defender) return campaign
     const hero = loseHealth(defender, healthLoss(view.kind, action.card, action.defense))
@@ -679,9 +674,7 @@ const withDrawnCard = (
 
 /** True when an enemy of the combat still stands: the region is not free. */
 const hasEnemyLeft = (campaign: Campaign, combat: Combat): boolean =>
-    enemyViews(enemiesOf(combat), campaign.enemyKinds, heroesInGame(campaign)).some(
-        (view) => !view.defeated
-    )
+    enemyViewsOf(campaign, combat).some((view) => !view.defeated)
 
 /**
  * Replaces the enemy attack deck of a campaign. One undo step keeps the deck before the change:

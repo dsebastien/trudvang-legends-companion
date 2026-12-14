@@ -3,12 +3,12 @@ import type { AttackPrefill, AttackPrefills } from '../domain/attack-prefill'
 import {
     abilityLine,
     attackDamage,
-    enemiesOf,
-    enemyViews,
+    bossLine,
+    enemyViewsOf,
     heroesInGame,
     type EnemyView
 } from '../domain/enemies'
-import { bossLine, canDefend, enemyAttacksLeft } from '../domain/enemy-attacks'
+import { canDefend, enemyAttacksLeft } from '../domain/enemy-attacks'
 import { isDefeated } from '../domain/health'
 import { AppContext } from '../store/app-context'
 import type { Campaign, FeatCardId } from '../types'
@@ -295,7 +295,7 @@ const CombatEnemies = ({ campaign, combatId, characterId, prefills = NO_PREFILLS
     const heading = useRef<HTMLHeadingElement>(null)
     const combat = campaign.combats.find((item) => item.id === combatId)
     const heroes = heroesInGame(campaign)
-    const views = combat ? enemyViews(enemiesOf(combat), campaign.enemyKinds, heroes) : []
+    const views = combat ? enemyViewsOf(campaign, combat) : []
     if (!combat || views.length === 0) return null
     const left = views.filter((view) => !view.defeated).length
     const ids = { campaignId: campaign.id, combatId }
@@ -352,6 +352,7 @@ const CombatEnemies = ({ campaign, combatId, characterId, prefills = NO_PREFILLS
                                     campaign={campaign}
                                     combatId={combatId}
                                     view={view}
+                                    heroes={heroes}
                                     defenders={defenders}
                                     characterId={characterId}
                                     onSpent={() => {

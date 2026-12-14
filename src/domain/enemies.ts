@@ -89,7 +89,28 @@ export const heroesInGame = (campaign: { characters: readonly unknown[] }): numb
  * multiplied by the number of heroes in the game: health 10 with 3 heroes is 30 (R p.17).
  */
 export const enemyMaxHealth = (kind: EnemyKind, heroes: number): number =>
-    kind.boss ? kind.health * Math.max(1, heroes) : kind.health
+    kind.boss ? kind.health * heroes : kind.health
+
+/**
+ * The attacks of an enemy in one combat: 1 for a non-Boss enemy (R p.16). A Boss attacks once
+ * per hero in the game, each attack with its own enemy attack card (R p.17).
+ */
+export const enemyAttackCount = (kind: EnemyKind, heroes: number): number =>
+    kind.boss ? heroes : 1
+
+/** The attacks an enemy still makes in this combat. A defeated enemy left the board (R p.27). */
+export const attacksLeft = (enemy: Enemy, kind: EnemyKind, heroes: number): number =>
+    enemy.defeated ? 0 : Math.max(0, enemyAttackCount(kind, heroes) - (enemy.attacks ?? 0))
+
+/**
+ * "Boss: health 10 × 3 heroes = 30, 3 attacks (R p.17)": how a Boss scales with the heroes in the
+ * game. Empty for an enemy that is not a Boss.
+ */
+export const bossLine = (kind: EnemyKind, heroes: number): string => {
+    if (!kind.boss) return ''
+    const attacks = enemyAttackCount(kind, heroes)
+    return `Boss: health ${kind.health} × ${heroes} ${heroes === 1 ? 'hero' : 'heroes'} = ${enemyMaxHealth(kind, heroes)}, ${attacks} ${attacks === 1 ? 'attack' : 'attacks'} (R p.17)`
+}
 
 /**
  * The health left of an enemy: its maximum health minus the damage, at least 0 (R p.12). A
@@ -173,6 +194,12 @@ export const enemyViews = (enemies: Enemy[], kinds: EnemyKind[], heroes: number)
     })
 }
 
+/** The enemies of a combat with their kind, for the heroes of the campaign. */
+export const enemyViewsOf = (
+    campaign: Pick<Campaign, 'enemyKinds' | 'characters'>,
+    combat: Combat
+): EnemyView[] => enemyViews(enemiesOf(combat), campaign.enemyKinds, heroesInGame(campaign))
+
 /** True when the combat has enemies and the last one has fallen: the region is free (R p.27). */
 export const areAllEnemiesDefeated = (
     enemies: Enemy[],
@@ -192,9 +219,7 @@ export const enemiesLeftIn = (
     combatId: string
 ): number | undefined => {
     const combat = campaign.combats.find((item) => item.id === combatId)
-    const views = combat
-        ? enemyViews(enemiesOf(combat), campaign.enemyKinds, heroesInGame(campaign))
-        : []
+    const views = combat ? enemyViewsOf(campaign, combat) : []
     return views.length === 0 ? undefined : views.filter((view) => !view.defeated).length
 }
 
@@ -211,7 +236,7 @@ export const defeatedByKindEdit = (
 ): DefeatedByEdit[] => {
     const heroes = heroesInGame(campaign)
     return campaign.combats.flatMap((combat) =>
-        enemyViews(enemiesOf(combat), campaign.enemyKinds, heroes)
+        enemyViewsOf(campaign, combat)
             .filter(
                 (view) =>
                     view.kind.id === edited.id &&
