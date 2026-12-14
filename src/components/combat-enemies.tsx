@@ -12,6 +12,13 @@ const totalOf = (value: string): number | null =>
 /** "+1", "-2": the attack statuses that the prefills hold. */
 const signed = (value: number): string => (value > 0 ? `+${value}` : String(value))
 
+/**
+ * What a card deals, with the cost of the option for an Ultimate card whose damage is one option
+ * of a choice: "2 Chronicle points or 3 Earth runes: 6 damage". The app charges nothing.
+ */
+const optionText = (prefill: AttackPrefill): string =>
+    prefill.cost ? `${prefill.cost}: ${prefill.damageText}` : prefill.damageText
+
 type PrefillProps = {
     prefills: AttackPrefills
     /** The card that filled the total last, if any. */
@@ -44,7 +51,7 @@ const AttackCards = ({ prefills, chosenId, onChoose }: PrefillProps) => {
                             }`}
                             aria-label={
                                 copy > 1
-                                    ? `${prefill.name} ${prefill.damageText}, copy ${copy}`
+                                    ? `${prefill.name} ${optionText(prefill)}, copy ${copy}`
                                     : undefined
                             }
                             aria-pressed={prefill.id === chosenId}
@@ -53,7 +60,7 @@ const AttackCards = ({ prefills, chosenId, onChoose }: PrefillProps) => {
                             }}
                         >
                             <span className='attack-prefill-name'>{prefill.name}</span>{' '}
-                            <span className='attack-prefill-damage'>{prefill.damageText}</span>
+                            <span className='attack-prefill-damage'>{optionText(prefill)}</span>
                         </button>
                     )
                 })}

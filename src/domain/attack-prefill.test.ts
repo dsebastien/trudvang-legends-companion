@@ -70,6 +70,7 @@ describe('attackPrefills', () => {
                     id: 'class-0',
                     name: 'Quick Shot II',
                     damageText: '4 damage',
+                    cost: null,
                     damage: 4,
                     adjust: false,
                     total: 5
@@ -89,6 +90,7 @@ describe('attackPrefills', () => {
                     id: 'hero-1',
                     name: 'Sacrifice II',
                     damageText: '3 damage per health lost, up to 3',
+                    cost: null,
                     damage: 3,
                     adjust: true,
                     total: 2
@@ -105,12 +107,31 @@ describe('attackPrefills', () => {
                     id: 'ultimate',
                     name: 'Ultimate Multi-Shot',
                     damageText: '2 damage, 3 times',
+                    cost: '2 Chronicle points or 3 Earth runes',
                     damage: 2,
                     adjust: true,
                     total: 2
                 }
             ]
         })
+    })
+
+    it('keeps an Ultimate card whose damage is one option, with the cost of that option', () => {
+        const ranger = { ...emptyProgress(), ultimate: 'Charged Shot' }
+        const hand = handOf(ranger, Maelling, [['ultimate']])
+        // The damage option costs 2 Chronicle points or 3 Earth runes: Fast, 6 damage. The app
+        // charges nothing; Deal +1 attack: 7.
+        expect(attackPrefills(withActive(hand, ['ultimate']), hand, statuses(1)).cards).toEqual([
+            {
+                id: 'ultimate',
+                name: 'Ultimate Charged Shot',
+                damageText: '6 damage',
+                cost: '2 Chronicle points or 3 Earth runes',
+                damage: 6,
+                adjust: false,
+                total: 7
+            }
+        ])
     })
 
     it('never fills a total under 0', () => {
