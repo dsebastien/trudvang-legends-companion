@@ -21,9 +21,9 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 16 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 17 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 24 on issue #89 (and the owner's Level
+ * the batches 1 to 14 on issue #30 and batches 15 to 25 on issue #89 (and the owner's Level
  * I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -217,6 +217,22 @@ const SAMPLE: Record<string, string[]> = {
         'If it is Earth or Wind: gain 1 health'
     ],
     'Interruptive Strike II': ['Fast · 5 damage', 'Instant', 'Your rune draw stops'],
+    // Waldkarl (batch 25 on #89): a second use of the next Attack, a condition on the enemies
+    // attacked this round, a paid damage to the other enemies, a free repeat at low health.
+    'Double Hit': ['Next Attack this round: use it twice'],
+    'Legendary Double Hit': [
+        'Next Attack this round: use it twice',
+        '1 Chronicle point: next Attack this round +2 damage'
+    ],
+    'Blood Thirst II': [
+        'Gain 2 Chronicle points',
+        'If you attacked 2 or more enemies this round: gain 1 positive attack token'
+    ],
+    'Swirl Strike II': [
+        '3 damage',
+        '2 Chronicle points: 2 damage to each other enemy of the combat'
+    ],
+    'Legendary Multi Block': ['Block 3', 'At 7 health or fewer after the Block: use again'],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
     'Defense II': ['Block 3', 'If all damage is blocked: gain 1 Chronicle point and 1 health'],

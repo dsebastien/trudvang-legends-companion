@@ -30,6 +30,7 @@ const start = async (
         | 'Mordhan'
         | 'Agnarbork'
         | 'Hjalmar'
+        | 'Waldkarl'
         | 'Sigge'
         | 'Morkka'
         | { custom: string } = 'Maelling',
@@ -454,6 +455,30 @@ describe('experience and feats', () => {
         expect(slotsOf(rowOf('Reaction'))).toEqual(['Earth or Fire', 'Earth or Fire'])
         expect(within(rowOf('Reaction')).getByText('Hero · Block')).toBeInTheDocument()
         expect(within(rowOf('Crush')).getByText('Warrior · Attack')).toBeInTheDocument()
+    })
+
+    it('shows the hero feats of Waldkarl and the class feats of the Warrior', async () => {
+        await start('Waldkarl')
+        expect(
+            featRows().map(
+                (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+            )
+        ).toEqual([
+            'Double Hit',
+            'Blood Thirst',
+            'Swirl Strike',
+            'Multi Block',
+            'Crush',
+            'Crush',
+            'Defense',
+            'Defense'
+        ])
+        const swirl = rowOf('Swirl Strike')
+        expect(within(swirl).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(swirl)).toEqual(['Fire', 'Fire or Wind'])
+        expect(slotsOf(rowOf('Blood Thirst'))).toEqual(['Fire or Water', 'Fire or Water'])
+        expect(within(rowOf('Multi Block')).getByText('Hero · Block')).toBeInTheDocument()
+        expect(within(rowOf('Defense')).getByText('Warrior · Block')).toBeInTheDocument()
     })
 
     it('shows the feats of Volgr and of the Warrior class', async () => {

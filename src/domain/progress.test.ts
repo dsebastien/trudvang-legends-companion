@@ -344,6 +344,23 @@ describe('progress', () => {
             )
         })
 
+        it('names the Level I feats of Waldkarl and keeps the feats of the Warrior class', () => {
+            const progress = emptyProgress()
+            expect(names(progress, CharacterName.Waldkarl)).toEqual([
+                'Double Hit',
+                'Blood Thirst',
+                'Swirl Strike',
+                'Multi Block',
+                'Crush',
+                'Crush',
+                'Defense',
+                'Defense'
+            ])
+            expect(
+                ultimateCards(progress, CharacterName.Waldkarl).map((card) => card.name)
+            ).toEqual(['Ultimate Charged Strike', 'Ultimate Charged Block'])
+        })
+
         it('gives the type and the rune slots of a Level I feat, dual slots included', () => {
             const progress = emptyProgress()
             const card = (slot: string, template: CharacterName) => {

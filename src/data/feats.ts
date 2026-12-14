@@ -6,10 +6,10 @@ import type { FeatLevel, StatusSide } from '../types'
  * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
- * Mell, Mordhan, Agnarbork and Hjalmar (2026-12-14). The catalog holds the name, the type, the
- * rune slots and the values (numbers) of a card at each level, never its text. A null entry is not
- * confirmed by a source: the app shows a placeholder, and players can type the name from their
- * card.
+ * Mell, Mordhan, Agnarbork, Hjalmar and Waldkarl (2026-12-14). The catalog holds the name, the
+ * type, the rune slots and the values (numbers) of a card at each level, never its text. A null
+ * entry is not confirmed by a source: the app shows a placeholder, and players can type the name
+ * from their card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -662,11 +662,37 @@ const preparationHeal = (n: number): string => `If it is Earth or Wind: gain ${n
  */
 const INTERRUPT = ['Instant', 'Your rune draw stops'] as const
 
+/*
+ * Waldkarl's cards: the app computes none of their effects. The players use the second Attack of
+ * Double Hit, check the condition of Blood Thirst, deal the paid damage of Swirl Strike to the
+ * other enemies, and use Multi Block again.
+ */
+
+/** The Double Hit line, the same at every level: the next Attack of the round is used twice. */
+const DOUBLE_HIT = 'Next Attack this round: use it twice'
+
+/** The paid Double Hit line of Levels II and Legendary: a damage bonus for the next Attack. */
+const nextAttack = (n: number): string => `1 Chronicle point: next Attack this round +${n} damage`
+
+/** The Blood Thirst lines: Chronicle points, and tokens after Attacks on 2 or more enemies. */
+const bloodThirst = (points: string, tokens: string): readonly string[] => [
+    `Gain ${points}`,
+    `If you attacked 2 or more enemies this round: gain ${tokens}`
+]
+
+/** The Swirl Strike line: for Chronicle points, damage to every other enemy of the combat. */
+const swirl = (n: number): string =>
+    `2 Chronicle points: ${n} damage to each other enemy of the combat`
+
+/** The Multi Block line: a free second use while the hero is at or under a health threshold. */
+const multiBlock = (health: number): string =>
+    `At ${health} health or fewer after the Block: use again`
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
- * Mordhan, Agnarbork and Hjalmar (Lost Stories) come from the photographed cards. The other heroes
- * of the expansions have no catalog yet, so their feats stay null and players type them from their
- * cards.
+ * Mordhan, Agnarbork, Hjalmar and Waldkarl (Lost Stories) come from the photographed cards. The
+ * other heroes of the expansions have no catalog yet, so their feats stay null and players type
+ * them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Agnarbork]: {
@@ -1672,6 +1698,60 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                         ]
                     }
                 ]
+            )
+        ]
+    },
+    [CharacterName.Waldkarl]: {
+        feats: [
+            feat(
+                'Double Hit',
+                'Skill',
+                [[Wind], [Water, Wind]],
+                [
+                    { effects: [DOUBLE_HIT] },
+                    { effects: [DOUBLE_HIT, nextAttack(1)] },
+                    { effects: [DOUBLE_HIT, nextAttack(2)] }
+                ]
+            ),
+            feat(
+                'Blood Thirst',
+                'Skill',
+                [
+                    [Fire, Water],
+                    [Fire, Water]
+                ],
+                [
+                    { effects: bloodThirst('1 Chronicle point', '1 positive attack token') },
+                    { effects: bloodThirst('2 Chronicle points', '1 positive attack token') },
+                    { effects: bloodThirst('2 Chronicle points', '2 positive attack tokens') }
+                ]
+            ),
+            // Misprint: the Level II card of Swirl Strike is titled "Swirl Strike I" on the owner's
+            // copy, but its values sit between Level I and Legendary. The catalog names it
+            // "Swirl Strike II" (batch 25 on #89). The prefill of "Attack" fills the base damage:
+            // the players deal the paid damage to the other enemies.
+            feat(
+                'Swirl Strike',
+                'Attack',
+                [[Fire], [Fire, Wind]],
+                [
+                    { damage: 2, effects: [swirl(1)] },
+                    { damage: 3, effects: [swirl(2)] },
+                    { damage: 4, effects: [swirl(3)] }
+                ],
+                [[Fire], [Fire, Wind], [Fire, Wind]]
+            ),
+            // The first slot of the Legendary card is Earth, where Levels I and II have Water.
+            feat(
+                'Multi Block',
+                'Block',
+                [[Water], [Earth, Water]],
+                [
+                    { block: 1, effects: [multiBlock(6)] },
+                    { block: 2, effects: [multiBlock(6)] },
+                    { block: 3, effects: [multiBlock(7)] }
+                ],
+                [[Earth], [Earth, Water], [Earth, Water]]
             )
         ]
     }

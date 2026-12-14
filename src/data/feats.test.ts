@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 38 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 40 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(38)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(40)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -1203,6 +1203,118 @@ describe('feat catalog data', () => {
                 type: 'Attack',
                 slots: [fireWind, fireWind],
                 values: { damage: 6, fast: true, effects: stop }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Waldkarl as on the owner photos (batch 25 on #89)', () => {
+        const waldkarl = heroFeats(CharacterName.Waldkarl)
+        expect(waldkarl.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Double Hit', 'Double Hit II', 'Legendary Double Hit'],
+            ['Blood Thirst', 'Blood Thirst II', 'Legendary Blood Thirst'],
+            ['Swirl Strike', 'Swirl Strike II', 'Legendary Swirl Strike'],
+            ['Multi Block', 'Multi Block II', 'Legendary Multi Block']
+        ])
+        const [doubleHit, bloodThirst, swirlStrike, multiBlock] = waldkarl
+        const doubleSlots = [[Wind], [Water, Wind]]
+        const twice = 'Next Attack this round: use it twice'
+        const bonus = (n: number) => `1 Chronicle point: next Attack this round +${n} damage`
+        expect(doubleHit).toEqual({
+            I: {
+                name: 'Double Hit',
+                type: 'Skill',
+                slots: doubleSlots,
+                values: { effects: [twice] }
+            },
+            II: {
+                name: 'Double Hit II',
+                type: 'Skill',
+                slots: doubleSlots,
+                values: { effects: [twice, bonus(1)] }
+            },
+            Legendary: {
+                name: 'Legendary Double Hit',
+                type: 'Skill',
+                slots: doubleSlots,
+                values: { effects: [twice, bonus(2)] }
+            }
+        })
+        const thirstSlots = [
+            [Fire, Water],
+            [Fire, Water]
+        ]
+        const tokens = (gain: string) =>
+            `If you attacked 2 or more enemies this round: gain ${gain}`
+        expect(bloodThirst).toEqual({
+            I: {
+                name: 'Blood Thirst',
+                type: 'Skill',
+                slots: thirstSlots,
+                values: {
+                    effects: ['Gain 1 Chronicle point', tokens('1 positive attack token')]
+                }
+            },
+            II: {
+                name: 'Blood Thirst II',
+                type: 'Skill',
+                slots: thirstSlots,
+                values: {
+                    effects: ['Gain 2 Chronicle points', tokens('1 positive attack token')]
+                }
+            },
+            Legendary: {
+                name: 'Legendary Blood Thirst',
+                type: 'Skill',
+                slots: thirstSlots,
+                values: {
+                    effects: ['Gain 2 Chronicle points', tokens('2 positive attack tokens')]
+                }
+            }
+        })
+        const others = (n: number) =>
+            `2 Chronicle points: ${n} damage to each other enemy of the combat`
+        expect(swirlStrike).toEqual({
+            I: {
+                name: 'Swirl Strike',
+                type: 'Attack',
+                slots: [[Fire], [Fire, Wind]],
+                values: { damage: 2, effects: [others(1)] }
+            },
+            // The card prints "Swirl Strike I" as its title: its values sit between Level I and
+            // Legendary, so it is Swirl Strike II.
+            II: {
+                name: 'Swirl Strike II',
+                type: 'Attack',
+                slots: [[Fire], [Fire, Wind]],
+                values: { damage: 3, effects: [others(2)] }
+            },
+            Legendary: {
+                name: 'Legendary Swirl Strike',
+                type: 'Attack',
+                slots: [[Fire], [Fire, Wind], [Fire, Wind]],
+                values: { damage: 4, effects: [others(3)] }
+            }
+        })
+        const again = (health: number) => `At ${health} health or fewer after the Block: use again`
+        expect(multiBlock).toEqual({
+            I: {
+                name: 'Multi Block',
+                type: 'Block',
+                slots: [[Water], [Earth, Water]],
+                values: { block: 1, effects: [again(6)] }
+            },
+            II: {
+                name: 'Multi Block II',
+                type: 'Block',
+                slots: [[Water], [Earth, Water]],
+                values: { block: 2, effects: [again(6)] }
+            },
+            // The first slot of the Legendary card is Earth, not Water as at Levels I and II.
+            Legendary: {
+                name: 'Legendary Multi Block',
+                type: 'Block',
+                slots: [[Earth], [Earth, Water], [Earth, Water]],
+                values: { block: 3, effects: [again(7)] }
             }
         })
     })
