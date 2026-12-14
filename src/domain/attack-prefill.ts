@@ -1,3 +1,4 @@
+import type { FeatValues } from '../data/feats'
 import type { FeatCardId, HeroPlanning, StatusTotals } from '../types'
 import type { FeatCardView } from './feat-deck'
 import { damageLine } from './feat-values'
@@ -10,6 +11,11 @@ export type AttackPrefill = {
     name: string
     /** The damage of the card with its unit: "4 damage", "3 damage per health lost, up to 3". */
     damageText: string
+    /**
+     * The cost of the damage option of an Ultimate card, where the damage is one option of a
+     * choice: "2 Chronicle points or 3 Earth runes". The app charges nothing. Null otherwise.
+     */
+    cost: string | null
     /** The number of the card: the base number when the damage counts or repeats. */
     damage: number
     /** True when the damage counts something or repeats: the players adjust the total. */
@@ -26,9 +32,21 @@ export type AttackPrefills = {
 }
 
 /**
+ * The cost of the option that holds the damage, from the effect line "Or <cost>: <effect>" of a
+ * card whose numbers belong to a choice. Null for a card with no choice.
+ */
+const choiceCost = (values: FeatValues | undefined): string | null => {
+    if (!values?.inChoice) return null
+    const line = values.effects?.find((effect) => effect.startsWith('Or ') && effect.includes(': '))
+    if (!line) return null
+    return line.slice('Or '.length, line.indexOf(': ')).replace(', or ', ' or ')
+}
+
+/**
  * The active Attack cards of the hand (every slot filled, R p.19) that have a damage in the feat
  * catalog, at the level each card has in the hand, with the attack statuses that triggered at
- * "Start resolution" (R p.20): each Attack of the hero gets them. `statuses` is undefined before
+ * "Start resolution" (R p.20): each Attack of the hero gets them. An Ultimate card whose damage is
+ * one option of a choice stays, with the cost of that option. `statuses` is undefined before
  * resolution, or in a combat saved before status tokens. A card with no catalog data offers none.
  */
 export const attackPrefills = (
@@ -50,6 +68,7 @@ export const attackPrefills = (
                 id: view.id,
                 name: card.name,
                 damageText,
+                cost: choiceCost(values),
                 damage,
                 adjust: values?.per !== undefined || values?.times !== undefined,
                 total: Math.max(0, damage + attack)
