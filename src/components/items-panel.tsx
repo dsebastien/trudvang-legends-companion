@@ -289,7 +289,7 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
                             <div className='item-starting'>
                                 <button
                                     type='button'
-                                    className='button button-small'
+                                    className='button button-secondary button-small'
                                     onClick={() => {
                                         dispatch({
                                             type: 'item/add',
@@ -363,7 +363,7 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
                         <div className='form-footer'>
                             <button
                                 type='submit'
-                                className='button button-small'
+                                className='button button-primary button-small'
                                 disabled={name.trim() === ''}
                             >
                                 Add item
@@ -423,7 +423,7 @@ export const CombatItems = ({ campaignId, character, planning, resolution }: Com
                 <div className='item-use'>
                     <button
                         type='button'
-                        className='button button-small'
+                        className='button button-secondary button-small'
                         disabled={block !== null}
                         aria-describedby={reason ? reasonId : undefined}
                         onClick={() => {

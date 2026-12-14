@@ -257,7 +257,11 @@ const EnemyAttack = ({
                 </div>
             ) : (
                 <div className='toolbar'>
-                    <button type='button' className='button button-small' onClick={draw}>
+                    <button
+                        type='button'
+                        className='button button-primary button-small'
+                        onClick={draw}
+                    >
                         Draw the attack card
                     </button>
                 </div>

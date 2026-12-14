@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import css from './App.css?raw'
 
+const sources = import.meta.glob<string>(['./**/*.tsx', '!./**/*.test.tsx'], {
+    query: '?raw',
+    import: 'default',
+    eager: true
+})
+
 /** The declarations of the first rule whose selector is exactly `selector`. */
 const declarations = (selector: string): Record<string, string> => {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -59,5 +65,47 @@ describe('a button with no variant class', () => {
             secondary['color'],
             `1px solid ${secondary['border-color'] ?? 'no color'}`
         ])
+    })
+})
+
+const VARIANTS = ['button-primary', 'button-secondary', 'button-quiet', 'button-danger']
+
+/** The text of each className attribute of a source: a string, or the whole {...} expression. */
+const classNames = (source: string): string[] => {
+    const found: string[] = []
+    for (const match of source.matchAll(/className=(['{])/g)) {
+        const start = match.index + 'className='.length
+        if (match[1] === "'") {
+            found.push(source.slice(start, source.indexOf("'", start + 1) + 1))
+            continue
+        }
+        let depth = 0
+        for (let at = start; at < source.length; at++) {
+            if (source[at] === '{') depth++
+            if (source[at] === '}') depth--
+            if (depth === 0) {
+                found.push(source.slice(start, at + 1))
+                break
+            }
+        }
+    }
+    return found
+}
+
+describe('the buttons of the app', () => {
+    const withButtonClass = Object.entries(sources).flatMap(([file, source]) =>
+        classNames(source)
+            .filter((value) => /(^|[\s'`])button(?=[\s'`]|$)/.test(value))
+            .map((value) => `${file}: ${value}`)
+    )
+
+    it('are found in the components', () => {
+        expect(withButtonClass.length).toBeGreaterThan(50)
+    })
+
+    it('each name a variant next to the button class', () => {
+        expect(
+            withButtonClass.filter((entry) => !VARIANTS.some((variant) => entry.includes(variant)))
+        ).toEqual([])
     })
 })
