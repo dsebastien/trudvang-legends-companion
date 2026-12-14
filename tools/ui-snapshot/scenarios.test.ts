@@ -543,6 +543,41 @@ describe('UI snapshot scenarios', () => {
         expect(active && isDefeated(active)).toBe(true)
     })
 
+    it('combat-four-heroes: 4 heroes in one combat, each in another state', () => {
+        const campaign = onlyCampaign('combat-four-heroes')
+        const [combat, ...others] = campaign.combats
+        expect(others).toEqual([])
+        const byName = (name: string) => {
+            const hero = campaign.characters.find((item) => item.name === name)
+            if (!hero) throw new Error(`No ${name}`)
+            return hero
+        }
+        expect(campaign.characters.map((hero) => hero.name)).toEqual([
+            'Lydana',
+            'Volgr',
+            'Maelling',
+            'Kattly'
+        ])
+        expect(combat?.heroes).toHaveLength(4)
+        expect(campaign.activeCharacterId).toBe(byName('Lydana').id)
+        const miss = (name: string) => planningOf(campaign, byName(name).id)?.missTrack.length
+        expect(miss('Lydana')).toBe(2)
+        expect(miss('Volgr')).toBe(3)
+        const volgr = planningOf(campaign, byName('Volgr').id)
+        expect(volgr && isPlanningOver(volgr)).toBe(true)
+        expect(canLevelUp(byName('Volgr').progress)).toBe(true)
+        const maelling = byName('Maelling')
+        expect([healthOf(maelling), maxHealthOf(maelling)]).toEqual([6, 10])
+        expect(byName('Kattly').exhausted).toBe(true)
+        expect(campaign.undo.length).toBeGreaterThan(0)
+    })
+
+    it('five-heroes: a campaign of 5 heroes, nothing played yet', () => {
+        const campaign = onlyCampaign('five-heroes')
+        expect(campaign.characters).toHaveLength(5)
+        expect(campaign.combats).toEqual([])
+    })
+
     it('share-campaign: 4 heroes after 3 combats won, a combat in planning, the share page', () => {
         const { data, route } = build('share-campaign')
         const campaign = onlyCampaign('share-campaign')
