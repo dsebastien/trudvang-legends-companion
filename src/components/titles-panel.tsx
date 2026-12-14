@@ -264,7 +264,7 @@ const TitlesPanel = ({ campaignId, character, lockedBy }: Props) => {
                 <div className='form-footer'>
                     <button
                         type='submit'
-                        className='button button-small'
+                        className='button button-primary button-small'
                         disabled={name.trim() === ''}
                     >
                         Add Title
