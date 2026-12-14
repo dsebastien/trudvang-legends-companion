@@ -931,7 +931,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     },
     'enemies-on-map': {
         description:
-            'The enemies combat ended with "Combat over": Draugr 1 (4 damage) and the Draugr chief stay on the map. With --click "Start combat", the picker offers them.',
+            'The enemies combat ended with "Combat over": the Draugr with 4 damage (shown as "Draugr", Health 1/5) and the Draugr chief stay on the map. With --click "Start combat", the picker offers them.',
         build: () => {
             const table = enemiesCombat()
             return table
