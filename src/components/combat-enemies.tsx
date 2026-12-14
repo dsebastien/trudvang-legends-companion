@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import type { AttackPrefill } from '../domain/attack-prefill'
 import { abilityLine, attackDamage, enemiesOf, enemyViews, type EnemyView } from '../domain/enemies'
 import { AppContext } from '../store/app-context'
 import type { Campaign } from '../types'
@@ -8,8 +9,61 @@ import { EnemyTags } from './enemy-kinds-panel'
 const totalOf = (value: string): number | null =>
     /^\d+$/.test(value.trim()) ? Number(value) : null
 
+/** "+1", "-2": the attack statuses that the prefills hold. */
+const signed = (value: number): string => (value > 0 ? `+${value}` : String(value))
+
+type PrefillProps = {
+    prefills: AttackPrefill[]
+    chosen: AttackPrefill | null
+    onChoose: (prefill: AttackPrefill) => void
+}
+
+/**
+ * The active Attack cards of the hero, in the attack form: a tap fills the attack total with the
+ * damage of the card plus the attack statuses that triggered. The players can change the total.
+ */
+const AttackCards = ({ prefills, chosen, onChoose }: PrefillProps) => {
+    const statuses = prefills[0]?.statuses ?? 0
+    return (
+        <fieldset className='attack-prefill'>
+            <legend>From an active Attack card</legend>
+            <div className='feat-choices'>
+                {prefills.map((prefill) => (
+                    <button
+                        key={prefill.id}
+                        type='button'
+                        className={`feat-choice attack-prefill-card${
+                            chosen?.id === prefill.id ? ' is-on' : ''
+                        }`}
+                        aria-pressed={chosen?.id === prefill.id}
+                        onClick={() => {
+                            onChoose(prefill)
+                        }}
+                    >
+                        <span className='attack-prefill-name'>{prefill.name}</span>{' '}
+                        <span className='attack-prefill-damage'>{prefill.damageText}</span>
+                    </button>
+                ))}
+            </div>
+            {statuses !== 0 && (
+                <p className='enemy-attack-note'>
+                    Attack statuses {signed(statuses)} are in each total.
+                </p>
+            )}
+            {chosen?.adjust && (
+                <p className='enemy-attack-note'>
+                    {chosen.name} gives {chosen.damageText}: the total has its base number, change
+                    the total to fit.
+                </p>
+            )}
+        </fieldset>
+    )
+}
+
 type RowProps = {
     view: EnemyView
+    /** The attack totals that the active Attack cards of the hero fill. */
+    prefills: AttackPrefill[]
     onAttack: (total: number) => void
     onDefeat: () => void
     /** Gives the focus to the Enemies heading: the row of a defeated enemy has no button. */
@@ -17,9 +71,10 @@ type RowProps = {
 }
 
 /** One enemy: its health left, attack and defense, and "Attack" and "Defeat" while it stands. */
-const EnemyRow = ({ view, onAttack, onDefeat, onFallen }: RowProps) => {
+const EnemyRow = ({ view, prefills, onAttack, onDefeat, onFallen }: RowProps) => {
     const [typing, setTyping] = useState(false)
     const [value, setValue] = useState('')
+    const [chosen, setChosen] = useState<AttackPrefill | null>(null)
     const { enemy, kind, label, defeated } = view
     const attackButton = useRef<HTMLButtonElement>(null)
     // Set when the form closes or the enemy is defeated: the focus goes back to "Attack", or to
@@ -38,6 +93,7 @@ const EnemyRow = ({ view, onAttack, onDefeat, onFallen }: RowProps) => {
     const close = () => {
         setTyping(false)
         setValue('')
+        setChosen(null)
         focusBack.current = true
     }
     const onFormKey = (event: KeyboardEvent<HTMLFormElement>) => {
@@ -103,6 +159,16 @@ const EnemyRow = ({ view, onAttack, onDefeat, onFallen }: RowProps) => {
                         close()
                     }}
                 >
+                    {prefills.length > 0 && (
+                        <AttackCards
+                            prefills={prefills}
+                            chosen={chosen}
+                            onChoose={(prefill) => {
+                                setChosen(prefill)
+                                setValue(String(prefill.total))
+                            }}
+                        />
+                    )}
                     <label className='form-field'>
                         <span>Attack total</span>
                         <input
@@ -150,12 +216,20 @@ const EnemyRow = ({ view, onAttack, onDefeat, onFallen }: RowProps) => {
     )
 }
 
+type Props = {
+    campaign: Campaign
+    combatId: string
+    /** The attack totals that the active Attack cards of the hero fill. None by default. */
+    prefills?: AttackPrefill[]
+}
+
 /**
  * The enemies of a combat (R p.24): every hero of the combat fights each one. A hero attack takes
- * the attack total; the app subtracts the defense and drops the damage above the health left
- * (R p.12, p.27). Nothing shows for a combat with no enemy.
+ * the attack total, typed or filled from an active Attack card of the hero; the app subtracts the
+ * defense and drops the damage above the health left (R p.12, p.27). Nothing shows for a combat
+ * with no enemy.
  */
-const CombatEnemies = ({ campaign, combatId }: { campaign: Campaign; combatId: string }) => {
+const CombatEnemies = ({ campaign, combatId, prefills = [] }: Props) => {
     const [, dispatch] = useContext(AppContext)
     const heading = useRef<HTMLHeadingElement>(null)
     const combat = campaign.combats.find((item) => item.id === combatId)
@@ -176,6 +250,7 @@ const CombatEnemies = ({ campaign, combatId }: { campaign: Campaign; combatId: s
                     <EnemyRow
                         key={view.enemy.id}
                         view={view}
+                        prefills={prefills}
                         onAttack={(total) => {
                             dispatch({
                                 type: 'enemy/attack',

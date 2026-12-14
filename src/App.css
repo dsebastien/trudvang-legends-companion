@@ -3503,6 +3503,48 @@ kbd {
     line-height: 1.5;
 }
 
+/* The active Attack cards of the hero: a tap fills the attack total. */
+.attack-prefill {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.attack-prefill legend {
+    margin-bottom: 6px;
+    padding: 0;
+    color: var(--color-muted);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.attack-prefill .feat-choices {
+    margin-top: 0;
+}
+
+.attack-prefill-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 100%;
+    border-radius: 12px;
+    text-align: left;
+}
+
+.attack-prefill-name {
+    font-weight: 600;
+}
+
+.attack-prefill-damage {
+    color: var(--color-muted);
+    font-size: 0.75rem;
+}
+
 .combat-free {
     margin: 14px 0 0;
     color: var(--color-gold-bright);

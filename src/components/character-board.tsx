@@ -33,6 +33,7 @@ import TestPanel, { type TestChoice } from './test-panel'
 import CombatStart from './combat-start'
 import CombatEnemies from './combat-enemies'
 import { enemiesLeftIn, type EnemyPick } from '../domain/enemies'
+import { attackPrefills } from '../domain/attack-prefill'
 import FreeDrawPanel from './free-draw-panel'
 import HeroCard from './hero-card'
 import HealthPanel from './health-panel'
@@ -228,7 +229,16 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
     }
 
     const drawPanel = () => {
-        if (mode === 'combat' && planning && party)
+        if (mode === 'combat' && planning && party) {
+            // The cards in hand, each at the level it had when it joined the hand.
+            const hand = planning.featCards.map((card) =>
+                featCardView(
+                    card,
+                    character.progress,
+                    character.template,
+                    planning.featLevels?.[card as FeatSlot]
+                )
+            )
             return (
                 <CombatPanel
                     bag={bag}
@@ -245,14 +255,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     onEnd={endCombat}
                     feats={{
                         mode: planning.featMode,
-                        hand: planning.featCards.map((card) =>
-                            featCardView(
-                                card,
-                                character.progress,
-                                character.template,
-                                planning.featLevels?.[card as FeatSlot]
-                            )
-                        ),
+                        hand,
                         choices: heroFeatCards(character.progress).map((card) =>
                             featCardView(card, character.progress, character.template)
                         ),
@@ -276,11 +279,22 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                         />
                     }
                     enemies={
-                        campaign && <CombatEnemies campaign={campaign} combatId={party.combatId} />
+                        campaign && (
+                            <CombatEnemies
+                                campaign={campaign}
+                                combatId={party.combatId}
+                                prefills={attackPrefills(
+                                    planning,
+                                    hand,
+                                    party.resolution?.statuses
+                                )}
+                            />
+                        )
                     }
                     enemiesLeft={campaign ? enemiesLeftIn(campaign, party.combatId) : undefined}
                 />
             )
+        }
         if (mode === 'test')
             return (
                 <TestPanel
