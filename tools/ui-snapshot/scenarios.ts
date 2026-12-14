@@ -116,7 +116,7 @@ export class Table {
     }
 }
 
-const { Briya, Dora, Kattly, Lydana, Maelling, Mell, Sigge, Snorri, Ulf, Volgr, Vorkal } =
+const { Briya, Dora, Hjalmar, Kattly, Lydana, Maelling, Mell, Sigge, Snorri, Ulf, Volgr, Vorkal } =
     CharacterName
 const { Dark, Earth, Fire, Water, Wild, Wind } = RuneType
 
@@ -963,6 +963,11 @@ export const SCENARIOS: Record<string, Scenario> = {
         description:
             'A new Dora (Lost Stories, Bard): max health and bag from her card, no setup card; her hero feats name the stance of Sheik in their effect lines. The panel opens folded: with --click "Experience and feats", the Sheik lines show.',
         build: () => new Table('Lost Stories', [hero(Dora)]).state()
+    },
+    'hjalmar-feats': {
+        description:
+            'A new Hjalmar (Lost Stories, Warrior): max health and bag from his card, no setup card; his hero feats name the Dark runes of his Miss track, Instant and the stop of the draw in their effect lines, next to the Warrior class feats. The panel opens folded: with --click "Experience and feats", the lines show.',
+        build: () => new Table('Lost Stories', [hero(Hjalmar)]).state()
     },
     'feats-all-levels': {
         description:

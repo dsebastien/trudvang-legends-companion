@@ -17,7 +17,7 @@ The owner's hero cards of the core heroes, photographed on 2026-12-13, give thes
 
 The front of each of these cards shows the same exhaust effect: return the last runes drawn to the bag.
 
-The owner's hero cards of the expansion heroes give these values, as they come in. The class icon of each card confirms the class of the roster. For a Lost Stories hero, the starting runes are checked against the default bag of the app (Ivor's, Snorri's, Ketil's, Iona's, Dora's, Tolgjar's, Mell's, Mordhan's and Agnarbork's match it); the heroes of the other expansion boxes have no default bag and start empty.
+The owner's hero cards of the expansion heroes give these values, as they come in. The class icon of each card confirms the class of the roster. For a Lost Stories hero, the starting runes are checked against the default bag of the app (Ivor's, Snorri's, Ketil's, Iona's, Dora's, Tolgjar's, Mell's, Mordhan's, Agnarbork's and Hjalmar's match it); the heroes of the other expansion boxes have no default bag and start empty.
 
 | Hero      | Box          | Class         | Health | Water | Wind | Earth | Fire | Dark | Card photographed |
 | --------- | ------------ | ------------- | ------ | ----- | ---- | ----- | ---- | ---- | ----------------- |
@@ -30,8 +30,9 @@ The owner's hero cards of the expansion heroes give these values, as they come i
 | Mell      | Lost Stories | Warrior       | 9      | 1     | 2    | 3     | 4    | 5    | 2026-12-14 (#88)  |
 | Mordhan   | Lost Stories | Bard          | 9      | 2     | 4    | 3     | 1    | 5    | 2026-12-14 (#88)  |
 | Agnarbork | Lost Stories | Rogue         | 9      | 2     | 1    | 4     | 3    | 5    | 2026-12-14 (#88)  |
+| Hjalmar   | Lost Stories | Warrior       | 11     | 1     | 2    | 3     | 4    | 5    | 2026-12-14 (#88)  |
 
-The fronts of Ivor's, Snorri's, Ketil's, Iona's, Dora's, Tolgjar's, Mell's, Mordhan's and Agnarbork's cards show the same exhaust effect as the core heroes. Ketil's starting runes are the same as Lydana's, and Mordhan's the same as Felerion's; their cards confirm them.
+The fronts of Ivor's, Snorri's, Ketil's, Iona's, Dora's, Tolgjar's, Mell's, Mordhan's, Agnarbork's and Hjalmar's cards show the same exhaust effect as the core heroes. Ketil's starting runes are the same as Lydana's, and Mordhan's the same as Felerion's; their cards confirm them.
 
 ## Draw power
 
@@ -107,7 +108,7 @@ The box and the class of each expansion hero. The rules pages give the class of 
 | Snorri      | Lost Stories | Rogue         | Hero card (2026-12-14)        |
 | Tolgjar     | Lost Stories | Vitner Weaver | Hero card (2026-12-14)        |
 | Iona        | Lost Stories | Vitner Weaver | Hero card (2026-12-14)        |
-| Hjalmar     | Lost Stories | Warrior       | Fan list (secondary)          |
+| Hjalmar     | Lost Stories | Warrior       | Hero card (2026-12-14)        |
 | Waldkarl    | Lost Stories | Warrior       | Fan list (secondary)          |
 | Mell        | Lost Stories | Warrior       | Hero card (2026-12-14)        |
 | Jharuk      | Muspelheim   | Warrior       | Fan list (secondary)          |
@@ -123,99 +124,104 @@ The box and the class of each expansion hero. The rules pages give the class of 
 - Mell is a Warrior in the fan list, and her hero card confirms it (2026-12-14).
 - Mordhan is a Bard in the fan list, and his hero card confirms it (2026-12-14).
 - Agnarbork is a Rogue in the fan list, and his hero card confirms it (2026-12-14).
+- Hjalmar is a Warrior in the fan list, and the class icon of his hero card confirms it (2026-12-14).
 - The roster spells "Hjalmar", as every source does. A save, an export file or a share link from before the rename (#103), with "Hjalamr" as the roster hero or as the hero name, loads as "Hjalmar". A name the players typed stays as it is, unless it is exactly "Hjalamr".
 - Morkka never takes a class and uses no class place (KS Muspelheim, 2019 design intent).
 - Thorn Beast has no hero (KS Thorn Beast).
-- The roster of the app holds every hero of this table, with the box and the class above (#103). The New campaign picker and "Add characters" group the heroes by box. The classes of Sigge, Luriele, Ulf and Johrus come from the official rules pages; Ivor's, Snorri's, Ketil's, Iona's, Dora's, Tolgjar's, Mell's, Mordhan's and Agnarbork's classes come from their hero cards, and the classes of the other expansion heroes come from the 2019 fan list. Morkka has no class in the app, and the players cannot choose one for him.
+- The roster of the app holds every hero of this table, with the box and the class above (#103). The New campaign picker and "Add characters" group the heroes by box. The classes of Sigge, Luriele, Ulf and Johrus come from the official rules pages; Ivor's, Snorri's, Ketil's, Iona's, Dora's, Tolgjar's, Mell's, Mordhan's, Agnarbork's and Hjalmar's classes come from their hero cards, and the classes of the other expansion heroes come from the 2019 fan list. Morkka has no class in the app, and the players cannot choose one for him.
 - A hero of a core class gets what any hero of the class gets: the starting item, the class feats and the Ultimate feats. A hero of an expansion class gets the class only, for now (see [Expansion classes](#expansion-classes)).
 - A Lost Stories hero saved before the roster had classes, with no class chosen by the players, now takes the class of the roster when it loads: its class feats show the catalog cards of the class. Its Items deck stays as it was saved, so the starting item of the class is not added by itself: the items panel offers "Add <item>" for it.
 
-The app takes the max health and the starting runes of a hero only from the hero card. No source online gives them for an expansion hero, so they wait for the owner's cards (#88). Ivor's card gives his max health (10), Snorri's card gives his (9), Ketil's card gives his (8), Iona's card gives hers (9), Dora's card gives hers (9), Tolgjar's card gives his (8), Mell's card gives hers (9), Mordhan's card gives his (9) and Agnarbork's card gives his (9), so a new Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell, Mordhan or Agnarbork needs no setup. Until their cards come in, the players set the max health of the other expansion heroes. A new hero of Westmark, Wildland, Darkwoods or Muspelheim starts with an empty bag that the players fill from the card, as a custom hero does. The default bags of the 13 heroes of Lost Stories come from the original Rune Draw app. The cards of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell, Mordhan and Agnarbork confirm theirs; no card confirms the 4 others yet (see [Runes and the rune bag](runes-and-bag.md)).
+The app takes the max health and the starting runes of a hero only from the hero card. No source online gives them for an expansion hero, so they wait for the owner's cards (#88). Ivor's card gives his max health (10), Snorri's card gives his (9), Ketil's card gives his (8), Iona's card gives hers (9), Dora's card gives hers (9), Tolgjar's card gives his (8), Mell's card gives hers (9), Mordhan's card gives his (9), Agnarbork's card gives his (9) and Hjalmar's card gives his (11), so a new Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell, Mordhan, Agnarbork or Hjalmar needs no setup. Until their cards come in, the players set the max health of the other expansion heroes. A new hero of Westmark, Wildland, Darkwoods or Muspelheim starts with an empty bag that the players fill from the card, as a custom hero does. The default bags of the 13 heroes of Lost Stories come from the original Rune Draw app. The cards of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell, Mordhan, Agnarbork and Hjalmar confirm theirs; no card confirms the 3 others yet (see [Runes and the rune bag](runes-and-bag.md)).
 
 ## Feat names
 
-The owner's feat cards, photographed on 2026-12-12 and 2026-12-13, give the final names, types, rune slots and values of the feats of the 6 heroes of the core box, and of the class feats and Ultimate feats of their 6 classes, at every level. The owner's feat cards of Ivor (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 15 on #89); as a Ranger, he takes the class feats of the Ranger. The owner's feat cards of Snorri (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 16 on #89); as a Rogue, he takes the class feats of the Rogue. The owner's feat cards of Ketil (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 17 on #89); as a Dimwalker, he takes the class feats of the Dimwalker. The owner's feat cards of Iona (Lost Stories), photographed on 2026-12-14, give her 4 hero feats at every level (batch 18 on #89); as a Vitner Weaver, she takes the class feats of the Vitner Weaver. The owner's feat cards of Dora (Lost Stories), photographed on 2026-12-14, give her 4 hero feats at every level (batch 19 on #89); as a Bard, she takes the class feats of the Bard. The owner's feat cards of Tolgjar (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 21 on #89); as a Vitner Weaver, he takes the class feats of the Vitner Weaver. The owner's feat cards of Mell (Lost Stories), photographed on 2026-12-14, give her 4 hero feats at every level (batch 20 on #89); as a Warrior, she takes the class feats of the Warrior. The owner's feat cards of Mordhan (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 22 on #89); as a Bard, he takes the class feats of the Bard. The owner's feat cards of Agnarbork (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 23 on #89); as a Rogue, he takes the class feats of the Rogue. The class feats are 2 different cards in 2 copies each, at every level. The app keeps the name, the type, the rune slots and the numbers of each card, never its text. A dual slot takes either rune. The app shows the 2 runes of a dual slot in one order for every card: Earth, Fire, Water, Wind.
+The owner's feat cards, photographed on 2026-12-12 and 2026-12-13, give the final names, types, rune slots and values of the feats of the 6 heroes of the core box, and of the class feats and Ultimate feats of their 6 classes, at every level. The owner's feat cards of Ivor (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 15 on #89); as a Ranger, he takes the class feats of the Ranger. The owner's feat cards of Snorri (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 16 on #89); as a Rogue, he takes the class feats of the Rogue. The owner's feat cards of Ketil (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 17 on #89); as a Dimwalker, he takes the class feats of the Dimwalker. The owner's feat cards of Iona (Lost Stories), photographed on 2026-12-14, give her 4 hero feats at every level (batch 18 on #89); as a Vitner Weaver, she takes the class feats of the Vitner Weaver. The owner's feat cards of Dora (Lost Stories), photographed on 2026-12-14, give her 4 hero feats at every level (batch 19 on #89); as a Bard, she takes the class feats of the Bard. The owner's feat cards of Tolgjar (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 21 on #89); as a Vitner Weaver, he takes the class feats of the Vitner Weaver. The owner's feat cards of Mell (Lost Stories), photographed on 2026-12-14, give her 4 hero feats at every level (batch 20 on #89); as a Warrior, she takes the class feats of the Warrior. The owner's feat cards of Mordhan (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 22 on #89); as a Bard, he takes the class feats of the Bard. The owner's feat cards of Agnarbork (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 23 on #89); as a Rogue, he takes the class feats of the Rogue. The owner's feat cards of Hjalmar (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 24 on #89); as a Warrior, he takes the class feats of the Warrior. The class feats are 2 different cards in 2 copies each, at every level. The app keeps the name, the type, the rune slots and the numbers of each card, never its text. A dual slot takes either rune. The app shows the 2 runes of a dual slot in one order for every card: Earth, Fire, Water, Wind.
 
 The Level II card of every feat keeps the rune slots of its Level I card. The Legendary card is named "Legendary <feat>" and the Ultimate cards "Ultimate <name>". A card may show several times in the owner's photos: that is its number of copies in the box.
 
 Slots (Level I and II; Legendary where it differs):
 
-| Feat               | Owner         | Type   | Slot 1         | Slot 2         | Legendary                               |
-| ------------------ | ------------- | ------ | -------------- | -------------- | --------------------------------------- |
-| Shield Bash        | Volgr         | Attack | Fire or Water  | Fire or Water  | same                                    |
-| Sacrifice          | Volgr         | Attack | Water          | Earth or Water | Water; Earth; Earth or Water            |
-| Parry              | Volgr         | Block  | Wind           | Earth          | same                                    |
-| Shieldwall         | Volgr         | Skill  | Earth or Fire  | Earth or Fire  | same                                    |
-| Crush (x2)         | Warrior       | Attack | Fire           | Fire or Wind   | same                                    |
-| Defense (x2)       | Warrior       | Block  | Earth          | Earth or Fire  | Earth; Earth or Fire; Earth or Fire     |
-| Mighty Shot        | Maelling      | Skill  | Earth          | Earth or Wind  | 3 x Earth or Wind                       |
-| Tracking           | Maelling      | Skill  | Fire or Water  | Fire or Water  | same                                    |
-| Crippling Shot     | Maelling      | Attack | Wind           | Earth or Wind  | Wind; Earth; Earth or Wind              |
-| Focus              | Maelling      | Skill  | Water          | Earth          | Water; Earth; Earth or Water            |
-| Quick Shot (x2)    | Ranger        | Attack | Earth          | Fire           | Earth; Fire; Earth or Fire              |
-| Dodge (x2)         | Ranger        | Block  | Earth          | Earth or Wind  | same                                    |
-| Gods' Hymn         | Felerion      | Skill  | Earth          | Wind           | Earth; Wind; Earth or Wind              |
-| Mocking Song       | Felerion      | Skill  | Earth          | Earth or Wind  | same                                    |
-| Brave Ballad       | Felerion      | Skill  | Wind           | Water or Wind  | Wind; Earth or Wind (changed slot type) |
-| Sweet Melody       | Felerion      | Skill  | Water          | Water or Wind  | Water; Wind; Water or Wind              |
-| Strike (x2)        | Bard          | Attack | Fire           | Fire or Wind   | Fire; Wind; Fire or Wind                |
-| Battle Chant (x2)  | Bard          | Block  | Earth          | Earth or Water | same                                    |
-| Energy             | Briya         | Skill  | Earth or Fire  | Earth or Fire  | same                                    |
-| Evasion            | Briya         | Block  | Earth          | Earth or Water | Earth; Water; Earth or Water            |
-| Assassination      | Briya         | Attack | Fire or Wind   | Fire or Wind   | 3 x Fire or Wind                        |
-| Shadowstep         | Briya         | Attack | Wind           | Earth          | same                                    |
-| Jump (x2)          | Rogue         | Block  | Earth          | Earth or Water | same                                    |
-| Great Strike (x2)  | Rogue         | Attack | Fire           | Fire           | Fire; Fire; Earth or Fire               |
-| Troll's Strength   | Lydana        | Skill  | Wind           | Fire or Wind   | same                                    |
-| Silence            | Lydana        | Skill  | Water or Wind  | Water or Wind  | 3 x Water or Wind                       |
-| Lindwurm's Blood   | Lydana        | Skill  | Water          | Wind           | same                                    |
-| Hand of Death      | Lydana        | Attack | Earth          | Earth or Water | Earth; Water; Earth or Water            |
-| Healing Flood (x2) | Dimwalker     | Skill  | Water          | Earth or Water | Water; Earth; Earth or Water            |
-| Soul Shatter (x2)  | Dimwalker     | Attack | Fire           | Fire or Wind   | same                                    |
-| Vitner Focus       | Kattly        | Skill  | Water          | Wind           | same                                    |
-| Ghost Voices       | Kattly        | Skill  | Wind           | Earth or Wind  | Wind; Earth or Wind; Earth              |
-| True Sight         | Kattly        | Skill  | Water or Wind  | Water or Wind  | 3 x Water or Wind                       |
-| Dark Tendrils      | Kattly        | Attack | Fire           | Water          | same                                    |
-| Vitner Blast (x2)  | Vitner Weaver | Attack | Water          | Fire or Water  | Water; Fire or Water; Fire or Water     |
-| Mud Wall (x2)      | Vitner Weaver | Block  | Earth          | Earth or Water | same                                    |
-| Quiver Deflect     | Ivor          | Skill  | Water          | Fire or Water  | same                                    |
-| Defensive Shot     | Ivor          | Attack | Fire           | Fire or Wind   | Fire; Fire or Wind; Fire or Wind        |
-| Barrier            | Ivor          | Skill  | Earth or Wind  | Earth or Wind  | 3 x Earth or Wind                       |
-| Defensive Stance   | Ivor          | Block  | Earth          | Earth or Wind  | same                                    |
-| Manipulate         | Snorri        | Skill  | Earth or Water | Earth or Water | same                                    |
-| Bloodlust          | Snorri        | Attack | Fire or Wind   | Fire or Wind   | 3 x Fire or Wind                        |
-| Advantage          | Snorri        | Skill  | Water          | Water or Wind  | same                                    |
-| Frenzy Strike      | Snorri        | Attack | Wind           | Fire or Wind   | Wind; Fire or Wind; Fire or Wind        |
-| Drive              | Ketil         | Skill  | Water          | Water or Wind  | same                                    |
-| Fire Strike        | Ketil         | Attack | Fire or Wind   | Fire or Wind   | 3 x Fire or Wind                        |
-| Recharge           | Ketil         | Skill  | Earth          | Earth or Wind  | same                                    |
-| Gloom              | Ketil         | Skill  | Earth          | Wind           | Earth; Wind; Earth or Wind              |
-| Water Barrier      | Iona          | Skill  | Water          | Earth or Water | same                                    |
-| Untouchable        | Iona          | Block  | Earth          | Earth or Wind  | Earth; Earth or Wind; Earth or Wind     |
-| Vitner Charge      | Iona          | Skill  | Water          | Water or Wind  | same                                    |
-| Discharge          | Iona          | Attack | Earth or Fire  | Earth or Fire  | 3 x Earth or Fire                       |
-| Stance Swap        | Dora          | Skill  | Wind           | Water or Wind  | same                                    |
-| Squeal Attack      | Dora          | Attack | Fire           | Fire or Wind   | Fire; Fire or Wind; Fire or Wind        |
-| Shriek Block       | Dora          | Block  | Earth          | Earth or Water | Earth; Earth or Water; Earth or Water   |
-| Duet               | Dora          | Skill  | Wind           | Water or Wind  | same                                    |
-| Offense            | Tolgjar       | Skill  | Water          | Earth or Water | same                                    |
-| Hysterical Attack  | Tolgjar       | Attack | Fire           | Fire or Wind   | Fire; Fire or Wind; Fire or Wind        |
-| Outrage            | Tolgjar       | Skill  | Water          | Water or Wind  | Water; Water or Wind; Water or Wind     |
-| Vitner Punch       | Tolgjar       | Attack | Earth or Fire  | Earth or Fire  | same                                    |
-| Diplomatic         | Mell          | Skill  | Earth          | Wind           | Earth; Wind; Earth or Wind              |
-| Intimidation       | Mell          | Block  | Earth          | Water          | same                                    |
-| Influence          | Mell          | Skill  | Earth or Water | Earth or Water | same                                    |
-| Gust Strike        | Mell          | Attack | Fire or Wind   | Fire or Wind   | 3 x Fire or Wind                        |
-| Command            | Mordhan       | Skill  | Earth          | Wind           | Earth; Wind; Earth or Wind              |
-| Brave Song         | Mordhan       | Skill  | Wind           | Water or Wind  | same                                    |
-| Shuffle            | Mordhan       | Skill  | Water or Wind  | Water or Wind  | 3 x Water or Wind                       |
-| Bounce             | Mordhan       | Block  | Earth          | Earth or Water | same                                    |
-| Selection          | Agnarbork     | Skill  | Water          | Earth or Water | Water; Earth or Water; Earth or Water   |
-| Weakness Strike    | Agnarbork     | Attack | Earth or Fire  | Earth or Fire  | 3 x Earth or Fire                       |
-| Resting Mind       | Agnarbork     | Skill  | Water          | Water or Wind  | same                                    |
-| Chamber Dream      | Agnarbork     | Skill  | Earth          | Wind           | same                                    |
+| Feat                | Owner         | Type   | Slot 1         | Slot 2         | Legendary                               |
+| ------------------- | ------------- | ------ | -------------- | -------------- | --------------------------------------- |
+| Shield Bash         | Volgr         | Attack | Fire or Water  | Fire or Water  | same                                    |
+| Sacrifice           | Volgr         | Attack | Water          | Earth or Water | Water; Earth; Earth or Water            |
+| Parry               | Volgr         | Block  | Wind           | Earth          | same                                    |
+| Shieldwall          | Volgr         | Skill  | Earth or Fire  | Earth or Fire  | same                                    |
+| Crush (x2)          | Warrior       | Attack | Fire           | Fire or Wind   | same                                    |
+| Defense (x2)        | Warrior       | Block  | Earth          | Earth or Fire  | Earth; Earth or Fire; Earth or Fire     |
+| Mighty Shot         | Maelling      | Skill  | Earth          | Earth or Wind  | 3 x Earth or Wind                       |
+| Tracking            | Maelling      | Skill  | Fire or Water  | Fire or Water  | same                                    |
+| Crippling Shot      | Maelling      | Attack | Wind           | Earth or Wind  | Wind; Earth; Earth or Wind              |
+| Focus               | Maelling      | Skill  | Water          | Earth          | Water; Earth; Earth or Water            |
+| Quick Shot (x2)     | Ranger        | Attack | Earth          | Fire           | Earth; Fire; Earth or Fire              |
+| Dodge (x2)          | Ranger        | Block  | Earth          | Earth or Wind  | same                                    |
+| Gods' Hymn          | Felerion      | Skill  | Earth          | Wind           | Earth; Wind; Earth or Wind              |
+| Mocking Song        | Felerion      | Skill  | Earth          | Earth or Wind  | same                                    |
+| Brave Ballad        | Felerion      | Skill  | Wind           | Water or Wind  | Wind; Earth or Wind (changed slot type) |
+| Sweet Melody        | Felerion      | Skill  | Water          | Water or Wind  | Water; Wind; Water or Wind              |
+| Strike (x2)         | Bard          | Attack | Fire           | Fire or Wind   | Fire; Wind; Fire or Wind                |
+| Battle Chant (x2)   | Bard          | Block  | Earth          | Earth or Water | same                                    |
+| Energy              | Briya         | Skill  | Earth or Fire  | Earth or Fire  | same                                    |
+| Evasion             | Briya         | Block  | Earth          | Earth or Water | Earth; Water; Earth or Water            |
+| Assassination       | Briya         | Attack | Fire or Wind   | Fire or Wind   | 3 x Fire or Wind                        |
+| Shadowstep          | Briya         | Attack | Wind           | Earth          | same                                    |
+| Jump (x2)           | Rogue         | Block  | Earth          | Earth or Water | same                                    |
+| Great Strike (x2)   | Rogue         | Attack | Fire           | Fire           | Fire; Fire; Earth or Fire               |
+| Troll's Strength    | Lydana        | Skill  | Wind           | Fire or Wind   | same                                    |
+| Silence             | Lydana        | Skill  | Water or Wind  | Water or Wind  | 3 x Water or Wind                       |
+| Lindwurm's Blood    | Lydana        | Skill  | Water          | Wind           | same                                    |
+| Hand of Death       | Lydana        | Attack | Earth          | Earth or Water | Earth; Water; Earth or Water            |
+| Healing Flood (x2)  | Dimwalker     | Skill  | Water          | Earth or Water | Water; Earth; Earth or Water            |
+| Soul Shatter (x2)   | Dimwalker     | Attack | Fire           | Fire or Wind   | same                                    |
+| Vitner Focus        | Kattly        | Skill  | Water          | Wind           | same                                    |
+| Ghost Voices        | Kattly        | Skill  | Wind           | Earth or Wind  | Wind; Earth or Wind; Earth              |
+| True Sight          | Kattly        | Skill  | Water or Wind  | Water or Wind  | 3 x Water or Wind                       |
+| Dark Tendrils       | Kattly        | Attack | Fire           | Water          | same                                    |
+| Vitner Blast (x2)   | Vitner Weaver | Attack | Water          | Fire or Water  | Water; Fire or Water; Fire or Water     |
+| Mud Wall (x2)       | Vitner Weaver | Block  | Earth          | Earth or Water | same                                    |
+| Quiver Deflect      | Ivor          | Skill  | Water          | Fire or Water  | same                                    |
+| Defensive Shot      | Ivor          | Attack | Fire           | Fire or Wind   | Fire; Fire or Wind; Fire or Wind        |
+| Barrier             | Ivor          | Skill  | Earth or Wind  | Earth or Wind  | 3 x Earth or Wind                       |
+| Defensive Stance    | Ivor          | Block  | Earth          | Earth or Wind  | same                                    |
+| Manipulate          | Snorri        | Skill  | Earth or Water | Earth or Water | same                                    |
+| Bloodlust           | Snorri        | Attack | Fire or Wind   | Fire or Wind   | 3 x Fire or Wind                        |
+| Advantage           | Snorri        | Skill  | Water          | Water or Wind  | same                                    |
+| Frenzy Strike       | Snorri        | Attack | Wind           | Fire or Wind   | Wind; Fire or Wind; Fire or Wind        |
+| Drive               | Ketil         | Skill  | Water          | Water or Wind  | same                                    |
+| Fire Strike         | Ketil         | Attack | Fire or Wind   | Fire or Wind   | 3 x Fire or Wind                        |
+| Recharge            | Ketil         | Skill  | Earth          | Earth or Wind  | same                                    |
+| Gloom               | Ketil         | Skill  | Earth          | Wind           | Earth; Wind; Earth or Wind              |
+| Water Barrier       | Iona          | Skill  | Water          | Earth or Water | same                                    |
+| Untouchable         | Iona          | Block  | Earth          | Earth or Wind  | Earth; Earth or Wind; Earth or Wind     |
+| Vitner Charge       | Iona          | Skill  | Water          | Water or Wind  | same                                    |
+| Discharge           | Iona          | Attack | Earth or Fire  | Earth or Fire  | 3 x Earth or Fire                       |
+| Stance Swap         | Dora          | Skill  | Wind           | Water or Wind  | same                                    |
+| Squeal Attack       | Dora          | Attack | Fire           | Fire or Wind   | Fire; Fire or Wind; Fire or Wind        |
+| Shriek Block        | Dora          | Block  | Earth          | Earth or Water | Earth; Earth or Water; Earth or Water   |
+| Duet                | Dora          | Skill  | Wind           | Water or Wind  | same                                    |
+| Offense             | Tolgjar       | Skill  | Water          | Earth or Water | same                                    |
+| Hysterical Attack   | Tolgjar       | Attack | Fire           | Fire or Wind   | Fire; Fire or Wind; Fire or Wind        |
+| Outrage             | Tolgjar       | Skill  | Water          | Water or Wind  | Water; Water or Wind; Water or Wind     |
+| Vitner Punch        | Tolgjar       | Attack | Earth or Fire  | Earth or Fire  | same                                    |
+| Diplomatic          | Mell          | Skill  | Earth          | Wind           | Earth; Wind; Earth or Wind              |
+| Intimidation        | Mell          | Block  | Earth          | Water          | same                                    |
+| Influence           | Mell          | Skill  | Earth or Water | Earth or Water | same                                    |
+| Gust Strike         | Mell          | Attack | Fire or Wind   | Fire or Wind   | 3 x Fire or Wind                        |
+| Command             | Mordhan       | Skill  | Earth          | Wind           | Earth; Wind; Earth or Wind              |
+| Brave Song          | Mordhan       | Skill  | Wind           | Water or Wind  | same                                    |
+| Shuffle             | Mordhan       | Skill  | Water or Wind  | Water or Wind  | 3 x Water or Wind                       |
+| Bounce              | Mordhan       | Block  | Earth          | Earth or Water | same                                    |
+| Selection           | Agnarbork     | Skill  | Water          | Earth or Water | Water; Earth or Water; Earth or Water   |
+| Weakness Strike     | Agnarbork     | Attack | Earth or Fire  | Earth or Fire  | 3 x Earth or Fire                       |
+| Resting Mind        | Agnarbork     | Skill  | Water          | Water or Wind  | same                                    |
+| Chamber Dream       | Agnarbork     | Skill  | Earth          | Wind           | same                                    |
+| Inner Force         | Hjalmar       | Skill  | Earth or Water | Earth or Water | 3 x Earth or Water                      |
+| Reaction            | Hjalmar       | Block  | Earth or Fire  | Earth or Fire  | 3 x Earth or Fire                       |
+| Preparation         | Hjalmar       | Skill  | Earth or Water | Earth or Water | same                                    |
+| Interruptive Strike | Hjalmar       | Attack | Fire or Wind   | Fire or Wind   | same                                    |
 
-36 Legendary cards have 3 slots (Sacrifice, Defense, Mighty Shot, Crippling Shot, Focus, Quick Shot, Gods' Hymn, Sweet Melody, Strike, Evasion, Assassination, Great Strike, Silence, Hand of Death, Healing Flood, Ghost Voices, True Sight, Vitner Blast, Defensive Shot, Barrier, Bloodlust, Frenzy Strike, Fire Strike, Gloom, Untouchable, Discharge, Squeal Attack, Shriek Block, Hysterical Attack, Outrage, Diplomatic, Gust Strike, Command, Shuffle, Selection and Weakness Strike).
+38 Legendary cards have 3 slots (Sacrifice, Defense, Mighty Shot, Crippling Shot, Focus, Quick Shot, Gods' Hymn, Sweet Melody, Strike, Evasion, Assassination, Great Strike, Silence, Hand of Death, Healing Flood, Ghost Voices, True Sight, Vitner Blast, Defensive Shot, Barrier, Bloodlust, Frenzy Strike, Fire Strike, Gloom, Untouchable, Discharge, Squeal Attack, Shriek Block, Inner Force, Reaction, Hysterical Attack, Outrage, Diplomatic, Gust Strike, Command, Shuffle, Selection and Weakness Strike).
 
 Misprint: the owner's Legendary card of Barrier is titled "Barrier II". Its 3 slots and its values are above those of Barrier II, so only the title is wrong (the 3 Muspelheim misprints are copies of the Level II card). The app names it "Legendary Barrier" (owner's decision, 2026-12-14).
 
@@ -289,7 +295,11 @@ The lines of every card live in the catalog, `src/data/feats.ts`, written from t
 - Selection II: "Gain 1 negative status token of a type you lack" (red on the card, R p.7) and "Next Attack: Fast, +1 damage" (a bonus that waits for a later Attack card of the hero).
 - Weakness Strike: "3 damage" and "With 2 or more negative status tokens: +2 damage" (a bonus while the status track of the hero holds that many negative tokens). Resting Mind: "With 2 or more negative status tokens: gain 1 health" and "1 Chronicle point: +1 health".
 - Chamber Dream: "No Blocks this round", "Gain 2 Chronicle points per Block in your hand" and "4 Chronicle points: defeat 1 non-Boss enemy".
+- Inner Force: "Gain 1 Chronicle point" and "If 3 or more Dark runes on your Miss track: +1 Chronicle point" (a condition on the runes of the Miss track of the hero).
+- Reaction: "Block 2" and "1 Chronicle point: if 3 or more Dark runes on your Miss track, 3 damage" (a cost and a condition).
+- Preparation: "Instant", "1 rune off your Miss track, discarded" and "If it is Earth or Wind: gain 1 health" (a rune that leaves the Miss track for the discard, not for the bag, and a condition on its type).
+- Interruptive Strike: "Fast · 4 damage", "Instant" and "Your rune draw stops" (the draw of the hero ends, as with "Stop drawing").
 
 A status token printed half blue and half red on a card is a token of either side (Legendary Crippling Shot, Legendary Focus, Command, Bounce). Crippling Shot Level I discards a positive status token (blue on the card, R p.7), where Level II discards a negative one (red). Vitner Punch discards a positive status token at every level (blue on the card). Hand of Death keeps its fixed damage at every level: the defeat is the conditional part. Shield Bash has no fixed damage: it deals the amount blocked. The players apply the effects at the table: the app shows them and does not compute them.
 
-Every hero of the core box and every class of the core box has its cards in the catalog. The rulebook examples name 4 feats of Lydana (Soul Shatter, Lindwurm's Blood, Troll's Strength and Silence, R p.25, p.32, p.33): the owner's cards settle it. Troll's Strength, Silence and Lindwurm's Blood are hero feats of Lydana, and Soul Shatter is a class feat of the Dimwalker. The 2019 Kickstarter class spotlights show prototype hands whose names differ from the final cards, so the app does not use them. Of the expansion heroes, only Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell, Mordhan and Agnarbork have their hero feats in the catalog. The other expansion heroes and custom heroes have no hero feat in the catalog: players type the names from their cards. The app computes none of the effects of Ivor's cards: no prefill of the next Block, no discard from the simulated feat deck, no defense tokens added to the attack. Nor does it compute those of Snorri's cards: no doubled attack tokens, no count of the Attack cards of a round, no repeat of Frenzy Strike. The "Attack" prefill fills the damage of 1 use of Frenzy Strike, and its button shows the cost of each extra use (1 Chronicle point); the players pay for each repeat at the table and enter its damage with "Attack" again. Nor does the app compute the effects of Ketil's cards: no health lost for Drive or Recharge, no Fire Strike bonus at low health, no Instant trigger of Gloom, no rune drawn to the Miss track, no token for each hero. The "Attack" prefill fills the base damage of Fire Strike; the players add the bonus at the table. Nor does it compute those of Iona's cards: no defense tokens added, no cancel of an Attack, no status token removed, no Chronicle points spent. A card holds 1 damage number, so the "Attack" prefill fills the free option of Discharge (2, 3 or 4 damage); when the players spend all the Chronicle points of Iona for the larger damage, they change the total in "Attack". Each card of Dora changes or reads the stance of Sheik, her companion: vulnerable, defensive or aggressive. The app does not track the stance yet: its rules (the starting stance, what vulnerable does) are in the Lost Stories book, not online (#93), so the effect lines name it and the players keep it at the table. The "Attack" prefill fills the base damage of Squeal Attack, without the bonus of an aggressive Sheik. Nor does it compute those of Tolgjar's cards: no foretell from the enemy attack deck, no count of the active feats or Attack cards, no status token discarded. The "Attack" prefill fills the base damage of Hysterical Attack and Vitner Punch. It does not offer the paid option of Hysterical Attack: the prefill holds 1 option per card, the app always takes the enemy defense off, and it keeps the attack statuses as 1 net number, so it cannot leave out the negative tokens. When the players pay for it, they change the total in "Attack" by hand: the damage of the card, plus the positive attack tokens, plus the defense of the enemy. Of Mell's cards, the app computes only the bonus of Gust Strike: the "Attack" prefill counts the Wind runes on the slots of the card and adds +1 damage per Wind rune (+2 on the Legendary card), and its button says so ("+2 for 2 Wind runes"). A Wild rune fits any slot (R p.19) but is not a Wind rune: no rule makes it count as a rune of another type, so it adds no bonus. The app does not compute the other effects of Mell's cards: no Instant trigger, no Dark rune discarded, no defeat in place of the block, no status token shared out. Nor does it compute those of Mordhan's cards: no Chronicle points or health given to another hero, no new order of the status tokens, no Brave Song bonus on the Attacks of the chosen hero, no discarded feat card back on top of the simulated feat deck, no status token discarded for Bounce. Of Agnarbork's cards, the app computes only the Weakness Strike bonus: the "Attack" prefill adds it (+2 at Level I and II, +3 at Legendary) when the hero has 2 or more negative status tokens on the status track at the time of the prefill, and the button says why ("+2 for 2 negative status tokens", or "+0, 1 negative status token, needs 2"). The app does not compute the token and the Fast next Attack of Selection, the health of Resting Mind, or the Chronicle points and the paid defeat of Chamber Dream: the players mark the enemy defeated with "Defeat".
+Every hero of the core box and every class of the core box has its cards in the catalog. The rulebook examples name 4 feats of Lydana (Soul Shatter, Lindwurm's Blood, Troll's Strength and Silence, R p.25, p.32, p.33): the owner's cards settle it. Troll's Strength, Silence and Lindwurm's Blood are hero feats of Lydana, and Soul Shatter is a class feat of the Dimwalker. The 2019 Kickstarter class spotlights show prototype hands whose names differ from the final cards, so the app does not use them. Of the expansion heroes, only Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell, Mordhan, Agnarbork and Hjalmar have their hero feats in the catalog. The other expansion heroes and custom heroes have no hero feat in the catalog: players type the names from their cards. The app computes none of the effects of Ivor's cards: no prefill of the next Block, no discard from the simulated feat deck, no defense tokens added to the attack. Nor does it compute those of Snorri's cards: no doubled attack tokens, no count of the Attack cards of a round, no repeat of Frenzy Strike. The "Attack" prefill fills the damage of 1 use of Frenzy Strike, and its button shows the cost of each extra use (1 Chronicle point); the players pay for each repeat at the table and enter its damage with "Attack" again. Nor does the app compute the effects of Ketil's cards: no health lost for Drive or Recharge, no Fire Strike bonus at low health, no Instant trigger of Gloom, no rune drawn to the Miss track, no token for each hero. The "Attack" prefill fills the base damage of Fire Strike; the players add the bonus at the table. Nor does it compute those of Iona's cards: no defense tokens added, no cancel of an Attack, no status token removed, no Chronicle points spent. A card holds 1 damage number, so the "Attack" prefill fills the free option of Discharge (2, 3 or 4 damage); when the players spend all the Chronicle points of Iona for the larger damage, they change the total in "Attack". Each card of Dora changes or reads the stance of Sheik, her companion: vulnerable, defensive or aggressive. The app does not track the stance yet: its rules (the starting stance, what vulnerable does) are in the Lost Stories book, not online (#93), so the effect lines name it and the players keep it at the table. The "Attack" prefill fills the base damage of Squeal Attack, without the bonus of an aggressive Sheik. Nor does it compute those of Tolgjar's cards: no foretell from the enemy attack deck, no count of the active feats or Attack cards, no status token discarded. The "Attack" prefill fills the base damage of Hysterical Attack and Vitner Punch. It does not offer the paid option of Hysterical Attack: the prefill holds 1 option per card, the app always takes the enemy defense off, and it keeps the attack statuses as 1 net number, so it cannot leave out the negative tokens. When the players pay for it, they change the total in "Attack" by hand: the damage of the card, plus the positive attack tokens, plus the defense of the enemy. Of Mell's cards, the app computes only the bonus of Gust Strike: the "Attack" prefill counts the Wind runes on the slots of the card and adds +1 damage per Wind rune (+2 on the Legendary card), and its button says so ("+2 for 2 Wind runes"). A Wild rune fits any slot (R p.19) but is not a Wind rune: no rule makes it count as a rune of another type, so it adds no bonus. The app does not compute the other effects of Mell's cards: no Instant trigger, no Dark rune discarded, no defeat in place of the block, no status token shared out. Nor does it compute those of Mordhan's cards: no Chronicle points or health given to another hero, no new order of the status tokens, no Brave Song bonus on the Attacks of the chosen hero, no discarded feat card back on top of the simulated feat deck, no status token discarded for Bounce. Of Agnarbork's cards, the app computes only the Weakness Strike bonus: the "Attack" prefill adds it (+2 at Level I and II, +3 at Legendary) when the hero has 2 or more negative status tokens on the status track at the time of the prefill, and the button says why ("+2 for 2 negative status tokens", or "+0, 1 negative status token, needs 2"). The app does not compute the token and the Fast next Attack of Selection, the health of Resting Mind, or the Chronicle points and the paid defeat of Chamber Dream: the players mark the enemy defeated with "Defeat".

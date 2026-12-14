@@ -21,9 +21,9 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 15 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 16 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 23 on issue #89 (and the owner's Level
+ * the batches 1 to 14 on issue #30 and batches 15 to 24 on issue #89 (and the owner's Level
  * I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -201,6 +201,22 @@ const SAMPLE: Record<string, string[]> = {
         'Gain 2 Chronicle points per Block in your hand',
         '4 Chronicle points: defeat 1 non-Boss enemy'
     ],
+    // Hjalmar (batch 24 on #89): the Dark runes of the Miss track, a rune off it, the Instant
+    // keyword, a stop of the draw.
+    'Inner Force II': [
+        'Gain 2 Chronicle points',
+        'If 3 or more Dark runes on your Miss track: +1 Chronicle point'
+    ],
+    'Legendary Reaction': [
+        'Block 4',
+        '1 Chronicle point: if 3 or more Dark runes on your Miss track, 5 damage'
+    ],
+    'Preparation': [
+        'Instant',
+        '1 rune off your Miss track, discarded',
+        'If it is Earth or Wind: gain 1 health'
+    ],
+    'Interruptive Strike II': ['Fast · 5 damage', 'Instant', 'Your rune draw stops'],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
     'Defense II': ['Block 3', 'If all damage is blocked: gain 1 Chronicle point and 1 health'],

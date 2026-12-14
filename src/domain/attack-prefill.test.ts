@@ -19,7 +19,7 @@ import { newPlanning } from './combat'
 import { featCardView, type FeatCardView } from './feat-deck'
 import { emptyProgress } from './progress'
 
-const { Agnarbork, Dora, Maelling, Mell, Snorri, Tolgjar, Volgr } = CharacterName
+const { Agnarbork, Dora, Hjalmar, Maelling, Mell, Snorri, Tolgjar, Volgr } = CharacterName
 const { Fire, Wild, Wind } = RuneType
 
 const statuses = (attack: number): StatusTotals => ({
@@ -263,6 +263,30 @@ describe('attackPrefills', () => {
                     adjust: false,
                     hits: 1,
                     total: damage - 1
+                }
+            ])
+        }
+    })
+
+    it('fills the damage of Interruptive Strike at each level, as for any Attack card', () => {
+        const levels: [FeatLevel, string, number][] = [
+            ['I', 'Interruptive Strike', 4],
+            ['II', 'Interruptive Strike II', 5],
+            ['Legendary', 'Legendary Interruptive Strike', 6]
+        ]
+        for (const [level, name, damage] of levels) {
+            const hand = handOf(leveled('hero-3', level), Hjalmar, [['hero-3']])
+            expect(attackPrefills(withActive(hand, ['hero-3']), hand, statuses(0)).cards).toEqual([
+                {
+                    id: 'hero-3',
+                    name,
+                    damageText: `${damage} damage`,
+                    cost: null,
+                    repeatCost: null,
+                    damage,
+                    adjust: false,
+                    hits: 1,
+                    total: damage
                 }
             ])
         }

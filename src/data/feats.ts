@@ -6,9 +6,10 @@ import type { FeatLevel, StatusSide } from '../types'
  * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
- * Mell, Mordhan and Agnarbork (2026-12-14). The catalog holds the name, the type, the rune slots
- * and the values (numbers) of a card at each level, never its text. A null entry is not confirmed
- * by a source: the app shows a placeholder, and players can type the name from their card.
+ * Mell, Mordhan, Agnarbork and Hjalmar (2026-12-14). The catalog holds the name, the type, the
+ * rune slots and the values (numbers) of a card at each level, never its text. A null entry is not
+ * confirmed by a source: the app shows a placeholder, and players can type the name from their
+ * card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -631,10 +632,41 @@ const chamberDream = (perBlock: number, defeat: string): readonly string[] => [
     `${defeat}: defeat 1 non-Boss enemy`
 ]
 
+/*
+ * Hjalmar's cards look at his Miss track: Inner Force and Reaction count the Dark runes on it,
+ * and Preparation takes 1 rune off it. The app computes none of them: the players read the Miss
+ * track of the hero at the table.
+ */
+
+/** The Inner Force and Reaction condition: 3 Dark runes or more on the Miss track of the hero. */
+const DARK_MISS = '3 or more Dark runes on your Miss track'
+
+/** The Inner Force line: more Chronicle points with the Dark runes on the Miss track. */
+const darkBonus = (points: string): string => `If ${DARK_MISS}: +${points}`
+
+/** The Reaction line: damage for 1 Chronicle point, with the Dark runes on the Miss track. */
+const darkReply = (damage: number): string => `1 Chronicle point: if ${DARK_MISS}, ${damage} damage`
+
+/**
+ * The first 2 Preparation lines, the same at every level: the Instant keyword, and 1 rune of the
+ * Miss track that leaves it for the discard, not for the bag.
+ */
+const PREPARATION = ['Instant', '1 rune off your Miss track, discarded'] as const
+
+/** The Preparation line: health when the rune taken off is an Earth or a Wind rune. */
+const preparationHeal = (n: number): string => `If it is Earth or Wind: gain ${n} health`
+
+/**
+ * The Interruptive Strike lines, the same at every level: the Instant keyword, and the end of the
+ * rune draw of the hero, as with "Stop drawing".
+ */
+const INTERRUPT = ['Instant', 'Your rune draw stops'] as const
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
- * Mordhan and Agnarbork (Lost Stories) come from the photographed cards. The other heroes of the
- * expansions have no catalog yet, so their feats stay null and players type them from their cards.
+ * Mordhan, Agnarbork and Hjalmar (Lost Stories) come from the photographed cards. The other heroes
+ * of the expansions have no catalog yet, so their feats stay null and players type them from their
+ * cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Agnarbork]: {
@@ -872,6 +904,66 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { effects: ['You and another hero gain 3 Chronicle points'] }
                 ],
                 [[Water], [Wind], [Water, Wind]]
+            )
+        ]
+    },
+    [CharacterName.Hjalmar]: {
+        feats: [
+            feat(
+                'Inner Force',
+                'Skill',
+                [
+                    [Earth, Water],
+                    [Earth, Water]
+                ],
+                [
+                    { effects: ['Gain 1 Chronicle point', darkBonus('1 Chronicle point')] },
+                    { effects: ['Gain 2 Chronicle points', darkBonus('1 Chronicle point')] },
+                    { effects: ['Gain 3 Chronicle points', darkBonus('2 Chronicle points')] }
+                ],
+                threeDual(Earth, Water)
+            ),
+            feat(
+                'Reaction',
+                'Block',
+                [
+                    [Earth, Fire],
+                    [Earth, Fire]
+                ],
+                [
+                    { block: 2, effects: [darkReply(3)] },
+                    { block: 3, effects: [darkReply(4)] },
+                    { block: 4, effects: [darkReply(5)] }
+                ],
+                threeDual(Earth, Fire)
+            ),
+            feat(
+                'Preparation',
+                'Skill',
+                [
+                    [Earth, Water],
+                    [Earth, Water]
+                ],
+                [
+                    { effects: [...PREPARATION, preparationHeal(1)] },
+                    { effects: [...PREPARATION, preparationHeal(2)] },
+                    { effects: [...PREPARATION, preparationHeal(3)] }
+                ]
+            ),
+            // "Attack" fills the damage as for any Attack card. The stop of the draw stays a line:
+            // the players tap "Stop drawing".
+            feat(
+                'Interruptive Strike',
+                'Attack',
+                [
+                    [Fire, Wind],
+                    [Fire, Wind]
+                ],
+                [
+                    { damage: 4, fast: true, effects: INTERRUPT },
+                    { damage: 5, fast: true, effects: INTERRUPT },
+                    { damage: 6, fast: true, effects: INTERRUPT }
+                ]
             )
         ]
     },
