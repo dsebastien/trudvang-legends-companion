@@ -130,9 +130,9 @@ describe('hero setup card', () => {
     })
 
     it('asks a Lost Stories hero for the max health and keeps the bag', async () => {
-        const user = await start('Ketil')
+        const user = await start('Valvoja')
         expect(inCard().getByText('Hero card')).toBeInTheDocument()
-        // The card opens with the starting runes of Ketil: 15 runes, 3 of them Water.
+        // The card opens with the starting runes of Valvoja: 15 runes, 3 of them Water.
         expect(inCard().getByRole('group', { name: 'Starting Water runes' })).toHaveTextContent('3')
         expect(inCard().getByText('15 runes')).toBeInTheDocument()
         // The card asks for the max health: the health panel does not.
@@ -194,6 +194,15 @@ describe('hero setup card', () => {
         expect(inBag()).toBe(15)
         expect(
             within(screen.getByRole('group', { name: 'Health' })).getByText('9 / 9')
+        ).toBeInTheDocument()
+    })
+
+    it('never shows for Ketil: his bag and his max health come from his hero card', async () => {
+        await start('Ketil')
+        expect(card()).not.toBeInTheDocument()
+        expect(inBag()).toBe(15)
+        expect(
+            within(screen.getByRole('group', { name: 'Health' })).getByText('8 / 8')
         ).toBeInTheDocument()
     })
 

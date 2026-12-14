@@ -204,6 +204,24 @@ describe('progress', () => {
             ])
         })
 
+        it('names the Level I feats of Ketil and keeps the feats of the Dimwalker class', () => {
+            const progress = emptyProgress()
+            expect(names(progress, CharacterName.Ketil)).toEqual([
+                'Drive',
+                'Fire Strike',
+                'Recharge',
+                'Gloom',
+                'Healing Flood',
+                'Healing Flood',
+                'Soul Shatter',
+                'Soul Shatter'
+            ])
+            expect(ultimateCards(progress, CharacterName.Ketil).map((card) => card.name)).toEqual([
+                'Ultimate Healing Nova',
+                'Ultimate Discharge'
+            ])
+        })
+
         it('gives the type and the rune slots of a Level I feat, dual slots included', () => {
             const progress = emptyProgress()
             const card = (slot: string, template: CharacterName) => {

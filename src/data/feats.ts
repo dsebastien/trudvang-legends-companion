@@ -5,10 +5,10 @@ import type { FeatLevel } from '../types'
  * Feat catalog of Trudvang Legends. Sources: the official rulebook and FAQ, the CMON Kickstarter
  * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
- * (photographed on 2026-12-12 and 2026-12-13), and of Ivor and Snorri (2026-12-14). The catalog
- * holds the name, the type, the rune slots and the values (numbers) of a card at each level, never
- * its text. A null entry is not confirmed by a source: the app shows a placeholder, and players
- * can type the name from their card.
+ * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri and Ketil (2026-12-14). The
+ * catalog holds the name, the type, the rune slots and the values (numbers) of a card at each
+ * level, never its text. A null entry is not confirmed by a source: the app shows a placeholder,
+ * and players can type the name from their card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -443,9 +443,25 @@ const REPEAT_COST = '1 Chronicle point'
 /** The Frenzy Strike line: each extra use costs 1 Chronicle point, as many times as paid. */
 const PAID_REPEAT = `${REPEAT_COST}: use again, with no limit`
 
+/** The Drive line: a positive Chronicle token, where Recharge gives Chronicle points. */
+const CHRONICLE_TOKEN = 'Gain 1 positive Chronicle token'
+
+/** The health a Drive or Recharge card takes from the hero who uses it. */
+const loseHealth = (n: number): string => `Lose ${n} health`
+
+/** The Fire Strike line: a damage bonus while the hero is at or under a health threshold. */
+const lowHealth = (health: number, bonus: number): string =>
+    `At ${health} health or fewer: +${bonus} damage`
+
 /**
- * The feats of the 6 heroes of the core box and of Ivor and Snorri (Lost Stories) come from the
- * photographed cards. The other heroes of the expansions have no catalog yet, so their feats stay
+ * The first 2 Gloom lines, the same at every level: the Instant keyword, and 1 rune of the bag
+ * that goes to the Miss track of the hero, not to a feat.
+ */
+const GLOOM = ['Instant', '1 rune from the bag to your Miss track'] as const
+
+/**
+ * The feats of the 6 heroes of the core box and of Ivor, Snorri and Ketil (Lost Stories) come from
+ * the photographed cards. The other heroes of the expansions have no catalog yet, so their feats stay
  * null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
@@ -705,6 +721,57 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { damage: 2, times: 2, effects: ['2 Chronicle points: 2 more damage'] },
                     { damage: 3, times: 2, effects: ['2 Chronicle points: 3 more damage'] }
                 ]
+            )
+        ]
+    },
+    [CharacterName.Ketil]: {
+        feats: [
+            feat(
+                'Drive',
+                'Skill',
+                [[Water], [Water, Wind]],
+                [
+                    { effects: [CHRONICLE_TOKEN, loseHealth(2)] },
+                    { effects: [CHRONICLE_TOKEN, loseHealth(1)] },
+                    { effects: [CHRONICLE_TOKEN] }
+                ]
+            ),
+            // The prefill of "Attack" fills the base damage: the players add the bonus at the
+            // table when the hero is low on health.
+            feat(
+                'Fire Strike',
+                'Attack',
+                [
+                    [Fire, Wind],
+                    [Fire, Wind]
+                ],
+                [
+                    { damage: 3, effects: [lowHealth(5, 1)] },
+                    { damage: 4, effects: [lowHealth(5, 2)] },
+                    { damage: 4, effects: [lowHealth(6, 3)] }
+                ],
+                threeDual(Fire, Wind)
+            ),
+            feat(
+                'Recharge',
+                'Skill',
+                [[Earth], [Earth, Wind]],
+                [
+                    { effects: ['Gain 2 Chronicle points', loseHealth(1)] },
+                    { effects: ['Gain 3 Chronicle points', loseHealth(2)] },
+                    { effects: ['Gain 4 Chronicle points', loseHealth(3)] }
+                ]
+            ),
+            feat(
+                'Gloom',
+                'Skill',
+                [[Earth], [Wind]],
+                [
+                    { effects: [...GLOOM, 'Each hero gains 1 positive health token'] },
+                    { effects: [...GLOOM, 'Each hero picks 1 positive health or defense token'] },
+                    { effects: [...GLOOM, 'Each hero picks 1 positive status token of any type'] }
+                ],
+                [[Earth], [Wind], [Earth, Wind]]
             )
         ]
     },

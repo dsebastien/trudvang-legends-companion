@@ -17,14 +17,15 @@ The owner's hero cards of the core heroes, photographed on 2026-12-13, give thes
 
 The front of each of these cards shows the same exhaust effect: return the last runes drawn to the bag.
 
-The owner's hero cards of the expansion heroes give these values, as they come in. The class icon of each card confirms the class of the roster. For a Lost Stories hero, the starting runes are checked against the default bag of the app (Ivor's and Snorri's match it); the heroes of the other expansion boxes have no default bag and start empty.
+The owner's hero cards of the expansion heroes give these values, as they come in. The class icon of each card confirms the class of the roster. For a Lost Stories hero, the starting runes are checked against the default bag of the app (Ivor's, Snorri's and Ketil's match it); the heroes of the other expansion boxes have no default bag and start empty.
 
-| Hero   | Box          | Class  | Health | Water | Wind | Earth | Fire | Dark | Card photographed |
-| ------ | ------------ | ------ | ------ | ----- | ---- | ----- | ---- | ---- | ----------------- |
-| Ivor   | Lost Stories | Ranger | 10     | 1     | 3    | 4     | 2    | 5    | 2026-12-14 (#88)  |
-| Snorri | Lost Stories | Rogue  | 9      | 2     | 2    | 3     | 3    | 5    | 2026-12-14 (#88)  |
+| Hero   | Box          | Class     | Health | Water | Wind | Earth | Fire | Dark | Card photographed |
+| ------ | ------------ | --------- | ------ | ----- | ---- | ----- | ---- | ---- | ----------------- |
+| Ivor   | Lost Stories | Ranger    | 10     | 1     | 3    | 4     | 2    | 5    | 2026-12-14 (#88)  |
+| Snorri | Lost Stories | Rogue     | 9      | 2     | 2    | 3     | 3    | 5    | 2026-12-14 (#88)  |
+| Ketil  | Lost Stories | Dimwalker | 8      | 3     | 3    | 2     | 2    | 5    | 2026-12-14 (#88)  |
 
-The fronts of Ivor's and Snorri's cards show the same exhaust effect as the core heroes.
+The fronts of Ivor's, Snorri's and Ketil's cards show the same exhaust effect as the core heroes. Ketil's starting runes are the same as Lydana's: the research of 2026-12-14 took them for a placeholder copy, and his card shows that they are right.
 
 ## Draw power
 
@@ -92,7 +93,7 @@ The box and the class of each expansion hero. The rules pages give the class of 
 | Ymir        | Darkwoods    | Vitner Weaver | Fan list (secondary)          |
 | Mordhan     | Lost Stories | Bard          | Fan list (secondary)          |
 | Dora        | Lost Stories | Bard          | Fan list (secondary)          |
-| Ketil       | Lost Stories | Dimwalker     | Fan list (secondary)          |
+| Ketil       | Lost Stories | Dimwalker     | Hero card (2026-12-14)        |
 | Valvoja     | Lost Stories | Dimwalker     | Fan list (secondary)          |
 | Yrvvi       | Lost Stories | Ranger        | Fan list (secondary)          |
 | Ivor        | Lost Stories | Ranger        | Hero card (2026-12-14)        |
@@ -113,15 +114,15 @@ The box and the class of each expansion hero. The rules pages give the class of 
 - The roster spells "Hjalmar", as every source does. A save, an export file or a share link from before the rename (#103), with "Hjalamr" as the roster hero or as the hero name, loads as "Hjalmar". A name the players typed stays as it is, unless it is exactly "Hjalamr".
 - Morkka never takes a class and uses no class place (KS Muspelheim, 2019 design intent).
 - Thorn Beast has no hero (KS Thorn Beast).
-- The roster of the app holds every hero of this table, with the box and the class above (#103). The New campaign picker and "Add characters" group the heroes by box. The classes of Sigge, Luriele, Ulf and Johrus come from the official rules pages; Ivor's and Snorri's classes come from their hero cards, and the classes of the other expansion heroes come from the 2019 fan list. Morkka has no class in the app, and the players cannot choose one for him.
+- The roster of the app holds every hero of this table, with the box and the class above (#103). The New campaign picker and "Add characters" group the heroes by box. The classes of Sigge, Luriele, Ulf and Johrus come from the official rules pages; Ivor's, Snorri's and Ketil's classes come from their hero cards, and the classes of the other expansion heroes come from the 2019 fan list. Morkka has no class in the app, and the players cannot choose one for him.
 - A hero of a core class gets what any hero of the class gets: the starting item, the class feats and the Ultimate feats. A hero of an expansion class gets the class only, for now (see [Expansion classes](#expansion-classes)).
 - A Lost Stories hero saved before the roster had classes, with no class chosen by the players, now takes the class of the roster when it loads: its class feats show the catalog cards of the class. Its Items deck stays as it was saved, so the starting item of the class is not added by itself: the items panel offers "Add <item>" for it.
 
-The app takes the max health and the starting runes of a hero only from the hero card. No source online gives them for an expansion hero, so they wait for the owner's cards (#88). Ivor's card gives his max health (10) and Snorri's card gives his (9), so a new Ivor or Snorri needs no setup. Until their cards come in, the players set the max health of the other expansion heroes. A new hero of Westmark, Wildland, Darkwoods or Muspelheim starts with an empty bag that the players fill from the card, as a custom hero does. The default bags of the 13 heroes of Lost Stories come from the original Rune Draw app. The cards of Ivor and Snorri confirm theirs; no card confirms the 11 others yet (see [Runes and the rune bag](runes-and-bag.md)).
+The app takes the max health and the starting runes of a hero only from the hero card. No source online gives them for an expansion hero, so they wait for the owner's cards (#88). Ivor's card gives his max health (10), Snorri's card gives his (9) and Ketil's card gives his (8), so a new Ivor, Snorri or Ketil needs no setup. Until their cards come in, the players set the max health of the other expansion heroes. A new hero of Westmark, Wildland, Darkwoods or Muspelheim starts with an empty bag that the players fill from the card, as a custom hero does. The default bags of the 13 heroes of Lost Stories come from the original Rune Draw app. The cards of Ivor, Snorri and Ketil confirm theirs; no card confirms the 10 others yet (see [Runes and the rune bag](runes-and-bag.md)).
 
 ## Feat names
 
-The owner's feat cards, photographed on 2026-12-12 and 2026-12-13, give the final names, types, rune slots and values of the feats of the 6 heroes of the core box, and of the class feats and Ultimate feats of their 6 classes, at every level. The owner's feat cards of Ivor (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 15 on #89); as a Ranger, he takes the class feats of the Ranger. The owner's feat cards of Snorri (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 16 on #89); as a Rogue, he takes the class feats of the Rogue. The class feats are 2 different cards in 2 copies each, at every level. The app keeps the name, the type, the rune slots and the numbers of each card, never its text. A dual slot takes either rune. The app shows the 2 runes of a dual slot in one order for every card: Earth, Fire, Water, Wind.
+The owner's feat cards, photographed on 2026-12-12 and 2026-12-13, give the final names, types, rune slots and values of the feats of the 6 heroes of the core box, and of the class feats and Ultimate feats of their 6 classes, at every level. The owner's feat cards of Ivor (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 15 on #89); as a Ranger, he takes the class feats of the Ranger. The owner's feat cards of Snorri (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 16 on #89); as a Rogue, he takes the class feats of the Rogue. The owner's feat cards of Ketil (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 17 on #89); as a Dimwalker, he takes the class feats of the Dimwalker. The class feats are 2 different cards in 2 copies each, at every level. The app keeps the name, the type, the rune slots and the numbers of each card, never its text. A dual slot takes either rune. The app shows the 2 runes of a dual slot in one order for every card: Earth, Fire, Water, Wind.
 
 The Level II card of every feat keeps the rune slots of its Level I card. The Legendary card is named "Legendary <feat>" and the Ultimate cards "Ultimate <name>". A card may show several times in the owner's photos: that is its number of copies in the box.
 
@@ -173,8 +174,12 @@ Slots (Level I and II; Legendary where it differs):
 | Bloodlust          | Snorri        | Attack | Fire or Wind   | Fire or Wind   | 3 x Fire or Wind                        |
 | Advantage          | Snorri        | Skill  | Water          | Water or Wind  | same                                    |
 | Frenzy Strike      | Snorri        | Attack | Wind           | Fire or Wind   | Wind; Fire or Wind; Fire or Wind        |
+| Drive              | Ketil         | Skill  | Water          | Water or Wind  | same                                    |
+| Fire Strike        | Ketil         | Attack | Fire or Wind   | Fire or Wind   | 3 x Fire or Wind                        |
+| Recharge           | Ketil         | Skill  | Earth          | Earth or Wind  | same                                    |
+| Gloom              | Ketil         | Skill  | Earth          | Wind           | Earth; Wind; Earth or Wind              |
 
-22 Legendary cards have 3 slots (Sacrifice, Defense, Mighty Shot, Crippling Shot, Focus, Quick Shot, Gods' Hymn, Sweet Melody, Strike, Evasion, Assassination, Great Strike, Silence, Hand of Death, Healing Flood, Ghost Voices, True Sight, Vitner Blast, Defensive Shot, Barrier, Bloodlust and Frenzy Strike).
+24 Legendary cards have 3 slots (Sacrifice, Defense, Mighty Shot, Crippling Shot, Focus, Quick Shot, Gods' Hymn, Sweet Melody, Strike, Evasion, Assassination, Great Strike, Silence, Hand of Death, Healing Flood, Ghost Voices, True Sight, Vitner Blast, Defensive Shot, Barrier, Bloodlust, Frenzy Strike, Fire Strike and Gloom).
 
 Misprint: the owner's Legendary card of Barrier is titled "Barrier II". Its 3 slots and its values are above those of Barrier II, so only the title is wrong (the 3 Muspelheim misprints are copies of the Level II card). The app names it "Legendary Barrier" (owner's decision, 2026-12-14).
 
@@ -205,7 +210,7 @@ Each card level shows every effect of the card as short lines, in our own words,
 
 The catalog keeps the fixed numbers apart (damage, block, damage to the attacker, Fast, the unit, the cap and the number of times), so later work can compute with them. A number that depends on a cost, a condition or a choice stays in its line only.
 
-The lines of every card live in the catalog, `src/data/feats.ts`, written from the owner's cards (batches 1 to 14 on issue 30, batches 15 and 16 on issue 89). A few examples:
+The lines of every card live in the catalog, `src/data/feats.ts`, written from the owner's cards (batches 1 to 14 on issue 30, batches 15 to 17 on issue 89). A few examples:
 
 - Legendary Crush: "6 damage" and "1 Chronicle point: +2 damage" (a cost).
 - Shadowstep II: "Fast · 3 damage" and "If exhausted: +3 damage" (a condition).
@@ -221,6 +226,9 @@ The lines of every card live in the catalog, `src/data/feats.ts`, written from t
 - Bloodlust: "3 damage" and "As your 2nd Attack card this round: gain 1 Chronicle point" (a condition on the order of the cards).
 - Advantage: "Gain 1 Chronicle point" and "Or 1 positive attack token" (a choice).
 - Frenzy Strike: "1 damage" and "1 Chronicle point: use again, with no limit" (a cost the players may pay any number of times; each use deals the damage again).
+- Drive: "Gain 1 positive Chronicle token" and "Lose 2 health" (the hero pays health). Recharge: "Gain 2 Chronicle points" and "Lose 1 health".
+- Fire Strike: "3 damage" and "At 5 health or fewer: +1 damage" (a bonus while the hero is at or under a health threshold; Legendary Fire Strike raises the threshold to 6).
+- Gloom: "Instant" (the feat triggers as soon as its slots hold runes, R p.25), "1 rune from the bag to your Miss track" and "Each hero gains 1 positive health token". At Level II and Legendary, each hero picks the token: "Each hero picks 1 positive health or defense token", "Each hero picks 1 positive status token of any type".
 
 A status token printed half blue and half red on a card is a token of either side (Legendary Crippling Shot, Legendary Focus). Crippling Shot Level I discards a positive status token (blue on the card, R p.7), where Level II discards a negative one (red). Hand of Death keeps its fixed damage at every level: the defeat is the conditional part. Shield Bash has no fixed damage: it deals the amount blocked. The players apply the effects at the table: the app shows them and does not compute them.
 
