@@ -167,4 +167,19 @@ describe('class icons', () => {
             within(switcherChip('Astrid')).queryByRole('img', { name: CLASS_ICON })
         ).not.toBeInTheDocument()
     })
+    it('gives a custom hero the Demon Hunter class: it shows, with no icon', async () => {
+        const user = await start()
+        await user.click(switcherChip('Astrid'))
+        const picker = within(progressPanel()).getByRole('combobox', { name: 'Class' })
+        await user.selectOptions(picker, 'Demon Hunter')
+        expect(picker).toHaveValue('Demon Hunter')
+        expect(switcherChip('Astrid')).toBeInTheDocument()
+        expect(
+            within(switcherChip('Astrid')).queryByRole('img', { name: CLASS_ICON })
+        ).not.toBeInTheDocument()
+        expect(
+            within(heroHeader('Astrid')).queryByRole('img', { name: CLASS_ICON })
+        ).not.toBeInTheDocument()
+        expect(progressPanel().querySelector('img[src*="/classes/"]')).toBeNull()
+    })
 })

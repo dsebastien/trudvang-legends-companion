@@ -98,7 +98,10 @@ const feat = (
     Legendary: card(`Legendary ${name}`, type, legendarySlots, legendary)
 })
 
-/** The classes of the core box, and the expansion classes the Wildland and Westmark rules name. */
+/**
+ * The classes of the core box, the expansion classes the Wildland and Westmark rules name, and
+ * the Demon Hunter of the Darkwoods rules (TRD004, p. 4).
+ */
 export const CLASSES = [
     'Bard',
     'Dimwalker',
@@ -108,7 +111,8 @@ export const CLASSES = [
     'Warlock',
     'Warlord',
     'Warrior',
-    'Sentinel'
+    'Sentinel',
+    'Demon Hunter'
 ] as const
 
 const threeDual = (a: RuneType, b: RuneType): RuneSlot[] => [

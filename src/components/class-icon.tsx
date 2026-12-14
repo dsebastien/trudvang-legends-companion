@@ -9,7 +9,7 @@ import type { CampaignCharacter } from '../types'
 
 /**
  * The official icons of the core classes (rulebook, p. 8). The expansion classes (Warlord,
- * Warlock, Sentinel) have no icon.
+ * Warlock, Sentinel, and the Demon Hunter of the Darkwoods rules, TRD004, p. 4) have no icon.
  */
 const ICONS: Partial<Record<string, string>> = {
     'Bard': bard,

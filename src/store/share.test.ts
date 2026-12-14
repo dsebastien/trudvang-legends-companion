@@ -64,6 +64,21 @@ describe('share link', () => {
         })
     })
 
+    it('a shared campaign with a Demon Hunter hero keeps the class', async () => {
+        const campaign = played()
+        const [first, ...rest] = campaign.characters
+        if (!first) throw new Error('No hero')
+        const hunter = {
+            ...campaign,
+            characters: [
+                { ...first, progress: { ...first.progress, heroClass: 'Demon Hunter' } },
+                ...rest
+            ]
+        }
+        const [shared] = (await share(hunter)).characters
+        expect(shared?.progress).toEqual(hunter.characters[0]?.progress)
+    })
+
     it('keeps the luck stats, which live apart from the log', async () => {
         const campaign = played()
         const imported = await share(campaign)
