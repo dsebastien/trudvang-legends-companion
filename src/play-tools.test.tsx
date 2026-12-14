@@ -55,7 +55,7 @@ describe('play tools', () => {
         expect(screen.getAllByRole('button', { name: /^Undo/ })).toHaveLength(1)
         expect(undo).toBeDisabled()
         expect(undo).toHaveAttribute('title', 'Undo')
-        expect(undo).toHaveAttribute('aria-keyshortcuts', 'U Control+Z')
+        expect(undo).toHaveAttribute('aria-keyshortcuts', 'U Control+Z Meta+Z')
 
         await user.keyboard('f')
         const full = screen.getByRole('button', { name: 'Undo Lydana: free draw' })

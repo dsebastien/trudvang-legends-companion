@@ -113,7 +113,7 @@ const UndoButton = ({ campaign }: { campaign: Campaign }) => {
             className='button button-quiet button-small undo-button'
             disabled={!last}
             aria-label={label}
-            aria-keyshortcuts='U Control+Z'
+            aria-keyshortcuts='U Control+Z Meta+Z'
             title={label}
             onClick={() => {
                 dispatch({ type: 'campaign/undo', campaignId: campaign.id })
