@@ -566,6 +566,24 @@ describe('a Boss in the reducer (R p.17)', () => {
         expect(enemiesOf(after)[0]).toMatchObject({ damage: 20, defeated: true })
     })
 
+    it('settles the combats an undo brings back against the heroes of the campaign now', () => {
+        const { state, id, hero, third } = bossCombat()
+        // Health 10 × 3 heroes = 30. Total 27 against defense 2: 25 damage; total 6: 4 more, 29.
+        const first = heroAttack(state, id, hero.id, 27)
+        const second = heroAttack(first, id, hero.id, 6)
+        expect(enemiesOf(second)[0]).toMatchObject({ damage: 29, defeated: false })
+        // Ari leaves: 10 × 2 = 20 health, so the Boss is defeated with 20 damage.
+        const after = reducer(second, {
+            type: 'character/remove',
+            campaignId: id,
+            characterId: third.id
+        })
+        expect(enemiesOf(after)[0]).toMatchObject({ damage: 20, defeated: true })
+        // The undo of the second hit brings back 25 damage, at or above the health 20: defeated.
+        const undone = undo(after, id)
+        expect(enemiesOf(undone)[0]).toMatchObject({ damage: 20, defeated: true })
+    })
+
     it('keeps its damage above the health of its kind through a save and a load', () => {
         const { state, id, hero } = bossCombat()
         const hit = heroAttack(state, id, hero.id, 14)
