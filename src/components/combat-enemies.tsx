@@ -70,6 +70,11 @@ const AttackCards = ({ prefills, chosenId, onChoose }: PrefillProps) => {
                     Attack statuses {signed(statuses)} are in each total.
                 </p>
             )}
+            {chosen && chosen.hits > 1 && (
+                <p className='enemy-attack-note'>
+                    {chosen.hits} hits: attack once per hit. The total is one hit.
+                </p>
+            )}
             {chosen?.adjust && (
                 <p className='enemy-attack-note'>
                     {chosen.name} gives {chosen.damageText}: the total has its base number, change
