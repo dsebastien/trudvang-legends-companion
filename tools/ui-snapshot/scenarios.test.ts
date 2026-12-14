@@ -315,9 +315,9 @@ describe('UI snapshot scenarios', () => {
     it('combat-enemies-free: every enemy of the combat has fallen', () => {
         const [combat] = onlyCampaign('combat-enemies-free').combats
         expect(combat?.enemies?.map((enemy) => [enemy.damage, enemy.defeated])).toEqual([
-            [5, false],
+            [5, true],
             [0, true],
-            [8, false]
+            [8, true]
         ])
     })
 

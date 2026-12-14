@@ -80,13 +80,30 @@ export const enemiesFor = (
 /** The maximum health of an enemy: the health of its kind (R p.16). */
 export const enemyMaxHealth = (kind: EnemyKind): number => kind.health
 
-/** The health left of an enemy: its maximum health minus the damage, at least 0 (R p.12). */
+/**
+ * The health left of an enemy: its maximum health minus the damage, at least 0 (R p.12). A
+ * defeated enemy has none, whatever the health of its kind now.
+ */
 export const healthLeft = (enemy: Enemy, kind: EnemyKind): number =>
     enemy.defeated ? 0 : Math.max(0, enemyMaxHealth(kind) - enemy.damage)
 
-/** An enemy is defeated when its damage reaches its health, or when an effect defeats it (R p.12). */
-export const isEnemyDefeated = (enemy: Enemy, kind: EnemyKind): boolean =>
-    healthLeft(enemy, kind) === 0
+/**
+ * An enemy is defeated when its damage reaches its health or an effect defeats it (R p.12). It
+ * leaves the board (R p.27), so it stays defeated for good: the flag is stored, never derived from
+ * the health of its kind now.
+ */
+export const isEnemyDefeated = (enemy: Enemy): boolean => enemy.defeated
+
+/**
+ * The enemy once its damage is checked against the health of its kind: when the damage reaches
+ * that health, the enemy is defeated and its damage stops at that health (R p.12). Unchanged
+ * otherwise.
+ */
+export const settleEnemy = (enemy: Enemy, kind: EnemyKind): Enemy => {
+    const max = enemyMaxHealth(kind)
+    if (enemy.defeated || enemy.damage < max) return enemy
+    return { ...enemy, damage: max, defeated: true }
+}
 
 /**
  * The damage of a hero attack: the attack total minus the defense of the enemy, at least 0
@@ -98,7 +115,7 @@ export const attackDamage = (enemy: Enemy, kind: EnemyKind, total: number): numb
 /** The enemy after a hero attack with this attack total. */
 export const hitEnemy = (enemy: Enemy, kind: EnemyKind, total: number): Enemy => {
     const damage = attackDamage(enemy, kind, total)
-    return damage === 0 ? enemy : { ...enemy, damage: enemy.damage + damage }
+    return damage === 0 ? enemy : settleEnemy({ ...enemy, damage: enemy.damage + damage }, kind)
 }
 
 /** The enemy after an effect that defeats it at once. */
@@ -131,7 +148,7 @@ export const enemyViews = (enemies: Enemy[], kinds: EnemyKind[]): EnemyView[] =>
             label: same.length > 1 ? `${kind.name} ${number}` : kind.name,
             maxHealth: enemyMaxHealth(kind),
             healthLeft: healthLeft(enemy, kind),
-            defeated: isEnemyDefeated(enemy, kind)
+            defeated: isEnemyDefeated(enemy)
         }
     })
 }
@@ -153,4 +170,43 @@ export const enemiesLeftIn = (
     const combat = campaign.combats.find((item) => item.id === combatId)
     const views = combat ? enemyViews(enemiesOf(combat), campaign.enemyKinds) : []
     return views.length === 0 ? undefined : views.filter((view) => !view.defeated).length
+}
+
+/** An enemy that an edit of its kind defeats: its label in its combat and its damage. */
+export type DefeatedByEdit = { label: string; damage: number }
+
+/**
+ * The standing enemies of running combats that the edited kind defeats: its new health is at or
+ * below their damage (R p.12). The players see them before they save the edit.
+ */
+export const defeatedByKindEdit = (
+    campaign: Pick<Campaign, 'combats' | 'enemyKinds'>,
+    edited: EnemyKind
+): DefeatedByEdit[] =>
+    campaign.combats.flatMap((combat) =>
+        enemyViews(enemiesOf(combat), campaign.enemyKinds)
+            .filter(
+                (view) =>
+                    view.kind.id === edited.id &&
+                    !view.defeated &&
+                    settleEnemy(view.enemy, edited) !== view.enemy
+            )
+            .map((view) => ({ label: view.label, damage: view.enemy.damage }))
+    )
+
+/**
+ * The combats after an edit of a kind: each enemy of that kind whose damage reaches the new
+ * health is defeated (R p.12). The same list when the edit defeats nobody.
+ */
+export const combatsAfterKindEdit = (combats: Combat[], edited: EnemyKind): Combat[] => {
+    const next = combats.map((combat) => {
+        const enemies = enemiesOf(combat)
+        const settled = enemies.map((enemy) =>
+            enemy.kindId === edited.id ? settleEnemy(enemy, edited) : enemy
+        )
+        return settled.every((enemy, index) => enemy === enemies[index])
+            ? combat
+            : { ...combat, enemies: settled }
+    })
+    return next.some((combat, index) => combat !== combats[index]) ? next : combats
 }

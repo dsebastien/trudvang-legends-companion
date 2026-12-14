@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { Combat, Enemy, EnemyKind } from '../types'
 import {
     abilityLine,
+    combatsAfterKindEdit,
+    defeatedByKindEdit,
+    settleEnemy,
     areAllEnemiesDefeated,
     attackDamage,
     defeatEnemy,
@@ -126,7 +129,7 @@ describe('hero attacks on an enemy (R p.12, p.27)', () => {
         const hit = hitEnemy(fresh(), draugr, 6)
         expect(hit.damage).toBe(4)
         expect(healthLeft(hit, draugr)).toBe(1)
-        expect(isEnemyDefeated(hit, draugr)).toBe(false)
+        expect(isEnemyDefeated(hit)).toBe(false)
     })
 
     it('deals no damage when the total does not pass the defense', () => {
@@ -140,23 +143,81 @@ describe('hero attacks on an enemy (R p.12, p.27)', () => {
         // 4 more damage on 1 health left: 1 counts, 3 are lost.
         expect(attackDamage(once, draugr, 6)).toBe(1)
         const twice = hitEnemy(once, draugr, 6)
-        expect(twice.damage).toBe(5)
+        expect(twice).toEqual({ id: 'e1', kindId: 'draugr', damage: 5, defeated: true })
         expect(healthLeft(twice, draugr)).toBe(0)
-        expect(isEnemyDefeated(twice, draugr)).toBe(true)
+        expect(isEnemyDefeated(twice)).toBe(true)
         // A defeated enemy takes no more damage.
         expect(attackDamage(twice, draugr, 9)).toBe(0)
     })
 
     it('defeats an enemy at once, whatever its health', () => {
         const out = defeatEnemy(fresh())
-        expect(isEnemyDefeated(out, draugr)).toBe(true)
+        expect(isEnemyDefeated(out)).toBe(true)
         expect(attackDamage(out, draugr, 9)).toBe(0)
     })
 
-    it('counts an enemy as defeated when its kind now has less health than its damage', () => {
+    it('keeps a defeated enemy defeated when its kind gets more health (R p.27)', () => {
+        // Health 5 with 5 damage: defeated. An edit to health 9 does not bring it back.
+        const fallen = hitEnemy(fresh(), draugr, 7)
+        expect(fallen.damage).toBe(5)
+        expect(isEnemyDefeated(fallen)).toBe(true)
+        expect(healthLeft(fallen, { ...draugr, health: 9 })).toBe(0)
+        expect(attackDamage(fallen, { ...draugr, health: 9 }, 9)).toBe(0)
+    })
+
+    it('settles an enemy whose damage reaches the health of its kind: defeated, damage capped', () => {
         const hit = hitEnemy(fresh(), draugr, 6)
-        expect(isEnemyDefeated(hit, { ...draugr, health: 4 })).toBe(true)
-        expect(healthLeft(hit, { ...draugr, health: 4 })).toBe(0)
+        expect(hit.damage).toBe(4)
+        // Health 4 with 4 damage, then health 3: defeated, with 3 damage.
+        expect(settleEnemy(hit, { ...draugr, health: 4 })).toEqual({
+            ...hit,
+            damage: 4,
+            defeated: true
+        })
+        expect(settleEnemy(hit, { ...draugr, health: 3 })).toEqual({
+            ...hit,
+            damage: 3,
+            defeated: true
+        })
+        // Health 5 with 4 damage: it stands, unchanged.
+        expect(settleEnemy(hit, draugr)).toBe(hit)
+    })
+})
+
+describe('an edit of an enemy kind', () => {
+    const combatWith = (enemies: Enemy[]): Combat => ({
+        id: 'c1',
+        number: 1,
+        heroes: [],
+        enemies
+    })
+
+    it('names the standing enemies that a lower health defeats, with their damage', () => {
+        const hit = { ...fresh('draugr', 'a'), damage: 4 }
+        const light = { ...fresh('draugr', 'b'), damage: 1 }
+        const fallen = defeatEnemy({ ...fresh('draugr', 'c'), damage: 4 })
+        const campaign = {
+            enemyKinds: [draugr, troll],
+            combats: [combatWith([hit, light, fallen, { ...fresh('troll', 'd'), damage: 8 }])]
+        }
+        // Health 4 to 3: Draugr 1 with 4 damage falls; Draugr 2 (1 damage) and the fallen one do not count.
+        expect(defeatedByKindEdit(campaign, { ...draugr, health: 3 })).toEqual([
+            { label: 'Draugr 1', damage: 4 }
+        ])
+        expect(defeatedByKindEdit(campaign, { ...draugr, health: 4 })).toEqual([
+            { label: 'Draugr 1', damage: 4 }
+        ])
+        expect(defeatedByKindEdit(campaign, { ...draugr, health: 9 })).toEqual([])
+    })
+
+    it('defeats those enemies in the combats, and leaves the others as they are', () => {
+        const hit = { ...fresh('draugr', 'a'), damage: 4 }
+        const troll4 = { ...fresh('troll', 'b'), damage: 4 }
+        const combats = [combatWith([hit, troll4])]
+        const [after] = combatsAfterKindEdit(combats, { ...draugr, health: 3 })
+        expect(after?.enemies).toEqual([{ ...hit, damage: 3, defeated: true }, troll4])
+        // An edit that defeats nobody keeps the combats as they are.
+        expect(combatsAfterKindEdit(combats, { ...draugr, health: 9 })).toBe(combats)
     })
 })
 
