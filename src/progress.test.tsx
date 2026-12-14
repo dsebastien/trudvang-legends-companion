@@ -31,6 +31,7 @@ const start = async (
         | 'Agnarbork'
         | 'Hjalmar'
         | 'Waldkarl'
+        | 'Yrvvi'
         | 'Sigge'
         | 'Morkka'
         | { custom: string } = 'Maelling',
@@ -245,6 +246,29 @@ describe('experience and feats', () => {
         expect(within(stance).getByText('Hero · Block')).toBeInTheDocument()
         expect(slotsOf(stance)).toEqual(['Earth', 'Earth or Wind'])
         expect(slotsOf(rowOf('Barrier'))).toEqual(['Earth or Wind', 'Earth or Wind'])
+        expect(within(rowOf('Quick Shot')).getByText('Ranger · Attack')).toBeInTheDocument()
+    })
+
+    it('shows the hero feats of Yrvvi and the class feats of the Ranger', async () => {
+        await start('Yrvvi')
+        expect(
+            featRows().map(
+                (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+            )
+        ).toEqual([
+            'Rotting Gains',
+            'Cleanse',
+            'Corruptive Strike',
+            'Wipe Strike',
+            'Quick Shot',
+            'Quick Shot',
+            'Dodge',
+            'Dodge'
+        ])
+        const strike = rowOf('Corruptive Strike')
+        expect(within(strike).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(strike)).toEqual(['Fire', 'Earth or Fire'])
+        expect(slotsOf(rowOf('Wipe Strike'))).toEqual(['Fire or Wind', 'Fire or Wind'])
         expect(within(rowOf('Quick Shot')).getByText('Ranger · Attack')).toBeInTheDocument()
     })
 

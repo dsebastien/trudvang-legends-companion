@@ -21,9 +21,9 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 17 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 18 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 25 on issue #89 (and the owner's Level
+ * the batches 1 to 14 on issue #30 and batches 15 to 26 on issue #89 (and the owner's Level
  * I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -233,6 +233,16 @@ const SAMPLE: Record<string, string[]> = {
         '2 Chronicle points: 2 damage to each other enemy of the combat'
     ],
     'Legendary Multi Block': ['Block 3', 'At 7 health or fewer after the Block: use again'],
+    // Yrvvi (batch 26 on #89): the skull token is named in neutral words, never tracked.
+    'Rotting Gains II': [
+        'Gain 3 Chronicle points and 1 skull token',
+        'If not active at resolution: lose 1 health per skull token'
+    ],
+    'Legendary Corruptive Strike': [
+        '4 damage',
+        'If 3 skull tokens or fewer, 1 Chronicle point: +5 damage and gain 1 skull token'
+    ],
+    'Wipe Strike': ['3 damage', '1 Chronicle point: discard 1 skull token'],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
     'Defense II': ['Block 3', 'If all damage is blocked: gain 1 Chronicle point and 1 health'],

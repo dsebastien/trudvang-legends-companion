@@ -148,6 +148,13 @@ describe('roster', () => {
         expect(counts).toEqual({ Water: 1, Wind: 2, Earth: 3, Fire: 4, Dark: 5, Wild: 0 })
     })
 
+    it('keeps the starting runes of Yrvvi, as her hero card confirms them (#88)', () => {
+        const counts = Object.fromEntries(
+            (charMap.get(CharacterName.Yrvvi)?.runes ?? []).map((rune) => [rune.type, rune.count])
+        )
+        expect(counts).toEqual({ Water: 1, Wind: 2, Earth: 4, Fire: 3, Dark: 5, Wild: 0 })
+    })
+
     it('spells Hjalmar right', () => {
         expect(charMap.get(CharacterName.Hjalmar)?.slug).toBe('hjalmar')
         expect(Object.values(CharacterName)).not.toContain('Hjalamr')

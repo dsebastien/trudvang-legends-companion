@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 40 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 42 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(40)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(42)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -1315,6 +1315,115 @@ describe('feat catalog data', () => {
                 type: 'Block',
                 slots: [[Earth], [Earth, Water], [Earth, Water]],
                 values: { block: 3, effects: [again(7)] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Yrvvi as on the owner photos (batch 26 on #89)', () => {
+        const yrvvi = heroFeats(CharacterName.Yrvvi)
+        expect(yrvvi.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Rotting Gains', 'Rotting Gains II', 'Legendary Rotting Gains'],
+            ['Cleanse', 'Cleanse II', 'Legendary Cleanse'],
+            ['Corruptive Strike', 'Corruptive Strike II', 'Legendary Corruptive Strike'],
+            ['Wipe Strike', 'Wipe Strike II', 'Legendary Wipe Strike']
+        ])
+        const [rotting, cleanse, corruptive, wipe] = yrvvi
+        const waterEarth = [[Water], [Earth, Water]]
+        const unused = 'If not active at resolution: lose 1 health per skull token'
+        const gains = (points: number) => [
+            `Gain ${points} Chronicle points and 1 skull token`,
+            unused
+        ]
+        expect(rotting).toEqual({
+            I: {
+                name: 'Rotting Gains',
+                type: 'Skill',
+                slots: waterEarth,
+                values: { effects: gains(2) }
+            },
+            II: {
+                name: 'Rotting Gains II',
+                type: 'Skill',
+                slots: waterEarth,
+                values: { effects: gains(3) }
+            },
+            Legendary: {
+                name: 'Legendary Rotting Gains',
+                type: 'Skill',
+                slots: [[Water], [Earth, Water], [Earth, Water]],
+                values: { effects: gains(4) }
+            }
+        })
+        const more = (tokens: string) => [
+            `Discard ${tokens}`,
+            'If 2 skull tokens or fewer: discard 1 more negative status token and 1 skull token'
+        ]
+        expect(cleanse).toEqual({
+            I: {
+                name: 'Cleanse',
+                type: 'Skill',
+                slots: waterEarth,
+                values: { effects: ['Discard 1 negative status token and 1 skull token'] }
+            },
+            II: {
+                name: 'Cleanse II',
+                type: 'Skill',
+                slots: waterEarth,
+                values: { effects: more('1 negative status token') }
+            },
+            Legendary: {
+                name: 'Legendary Cleanse',
+                type: 'Skill',
+                slots: waterEarth,
+                values: { effects: more('2 negative status tokens') }
+            }
+        })
+        const paid = (n: number) =>
+            `If 3 skull tokens or fewer, 1 Chronicle point: +${n} damage and gain 1 skull token`
+        const fireEarthFire = [[Fire], [Earth, Fire]]
+        expect(corruptive).toEqual({
+            I: {
+                name: 'Corruptive Strike',
+                type: 'Attack',
+                slots: fireEarthFire,
+                values: { damage: 3, effects: [paid(3)] }
+            },
+            II: {
+                name: 'Corruptive Strike II',
+                type: 'Attack',
+                slots: fireEarthFire,
+                values: { damage: 3, effects: [paid(4)] }
+            },
+            Legendary: {
+                name: 'Legendary Corruptive Strike',
+                type: 'Attack',
+                slots: [[Fire], [Earth, Fire], [Earth, Fire]],
+                values: { damage: 4, effects: [paid(5)] }
+            }
+        })
+        const fireWind = [
+            [Fire, Wind],
+            [Fire, Wind]
+        ]
+        const discard = '1 Chronicle point: discard 1 skull token'
+        expect(wipe).toEqual({
+            I: {
+                name: 'Wipe Strike',
+                type: 'Attack',
+                slots: fireWind,
+                values: { damage: 3, effects: [discard] }
+            },
+            II: {
+                name: 'Wipe Strike II',
+                type: 'Attack',
+                slots: fireWind,
+                values: { damage: 4, effects: [discard] }
+            },
+            Legendary: {
+                name: 'Legendary Wipe Strike',
+                type: 'Attack',
+                slots: fireWind,
+                values: { damage: 5, effects: [discard] }
             }
         })
     })
