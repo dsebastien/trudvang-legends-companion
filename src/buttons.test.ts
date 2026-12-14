@@ -92,20 +92,131 @@ const classNames = (source: string): string[] => {
     return found
 }
 
+/** The index after the string or template literal that starts at `start`. */
+const literalEnd = (text: string, start: number): number => {
+    const quote = text[start]
+    for (let at = start + 1; at < text.length; at++) {
+        if (text[at] === '\\') at++
+        else if (text[at] === quote) return at + 1
+        else if (quote === '`' && text.startsWith('${', at)) at = blockEnd(text, at + 1) - 1
+    }
+    return text.length
+}
+
+/** The index after the {...} block that starts at `start`. */
+const blockEnd = (text: string, start: number): number => {
+    let depth = 0
+    for (let at = start; at < text.length; at++) {
+        const char = text[at]
+        if (char === "'" || char === '"' || char === '`') at = literalEnd(text, at) - 1
+        else if (char === '{' || char === '(' || char === '[') depth++
+        else if (char === '}' || char === ')' || char === ']') {
+            depth--
+            if (depth === 0) return at + 1
+        }
+    }
+    return text.length
+}
+
+/** The indexes of the top-level `?` and `:` of a ternary, or null. */
+const ternary = (text: string): [number, number] | null => {
+    let question = -1
+    let nested = 0
+    for (let at = 0; at < text.length; at++) {
+        const char = text[at]
+        if (char === "'" || char === '"' || char === '`') at = literalEnd(text, at) - 1
+        else if (char === '{' || char === '(' || char === '[') at = blockEnd(text, at) - 1
+        else if (char === '?' && (text[at + 1] === '.' || text[at + 1] === '?')) at++
+        else if (char === '?') {
+            if (question < 0) question = at
+            else nested++
+        } else if (char === ':' && question >= 0) {
+            if (nested === 0) return [question, at]
+            nested--
+        }
+    }
+    return null
+}
+
+/**
+ * Each class string that a className expression can give: a string, a template literal (each
+ * branch of a ternary inside it), or a ternary of those. A part held in a variable or returned
+ * by a call cannot be read here: it counts as no class, so its button classes go unchecked.
+ */
+const classStrings = (expression: string): string[] => {
+    let text = expression.trim()
+    if (text.startsWith('{') && blockEnd(text, 0) === text.length) text = text.slice(1, -1).trim()
+    const split = ternary(text)
+    if (split)
+        return [
+            ...classStrings(text.slice(split[0] + 1, split[1])),
+            ...classStrings(text.slice(split[1] + 1))
+        ]
+    const quote = text[0]
+    if ((quote === "'" || quote === '"') && literalEnd(text, 0) === text.length)
+        return [text.slice(1, -1)]
+    if (quote !== '`' || literalEnd(text, 0) !== text.length) return ['']
+    let results = ['']
+    let part = 1
+    for (let at = 1; at < text.length - 1; at++) {
+        if (!text.startsWith('${', at)) continue
+        const end = blockEnd(text, at + 1)
+        const statics = text.slice(part, at)
+        const options = classStrings(text.slice(at + 1, end))
+        results = results.flatMap((head) => options.map((option) => head + statics + option))
+        part = end
+        at = end - 1
+    }
+    return results.map((head) => head + text.slice(part, -1))
+}
+
+const hasButtonClass = (classes: string): boolean => classes.split(/\s+/).includes('button')
+
+/** True when one of the class strings of the expression has the button class and no variant. */
+const lacksVariant = (expression: string): boolean =>
+    classStrings(expression).some(
+        (classes) =>
+            hasButtonClass(classes) && !classes.split(/\s+/).some((name) => VARIANTS.includes(name))
+    )
+
+describe('the variant check', () => {
+    it.each([
+        "'button button-small'",
+        "{cond ? 'button button-primary' : 'button'}",
+        "{`button ${on ? 'button-primary' : ''}`}",
+        "{`button button-small ${a === 'b' ? 'button-quiet' : big ? 'button-danger' : 'x'}`}"
+    ])('fails %s, where one branch has no variant', (expression) => {
+        expect(lacksVariant(expression)).toBe(true)
+    })
+
+    it.each([
+        "'button button-quiet button-small'",
+        "{cond ? 'button button-primary' : 'button button-secondary'}",
+        "{`button button-small ${mode === 'win' ? 'button-primary' : 'button-danger'}`}",
+        "{`button button-quiet ${on ? 'is-on' : ''}`}",
+        "{`drawn-rune-card is-button${on ? ' is-chosen' : ''}`}"
+    ])('passes %s', (expression) => {
+        expect(lacksVariant(expression)).toBe(false)
+    })
+})
+
 describe('the buttons of the app', () => {
-    const withButtonClass = Object.entries(sources).flatMap(([file, source]) =>
-        classNames(source)
-            .filter((value) => /(^|[\s'`])button(?=[\s'`]|$)/.test(value))
-            .map((value) => `${file}: ${value}`)
+    const expressions = Object.entries(sources).flatMap(([file, source]) =>
+        classNames(source).map((expression) => ({ file, expression }))
     )
 
     it('are found in the components', () => {
-        expect(withButtonClass.length).toBeGreaterThan(50)
+        expect(
+            expressions.filter(({ expression }) => classStrings(expression).some(hasButtonClass))
+                .length
+        ).toBeGreaterThan(50)
     })
 
-    it('each name a variant next to the button class', () => {
+    it('each name a variant next to the button class, in every branch', () => {
         expect(
-            withButtonClass.filter((entry) => !VARIANTS.some((variant) => entry.includes(variant)))
+            expressions
+                .filter(({ expression }) => lacksVariant(expression))
+                .map(({ file, expression }) => `${file}: ${expression}`)
         ).toEqual([])
     })
 })
