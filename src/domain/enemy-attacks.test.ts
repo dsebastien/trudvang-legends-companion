@@ -7,6 +7,8 @@ import {
     canAttack,
     canDefend,
     enemyAttackBlock,
+    enemyDrawBlock,
+    withPendingCard,
     enemyAttackLine,
     enemyAttacksLeft,
     healthLoss,
@@ -154,6 +156,60 @@ describe('why an enemy attack cannot apply', () => {
         expect(enemyAttackBlock({ ...campaign, combats: [spent] }, attack)).toBe('no-attack')
         const down = { ...hero, health: 0 }
         expect(enemyAttackBlock({ ...campaign, characters: [down] }, attack)).toBe('defender')
+    })
+})
+
+describe('a card drawn in the app for an enemy', () => {
+    const hero = { ...customCharacter('Ulf'), maxHealth: 9 }
+    const resolved: Combat = {
+        id: 'c1',
+        number: 1,
+        heroes: [newPlanning(hero.id)],
+        resolution: [{ characterId: hero.id, zone: 'neutral', heroCardMiss: false }],
+        enemies: [fresh('e1')]
+    }
+    const campaign = (enemy: Enemy, deck = fullAttackDeck('draw')) => ({
+        combats: [{ ...resolved, enemies: [enemy] }],
+        enemyKinds: [draugr],
+        characters: [hero],
+        attackDeck: deck
+    })
+    const target = { combatId: 'c1', enemyId: 'e1' }
+
+    it('stays on the enemy until its attack is resolved', () => {
+        const drawn = withPendingCard(fresh('e1'), 'plus1')
+        expect(drawn.pending).toBe('plus1')
+        const resolvedAttack = recordEnemyAttack(drawn)
+        expect(resolvedAttack.pending).toBeUndefined()
+        expect(resolvedAttack.attacks).toBe(1)
+    })
+
+    it('can be drawn in resolution, for an enemy with an attack left and no card drawn', () => {
+        expect(enemyDrawBlock(campaign(fresh('e1')), target, 'plus1')).toBeNull()
+        expect(
+            enemyDrawBlock(campaign(withPendingCard(fresh('e1'), 'zero')), target, 'plus1')
+        ).toBe('pending')
+        expect(enemyDrawBlock(campaign(recordEnemyAttack(fresh('e1'))), target, 'plus1')).toBe(
+            'no-attack'
+        )
+        const deck = revealAttackCard(fullAttackDeck('draw'), 'plus2')
+        expect(enemyDrawBlock(campaign(fresh('e1'), deck), target, 'plus2')).toBe('card')
+        const { resolution: _resolution, ...planning } = resolved
+        expect(
+            enemyDrawBlock({ ...campaign(fresh('e1')), combats: [planning] }, target, 'plus1')
+        ).toBe('not-resolution')
+    })
+
+    it('is the card of the attack: no other card, even one left in the deck', () => {
+        const drawn = campaign(withPendingCard(fresh('e1'), 'plus2'))
+        const attack = { ...target, characterId: hero.id }
+        expect(enemyAttackBlock(drawn, { ...attack, card: 'plus2' })).toBeNull()
+        expect(enemyAttackBlock(drawn, { ...attack, card: 'plus1' })).toBe('card')
+        // The drawn card left the deck at the draw: the attack does not need it in the deck.
+        const deck = revealAttackCard(fullAttackDeck('draw'), 'plus2')
+        expect(
+            enemyAttackBlock({ ...drawn, attackDeck: deck }, { ...attack, card: 'plus2' })
+        ).toBeNull()
     })
 })
 

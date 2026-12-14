@@ -45,10 +45,16 @@ export const attacksLeft = (enemy: Enemy, kind: EnemyKind): number =>
 export const enemyAttacksLeft = (views: EnemyView[]): number =>
     views.reduce((sum, view) => sum + attacksLeft(view.enemy, view.kind), 0)
 
-/** The enemy after one of its attacks. */
-export const recordEnemyAttack = (enemy: Enemy): Enemy => ({
+/** The enemy after one of its attacks: the card drawn for it, if any, is used. */
+export const recordEnemyAttack = (enemy: Enemy): Enemy => {
+    const { pending: _pending, ...rest } = enemy
+    return { ...rest, attacks: (enemy.attacks ?? 0) + 1 }
+}
+
+/** The enemy with the card drawn in the app for its next attack. */
+export const withPendingCard = (enemy: Enemy, card: AttackCardKind): Enemy => ({
     ...enemy,
-    attacks: (enemy.attacks ?? 0) + 1
+    pending: card
 })
 
 const cardOf = (kind: AttackCardKind) => ATTACK_CARDS.find((card) => card.kind === kind)
@@ -100,15 +106,47 @@ export const enemyAttackBlock = (
     campaign: Pick<Campaign, 'combats' | 'enemyKinds' | 'characters' | 'attackDeck'>,
     attack: EnemyAttackInput
 ): EnemyAttackBlock | null => {
+    const view = attackingEnemy(campaign, attack)
+    if (typeof view === 'string') return view
     const combat = campaign.combats.find((item) => item.id === attack.combatId)
+    const defender = campaign.characters.find((item) => item.id === attack.characterId)
+    if (!combat || !defender || !canDefend(combat, defender)) return 'defender'
+    // A card drawn in the app is final: it left the deck at the draw and no other card applies.
+    const { pending } = view.enemy
+    if (pending !== undefined) return attack.card === pending ? null : 'card'
+    return canReveal(campaign.attackDeck, attack.card) ? null : 'card'
+}
+
+/** The enemy whose attack the players set up, or why it cannot attack now. */
+const attackingEnemy = (
+    campaign: Pick<Campaign, 'combats' | 'enemyKinds'>,
+    target: { combatId: string; enemyId: string }
+): EnemyView | 'not-resolution' | 'no-attack' => {
+    const combat = campaign.combats.find((item) => item.id === target.combatId)
     if (!combat?.resolution) return 'not-resolution'
     const view = enemyViews(enemiesOf(combat), campaign.enemyKinds).find(
-        (item) => item.enemy.id === attack.enemyId
+        (item) => item.enemy.id === target.enemyId
     )
-    if (!view || attacksLeft(view.enemy, view.kind) === 0) return 'no-attack'
-    const defender = campaign.characters.find((item) => item.id === attack.characterId)
-    if (!defender || !canDefend(combat, defender)) return 'defender'
-    return canReveal(campaign.attackDeck, attack.card) ? null : 'card'
+    return !view || attacksLeft(view.enemy, view.kind) === 0 ? 'no-attack' : view
+}
+
+/** Why the app cannot draw a card for an enemy now: as for an attack, or a card already drawn. */
+export type EnemyDrawBlock = 'not-resolution' | 'no-attack' | 'pending' | 'card'
+
+/**
+ * Why the app cannot draw this card for the next attack of an enemy, or null when it can: the
+ * combat is in resolution, the enemy has an attack left and no card drawn yet, and the deck holds
+ * the card.
+ */
+export const enemyDrawBlock = (
+    campaign: Pick<Campaign, 'combats' | 'enemyKinds' | 'attackDeck'>,
+    target: { combatId: string; enemyId: string },
+    card: AttackCardKind
+): EnemyDrawBlock | null => {
+    const view = attackingEnemy(campaign, target)
+    if (typeof view === 'string') return view
+    if (view.enemy.pending !== undefined) return 'pending'
+    return canReveal(campaign.attackDeck, card) ? null : 'card'
 }
 
 /** "Attack 3 + 1 = 4": the attack of the enemy with the modifier of the card. */
