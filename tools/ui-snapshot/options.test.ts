@@ -22,8 +22,15 @@ describe('parseOptions', () => {
             widths: [390, 1440],
             scale: 1,
             out: join('/tmp', 'trudvang-snapshots'),
-            url: null
+            url: null,
+            clicks: []
         })
+    })
+
+    it('keeps each control to click before the capture, in order', () => {
+        expect(
+            parse('--click', 'Attack Draugr 1', '--click=Crush', '--scenario', 'combat-full')
+        ).toMatchObject({ clicks: ['Attack Draugr 1', 'Crush'] })
     })
 
     it('reads a scenario, a region, widths, a scale and a folder', () => {
@@ -86,6 +93,12 @@ describe('shotFileName', () => {
     it('names a shot after the scenario, the region and the width', () => {
         expect(shotFileName('combat-full', 'Combat planning', 390)).toBe(
             'combat-full-combat-planning-390.png'
+        )
+    })
+
+    it('adds the controls clicked before the capture', () => {
+        expect(shotFileName('combat-full', 'Enemies', 390, ['Attack Draugr 1', 'Crush'])).toBe(
+            'combat-full-enemies-attack-draugr-1-crush-390.png'
         )
     })
 
