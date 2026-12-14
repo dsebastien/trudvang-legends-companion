@@ -195,6 +195,19 @@ describe('enemy attacks in the reducer', () => {
         expect(heroOf(down, other.id)).toEqual(heroOf(state, other.id))
     })
 
+    it('keeps the whole step of an enemy attack when the defender leaves the campaign', () => {
+        const { state, id, other } = inCombat()
+        const next = enemyAttack(state, id, other.id, 'plus1', 0)
+        const removed = reducer(next, {
+            type: 'character/remove',
+            campaignId: id,
+            characterId: other.id
+        })
+        const undone = undo(removed, id)
+        expect(campaignOf(undone).attackDeck.revealed).toEqual([])
+        expect(enemiesOf(undone)[0]?.attacks).toBeUndefined()
+    })
+
     it('gives the XP of Enemies defeated to a defeated hero too (R p.27)', () => {
         const { state, id, hero, other } = inCombat()
         let next = enemyAttack(state, id, hero.id, 'plus3', 0)
