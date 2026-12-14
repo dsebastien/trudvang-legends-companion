@@ -7,6 +7,7 @@ import type { Action } from './reducer'
 import type { AppData, Campaign, CampaignCharacter } from '../types'
 import { reducer } from './reducer'
 import { decodeShare, encodeShare, parseShared } from './share'
+import { formatOneLink, withoutIds } from '../test/share-links'
 import { exportFile, loadAppData, parseImport, STORAGE_KEY } from './storage'
 
 const must = <T>(value: T | undefined | null): T => {
@@ -320,13 +321,16 @@ describe('the Items deck in saves, exports and share links', () => {
     it('keeps the deck and the marks in a share link', async () => {
         const campaign = played()
         const payload = await encodeShare(campaign)
-        const shared = parseShared(await decodeShare(payload.replace(/^.*\//, '')), [])
+        // A share link gives fresh ids (ADR 0003): the marks follow the ids of the items.
+        const shared = withoutIds(parseShared(await decodeShare(payload.replace(/^.*\//, '')), []))
+        const original = withoutIds(campaign)
         expect(shared.characters.map((hero) => hero.items)).toEqual(
-            campaign.characters.map((hero) => hero.items)
+            original.characters.map((hero) => hero.items)
         )
         expect(shared.combats[0]?.heroes[0]?.usedItems).toEqual(
-            campaign.combats[0]?.heroes[0]?.usedItems
+            original.combats[0]?.heroes[0]?.usedItems
         )
+        expect(shared.combats[0]?.heroes[0]?.usedItems).toHaveLength(1)
     })
 
     it('loads an old save, file or share link with the starting item of each class', async () => {
@@ -343,10 +347,7 @@ describe('the Items deck in saves, exports and share links', () => {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [raw] }))
         const loaded = must(loadAppData().campaigns[0])
         expect(loaded.undo.at(-1)?.items).toBeUndefined()
-        const shared = parseShared(
-            await decodeShare((await encodeShare(raw as Campaign)).replace(/^.*\//, '')),
-            []
-        )
+        const shared = parseShared(await decodeShare(await formatOneLink(raw as Campaign)), [])
         expect(shared.characters.map(names)).toEqual(expected)
     })
 

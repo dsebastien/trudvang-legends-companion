@@ -1,17 +1,23 @@
 /**
  * Share links: a campaign compressed into the hash of the app address, so no server receives it.
- * The payload is `1.` (the format version) then the campaign as JSON, compressed with deflate
- * (zlib, RFC 1950, with its checksum) and written in base64url (RFC 4648, section 5, no padding).
+ * The payload is the format version, then the campaign as JSON, compressed with deflate (zlib,
+ * RFC 1950, with its checksum) and written in base64url (RFC 4648, section 5, no padding).
+ * - Format 1 (`1.`, ADR 0002): the JSON of the campaign as it is saved.
+ * - Format 2 (`2.`, ADR 0003): the same campaign in a shorter shape (share-format-2.ts). New links
+ *   use it; links of format 1 keep opening.
  * Opening a link imports the campaign through the validation of a JSON import (parseImport).
  *
  * Compression Streams: https://compression.spec.whatwg.org/ (a truncated input or data after the
  * end of the compressed stream is a TypeError) and
  * https://developer.mozilla.org/en-US/docs/Web/API/DecompressionStream (Baseline since May 2023).
  */
+import { newId } from '../domain/campaign'
 import type { Campaign } from '../types'
-import { INVALID_JSON, NO_CAMPAIGN, parseImport } from './storage'
+import { packCampaign, unpackCampaign, type Json } from './share-format-2'
+import { INVALID_JSON, NO_CAMPAIGN, parseCampaign, parseImport } from './storage'
 
-const VERSION_PREFIX = '1.'
+const FORMAT_1 = '1.'
+const FORMAT_2 = '2.'
 const FORMAT: CompressionFormat = 'deflate'
 
 /** The route of a share link, after the hash. */
@@ -99,20 +105,91 @@ const fromBase64Url = (text: string): Uint8Array<ArrayBuffer> => {
     return bytes
 }
 
-/** The payload of a share link of this campaign: the part after `#/share/`. */
-export const encodeShare = async (campaign: Campaign): Promise<string> => {
-    const json = new TextEncoder().encode(JSON.stringify(shared(campaign)))
-    return `${VERSION_PREFIX}${toBase64Url(await transform(json, new CompressionStream(FORMAT)))}`
+/** A fresh id for each id token of a link of format 2, the same id for the same token. */
+const freshIds = (): ((token: string) => string) => {
+    const ids = new Map<string, string>()
+    return (token) => {
+        const id = ids.get(token) ?? newId()
+        ids.set(token, id)
+        return id
+    }
 }
 
-/** The JSON a payload holds. A payload that is not a whole share link throws DAMAGED_LINK. */
+const compressed = async (json: string): Promise<string> =>
+    toBase64Url(await transform(new TextEncoder().encode(json), new CompressionStream(FORMAT)))
+
+/**
+ * The campaign as an import reads it, with each id replaced by its place among the ids of the
+ * campaign (`id` fields below the campaign), wherever the id shows: two imports compare equal
+ * apart from ids when their ids are the same and refer to the same things. The id of the
+ * campaign is compared as it is.
+ */
+const apartFromIds = (campaign: Campaign): string => {
+    const places = new Map<string, number>()
+    const collect = (value: unknown, root: boolean) => {
+        if (Array.isArray(value)) for (const item of value) collect(item, false)
+        else if (typeof value === 'object' && value !== null)
+            for (const [key, item] of Object.entries(value)) {
+                if (key === 'id' && !root && typeof item === 'string' && !places.has(item))
+                    places.set(item, places.size)
+                collect(item, false)
+            }
+    }
+    collect(campaign, true)
+    return JSON.stringify(campaign, (_key, value: unknown) => {
+        if (typeof value !== 'string') return value
+        const place = places.get(value)
+        // An object: no text of the campaign can look the same.
+        return place === undefined ? value : { id: place }
+    })
+}
+
+/**
+ * The JSON of the campaign in format 2, or null when format 2 would not import it as format 1
+ * does: the packed campaign is unpacked with fresh ids and both are read as an import reads them.
+ * They must be equal apart from ids, or the link stays in format 1. A text equal to an id of the
+ * campaign is such a case (no reference changes, but the check cannot tell).
+ */
+const packed = (json: string): string | null => {
+    try {
+        const packedJson = JSON.stringify(packCampaign(JSON.parse(json) as Json))
+        const unpacked = unpackCampaign(JSON.parse(packedJson) as Json, freshIds())
+        const expected = apartFromIds(parseCampaign(JSON.parse(json)))
+        return apartFromIds(parseCampaign(unpacked)) === expected ? packedJson : null
+    } catch {
+        return null
+    }
+}
+
+/** The payload of a share link of this campaign: the part after `#/share/`. */
+export const encodeShare = async (campaign: Campaign): Promise<string> => {
+    const json = JSON.stringify(shared(campaign))
+    const short = packed(json)
+    return short === null
+        ? `${FORMAT_1}${await compressed(json)}`
+        : `${FORMAT_2}${await compressed(short)}`
+}
+
+/**
+ * The JSON a payload holds, in the shape of format 1. A payload of format 2 gets a fresh id for
+ * each of its id tokens. A payload that is not a whole share link throws DAMAGED_LINK. Both
+ * formats have the same caps: the payload length, and the size of the JSON once unpacked.
+ */
 export const decodeShare = async (payload: string): Promise<string> => {
     try {
-        if (!payload.startsWith(VERSION_PREFIX) || payload.length > MAX_PAYLOAD_LENGTH)
+        const format = [FORMAT_1, FORMAT_2].find((prefix) => payload.startsWith(prefix))
+        if (format === undefined || payload.length > MAX_PAYLOAD_LENGTH)
             throw new Error('Not a share payload.')
-        const bytes = fromBase64Url(payload.slice(VERSION_PREFIX.length))
-        const json = await transform(bytes, new DecompressionStream(FORMAT), MAX_JSON_BYTES)
-        return new TextDecoder('utf-8', { fatal: true }).decode(json)
+        const bytes = fromBase64Url(payload.slice(format.length))
+        const json = new TextDecoder('utf-8', { fatal: true }).decode(
+            await transform(bytes, new DecompressionStream(FORMAT), MAX_JSON_BYTES)
+        )
+        if (format === FORMAT_1) return json
+        // Format 2: the long keys and fresh ids make the JSON longer, under the same cap.
+        const unpacked = JSON.stringify(unpackCampaign(JSON.parse(json) as Json, freshIds()))
+        if (new TextEncoder().encode(unpacked).byteLength > MAX_JSON_BYTES)
+            throw new Error('Too much data.')
+        return unpacked
     } catch (error) {
         throw new Error(DAMAGED_LINK, { cause: error })
     }

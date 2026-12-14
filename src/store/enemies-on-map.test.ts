@@ -6,6 +6,7 @@ import { cardsLeft } from '../domain/attack-deck'
 import { MAX_ENEMIES_ON_MAP } from '../domain/enemies'
 import { reducer } from './reducer'
 import { decodeShare, encodeShare, parseShared } from './share'
+import { formatOneLink, withoutIds } from '../test/share-links'
 import { exportFile, loadAppData, parseImport, saveAppData, STORAGE_KEY } from './storage'
 
 const draugr: EnemyKind = {
@@ -63,7 +64,9 @@ describe('enemies still on the map in the saved data', () => {
         const [imported] = parseImport(JSON.stringify(exportFile(state.campaigns)), [])
         expect(imported?.enemiesOnMap).toEqual([standing('a', 3), standing('b', 0)])
         const opened = parseShared(await decodeShare(await encodeShare(campaignOf(state))), [])
-        expect(opened.enemiesOnMap).toEqual([standing('a', 3), standing('b', 0)])
+        // A share link gives fresh ids (ADR 0003).
+        expect(withoutIds(opened).enemiesOnMap).toEqual(withoutIds(campaignOf(state)).enemiesOnMap)
+        expect(opened.enemiesOnMap.map((enemy) => enemy.damage)).toEqual([3, 0])
     })
 
     it('loads an old save, an old export file and an old share link with an empty map', async () => {
@@ -71,7 +74,7 @@ describe('enemies still on the map in the saved data', () => {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
         expect(campaignOf(loadAppData()).enemiesOnMap).toEqual([])
         expect(importOne(old).enemiesOnMap).toEqual([])
-        const opened = parseShared(await decodeShare(await encodeShare(old as Campaign)), [])
+        const opened = parseShared(await decodeShare(await formatOneLink(old as Campaign)), [])
         expect(opened.enemiesOnMap).toEqual([])
     })
 

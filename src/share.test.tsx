@@ -59,7 +59,7 @@ describe('Share a campaign', () => {
         const link = await within(panel).findByRole<HTMLInputElement>('textbox', {
             name: 'Share link'
         })
-        expect(link.value).toMatch(/^http:\/\/localhost(:\d+)?\/#\/share\/1\.[A-Za-z0-9_-]+$/)
+        expect(link.value).toMatch(/^http:\/\/localhost(:\d+)?\/#\/share\/2\.[A-Za-z0-9_-]+$/)
         expect(within(panel).getByRole('img', { name: 'QR code of the share link' })).toBeVisible()
         expect(within(panel).getByText(PRIVACY)).toBeInTheDocument()
         // Testing Library turns every space of the text into a plain one, and some locales group

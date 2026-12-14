@@ -6,6 +6,7 @@ import { heroChance, heroResult, outcomeChances, partyOutcome } from '../domain/
 import type { AppData, CampaignCharacter, HeroTest, OutcomePair } from '../types'
 import { reducer, type Action } from './reducer'
 import { decodeShare, encodeShare, parseShared } from './share'
+import { withoutIds } from '../test/share-links'
 import { exportFile, loadAppData, parseAppData, parseImport, saveAppData } from './storage'
 
 const { Dark, Earth, Fire, Water, Wind } = RuneType
@@ -340,7 +341,9 @@ describe('saving party tests', () => {
         const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
         expect(imported?.partyTests).toEqual(campaign.partyTests)
         const shared = parseShared(await decodeShare(await encodeShare(campaign)), [])
-        expect(shared.partyTests).toEqual(campaign.partyTests)
+        // A share link gives fresh ids (ADR 0003).
+        expect(withoutIds(shared).partyTests).toEqual(withoutIds(campaign).partyTests)
+        expect(shared.partyTests).toHaveLength(campaign.partyTests.length)
     })
 
     it('reads a save, a file or a link from before party tests with no party test', () => {
