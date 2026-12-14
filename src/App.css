@@ -525,7 +525,6 @@ h2 {
 .panel-heading .section-kicker {
     display: block;
     margin-bottom: 4px;
-    font-size: 0.6875rem;
 }
 
 .panel-heading h2 {
@@ -879,13 +878,14 @@ h2 {
         font-size: 0.8rem;
     }
 
-    .draw-summary {
-        gap: 11px;
+    /* Above the gap of the 619 px block, which comes later: the eyebrow stays on 1 line. */
+    .draw-header .draw-summary {
+        gap: 8px;
         padding: 10px;
     }
 
     .draw-summary span {
-        font-size: 0.6875rem;
+        letter-spacing: 0.04em;
     }
 
     .draw-summary strong {
@@ -1782,7 +1782,6 @@ kbd {
 
 .details-panel .section-kicker {
     margin-bottom: 4px;
-    font-size: 0.6875rem;
 }
 
 .details-title {
@@ -1919,7 +1918,6 @@ kbd {
     }
 
     .odds-table thead th {
-        font-size: 0.6875rem;
         letter-spacing: 0.04em;
         white-space: normal;
     }

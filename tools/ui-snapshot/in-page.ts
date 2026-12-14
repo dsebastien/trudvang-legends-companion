@@ -138,6 +138,8 @@ export type SmallText = { element: string; size: number }
 /**
  * The elements inside `this` whose own text has a computed font size under `floor` CSS pixels:
  * the text too small to read. White space, hidden text and text with no box count for nothing.
+ * Only text nodes count: not the values or placeholders of fields, ::before and ::after content,
+ * or the inside of a closed details element (it has no box).
  */
 export function smallText(this: Element, floor: number): SmallText[] {
     const describe = (element: Element): string => {

@@ -52,7 +52,9 @@ npm run snapshot -- [options]
   --click <name>      click the control with this accessible name before the capture;
                       repeat it to click several, in order (e.g. to open a form)
   --targets <px>      list the controls under <px> CSS pixels high or wide (e.g. 44)
-  --text <px>         list the text with a computed font size under <px> CSS pixels (e.g. 11)
+  --text <px>         list the text with a computed font size under <px> CSS pixels (e.g. 11);
+                      it measures rendered text only: not the values or placeholders of fields,
+                      ::before and ::after content, or the inside of a closed details element
   --list              list the scenarios
   --help              show this help
 
