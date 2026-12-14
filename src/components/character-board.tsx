@@ -9,6 +9,7 @@ import {
     type RuneSource
 } from '../domain/combat'
 import { testDrawSize } from '../domain/hero-test'
+import { canJoinPartyTest, partyTestOf } from '../domain/party-test'
 import { newId } from '../domain/campaign'
 import { AppContext } from '../store/app-context'
 import type {
@@ -17,7 +18,9 @@ import type {
     FeatMode,
     FeatSlot,
     HeroPlanning,
+    HeroTest,
     LogKind,
+    OutcomePair,
     SlotRef
 } from '../types'
 import {
@@ -31,6 +34,8 @@ import {
 import CombatPanel from './combat-panel'
 import TestPanel, { type TestChoice } from './test-panel'
 import CombatStart from './combat-start'
+import PartyTestPanel from './party-test-panel'
+import PartyTestStart from './party-test-start'
 import CombatEnemies from './combat-enemies'
 import { enemiesLeftIn, enemyViews, heroesInGame, type EnemyPick } from '../domain/enemies'
 import { attackPrefills } from '../domain/attack-prefill'
@@ -84,10 +89,18 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
     const { bag } = character
     const ids = { campaignId, characterId: character.id }
     const { test: heroTest } = character
+    // The party test of this hero: the hero draws in their own test, with its type and difficulty.
+    const partyTest = campaign ? partyTestOf(campaign, character.id) : undefined
+    // The picker of a party test, and the heroes who can take part in a new one.
+    const [partyPicking, setPartyPicking] = useState(false)
+    const testers = (campaign?.characters ?? []).filter(
+        (item) => campaign && canJoinPartyTest(campaign, item)
+    )
+    const inTest = heroTest !== null || partyTest !== undefined
     // The test the player sets up before the draw: open, and its type and difficulty (the last used).
     const [choosing, setChoosing] = useState(false)
     const [choice, setChoice] = useState<TestChoice>({ type: null, difficulty: 1 })
-    const mode: BoardMode = planning ? 'combat' : heroTest !== null || choosing ? 'test' : 'free'
+    const mode: BoardMode = planning ? 'combat' : inTest || choosing ? 'test' : 'free'
     // The number of runes of the next free draw, kept within the runes in the bag.
     const [freeCount, setFreeCount] = useState(1)
     const freeSize = freeDrawSize(bag, freeCount)
@@ -112,7 +125,31 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
 
     // The player picks the heroes of the region and the feat mode of each first.
     const startCombat = () => {
+        setPartyPicking(false)
         setPicking(true)
+    }
+
+    // One picker at a time: the party test closes the picker of a combat.
+    const openPartyTest = () => {
+        setPicking(false)
+        setPartyPicking(true)
+    }
+
+    const startPartyTest = (characterIds: string[], test: HeroTest, outcome: OutcomePair) => {
+        setPartyPicking(false)
+        if (characterIds.length === 0) return
+        dispatch({
+            type: 'party-test/start',
+            campaignId,
+            testId: newId(),
+            characterIds,
+            test,
+            outcome
+        })
+    }
+
+    const endPartyTest = () => {
+        if (partyTest) dispatch({ type: 'party-test/end', campaignId, testId: partyTest.id })
     }
 
     // The draws of feat cards are random, so they happen here; the reducer takes the cards drawn.
@@ -208,7 +245,8 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
     }
 
     const testDraw = () => {
-        const { type, difficulty } = choice
+        // A hero in a party test draws for the test of the party.
+        const { type, difficulty } = partyTest ? partyTest.test : choice
         if (heroTest || planning || type === null) return
         const runes = testPick()
         if (runes.length === 0) return
@@ -223,6 +261,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
     // A test closes the picker of a combat: one flow at a time.
     const openTest = () => {
         setPicking(false)
+        setPartyPicking(false)
         setChoosing(true)
     }
 
@@ -305,8 +344,9 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                 <TestPanel
                     bag={bag}
                     test={heroTest}
-                    choice={choice}
+                    choice={partyTest ? partyTest.test : choice}
                     onChoose={setChoice}
+                    party={partyTest !== undefined}
                     exhausted={character.exhausted}
                     onDraw={testDraw}
                     onRedraw={testRedraw}
@@ -329,15 +369,16 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
     }
 
     // Shortcuts for the table. Out of a combat and a test: C starts a combat (or opens the picker
-    // of heroes), T opens a test, F makes a free draw, R puts it back. While the picker is open,
-    // only Escape (close it, checked first) and X act. In a combat: D draws 3, S stops, E exhausts the hero card,
+    // of heroes), T opens a test, P opens the picker of a party test, F makes a free draw, R puts
+    // it back. While a picker is open, only Escape (close it, checked first) and X act. In a combat: D draws 3, S stops, E exhausts the hero card,
     // V starts resolution. In a test: D or T draws, E exhausts and draws again. X adds 1 XP.
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
             // Escape closes the picker of heroes, also after a tap on one of its check boxes.
-            if (picking && event.key === 'Escape') {
+            if ((picking || partyPicking) && event.key === 'Escape') {
                 event.preventDefault()
                 setPicking(false)
+                setPartyPicking(false)
                 return
             }
             // A held key repeats its keydown: one press is one action, so a held F or D draws once.
@@ -366,11 +407,20 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     x: addXp
                 },
                 test: { d: testDraw, t: testDraw, e: testRedraw, x: addXp },
-                free: { c: startCombat, t: openTest, f: freeDraw, r: freeReturnAll, x: addXp },
+                free: {
+                    c: startCombat,
+                    t: openTest,
+                    p: openPartyTest,
+                    f: freeDraw,
+                    r: freeReturnAll,
+                    x: addXp
+                },
                 picking: { x: addXp }
             }
             const action =
-                keys[mode === 'free' && picking ? 'picking' : mode][event.key.toLowerCase()]
+                keys[mode === 'free' && (picking || partyPicking) ? 'picking' : mode][
+                    event.key.toLowerCase()
+                ]
             if (action) {
                 event.preventDefault()
                 action()
@@ -464,6 +514,14 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                         >
                             <span aria-hidden='true'>◈</span> Test
                         </button>
+                        <button
+                            type='button'
+                            className='button button-secondary'
+                            onClick={openPartyTest}
+                            title='Shortcut: P. The heroes of a region test together'
+                        >
+                            <span aria-hidden='true'>◈</span> Party test
+                        </button>
                     </div>
                 </section>
             )}
@@ -486,6 +544,19 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                         setPicking(false)
                     }}
                 />
+            )}
+            {mode === 'free' && partyPicking && (
+                <PartyTestStart
+                    heroes={testers}
+                    activeId={character.id}
+                    onStart={startPartyTest}
+                    onCancel={() => {
+                        setPartyPicking(false)
+                    }}
+                />
+            )}
+            {campaign && partyTest && (
+                <PartyTestPanel campaign={campaign} partyTest={partyTest} onEnd={endPartyTest} />
             )}
             <div className='draw-board'>
                 {drawPanel()}
@@ -523,18 +594,18 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
             <BagContents
                 campaignId={campaignId}
                 character={character}
-                lockedBy={planning ? 'combat' : heroTest !== null ? 'test' : undefined}
+                lockedBy={planning ? 'combat' : inTest ? 'test' : undefined}
             />
             <TitlesPanel
                 campaignId={campaignId}
                 character={character}
-                lockedBy={planning ? 'combat' : heroTest !== null ? 'test' : undefined}
+                lockedBy={planning ? 'combat' : inTest ? 'test' : undefined}
             />
             <ItemsPanel
                 key={`items-${character.id}`}
                 campaignId={campaignId}
                 character={character}
-                lockedBy={planning ? 'combat' : heroTest !== null ? 'test' : undefined}
+                lockedBy={planning ? 'combat' : inTest ? 'test' : undefined}
             />
             <div className='board-columns'>
                 <section className='rune-panel' aria-labelledby='log-heading'>

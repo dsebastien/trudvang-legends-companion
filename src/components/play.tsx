@@ -22,6 +22,7 @@ import {
     missCount,
     planningOf
 } from '../domain/combat'
+import { partyTestOf } from '../domain/party-test'
 import { useWakeLock } from './use-wake-lock'
 import { healthOf, isDefeated, MAX_CHRONICLE_POINTS, maxHealthOf } from '../domain/health'
 import type { CampaignCharacter } from '../types'
@@ -90,6 +91,7 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
                 const isActive = index === activeIndex
                 const combat = combatOf(campaign, character.id)
                 const planning = planningOf(campaign, character.id)
+                const partyTest = partyTestOf(campaign, character.id)
                 return (
                     <button
                         key={character.id}
@@ -134,6 +136,14 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
                                 Combat {combat.number} ·{' '}
                                 {isPlanningOver(planning) ? 'Stopped' : 'Planning'} · Miss{' '}
                                 {missCount(planning)}/{MISS_TRACK_SIZE}
+                            </span>
+                        )}
+                        {partyTest && (
+                            <span
+                                className={`switch-combat ${character.test ? 'is-stopped' : 'is-planning'}`}
+                            >
+                                Party test {partyTest.number} ·{' '}
+                                {character.test ? 'Drawn' : 'To draw'}
                             </span>
                         )}
                         <span className='switch-runes' aria-hidden='true'>
@@ -229,8 +239,9 @@ const Play = () => {
                         Keys: <kbd>1</kbd>–<kbd>9</kbd> or <kbd>←</kbd> <kbd>→</kbd> switch hero,{' '}
                         <kbd>C</kbd> start combat, <kbd>Esc</kbd> close the picker, <kbd>D</kbd>{' '}
                         draw, <kbd>S</kbd> stop drawing, <kbd>E</kbd> exhaust hero card,{' '}
-                        <kbd>V</kbd> start resolution, <kbd>T</kbd> test, <kbd>F</kbd> free draw,{' '}
-                        <kbd>R</kbd> put it back, <kbd>X</kbd> add XP, <kbd>U</kbd> undo.
+                        <kbd>V</kbd> start resolution, <kbd>T</kbd> test, <kbd>P</kbd> party test,{' '}
+                        <kbd>F</kbd> free draw, <kbd>R</kbd> put it back, <kbd>X</kbd> add XP,{' '}
+                        <kbd>U</kbd> undo.
                     </p>
                 </>
             ) : (
