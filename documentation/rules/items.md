@@ -20,7 +20,7 @@ Items are weapons and objects that heroes find during the campaign. Each hero st
 
 ## The starting items of the core box
 
-Every starting item of the 6 core classes costs 2 Chronicle points. The effects are in numbers and keywords, in our own words.
+This table comes from the owner's photographs of the 6 starting item cards (Cards, see [Sources](sources.md)). Every starting item of the 6 core classes costs 2 Chronicle points. The effects are in numbers and keywords, in our own words.
 
 | Item                   | Class         | Instant | Effect                                                |
 | ---------------------- | ------------- | ------- | ----------------------------------------------------- |
