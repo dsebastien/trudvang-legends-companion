@@ -3,6 +3,7 @@ import { DEFAULT_CHARACTERS } from '../k'
 import { characterFromTemplate, createCampaign, customCharacter } from '../domain/campaign'
 import type { AppData, AttackCardKind, Campaign, Enemy, EnemyKind } from '../types'
 import { cardsLeft } from '../domain/attack-deck'
+import { MAX_ENEMIES_ON_MAP } from '../domain/enemies'
 import { reducer } from './reducer'
 import { decodeShare, encodeShare, parseShared } from './share'
 import { exportFile, loadAppData, parseImport, saveAppData, STORAGE_KEY } from './storage'
@@ -351,6 +352,16 @@ describe('enemies still on the map on load', () => {
         expect(imported.enemiesOnMap.map((enemy) => enemy.damage)).toEqual([2, 1])
         expect(imported.enemiesOnMap[0]?.id).not.toBe(fighting.id)
         expect(imported.enemiesOnMap[1]?.id).toBe('b')
+    })
+
+    it('keeps the 100 newest enemies on the map, as the app does', () => {
+        const list = Array.from({ length: MAX_ENEMIES_ON_MAP + 2 }, (_, index) =>
+            standing(`m${index}`, 0)
+        )
+        const imported = importOne(withMap(list))
+        expect(imported.enemiesOnMap).toHaveLength(MAX_ENEMIES_ON_MAP)
+        expect(imported.enemiesOnMap[0]?.id).toBe('m2')
+        expect(imported.enemiesOnMap.at(-1)?.id).toBe(`m${MAX_ENEMIES_ON_MAP + 1}`)
     })
 })
 
