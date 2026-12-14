@@ -62,10 +62,14 @@ describe('outcome pairs', () => {
 
 describe('the chance of each outcome', () => {
     it('at least 1 hero succeeds: 1 minus the product of the chances to fail', () => {
-        // 1 - 0.5 x 0.8 = 0.6; all fail: 0.4.
+        // Chances 0.5 and 0.2, so chances to fail 0.5 and 0.8: 1 - 0.5 x 0.8 = 0.6; all fail: 0.4.
         const chances = outcomeChances('any', [0.5, 0.2])
         expect(chances?.success).toBeCloseTo(0.6)
         expect(chances?.failure).toBeCloseTo(0.4)
+        // Chances 0.5 and 0.8, so chances to fail 0.5 and 0.2: 1 - 0.5 x 0.2 = 0.9; all fail: 0.1.
+        const higher = outcomeChances('any', [0.5, 0.8])
+        expect(higher?.success).toBeCloseTo(0.9)
+        expect(higher?.failure).toBeCloseTo(0.1)
     })
 
     it('all heroes succeed: the product of the chances', () => {
@@ -73,6 +77,10 @@ describe('the chance of each outcome', () => {
         const chances = outcomeChances('all', [0.5, 0.2])
         expect(chances?.success).toBeCloseTo(0.1)
         expect(chances?.failure).toBeCloseTo(0.9)
+        // 0.5 x 0.8 = 0.4; at least 1 fails: 0.6.
+        const higher = outcomeChances('all', [0.5, 0.8])
+        expect(higher?.success).toBeCloseTo(0.4)
+        expect(higher?.failure).toBeCloseTo(0.6)
     })
 
     it('a single hero: the chance of that hero', () => {
@@ -82,7 +90,8 @@ describe('the chance of each outcome', () => {
     })
 
     it('a hero who has drawn counts as succeeded (1) or failed (0)', () => {
-        // One hero failed: at least 1 succeeds = 1 - 1 x 0.5 = 0.5; all succeed = 0.
+        // One hero failed (chance 0, chance to fail 1), the other at 0.5: at least 1 succeeds is
+        // 1 - 1 x 0.5 = 0.5, and all succeed is 0 x 0.5 = 0.
         expect(outcomeChances('any', [0, 0.5])?.success).toBeCloseTo(0.5)
         expect(outcomeChances('all', [0, 0.5])?.success).toBe(0)
         // One hero succeeded: at least 1 succeeds is sure.
