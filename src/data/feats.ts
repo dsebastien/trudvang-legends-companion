@@ -408,11 +408,11 @@ const nextBlock = (n: number): string => `Next Block +${n} block`
 
 /** The Quiver Deflect line: the top card of the feat deck goes to the discard pile. */
 const quiverDiscard = (gain: string): string =>
-    `Discard the top card of your feat deck: if it is a Block, gain ${gain}`
+    `Top card of the feat deck to the discard pile: if a Block, gain ${gain}`
 
 /** The Defensive Shot line, the same at every level. */
 const DEFENSE_AS_ATTACK =
-    'Your positive defense tokens count as positive attack tokens for this Attack'
+    'In this Attack, each positive defense token also works as a positive attack token'
 
 /** The Defensive Stance line: health for a Chronicle point once the Block stops every damage. */
 const stanceHeal = (n: number): string =>
