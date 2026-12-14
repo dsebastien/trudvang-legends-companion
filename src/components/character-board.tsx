@@ -94,7 +94,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
     const partyTest = campaign ? partyTestOf(campaign, character.id) : undefined
     // The picker of a party test, and the heroes who can take part in a new one.
     const [partyPicking, setPartyPicking] = useState(false)
-    const testers = (campaign?.characters ?? []).filter(
+    const partyTestCandidates = (campaign?.characters ?? []).filter(
         (item) => campaign && canJoinPartyTest(campaign, item)
     )
     const inTest = heroTest !== null || partyTest !== undefined
@@ -548,7 +548,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
             )}
             {mode === 'free' && partyPicking && (
                 <PartyTestStart
-                    heroes={testers}
+                    heroes={partyTestCandidates}
                     activeId={character.id}
                     onStart={startPartyTest}
                     onCancel={() => {

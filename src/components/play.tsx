@@ -140,7 +140,7 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
                         )}
                         {partyTest && (
                             <span
-                                className={`switch-combat ${character.test ? 'is-stopped' : 'is-planning'}`}
+                                className={`switch-party-test ${character.test ? 'is-drawn' : 'is-to-draw'}`}
                             >
                                 Party test {partyTest.number} ·{' '}
                                 {character.test ? 'Drawn' : 'To draw'}
