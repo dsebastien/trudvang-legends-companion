@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -186,10 +186,51 @@ describe('enemy attacks', () => {
         expect(strike('Draugr').queryByRole('group', { name: 'Enemy attack card' })).toBeNull()
         await user.click(strike('Draugr').getByRole('button', { name: 'Draw the attack card' }))
         expect(strike('Draugr').getByText(/Drawn: −2, Ability 2\./)).toBeVisible()
+        expect(strike('Draugr').getByLabelText('Defense of Lydana')).toHaveFocus()
         expect(strike('Draugr').getByText('Lydana loses 1 health.')).toBeVisible()
+        // The draw is final: the card left the deck and stays on the enemy.
+        expect(loadAppData().campaigns[0]?.attackDeck.revealed).toEqual(['minus2Ability2'])
+        expect(strike('Draugr').queryByRole('button', { name: 'Draw the attack card' })).toBeNull()
+
+        // Cancel keeps the card: the row names it, and the form shows it again.
+        await user.click(strike('Draugr').getByRole('button', { name: 'Cancel' }))
+        expect(enemy('Draugr').getByText('1 attack left, card drawn: −2, Ability 2')).toBeVisible()
+        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        expect(strike('Draugr').getByText(/Drawn: −2, Ability 2\./)).toBeVisible()
+        expect(strike('Draugr').queryByRole('button', { name: 'Draw the attack card' })).toBeNull()
+
         await user.click(strike('Draugr').getByRole('button', { name: 'Resolve the attack' }))
         expect(heroHealth('Lydana')).toBe(7)
         expect(loadAppData().campaigns[0]?.attackDeck.revealed).toEqual(['minus2Ability2'])
+        // The resolution and the draw are 2 undo steps.
+        await user.click(screen.getByRole('button', { name: 'Undo enemy attack' }))
+        expect(heroHealth('Lydana')).toBe(8)
+        expect(enemy('Draugr').getByText('1 attack left, card drawn: −2, Ability 2')).toBeVisible()
+        await user.click(screen.getByRole('button', { name: 'Undo enemy attack card draw' }))
+        expect(enemy('Draugr').getByText('1 attack left')).toBeVisible()
+        expect(loadAppData().campaigns[0]?.attackDeck.revealed).toEqual([])
+    })
+
+    it('keeps a drawn card through a reload', async () => {
+        const user = await start(['Lydana'])
+        await addDraugr(user)
+        await user.click(screen.getByRole('button', { name: 'Draw in the app' }))
+        await resolveCombat(user, 1)
+        vi.spyOn(Math, 'random').mockReturnValue(0)
+        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        await user.click(strike('Draugr').getByRole('button', { name: 'Draw the attack card' }))
+        await user.keyboard('{Escape}')
+        const id = loadAppData().campaigns[0]?.id ?? ''
+        cleanup()
+        render(
+            <MemoryRouter initialEntries={[`/c/${id}`]}>
+                <App />
+            </MemoryRouter>
+        )
+        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        expect(strike('Draugr').getByText(/Drawn: −2, Ability 2\./)).toBeVisible()
+        await user.click(strike('Draugr').getByRole('button', { name: 'Resolve the attack' }))
+        expect(heroHealth('Lydana')).toBe(7)
     })
 
     it('lets the players choose the defending hero among the heroes still standing', async () => {
