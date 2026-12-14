@@ -65,6 +65,25 @@ export const changeHealth = <T extends HeroTracks>(
     return { ...hero, health: next === max ? null : next }
 }
 
+/**
+ * A loss of several health at once, for an enemy attack (R p.27): each health is lost as a tap of
+ * the track loses it, so the loss stops at 0 (R p.12). The same hero for a loss of 0 or less, a
+ * defeated hero, or an unknown max health.
+ */
+export const loseHealth = <T extends HeroTracks>(
+    hero: T,
+    amount: number,
+    catalog: MaxHealthCatalog = HERO_MAX_HEALTH
+): T => {
+    let next = hero
+    for (let lost = 0; lost < amount; lost++) {
+        const after = changeHealth(next, -1, catalog)
+        if (after === next) break
+        next = after
+    }
+    return next
+}
+
 /** A gain (1) or a loss (-1) of Chronicle points, from 0 to 12 (R p.12). */
 export const changeChroniclePoints = <T extends HeroTracks>(hero: T, delta: 1 | -1): T => {
     const next = Math.min(Math.max(hero.chroniclePoints + delta, 0), MAX_CHRONICLE_POINTS)

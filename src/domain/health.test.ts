@@ -8,6 +8,7 @@ import {
     changeHealth,
     healthOf,
     isDefeated,
+    loseHealth,
     MAX_CHRONICLE_POINTS,
     maxHealthOf,
     resetTracks,
@@ -150,6 +151,31 @@ describe('health and Chronicle points', () => {
         expect(canResetTracks(healed)).toBe(false)
         expect(canResetTracks(hero({ chroniclePoints: 2 }))).toBe(true)
         expect(resetTracks(hero({ chroniclePoints: 2 })).chroniclePoints).toBe(0)
+    })
+})
+
+describe('a loss of several health at once', () => {
+    it('loses each health, and stops at 0: the hero is defeated (R p.12, p.27)', () => {
+        const nine = hero({ maxHealth: 9 })
+        expect(healthOf(loseHealth(nine, 3))).toBe(6)
+        const low = hero({ maxHealth: 9, health: 2 })
+        const lost = loseHealth(low, 5)
+        expect(healthOf(lost)).toBe(0)
+        expect(isDefeated(lost)).toBe(true)
+    })
+
+    it('changes nothing for a loss of 0, a defeated hero or an unknown max health', () => {
+        const nine = hero({ maxHealth: 9 })
+        expect(loseHealth(nine, 0)).toBe(nine)
+        const defeated = hero({ maxHealth: 9, health: 0 })
+        expect(loseHealth(defeated, 2)).toBe(defeated)
+        const unknown = hero()
+        expect(loseHealth(unknown, 2)).toBe(unknown)
+    })
+
+    it('loses from 6 for a hero back in the game above a max health of 5 (R p.33)', () => {
+        const back = hero({ maxHealth: 5, health: 6 })
+        expect(healthOf(loseHealth(back, 1))).toBe(5)
     })
 })
 
