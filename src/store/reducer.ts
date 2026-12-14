@@ -79,6 +79,13 @@ import {
 } from '../domain/statuses'
 import { drawForTest, endTest, isValidTest, redrawForTest } from '../domain/hero-test'
 import {
+    canHoldHeroes,
+    canJoinPartyTest,
+    isOutcomePair,
+    nextPartyTestNumber,
+    partyTestOf
+} from '../domain/party-test'
+import {
     canPickMore,
     discardFeats,
     drawFeats,
@@ -129,6 +136,8 @@ import type {
     Journal,
     LogEntry,
     LogKind,
+    OutcomePair,
+    PartyTest,
     Progress,
     SlotRef,
     StatusMoves,
@@ -399,7 +408,24 @@ export type Action =
           characterId: string
           runes: RuneType[]
       }
+    /** Ends the test of one hero. A hero in a party test ends with the party test. */
     | { type: 'test/end'; campaignId: string; characterId: string }
+    | {
+          /**
+           * A party test: the heroes of one region test together (R p.21). Each hero then draws
+           * in their own test, with the type and the difficulty of the party test.
+           */
+          type: 'party-test/start'
+          campaignId: string
+          /** The id of the new party test, made outside the reducer. */
+          testId: string
+          /** The heroes of the region. A hero in a combat, a test or a party test stays out. */
+          characterIds: string[]
+          test: HeroTest
+          outcome: OutcomePair
+      }
+    /** "End test" of a party test: every rune of its heroes goes back in their bags. */
+    | { type: 'party-test/end'; campaignId: string; testId: string }
 
 /** The undo steps of taps: the taps of one hero in a row share one step. */
 const TAP_KINDS: UndoKind[] = ['feat-pick', 'rune-place']
@@ -869,12 +895,35 @@ const updateCombatWithUndo = (
 const withLog = (character: CampaignCharacter, entry: LogEntry): LogEntry[] =>
     [entry, ...character.log].slice(0, MAX_LOG_ENTRIES)
 
-const isInTest = (state: AppData, campaignId: string, characterId: string): boolean =>
-    Boolean(
-        state.campaigns
-            .find((campaign) => campaign.id === campaignId)
-            ?.characters.find((character) => character.id === characterId)?.test
+/** True when the hero is in a test: their own test, or a party test, drawn or not. */
+const isInTest = (state: AppData, campaignId: string, characterId: string): boolean => {
+    const campaign = state.campaigns.find((item) => item.id === campaignId)
+    return (
+        campaign !== undefined &&
+        (Boolean(campaign.characters.find((character) => character.id === characterId)?.test) ||
+            partyTestOf(campaign, characterId) !== undefined)
     )
+}
+
+/** The party test of a hero, or undefined. */
+const partyTestOfHero = (
+    state: AppData,
+    campaignId: string,
+    characterId: string
+): PartyTest | undefined => {
+    const campaign = state.campaigns.find((item) => item.id === campaignId)
+    return campaign && partyTestOf(campaign, characterId)
+}
+
+/** The party tests without the heroes that are not in the campaign any more. An empty one goes. */
+const keepKnownTestHeroes = (tests: PartyTest[], characters: CampaignCharacter[]): PartyTest[] =>
+    tests.flatMap((test): PartyTest[] => {
+        const heroes = test.heroes.filter((id) =>
+            characters.some((character) => character.id === id)
+        )
+        if (heroes.length === test.heroes.length) return [test]
+        return heroes.length === 0 ? [] : [{ ...test, heroes }]
+    })
 
 /** A change that puts every rune back in the bag also ends the test of the hero. */
 const withoutTest = (character: CampaignCharacter): CampaignCharacter =>
@@ -993,7 +1042,16 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     campaign.enemyKinds,
                     heroesInGame({ characters })
                 )
-                return { ...campaign, characters, activeCharacterId, undo, combats, enemiesOnMap }
+                const partyTests = keepKnownTestHeroes(campaign.partyTests, characters)
+                return {
+                    ...campaign,
+                    characters,
+                    activeCharacterId,
+                    undo,
+                    combats,
+                    enemiesOnMap,
+                    partyTests
+                }
             })
         case 'character/move':
             return updateCampaign(state, action.campaignId, (campaign) => {
@@ -1209,15 +1267,19 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 // Every enemy still on the map goes back to the box (R p.33): the next adventure
                 // starts from its own setup (R p.9). Same undo step.
                 const mapChanged = campaign.enemiesOnMap.length > 0
-                if (entries.length === 0 && !deckChanged && !mapChanged) return campaign
+                // Every party test ends too, as the test of each hero. Same undo step.
+                const testsChanged = campaign.partyTests.length > 0
+                if (entries.length === 0 && !deckChanged && !mapChanged && !testsChanged)
+                    return campaign
                 const first = campaign.characters[0]
-                if ((deckChanged || mapChanged) && (entries[0] ?? first)) {
+                if ((deckChanged || mapChanged || testsChanged) && (entries[0] ?? first)) {
                     const owner = entries[0] ?? (first && snapshot(first, 'end-adventure', group))
                     if (owner)
                         entries[0] = {
                             ...owner,
                             ...(deckChanged ? { attackDeck: campaign.attackDeck } : {}),
-                            ...(mapChanged ? { enemiesOnMap: campaign.enemiesOnMap } : {})
+                            ...(mapChanged ? { enemiesOnMap: campaign.enemiesOnMap } : {}),
+                            ...(testsChanged ? { partyTests: campaign.partyTests } : {})
                         }
                 }
                 return {
@@ -1225,6 +1287,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     characters,
                     attackDeck,
                     enemiesOnMap: mapChanged ? [] : campaign.enemiesOnMap,
+                    partyTests: [],
                     undo: trimUndo([...campaign.undo, ...entries])
                 }
             })
@@ -1627,7 +1690,10 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 refreshHeroCard
             )
         case 'test/draw': {
-            const { test, runes } = action
+            const { runes } = action
+            // A hero in a party test draws for the test of the party.
+            const test =
+                partyTestOfHero(state, action.campaignId, action.characterId)?.test ?? action.test
             if (!isValidTest(test) || isInCombat(state, action.campaignId, action.characterId))
                 return state
             return updateCharacterWithUndo(
@@ -1677,6 +1743,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 }
             )
         case 'test/end':
+            if (partyTestOfHero(state, action.campaignId, action.characterId)) return state
             return updateCharacterWithUndo(
                 state,
                 action.campaignId,
@@ -1696,6 +1763,74 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     }
                 }
             )
+        case 'party-test/start':
+            return updateCampaign(state, action.campaignId, (campaign) => {
+                const { test, outcome } = action
+                if (
+                    !isValidTest(test) ||
+                    !isOutcomePair(outcome) ||
+                    campaign.partyTests.some((item) => item.id === action.testId)
+                )
+                    return campaign
+                // The heroes of the region, in party order. A hero is in one test at most, and
+                // never in a test and a combat at the same time.
+                const heroes = campaign.characters.filter(
+                    (character) =>
+                        action.characterIds.includes(character.id) &&
+                        canJoinPartyTest(campaign, character)
+                )
+                if (!canHoldHeroes(outcome, heroes.length)) return campaign
+                // One undo step for every hero of the start.
+                const group = heroes.length > 1 ? newId() : undefined
+                const entries = heroes.map((character): UndoEntry => ({
+                    ...snapshot(character, 'party-test-start', group),
+                    partyTests: campaign.partyTests
+                }))
+                const partyTest: PartyTest = {
+                    id: action.testId,
+                    number: nextPartyTestNumber(campaign.partyTests),
+                    heroes: heroes.map((character) => character.id),
+                    test: { type: test.type, difficulty: test.difficulty },
+                    outcome
+                }
+                return {
+                    ...campaign,
+                    partyTests: [...campaign.partyTests, partyTest],
+                    undo: trimUndo([...campaign.undo, ...entries])
+                }
+            })
+        case 'party-test/end':
+            return updateCampaign(state, action.campaignId, (campaign) => {
+                const partyTest = campaign.partyTests.find((item) => item.id === action.testId)
+                if (!partyTest) return campaign
+                // One undo step for every hero of the test: the runes of each go back.
+                const group = partyTest.heroes.length > 1 ? newId() : undefined
+                const entries: UndoEntry[] = []
+                const characters = campaign.characters.map((character) => {
+                    if (!partyTest.heroes.includes(character.id)) return character
+                    entries.push({
+                        ...snapshot(character, 'party-test-end', group),
+                        partyTests: campaign.partyTests
+                    })
+                    if (!character.test) return character
+                    const result = endTest(character.bag)
+                    return {
+                        ...character,
+                        test: null,
+                        bag: result.bag,
+                        log:
+                            result.returned.length > 0
+                                ? withLog(character, logEntry('reset', result.returned))
+                                : character.log
+                    }
+                })
+                return {
+                    ...campaign,
+                    characters,
+                    partyTests: campaign.partyTests.filter((item) => item !== partyTest),
+                    undo: trimUndo([...campaign.undo, ...entries])
+                }
+            })
         case 'attack-deck/reveal':
             return updateCampaign(state, action.campaignId, (campaign) =>
                 withAttackDeck(
@@ -1846,6 +1981,13 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     : campaign.attackDeck
                 // A step that changed the enemies on the map restores them, settled with the heroes
                 // now, as the combats.
+                // A step that changed the party tests restores them, with the heroes now.
+                const testsBefore = entries.find(
+                    (item) => item.partyTests !== undefined
+                )?.partyTests
+                const partyTests = testsBefore
+                    ? keepKnownTestHeroes(testsBefore, characters)
+                    : campaign.partyTests
                 const mapBefore = entries.find(
                     (item) => item.enemiesOnMap !== undefined
                 )?.enemiesOnMap
@@ -1860,6 +2002,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     attackDeck,
                     enemyKinds,
                     enemiesOnMap,
+                    partyTests,
                     activeCharacterId
                 }
             })
