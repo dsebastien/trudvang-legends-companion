@@ -43,14 +43,17 @@ import {
     combatsAfterHeroCount,
     combatsAfterKindEdit,
     defeatEnemy,
-    enemiesFor,
     enemiesOf,
     enemyKindFrom,
     enemyViewsOf,
     heroesInGame,
     hitEnemy,
     isEnemyKindInUse,
+    mapAfterKindEdit,
     MAX_ENEMY_KINDS,
+    survivorsOf,
+    takeFromMap,
+    withSurvivors,
     type EnemyKindInput,
     type EnemyPick
 } from '../domain/enemies'
@@ -265,6 +268,8 @@ export type Action =
           enemyId: string
           card: AttackCardKind
       }
+    /** Removes an enemy still on the map, for an effect that removes it. */
+    | { type: 'enemy/remove-from-map'; campaignId: string; enemyId: string }
     | { type: 'campaign/journal'; campaignId: string; journal: Journal }
     | {
           type: 'character/progress'
@@ -305,6 +310,11 @@ export type Action =
           drawnFeats?: Record<string, FeatCardId[]> | undefined
           /** The enemies of the region (R p.24): a kind of the campaign and a count. */
           enemies?: EnemyPick[] | undefined
+          /**
+           * The ids of the enemies still on the map that fight in this combat: they leave the map
+           * with their damage, before the new enemies.
+           */
+          fromMap?: string[] | undefined
       }
     | {
           type: 'combat/draw'
@@ -559,17 +569,40 @@ const withEnemyKinds = (
     campaign: Campaign,
     kind: UndoKind,
     enemyKinds: EnemyKind[],
-    combats: Combat[] = campaign.combats
+    combats: Combat[] = campaign.combats,
+    enemiesOnMap: Enemy[] = campaign.enemiesOnMap
 ): Campaign => {
     const owner = stepOwner(campaign)
     const changedCombats = combats !== campaign.combats
-    if (!owner) return { ...campaign, enemyKinds, combats }
+    const changedMap = enemiesOnMap !== campaign.enemiesOnMap
+    if (!owner) return { ...campaign, enemyKinds, combats, enemiesOnMap }
     const entry: UndoEntry = {
         ...snapshot(owner, kind, newId()),
         enemyKinds: campaign.enemyKinds,
-        ...(changedCombats ? { combats: campaign.combats } : {})
+        ...(changedCombats ? { combats: campaign.combats } : {}),
+        ...(changedMap ? { enemiesOnMap: campaign.enemiesOnMap } : {})
     }
-    return { ...campaign, enemyKinds, combats, undo: trimUndo([...campaign.undo, entry]) }
+    return {
+        ...campaign,
+        enemyKinds,
+        combats,
+        enemiesOnMap,
+        undo: trimUndo([...campaign.undo, entry])
+    }
+}
+
+/**
+ * Replaces the enemies still on the map, as one undo step that keeps the list before the change,
+ * owned like a step of the enemy kinds.
+ */
+const withEnemiesOnMap = (campaign: Campaign, kind: UndoKind, enemiesOnMap: Enemy[]): Campaign => {
+    const owner = stepOwner(campaign)
+    if (!owner) return { ...campaign, enemiesOnMap }
+    const entry: UndoEntry = {
+        ...snapshot(owner, kind, newId()),
+        enemiesOnMap: campaign.enemiesOnMap
+    }
+    return { ...campaign, enemiesOnMap, undo: trimUndo([...campaign.undo, entry]) }
 }
 
 /**
@@ -715,14 +748,18 @@ const withoutHeroSteps = (
         // The parts of the whole campaign that the step keeps: the attack deck and the enemy kinds.
         // A kind step also keeps the combats when its edit defeated enemies, and an enemy attack
         // keeps them with the deck: the card and the attack of the enemy go back together.
-        const parts: Pick<UndoEntry, 'attackDeck' | 'enemyKinds' | 'combats'> = {
+        // The enemies on the map go with the step when its combats go too, or when it has none:
+        // they never come back without the combat they left.
+        const parts: Pick<UndoEntry, 'attackDeck' | 'enemyKinds' | 'combats' | 'enemiesOnMap'> = {
             ...(entry.attackDeck ? { attackDeck: entry.attackDeck } : {}),
             ...(entry.enemyKinds ? { enemyKinds: entry.enemyKinds } : {}),
             ...((entry.enemyKinds ?? entry.attackDeck) && entry.combats
                 ? { combats: entry.combats }
                 : {})
         }
-        if ((!parts.attackDeck && !parts.enemyKinds) || !owner) return
+        if (entry.enemiesOnMap && (!entry.combats || parts.combats))
+            parts.enemiesOnMap = entry.enemiesOnMap
+        if ((!parts.attackDeck && !parts.enemyKinds && !parts.enemiesOnMap) || !owner) return
         const sibling =
             entry.group === undefined
                 ? undefined
@@ -737,6 +774,7 @@ const withoutHeroSteps = (
         const {
             attackDeck: _deck,
             enemyKinds: _kinds,
+            enemiesOnMap: _map,
             ...base
         } = next ?? snapshot(owner, entry.kind)
         result.push({
@@ -1244,7 +1282,15 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     feats.set(character.id, { featDeck, featMode, featCards })
                 }
                 // The enemies of the region: every hero of the combat fights each one (R p.24).
-                const enemies = enemiesFor(action.enemies ?? [], campaign.enemyKinds, newId)
+                // The enemies still on the map that the players picked come first, with their damage.
+                const { enemies, onMap } = takeFromMap(
+                    campaign.enemiesOnMap,
+                    action.fromMap ?? [],
+                    action.enemies ?? [],
+                    campaign.enemyKinds,
+                    newId
+                )
+                const mapChanged = onMap !== campaign.enemiesOnMap
                 // One undo step for every hero of the start.
                 const group = heroes.length > 1 ? newId() : undefined
                 const entries: UndoEntry[] = []
@@ -1254,7 +1300,8 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     if (!feat) return character
                     entries.push({
                         ...snapshot(character, 'combat-start', group),
-                        combats: campaign.combats
+                        combats: campaign.combats,
+                        ...(mapChanged ? { enemiesOnMap: campaign.enemiesOnMap } : {})
                     })
                     const result = startPlanning(character.bag, character.id)
                     const { featDeck, featMode, featCards } = feat
@@ -1288,6 +1335,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                             ...(enemies.length > 0 ? { enemies } : {})
                         }
                     ],
+                    enemiesOnMap: onMap,
                     undo: trimUndo([...campaign.undo, ...entries])
                 }
             })
@@ -1446,12 +1494,19 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const group = newId()
                 const kind = END_UNDO_KINDS[action.end]
                 const xp = COMBAT_END_XP[action.end]
+                // The enemies that survive stay in the region, with their damage (R p.27).
+                const enemiesOnMap = withSurvivors(
+                    campaign.enemiesOnMap,
+                    survivorsOf(enemiesOf(combat))
+                )
+                const mapChanged = enemiesOnMap !== campaign.enemiesOnMap
                 const entries: UndoEntry[] = []
                 const characters = campaign.characters.map((character) => {
                     if (!inIt(character.id)) return character
                     entries.push({
                         ...snapshot(character, kind, group),
-                        combats: campaign.combats
+                        combats: campaign.combats,
+                        ...(mapChanged ? { enemiesOnMap: campaign.enemiesOnMap } : {})
                     })
                     const ended = endCombatForHero(character, xp)
                     // The cards drawn in the app go to the discard pile (R p.27).
@@ -1469,6 +1524,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     ...campaign,
                     characters,
                     combats: campaign.combats.filter((item) => item !== combat),
+                    enemiesOnMap,
                     undo: trimUndo([...campaign.undo, ...entries])
                 }
             })
@@ -1671,13 +1727,14 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     campaign,
                     'enemy-kind-edit',
                     campaign.enemyKinds.map((item) => (item === current ? edited : item)),
-                    combatsAfterKindEdit(campaign.combats, edited, heroesInGame(campaign))
+                    combatsAfterKindEdit(campaign.combats, edited, heroesInGame(campaign)),
+                    mapAfterKindEdit(campaign.enemiesOnMap, edited, heroesInGame(campaign))
                 )
             })
         case 'enemy-kind/remove':
             return updateCampaign(state, action.campaignId, (campaign) =>
                 !campaign.enemyKinds.some((item) => item.id === action.kindId) ||
-                isEnemyKindInUse(campaign.combats, action.kindId)
+                isEnemyKindInUse(campaign.combats, action.kindId, campaign.enemiesOnMap)
                     ? campaign
                     : withEnemyKinds(
                           campaign,
@@ -1712,6 +1769,16 @@ export const reducer = (state: AppData, action: Action): AppData => {
             if (!isValidDefense(action.defense)) return state
             return updateCampaign(state, action.campaignId, (campaign) =>
                 withEnemyAttack(campaign, action)
+            )
+        case 'enemy/remove-from-map':
+            return updateCampaign(state, action.campaignId, (campaign) =>
+                campaign.enemiesOnMap.some((enemy) => enemy.id === action.enemyId)
+                    ? withEnemiesOnMap(
+                          campaign,
+                          'enemy-map-remove',
+                          campaign.enemiesOnMap.filter((enemy) => enemy.id !== action.enemyId)
+                      )
+                    : campaign
             )
         case 'campaign/journal':
             return updateCampaign(state, action.campaignId, (campaign) => ({
@@ -1762,6 +1829,10 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const attackDeck = before
                     ? { ...before, mode: campaign.attackDeck.mode }
                     : campaign.attackDeck
+                // A step that changed the enemies on the map restores them.
+                const enemiesOnMap =
+                    entries.find((item) => item.enemiesOnMap !== undefined)?.enemiesOnMap ??
+                    campaign.enemiesOnMap
                 return {
                     ...campaign,
                     characters: synced,
@@ -1769,6 +1840,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     combats,
                     attackDeck,
                     enemyKinds,
+                    enemiesOnMap,
                     activeCharacterId
                 }
             })

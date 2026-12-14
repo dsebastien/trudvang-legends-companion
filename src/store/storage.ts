@@ -249,7 +249,8 @@ const UNDO_KINDS: UndoKind[] = [
     'enemy-damage',
     'enemy-defeat',
     'enemy-attack',
-    'enemy-card'
+    'enemy-card',
+    'enemy-map-remove'
 ]
 
 const text = (value: unknown, fallback = ''): string =>
