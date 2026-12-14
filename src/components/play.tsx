@@ -1,4 +1,4 @@
-import { useContext, useEffect } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { AppContext } from '../store/app-context'
 import { downloadJson, exportFile, exportFileName } from '../store/storage'
@@ -8,11 +8,10 @@ import EnemiesOnMapPanel from './enemies-on-map-panel'
 import EnemyKindsPanel from './enemy-kinds-panel'
 import CampaignNotes from './campaign-notes'
 import CharacterBoard from './character-board'
-import DisplayedRune from './displayed-rune'
 import { isTyping } from './keyboard'
 import UndoButton from './undo-button'
 import EndAdventure from './end-adventure'
-import { canLevelUp, heroLevel } from '../domain/progress'
+import { canLevelUp } from '../domain/progress'
 import { HeroClassIcon } from './class-icon'
 import {
     combatOf,
@@ -23,8 +22,9 @@ import {
     partyTestOf,
     planningOf
 } from '../domain/combat'
+import { useSelectHero } from './select-hero'
 import { useWakeLock } from './use-wake-lock'
-import { healthOf, isDefeated, MAX_CHRONICLE_POINTS, maxHealthOf } from '../domain/health'
+import { healthOf, isDefeated, maxHealthOf } from '../domain/health'
 import type { CampaignCharacter, Combat, HeroPlanning } from '../types'
 
 export const CampaignNotFound = () => (
@@ -45,27 +45,112 @@ export const CampaignNotFound = () => (
 )
 
 /** Where a hero of a combat stands, for the switcher: planning, stopped, or resolution. */
-const combatStep = (combat: Combat, planning: HeroPlanning): string =>
-    combat.resolution ? 'Resolution' : isPlanningOver(planning) ? 'Stopped' : 'Planning'
+const combatStep = (
+    combat: Combat,
+    planning: HeroPlanning
+): 'planning' | 'stopped' | 'resolution' =>
+    combat.resolution ? 'resolution' : isPlanningOver(planning) ? 'stopped' : 'planning'
 
-/** The short line of the switcher: "Health 7/9 · Chronicle 3/12". */
-const tracksLine = (character: CampaignCharacter): string => {
+/** What a tab of the switcher shows and says of a hero. */
+type TabView = {
+    /** "7/9", or a dash with no max health. */
+    health: string
+    /** The one short state mark: "⚔ Miss 2/5", "Test", "Exhausted" or "Defeated". */
+    mark: { kind: 'defeated' | 'combat' | 'test' | 'exhausted'; text: string } | null
+    /** True with a combat stopped or in resolution, for the color of the mark. */
+    stopped: boolean
+    levelUp: boolean
+    /** The accessible name: "Volgr, health 7 of 11, combat 1, Miss 2 of 5". */
+    label: string
+}
+
+/**
+ * The tab of a hero in the switcher: the health and one short state mark. Defeated comes first,
+ * then the combat, then a party test still to draw, then an exhausted hero card. The accessible
+ * name says every state.
+ */
+const tabView = (campaign: Campaign, character: CampaignCharacter): TabView => {
     const max = maxHealthOf(character)
     const health = healthOf(character)
-    const healthText =
-        max === null || health === null ? 'Health not set' : `Health ${health}/${max}`
-    return `${healthText} · Chronicle ${character.chroniclePoints}/${MAX_CHRONICLE_POINTS}`
+    const hasHealth = max !== null && health !== null
+    const defeated = isDefeated(character)
+    const combat = combatOf(campaign, character.id)
+    const planning = planningOf(campaign, character.id)
+    const partyTest = partyTestOf(campaign, character.id)
+    const levelUp = canLevelUp(character.progress)
+    const parts = [character.name, hasHealth ? `health ${health} of ${max}` : 'health not set']
+    if (defeated) parts.push('defeated')
+    let combatMark: string | null = null
+    let stopped = false
+    if (combat && planning) {
+        const step = combatStep(combat, planning)
+        const miss = missCount(planning)
+        stopped = step !== 'planning'
+        parts.push(`combat ${combat.number}`)
+        if (stopped) parts.push(step)
+        parts.push(`Miss ${miss} of ${MISS_TRACK_SIZE}`)
+        combatMark = `⚔ Miss ${miss}/${MISS_TRACK_SIZE}`
+    }
+    const testToDraw = partyTest !== undefined && !character.test
+    if (partyTest)
+        parts.push(`party test ${partyTest.number}`, character.test ? 'drawn' : 'to draw')
+    if (character.exhausted) parts.push('exhausted')
+    if (levelUp) parts.push('level up available')
+    const mark: TabView['mark'] = defeated
+        ? { kind: 'defeated', text: 'Defeated' }
+        : combatMark
+          ? { kind: 'combat', text: combatMark }
+          : testToDraw
+            ? { kind: 'test', text: 'Test' }
+            : character.exhausted
+              ? { kind: 'exhausted', text: 'Exhausted' }
+              : null
+    return {
+        health: hasHealth ? `${health}/${max}` : '–',
+        mark,
+        stopped,
+        levelUp,
+        label: parts.join(', ')
+    }
+}
+
+/**
+ * Which ends of a scrolling row hide tabs, for the fade at that edge. The row is watched while it
+ * scrolls and when it or its tabs change size.
+ */
+const useHiddenEdges = (count: number) => {
+    const ref = useRef<HTMLElement>(null)
+    const [edges, setEdges] = useState({ start: false, end: false })
+    useEffect(() => {
+        const row = ref.current
+        if (!row) return
+        const update = () => {
+            const start = row.scrollLeft > 1
+            const end = row.scrollLeft + row.clientWidth < row.scrollWidth - 1
+            setEdges((current) =>
+                current.start === start && current.end === end ? current : { start, end }
+            )
+        }
+        update()
+        row.addEventListener('scroll', update, { passive: true })
+        const observer =
+            typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update)
+        observer?.observe(row)
+        return () => {
+            row.removeEventListener('scroll', update)
+            observer?.disconnect()
+        }
+    }, [count])
+    return [ref, edges] as const
 }
 
 const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
-    const [, dispatch] = useContext(AppContext)
-    const select = (characterId: string) => {
-        dispatch({ type: 'character/select', campaignId: campaign.id, characterId })
-    }
+    const select = useSelectHero(campaign.id)
     const activeIndex = Math.max(
         0,
         campaign.characters.findIndex((character) => character.id === campaign.activeCharacterId)
     )
+    const [rowRef, edges] = useHiddenEdges(campaign.characters.length)
 
     // Shortcuts: 1 to 9 pick a character, the left and right arrows go to the previous and next one.
     useEffect(() => {
@@ -89,79 +174,71 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
         }
     })
 
+    // A row that scrolls (5 heroes or more on a phone) keeps the active tab in view.
+    useEffect(() => {
+        const row = rowRef.current
+        const tab = row?.children[activeIndex]
+        if (!row || !(tab instanceof HTMLElement)) return
+        const left = tab.offsetLeft
+        const right = left + tab.offsetWidth
+        if (left < row.scrollLeft) row.scrollLeft = left
+        else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth
+    }, [activeIndex, rowRef])
+
+    const fade = `${edges.start ? 'has-more-before' : ''} ${edges.end ? 'has-more-after' : ''}`
     return (
-        <nav className='character-switcher' aria-label='Characters'>
-            {campaign.characters.map((character, index) => {
-                const isActive = index === activeIndex
-                const combat = combatOf(campaign, character.id)
-                const planning = planningOf(campaign, character.id)
-                const partyTest = partyTestOf(campaign, character.id)
-                return (
-                    <button
-                        key={character.id}
-                        type='button'
-                        className={`switch-chip ${isActive ? 'is-active' : ''}`}
-                        aria-pressed={isActive}
-                        onClick={() => {
-                            select(character.id)
-                        }}
-                        title={index < 9 ? `Shortcut: ${index + 1}` : undefined}
-                    >
-                        <span className='switch-name'>
-                            {index < 9 && <kbd aria-hidden='true'>{index + 1}</kbd>}
-                            <HeroClassIcon character={character} size={18} />
-                            {character.name}
-                            {character.exhausted && (
-                                <span className='exhausted-mark' title='Hero card exhausted'>
-                                    Exhausted
+        // The right end of the bar has room for one more control, next to the row of heroes.
+        <div className='character-switcher-bar'>
+            <nav ref={rowRef} className={`character-switcher ${fade}`} aria-label='Characters'>
+                {campaign.characters.map((character, index) => {
+                    const isActive = index === activeIndex
+                    const view = tabView(campaign, character)
+                    const state = [
+                        isActive ? 'is-active' : '',
+                        character.exhausted ? 'is-exhausted' : '',
+                        isDefeated(character) ? 'is-defeated' : ''
+                    ].join(' ')
+                    return (
+                        <button
+                            key={character.id}
+                            type='button'
+                            className={`switch-chip ${state}`}
+                            aria-pressed={isActive}
+                            aria-label={view.label}
+                            onClick={() => {
+                                select(character.id)
+                            }}
+                            title={index < 9 ? `Shortcut: ${index + 1}` : undefined}
+                        >
+                            <span className='switch-name'>{character.name}</span>
+                            <span className='switch-line'>
+                                <span className='switch-meta'>
+                                    <HeroClassIcon character={character} size={14} />
+                                    <span className='switch-health'>
+                                        <span className='switch-heart' aria-hidden='true'>
+                                            ♥
+                                        </span>
+                                        {view.health}
+                                    </span>
+                                    {view.levelUp && (
+                                        <span className='level-up-mark' title='Level up available'>
+                                            ★
+                                        </span>
+                                    )}
                                 </span>
-                            )}
-                            {isDefeated(character) && (
-                                <span className='defeated-mark' title='No health left'>
-                                    Defeated
-                                </span>
-                            )}
-                        </span>
-                        <span className='switch-health'>{tracksLine(character)}</span>
-                        <span className='switch-status'>
-                            {character.bag.inBag.length} in bag · {character.bag.drawn.length} drawn
-                            {' · '}Lv {heroLevel(character.progress)}
-                            {canLevelUp(character.progress) && (
-                                <span className='level-up-mark' title='Level up available'>
-                                    {' '}
-                                    ★<span className='visually-hidden'> level up available</span>
-                                </span>
-                            )}
-                        </span>
-                        {combat && planning && (
-                            <span
-                                className={`switch-combat ${isPlanningOver(planning) ? 'is-stopped' : 'is-planning'}`}
-                            >
-                                Combat {combat.number} · {combatStep(combat, planning)} · Miss{' '}
-                                {missCount(planning)}/{MISS_TRACK_SIZE}
+                                {view.mark && (
+                                    <span
+                                        className={`switch-mark is-${view.mark.kind} ${view.stopped ? 'is-stopped' : ''}`}
+                                    >
+                                        {view.mark.text}
+                                    </span>
+                                )}
                             </span>
-                        )}
-                        {partyTest && (
-                            <span
-                                className={`switch-party-test ${character.test ? 'is-drawn' : 'is-to-draw'}`}
-                            >
-                                Party test {partyTest.number} ·{' '}
-                                {character.test ? 'Drawn' : 'To draw'}
-                            </span>
-                        )}
-                        <span className='switch-runes' aria-hidden='true'>
-                            {character.bag.drawn.map((rune, runeIndex) => (
-                                <DisplayedRune
-                                    key={`${character.id}-${runeIndex}`}
-                                    type={rune}
-                                    size={16}
-                                />
-                            ))}
-                        </span>
-                    </button>
-                )
-            })}
-        </nav>
+                        </button>
+                    )
+                })}
+            </nav>
+        </div>
     )
 }
 

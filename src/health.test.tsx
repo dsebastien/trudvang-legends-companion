@@ -57,7 +57,7 @@ describe('health and Chronicle points', () => {
         expect(within(panel()).queryByRole('button', { name: 'Lose 1 health' })).toBeNull()
         // Chronicle points track from the start.
         expect(within(track('Chronicle points')).getByText('0 / 12')).toBeInTheDocument()
-        expect(within(chip('Ulf')).getByText(/Health not set · Chronicle 0\/12/)).toBeVisible()
+        expect(chip('Ulf')).toHaveAccessibleName(/^Ulf, health not set/)
 
         // The setup card asks for the max health: the panel has no button for it.
         expect(within(panel()).queryByRole('button', { name: /max health/ })).toBeNull()
@@ -91,7 +91,7 @@ describe('health and Chronicle points', () => {
         for (let tap = 0; tap < 12; tap++) await user.click(button('Gain 1 Chronicle point'))
         expect(within(track('Chronicle points')).getByText('12 / 12')).toBeInTheDocument()
         expect(button('Gain 1 Chronicle point')).toBeDisabled()
-        expect(within(chip('Maelling')).getByText(/Health 9\/10 · Chronicle 12\/12/)).toBeVisible()
+        expect(within(chip('Maelling')).getByText('9/10')).toBeVisible()
 
         await user.click(screen.getByRole('button', { name: 'Undo Maelling: Chronicle points' }))
         expect(within(track('Chronicle points')).getByText('0 / 12')).toBeInTheDocument()
@@ -121,7 +121,7 @@ describe('health and Chronicle points', () => {
         await user.click(screen.getByRole('button', { name: 'Confirm end adventure' }))
         expect(within(track('Health')).getByText('10 / 10')).toBeInTheDocument()
         expect(within(track('Chronicle points')).getByText('0 / 12')).toBeInTheDocument()
-        expect(within(chip('Volgr')).getByText(/Health 11\/11 · Chronicle 0\/12/)).toBeVisible()
+        expect(within(chip('Volgr')).getByText('11/11')).toBeVisible()
     })
 
     it('moves the keyboard focus through the max health form', async () => {

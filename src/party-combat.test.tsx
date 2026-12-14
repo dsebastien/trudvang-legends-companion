@@ -24,6 +24,7 @@ const start = async () => {
 const switcher = () => screen.getByRole('navigation', { name: 'Characters' })
 const chip = (name: string) => within(switcher()).getByRole('button', { name: new RegExp(name) })
 const planning = () => screen.getByRole('region', { name: /^Combat (planning|resolution)$/ })
+const inThisCombat = () => within(planning()).getByRole('group', { name: 'In this combat' })
 const missTrack = () => within(planning()).getByRole('region', { name: 'Miss track' })
 const resolution = () => within(planning()).queryByRole('region', { name: 'Miss track effects' })
 const picker = () => screen.getByRole('group', { name: 'Heroes in the combat' })
@@ -83,19 +84,15 @@ describe('party combat', () => {
         expect(screen.queryByRole('region', { name: /^Combat (planning|resolution)$/ })).toBeNull()
 
         await startCombat(user, ['Maelling'])
-        expect(within(planning()).getByText('In this combat: Lydana, Maelling')).toBeInTheDocument()
-        expect(
-            within(chip('Lydana')).getByText('Combat 1 · Planning · Miss 0/5')
-        ).toBeInTheDocument()
-        expect(
-            within(chip('Maelling')).getByText('Combat 1 · Planning · Miss 0/5')
-        ).toBeInTheDocument()
-        expect(within(chip('Kattly')).queryByText(/Combat/)).toBeNull()
+        expect(inThisCombat()).toHaveTextContent('In this combat: Lydana · Maelling')
+        expect(chip('Lydana')).toHaveAccessibleName(/, combat 1, Miss 0 of 5/)
+        expect(chip('Maelling')).toHaveAccessibleName(/, combat 1, Miss 0 of 5/)
+        expect(chip('Kattly')).not.toHaveAccessibleName(/combat/)
 
         // One undo step takes the start back for both heroes.
         await user.click(screen.getByRole('button', { name: 'Undo start of combat' }))
         expect(screen.queryByRole('region', { name: /^Combat (planning|resolution)$/ })).toBeNull()
-        expect(within(chip('Maelling')).queryByText(/Combat/)).toBeNull()
+        expect(chip('Maelling')).not.toHaveAccessibleName(/combat/)
     })
 
     it('waits for every hero, locks resolution, and gives XP to both heroes', async () => {
@@ -108,9 +105,7 @@ describe('party combat', () => {
         await stop(user)
         expect(resolution()).toBeNull()
         expect(within(planning()).getByText(/Still planning: Maelling/)).toBeInTheDocument()
-        expect(
-            within(chip('Lydana')).getByText('Combat 1 · Stopped · Miss 3/5')
-        ).toBeInTheDocument()
+        expect(chip('Lydana')).toHaveAccessibleName(/, combat 1, stopped, Miss 3 of 5/)
         // Resolution has not started: an exhaust still opens planning again.
         expect(within(planning()).getByRole('button', { name: 'Exhaust hero card' })).toBeEnabled()
 
@@ -119,9 +114,7 @@ describe('party combat', () => {
         expect(within(missTrack()).getByText('0 / 5')).toBeInTheDocument()
         random.mockReturnValue(0)
         await draw(user)
-        expect(
-            within(chip('Maelling')).getByText('Combat 1 · Planning · Miss 0/5')
-        ).toBeInTheDocument()
+        expect(chip('Maelling')).toHaveAccessibleName(/, combat 1, Miss 0 of 5/)
         await stop(user)
         // Every hero is done: resolution waits for the tap.
         expect(resolution()).toBeNull()
@@ -179,9 +172,7 @@ describe('party combat', () => {
         await user.click(within(planning()).getByRole('button', { name: 'Exhaust hero card' }))
         expect(within(missTrack()).getByText('0 / 5')).toBeInTheDocument()
         expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toBeEnabled()
-        expect(
-            within(chip('Lydana')).getByText('Combat 1 · Planning · Miss 0/5')
-        ).toBeInTheDocument()
+        expect(chip('Lydana')).toHaveAccessibleName(/, combat 1, Miss 0 of 5/)
     })
 
     it('lets the last hero who fills the Miss track still exhaust before resolution', async () => {
@@ -213,22 +204,16 @@ describe('party combat', () => {
         expect(within(picker()).queryByLabelText('Lydana')).toBeNull()
         await user.click(within(picker()).getByLabelText('Kattly'))
         await user.click(screen.getByRole('button', { name: 'Start the combat' }))
-        expect(
-            within(chip('Lydana')).getByText('Combat 1 · Planning · Miss 0/5')
-        ).toBeInTheDocument()
-        expect(
-            within(chip('Kattly')).getByText('Combat 2 · Planning · Miss 0/5')
-        ).toBeInTheDocument()
-        expect(within(planning()).getByText('In this combat: Maelling, Kattly')).toBeInTheDocument()
+        expect(chip('Lydana')).toHaveAccessibleName(/, combat 1, Miss 0 of 5/)
+        expect(chip('Kattly')).toHaveAccessibleName(/, combat 2, Miss 0 of 5/)
+        expect(inThisCombat()).toHaveTextContent('In this combat: Maelling · Kattly')
 
         // Combat over for Lydana: Maelling and Kattly keep planning.
         await user.click(chip('Lydana'))
         await endCombat(user, 'Combat over')
-        expect(within(chip('Lydana')).queryByText(/Combat/)).toBeNull()
+        expect(chip('Lydana')).not.toHaveAccessibleName(/combat/)
         // The other combat keeps its number.
-        expect(
-            within(chip('Kattly')).getByText('Combat 2 · Planning · Miss 0/5')
-        ).toBeInTheDocument()
+        expect(chip('Kattly')).toHaveAccessibleName(/, combat 2, Miss 0 of 5/)
         // End adventure waits for the other combat.
         expect(screen.getByRole('button', { name: 'End adventure' })).toBeDisabled()
 

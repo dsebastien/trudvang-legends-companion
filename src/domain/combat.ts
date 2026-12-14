@@ -213,11 +213,16 @@ export const combatPhase = (combat: Combat, characterId: string): CombatPhase =>
 
 /** What a hero's combat panel shows about the combat the hero is in. */
 export type CombatParty = {
+    campaignId: string
     combatId: string
+    /** The hero the panel shows. */
+    characterId: string
     /** The number of the combat, kept while it runs. */
     number: number
     /** The names of the heroes in the combat. */
     heroes: string[]
+    /** The heroes in the combat, in the order of the combat: their ids and names. */
+    members: { id: string; name: string }[]
     /** The names of the heroes of the combat who still plan. */
     stillPlanning: string[]
     phase: CombatPhase
@@ -232,9 +237,12 @@ export const combatParty = (campaign: Campaign, characterId: string): CombatPart
     const nameOf = (id: string) =>
         campaign.characters.find((character) => character.id === id)?.name ?? ''
     return {
+        campaignId: campaign.id,
         combatId: combat.id,
+        characterId,
         number: combat.number,
         heroes: combat.heroes.map((planning) => nameOf(planning.characterId)),
+        members: combat.heroes.map(({ characterId: id }) => ({ id, name: nameOf(id) })),
         stillPlanning: stillPlanning(combat).map(nameOf),
         phase: combatPhase(combat, characterId),
         resolution: resolutionOf(combat, characterId)

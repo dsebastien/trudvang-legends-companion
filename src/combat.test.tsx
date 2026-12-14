@@ -198,6 +198,7 @@ describe('hero card', () => {
     // Lydana's bag, in the order of the bag: 2 Earth, 2 Fire, 3 Water, 3 Wind, 5 Dark.
     let random: MockInstance<() => number>
     const switcher = () => screen.getByRole('navigation', { name: 'Characters' })
+    const lydanaTab = () => within(switcher()).getByRole('button', { name: /^Lydana,/ })
     const heroCard = () => screen.getByRole('region', { name: 'Hero card' })
     const exhaustButton = () =>
         within(planning()).getByRole('button', { name: 'Exhaust hero card' })
@@ -210,7 +211,7 @@ describe('hero card', () => {
     it('exhausts the hero card in planning, keeps the mark until a refresh', async () => {
         const user = await start()
         expect(within(heroCard()).getByText('Ready')).toBeInTheDocument()
-        expect(within(switcher()).queryByText('Exhausted')).not.toBeInTheDocument()
+        expect(lydanaTab()).not.toHaveAccessibleName(/, exhausted/)
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
         await user.click(screen.getByRole('button', { name: 'Start the combat' }))
         // No rune drawn yet: nothing to return.
@@ -230,7 +231,7 @@ describe('hero card', () => {
         const log = screen.getByRole('region', { name: 'Recent draws' })
         expect(within(log).getByText('Exhausted')).toBeInTheDocument()
         expect(within(heroCard()).getByText('Exhausted')).toBeInTheDocument()
-        expect(within(switcher()).getByText('Exhausted')).toBeInTheDocument()
+        expect(lydanaTab()).toHaveAccessibleName(/, exhausted/)
         // Not twice; the hero may draw again.
         expect(exhaustButton()).toBeDisabled()
         expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toBeEnabled()
@@ -239,7 +240,7 @@ describe('hero card', () => {
         await user.click(screen.getByRole('button', { name: 'Undo Lydana: exhaust hero card' }))
         expect(within(missTrack()).getByText('3 / 5')).toBeInTheDocument()
         expect(inBag()).toBe(9)
-        expect(within(switcher()).queryByText('Exhausted')).not.toBeInTheDocument()
+        expect(lydanaTab()).not.toHaveAccessibleName(/, exhausted/)
         await user.keyboard('e')
         expect(within(missTrack()).getByText('0 / 5')).toBeInTheDocument()
 
@@ -251,7 +252,7 @@ describe('hero card', () => {
                 <App />
             </MemoryRouter>
         )
-        expect(within(switcher()).getByText('Exhausted')).toBeInTheDocument()
+        expect(lydanaTab()).toHaveAccessibleName(/, exhausted/)
         expect(exhaustButton()).toBeDisabled()
         await endCombat(user, 'Combat over')
         expect(within(heroCard()).getByText('Exhausted')).toBeInTheDocument()
@@ -263,10 +264,10 @@ describe('hero card', () => {
         // Refresh flips the card back, in a combat too.
         await user.click(within(heroCard()).getByRole('button', { name: 'Refresh' }))
         expect(within(heroCard()).getByText('Ready')).toBeInTheDocument()
-        expect(within(switcher()).queryByText('Exhausted')).not.toBeInTheDocument()
+        expect(lydanaTab()).not.toHaveAccessibleName(/, exhausted/)
         expect(exhaustButton()).toBeEnabled()
         await user.click(screen.getByRole('button', { name: 'Undo Lydana: refresh' }))
-        expect(within(switcher()).getByText('Exhausted')).toBeInTheDocument()
+        expect(lydanaTab()).toHaveAccessibleName(/, exhausted/)
     })
 
     it('keeps the exhaust after a stop until Start resolution, then locks it', async () => {
@@ -306,7 +307,7 @@ describe('hero card', () => {
         expect(inBag()).toBe(12)
         await user.click(within(heroCard()).getByRole('button', { name: 'Forced exhaust' }))
         expect(within(heroCard()).getByText('Exhausted')).toBeInTheDocument()
-        expect(within(switcher()).getByText('Exhausted')).toBeInTheDocument()
+        expect(lydanaTab()).toHaveAccessibleName(/, exhausted/)
         expect(inBag()).toBe(12)
         expect(
             within(heroCard()).queryByRole('button', { name: 'Forced exhaust' })
