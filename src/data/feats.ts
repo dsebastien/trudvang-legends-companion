@@ -1218,8 +1218,9 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     {
                         effects: ['Gain 1 Chronicle point', perActiveAttack('+1 Chronicle point')]
                     },
-                    // Misprint: the Legendary card prints the gain with no unit icon. Levels I and
-                    // II give Chronicle points: the owner reads it as Chronicle points (2026-12-14).
+                    // Misprint: the Legendary card prints the gain with no unit icon. Levels I
+                    // and II give Chronicle points, and so does this card for the owner
+                    // (2026-12-14).
                     { effects: [perActiveAttack('gain 2 Chronicle points')] }
                 ],
                 [[Water], [Water, Wind], [Water, Wind]]
