@@ -77,6 +77,42 @@ describe('Share a campaign', () => {
         expect(status).toHaveTextContent(/^Link copied\.$/)
     })
 
+    it('shows the QR code full screen, and closes it with Esc or a tap', async () => {
+        const user = userEvent.setup()
+        const campaign = played()
+        saveAppData({ campaigns: [campaign] })
+        renderApp(`/c/${campaign.id}/share`)
+
+        const panel = await screen.findByRole('region', { name: 'Share campaign' })
+        const open = await within(panel).findByRole('button', { name: 'Full-screen code' })
+        const inline = within(panel).getByRole('img', { name: 'QR code of the share link' })
+        const root = document.documentElement
+
+        for (const close of ['Esc', 'tap'] as const) {
+            await user.click(open)
+
+            const dialog = screen.getByRole('dialog', { name: 'Full-screen QR code' })
+            expect(dialog).toHaveAttribute('aria-modal', 'true')
+            const code = within(dialog).getByRole('img', { name: 'QR code of the share link' })
+            // The same code: the same path of modules.
+            expect(code.querySelector('path')?.getAttribute('d')).toBe(
+                inline.querySelector('path')?.getAttribute('d')
+            )
+            expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus()
+            // The page behind does not scroll and leaves the focus order.
+            expect(root.style.overflow).toBe('hidden')
+            expect(panel.closest('[inert]')).not.toBeNull()
+
+            if (close === 'Esc') await user.keyboard('{Escape}')
+            else await user.click(code)
+
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+            expect(open).toHaveFocus()
+            expect(root.style.overflow).toBe('')
+            expect(panel.closest('[inert]')).toBeNull()
+        }
+    })
+
     it('previews a shared campaign, then imports it without the draw logs', async () => {
         const user = userEvent.setup()
         const campaign = played()

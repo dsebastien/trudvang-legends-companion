@@ -1,5 +1,14 @@
 import qrcode from 'qrcode-generator'
-import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import {
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type RefObject
+} from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router'
 import { AppContext } from '../store/app-context'
 import { decodeShare, encodeShare, parseShared, shareUrl } from '../store/share'
@@ -41,8 +50,88 @@ const qrMatrix = (text: string): QrMatrix | null => {
     }
 }
 
+const QrSvg = ({ matrix, className }: { matrix: QrMatrix; className: string }) => (
+    <svg
+        className={className}
+        role='img'
+        aria-label='QR code of the share link'
+        viewBox={`0 0 ${String(matrix.size)} ${String(matrix.size)}`}
+        shapeRendering='crispEdges'
+    >
+        <rect width={matrix.size} height={matrix.size} fill='#fff' />
+        <path d={matrix.path} fill='#000' />
+    </svg>
+)
+
+type FullScreenQrProps = {
+    matrix: QrMatrix
+    onClose: () => void
+    /** The button that opened the overlay: it gets the focus back on close. */
+    opener: RefObject<HTMLButtonElement | null>
+}
+
+/**
+ * The code as wide as the shorter side of the screen, over the page, for a camera across the
+ * table. A modal dialog: the page behind is inert and does not scroll; Esc or a tap anywhere
+ * closes it, and the focus goes back to the button that opened it.
+ */
+const FullScreenQr = ({ matrix, onClose, opener }: FullScreenQrProps) => {
+    const overlay = useRef<HTMLDivElement>(null)
+    const close = useRef<HTMLButtonElement>(null)
+
+    useEffect(() => {
+        const back = opener.current
+        const root = document.documentElement
+        const overflow = root.style.overflow
+        root.style.overflow = 'hidden'
+        // What a native modal dialog does: the rest of the page leaves the focus order and the
+        // reading order of a screen reader.
+        const others = Array.from(document.body.children).filter(
+            (element) => element !== overlay.current && !element.hasAttribute('inert')
+        )
+        for (const element of others) element.setAttribute('inert', '')
+        close.current?.focus()
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape') return
+            event.preventDefault()
+            onClose()
+        }
+        document.addEventListener('keydown', onKeyDown)
+        return () => {
+            document.removeEventListener('keydown', onKeyDown)
+            for (const element of others) element.removeAttribute('inert')
+            root.style.overflow = overflow
+            back?.focus()
+        }
+    }, [onClose, opener])
+
+    return createPortal(
+        <div
+            ref={overlay}
+            className='share-qr-full'
+            role='dialog'
+            aria-modal='true'
+            aria-label='Full-screen QR code'
+            onClick={onClose}
+        >
+            <QrSvg matrix={matrix} className='share-qr-full-code' />
+            {/* The tap on the overlay closes it: this button is the target of the focus and of
+                the keyboard, and its click goes up to the overlay. */}
+            <button ref={close} type='button' className='button button-quiet share-qr-full-close'>
+                Close
+            </button>
+        </div>,
+        document.body
+    )
+}
+
 const QrCode = ({ text }: { text: string }) => {
     const matrix = useMemo(() => qrMatrix(text), [text])
+    const [full, setFull] = useState(false)
+    const open = useRef<HTMLButtonElement>(null)
+    const onClose = useCallback(() => {
+        setFull(false)
+    }, [])
     if (!matrix)
         return (
             <p className='notice is-error'>
@@ -50,16 +139,20 @@ const QrCode = ({ text }: { text: string }) => {
             </p>
         )
     return (
-        <svg
-            className='share-qr'
-            role='img'
-            aria-label='QR code of the share link'
-            viewBox={`0 0 ${String(matrix.size)} ${String(matrix.size)}`}
-            shapeRendering='crispEdges'
-        >
-            <rect width={matrix.size} height={matrix.size} fill='#fff' />
-            <path d={matrix.path} fill='#000' />
-        </svg>
+        <>
+            <QrSvg matrix={matrix} className='share-qr' />
+            <button
+                ref={open}
+                type='button'
+                className='button button-secondary share-qr-open'
+                onClick={() => {
+                    setFull(true)
+                }}
+            >
+                Full-screen code
+            </button>
+            {full && <FullScreenQr matrix={matrix} onClose={onClose} opener={open} />}
+        </>
     )
 }
 
