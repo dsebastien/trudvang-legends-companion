@@ -372,6 +372,23 @@ describe('saving party tests', () => {
         ])
     })
 
+    it('drops the own test of a hero that does not agree with the party test', () => {
+        const { campaign, lydana } = played()
+        const loaded = reload(campaign, (json) => {
+            const tests = json.partyTests as { test: HeroTest }[]
+            for (const test of tests) test.test = { type: 'Strength', difficulty: 4 }
+        })
+        // Lydana stays in the party test, has not drawn, and her runes are back in the bag.
+        expect(loaded.partyTests[0]?.heroes).toContain(lydana.id)
+        const hero = loaded.characters.find((item) => item.id === lydana.id)
+        expect(hero?.test).toBeNull()
+        expect(hero?.bag.drawn).toEqual([])
+        expect(hero?.bag.inBag).toHaveLength(15)
+        // A test that agrees stays as it is.
+        const kept = reload(campaign, () => undefined)
+        expect(kept.characters.find((item) => item.id === lydana.id)?.test).toEqual(strength2)
+    })
+
     it('keeps a hero in a combat out of a party test', () => {
         const { data, campaign, maelling } = played()
         const inCombat = reducer(data, {
