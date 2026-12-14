@@ -39,7 +39,6 @@ import PartyTestPanel from './party-test-panel'
 import PartyTestStart from './party-test-start'
 import CombatEnemies from './combat-enemies'
 import { enemiesLeftIn, enemyViews, heroesInGame, type EnemyPick } from '../domain/enemies'
-import { attackPrefills } from '../domain/attack-prefill'
 import { isDefeated } from '../domain/health'
 import FreeDrawPanel from './free-draw-panel'
 import HeroCard from './hero-card'
@@ -363,17 +362,13 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                             <CombatEnemies
                                 campaign={campaign}
                                 combatId={party.combatId}
-                                prefills={attackPrefills(
-                                    planning,
-                                    hand,
-                                    party.resolution?.statuses
-                                )}
                                 characterId={character.id}
                             />
                         )
                     }
                     enemiesLeft={campaign ? enemiesLeftIn(campaign, party.combatId) : undefined}
                     out={isDefeated(character)}
+                    heroName={character.name}
                     headingRef={combatHeadingRef}
                 />
             )

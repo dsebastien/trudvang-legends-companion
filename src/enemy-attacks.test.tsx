@@ -294,6 +294,7 @@ describe('enemy attacks', () => {
         }
         expect(heroHealth('Lydana')).toBe(0)
         expect(planning().getByText('Defeated: out of this combat.')).toBeVisible()
+        expect(planning().getByText(/Lydana makes no more attacks/)).toBeVisible()
         expect(enemy('Draugr 1').queryByRole('button', { name: 'Attack Draugr 1' })).toBeNull()
         const items = within(planning().getByRole('region', { name: 'Items' }))
         // Lydana has the starting item of the Dimwalker.
