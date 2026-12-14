@@ -17,7 +17,14 @@ import { canDrawGroup, drawGroup, planningOf } from '../../src/domain/combat'
 import { chooseFeats, FEAT_HAND_SIZE } from '../../src/domain/feat-deck'
 import { changeXp, featName, levelUp } from '../../src/domain/progress'
 import { reducer, type Action } from '../../src/store/reducer'
-import type { AppData, Campaign, CampaignCharacter, FeatCardId, StatusToken } from '../../src/types'
+import type {
+    AppData,
+    AttackCardKind,
+    Campaign,
+    CampaignCharacter,
+    FeatCardId,
+    StatusToken
+} from '../../src/types'
 
 export { STORAGE_KEY } from '../../src/store/storage'
 
@@ -253,6 +260,37 @@ const enemiesCombat = (): Table => {
     return table
         .dispatch({ type: 'enemy/attack', ...ids, enemyId: first.id, total: 6 })
         .dispatch({ type: 'enemy/defeat', ...ids, enemyId: second.id })
+}
+
+/** The combat of enemiesCombat once Lydana and Volgr stopped and resolution started. */
+const enemiesResolution = (): Table => {
+    const table = enemiesCombat()
+    for (const name of [Lydana, Volgr]) table.act(name, (ids) => ({ type: 'combat/stop', ...ids }))
+    return table.dispatch({
+        type: 'combat/resolve',
+        campaignId: table.campaignId,
+        combatId: combatIdOf(table)
+    })
+}
+
+/** An enemy attack of the enemy at `index` on the hero named, with a card and a defense. */
+const enemyAttack = (
+    table: Table,
+    index: number,
+    name: string,
+    card: AttackCardKind,
+    defense: number
+): Table => {
+    const enemy = enemiesOfCombat(table)[index]
+    if (!enemy) throw new Error('No such enemy.')
+    return table.act(name, (ids) => ({
+        type: 'enemy/attack-hero',
+        ...ids,
+        combatId: combatIdOf(table),
+        enemyId: enemy.id,
+        card,
+        defense
+    }))
 }
 
 /**
@@ -827,6 +865,19 @@ export const SCENARIOS: Record<string, Scenario> = {
         description:
             'Maelling after Start resolution against a Draugr, Quick Shot and Ultimate Multi-Shot active, attack +1: the cost of an Ultimate option and 3 hits (use --click "Attack Draugr").',
         build: () => attackPrefillHits().state()
+    },
+    'combat-enemy-attacks': {
+        description:
+            'Resolution of the enemies combat: Draugr 1 attacked Volgr (+1 card, defense 1: 3 health lost); the Draugr chief still attacks. Lydana is active. With --click "Draugr chief attacks", the open form.',
+        build: () => enemyAttack(enemiesResolution(), 0, Volgr, 'plus1', 1).state()
+    },
+    'combat-hero-defeated': {
+        description:
+            'Resolution of the enemies combat: Draugr 1 (+2) and the Draugr chief (+3) took Lydana (active) to 0 health: out of the combat.',
+        build: () => {
+            const table = enemyAttack(enemiesResolution(), 0, Lydana, 'plus2', 0)
+            return enemyAttack(table, 2, Lydana, 'plus3', 0).state()
+        }
     },
     'share-campaign': {
         description:

@@ -366,6 +366,38 @@ describe('UI snapshot scenarios', () => {
         ])
     })
 
+    it('combat-enemy-attacks: Draugr 1 attacked Volgr in resolution, the chief still attacks', () => {
+        const campaign = onlyCampaign('combat-enemy-attacks')
+        const [combat] = campaign.combats
+        expect(combat?.resolution).toHaveLength(2)
+        expect(combat?.enemies?.map((enemy) => [enemy.defeated, enemy.attacks])).toEqual([
+            [false, 1],
+            [true, undefined],
+            [false, undefined]
+        ])
+        const byName = (name: string) => campaign.characters.find((item) => item.name === name)
+        const volgr = byName('Volgr')
+        if (!volgr) throw new Error('No Volgr')
+        // Max health 11; attack 3 + 1 against defense 1.
+        expect(healthOf(volgr)).toBe(8)
+        expect(campaign.attackDeck.revealed).toEqual(['plus1'])
+        expect(
+            campaign.characters.find((item) => item.id === campaign.activeCharacterId)?.name
+        ).toBe('Lydana')
+    })
+
+    it('combat-hero-defeated: Lydana, active, is at 0 health in resolution', () => {
+        const campaign = onlyCampaign('combat-hero-defeated')
+        const active = campaign.characters.find((item) => item.id === campaign.activeCharacterId)
+        expect(active?.name).toBe('Lydana')
+        expect(active && healthOf(active)).toBe(0)
+        expect(campaign.combats[0]?.enemies?.map((enemy) => enemy.attacks)).toEqual([
+            1,
+            undefined,
+            1
+        ])
+    })
+
     it('statuses-resolution: the status effects of both heroes, applied to the tracks', () => {
         const campaign = onlyCampaign('statuses-resolution')
         const byName = (name: string) => campaign.characters.find((item) => item.name === name)
