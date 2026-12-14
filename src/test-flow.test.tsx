@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import App from './App'
 import { loadAppData } from './store/storage'
+import { smallControls } from './test/tap-targets'
 
 const start = async () => {
     const user = userEvent.setup()
@@ -65,6 +66,8 @@ describe('tests', () => {
 
         await user.click(button('Strength'))
         expect(button('Strength')).toHaveAttribute('aria-pressed', 'true')
+        // Every control of the panel is a tap target of 44 px at least.
+        expect(smallControls(within(panel()).getAllByRole('button'))).toEqual([])
         // Difficulty 1: at least 1 Fire rune of 4 in 15, 7 drawn: 1 - C(11,7) / C(15,7) = 95%.
         expect(chance()?.textContent).toBe('95%')
         expect(button('Lower the difficulty')).toBeDisabled()

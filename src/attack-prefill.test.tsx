@@ -9,6 +9,7 @@ import { charMap } from './k'
 import { reducer, type Action } from './store/reducer'
 import { STORAGE_KEY } from './store/storage'
 import type { AppData, FeatCardId } from './types'
+import { stepperNumber, typeNumber } from './test/steppers'
 
 const { Dark, Earth, Fire, Water } = RuneType
 
@@ -163,20 +164,19 @@ describe('attack prefill', () => {
 
         // Crush: 4 damage, +1 from the attack statuses: total 5, minus defense 2.
         await user.click(cards.getByRole('button', { name: /^Crush/ }))
-        expect(draugr().getByLabelText('Attack total')).toHaveValue(5)
+        expect(stepperNumber(draugr(), 'Attack total')).toHaveTextContent('5')
         expect(draugr().getByRole('button', { name: 'Deal 3 damage' })).toBeEnabled()
 
         // Sacrifice fills its base number, 2 + 1: the players adjust it.
         await user.click(cards.getByRole('button', { name: /^Sacrifice/ }))
-        expect(draugr().getByLabelText('Attack total')).toHaveValue(3)
+        expect(stepperNumber(draugr(), 'Attack total')).toHaveTextContent('3')
         expect(draugr().getByText(/change the total to fit/)).toBeInTheDocument()
         expect(cards.getByRole('button', { name: /^Sacrifice/ })).toHaveAttribute(
             'aria-pressed',
             'true'
         )
-        // A typed total is the players' own: the card is no longer chosen.
-        await user.clear(draugr().getByLabelText('Attack total'))
-        await user.type(draugr().getByLabelText('Attack total'), '6')
+        // A total set by hand is the players' own: the card is no longer chosen.
+        await typeNumber(user, draugr(), 'Attack total', 6)
         expect(cards.getByRole('button', { name: /^Sacrifice/ })).toHaveAttribute(
             'aria-pressed',
             'false'
@@ -201,7 +201,7 @@ describe('attack prefill', () => {
         ])
         // One hit: 2 damage, +1 from the attack statuses, minus defense 2: 1 damage per hit.
         await user.click(cards.getByRole('button', { name: /^Ultimate Multi-Shot/ }))
-        expect(draugr().getByLabelText('Attack total')).toHaveValue(3)
+        expect(stepperNumber(draugr(), 'Attack total')).toHaveTextContent('3')
         expect(draugr().getByText(/3 hits: attack once per hit/)).toBeInTheDocument()
         expect(draugr().queryByText(/change the total to fit/)).toBeNull()
         await user.click(draugr().getByRole('button', { name: 'Deal 1 damage' }))

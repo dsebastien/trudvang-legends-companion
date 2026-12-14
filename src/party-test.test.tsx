@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import App from './App'
+import { smallControls } from './test/tap-targets'
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -79,6 +80,36 @@ describe('party tests', () => {
         expect(within(picker()).getByText('A single hero: pick exactly 1 hero.')).toBeVisible()
         await user.click(within(picker()).getByRole('button', { name: 'Cancel' }))
         expect(screen.queryByRole('region', { name: 'Start party test' })).toBeNull()
+    })
+
+    it('shows the outcome pairs as chips of a radio group, moved with the arrow keys', async () => {
+        const user = await start()
+        await user.click(screen.getByRole('button', { name: 'Party test' }))
+        const pairs = within(within(picker()).getByRole('radiogroup', { name: 'Outcome pair' }))
+        const any = pairs.getByRole('radio', { name: 'At least 1 succeeds / all fail' })
+        const all = pairs.getByRole('radio', { name: 'All succeed / at least 1 fails' })
+        expect(pairs.getAllByRole('radio')).toHaveLength(4)
+        // Every button and chip of the picker is a tap target of 44 px at least.
+        const chips = pairs.getAllByRole('radio').map((radio) => radio.closest('label'))
+        expect(
+            smallControls([
+                ...within(picker()).getAllByRole('button'),
+                ...chips.filter((chip) => chip !== null)
+            ])
+        ).toEqual([])
+        // The chosen chip is lit.
+        expect(any.closest('label')).toHaveClass('choice-chip', 'is-on')
+        expect(all.closest('label')).not.toHaveClass('is-on')
+        // A tap on a chip chooses it.
+        await user.click(pairs.getByText('All succeed / at least 1 fails'))
+        expect(all).toBeChecked()
+        expect(all.closest('label')).toHaveClass('is-on')
+        // The arrow keys move the choice, as in any radio group.
+        await user.keyboard('{ArrowRight}')
+        expect(pairs.getByRole('radio', { name: 'A single hero: succeeds / fails' })).toBeChecked()
+        await user.keyboard('{ArrowLeft}')
+        expect(all).toBeChecked()
+        expect(all).toHaveFocus()
     })
 
     it('runs a full party test: chances, draws, the outcome, and the end as one undo step', async () => {

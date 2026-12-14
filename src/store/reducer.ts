@@ -278,6 +278,8 @@ export type Action =
       }
     /** An effect that defeats an enemy at once. */
     | { type: 'enemy/defeat'; campaignId: string; combatId: string; enemyId: string }
+    /** An enemy that is not in this combat after all: it leaves the combat, not defeated. */
+    | { type: 'enemy/remove'; campaignId: string; combatId: string; enemyId: string }
     /**
      * An enemy attack in resolution (R p.27): the defending hero, the card of the enemy attack
      * deck (recorded, or drawn at random outside the reducer) and the defense of the hero. The
@@ -720,6 +722,33 @@ const withEnemy = (
     const combats = campaign.combats.map((item) => (item === combat ? changed : item))
     if (!owner) return { ...campaign, combats }
     const entry: UndoEntry = { ...snapshot(owner, kind, newId()), combats: campaign.combats }
+    return { ...campaign, combats, undo: trimUndo([...campaign.undo, entry]) }
+}
+
+/**
+ * Takes a standing enemy out of a combat: it is not defeated and does not go back to the map. A
+ * combat whose last enemy goes has no enemy in the app. One undo step, as for an attack.
+ */
+const withoutEnemy = (campaign: Campaign, combatId: string, enemyId: string): Campaign => {
+    const combat = campaign.combats.find((item) => item.id === combatId)
+    const view = combat
+        ? enemyViewsOf(campaign, combat).find((item) => item.enemy.id === enemyId)
+        : undefined
+    if (!combat || !view || view.defeated) return campaign
+    const { enemies: _enemies, ...rest } = combat
+    const left = enemiesOf(combat).filter((enemy) => enemy.id !== enemyId)
+    const changed: Combat = left.length > 0 ? { ...rest, enemies: left } : rest
+    const combats = campaign.combats.map((item) => (item === combat ? changed : item))
+    const inIt = (id: string) => combat.heroes.some((item) => item.characterId === id)
+    const owner =
+        campaign.characters.find(
+            (character) => character.id === campaign.activeCharacterId && inIt(character.id)
+        ) ?? campaign.characters.find((character) => inIt(character.id))
+    if (!owner) return { ...campaign, combats }
+    const entry: UndoEntry = {
+        ...snapshot(owner, 'enemy-remove', newId()),
+        combats: campaign.combats
+    }
     return { ...campaign, combats, undo: trimUndo([...campaign.undo, entry]) }
 }
 
@@ -2031,6 +2060,10 @@ export const reducer = (state: AppData, action: Action): AppData => {
         case 'enemy/defeat':
             return updateCampaign(state, action.campaignId, (campaign) =>
                 withEnemy(campaign, 'enemy-defeat', action.combatId, action.enemyId, defeatEnemy)
+            )
+        case 'enemy/remove':
+            return updateCampaign(state, action.campaignId, (campaign) =>
+                withoutEnemy(campaign, action.combatId, action.enemyId)
             )
         case 'enemy/draw-card':
             return updateCampaign(state, action.campaignId, (campaign) =>

@@ -51,8 +51,7 @@ const stopAgainstDraugr = async (user: User) => {
     await user.click(screen.getByRole('button', { name: 'Start combat' }))
     const picker = within(screen.getByRole('region', { name: 'Start combat' }))
     await user.selectOptions(picker.getByLabelText('Feat cards of Lydana'), 'draw')
-    await user.clear(picker.getByLabelText('Number of Draugr'))
-    await user.type(picker.getByLabelText('Number of Draugr'), '1')
+    await user.click(picker.getByRole('button', { name: 'One more Draugr' }))
     await user.click(picker.getByRole('button', { name: 'Start the combat' }))
     await user.click(planning().getByRole('button', { name: 'Stop drawing' }))
 }

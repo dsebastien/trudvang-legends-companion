@@ -14,10 +14,7 @@ import { AppContext } from '../store/app-context'
 import type { Campaign, FeatCardId } from '../types'
 import EnemyAttack from './enemy-attack'
 import { EnemyTags } from './enemy-kinds-panel'
-
-/** The whole number the players typed as an attack total, or null. */
-const totalOf = (value: string): number | null =>
-    /^\d+$/.test(value.trim()) ? Number(value) : null
+import Stepper from './stepper'
 
 /** "+1", "-2": the attack statuses that the prefills hold. */
 const signed = (value: number): string => (value > 0 ? `+${value}` : String(value))
@@ -103,6 +100,8 @@ type RowProps = {
     prefills: AttackPrefills
     onAttack: (total: number) => void
     onDefeat: () => void
+    /** The enemy is not in this combat after all: it leaves the combat, not defeated. */
+    onRemove: () => void
     /** Gives the focus to the Enemies heading: the row of a defeated enemy has no button. */
     onFallen: () => void
     /** True when the hero of the panel is defeated: out of the combat, with no attack (R p.27). */
@@ -111,22 +110,29 @@ type RowProps = {
     enemyAttack: ReactNode
 }
 
-/** One enemy: its health left, attack and defense, and "Attack" and "Defeat" while it stands. */
+/**
+ * One enemy: its health left, attack and defense, and "Attack" while it stands. "Defeat" and
+ * "Remove" wait in the "More" menu, away from "Attack": each acts at once, undo takes it back.
+ */
 const EnemyRow = ({
     view,
     heroes,
     prefills,
     onAttack,
     onDefeat,
+    onRemove,
     onFallen,
     heroOut,
     enemyAttack
 }: RowProps) => {
     const [typing, setTyping] = useState(false)
-    const [value, setValue] = useState('')
+    // The attack total of the hero: 0 until the players set it.
+    const [total, setTotal] = useState(0)
+    const [more, setMore] = useState(false)
     const [chosenId, setChosenId] = useState<FeatCardId | null>(null)
     const { enemy, kind, label, defeated } = view
     const attackButton = useRef<HTMLButtonElement>(null)
+    const moreButton = useRef<HTMLButtonElement>(null)
     // Set when the form closes or the enemy is defeated: the focus goes back to "Attack", or to
     // the Enemies heading once the enemy has fallen, after the next render.
     const focusBack = useRef(false)
@@ -137,13 +143,13 @@ const EnemyRow = ({
         else attackButton.current?.focus()
     })
     const nameId = `enemy-${enemy.id}`
-    const total = totalOf(value)
-    const damage = total === null ? null : attackDamage(enemy, kind, total, heroes)
+    const moreId = `enemy-more-${enemy.id}`
+    const damage = total === 0 ? null : attackDamage(enemy, kind, total, heroes)
     const abilities = abilityLine(kind)
     const boss = bossLine(kind, heroes)
     const close = () => {
         setTyping(false)
-        setValue('')
+        setTotal(0)
         setChosenId(null)
         focusBack.current = true
     }
@@ -151,6 +157,12 @@ const EnemyRow = ({
         if (event.key !== 'Escape') return
         event.preventDefault()
         close()
+    }
+    const onMoreKey = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        setMore(false)
+        moreButton.current?.focus()
     }
     return (
         <li className={`enemy-row${defeated ? ' is-defeated' : ''}`} aria-labelledby={nameId}>
@@ -181,6 +193,7 @@ const EnemyRow = ({
                             className='button button-secondary button-small'
                             aria-label={`Attack ${label}`}
                             onClick={() => {
+                                setMore(false)
                                 setTyping(true)
                             }}
                         >
@@ -188,17 +201,55 @@ const EnemyRow = ({
                         </button>
                     )}
                     <button
+                        ref={moreButton}
                         type='button'
                         className='button button-quiet button-small'
+                        aria-label={`More for ${label}`}
+                        aria-expanded={more}
+                        aria-controls={more ? moreId : undefined}
+                        onClick={() => {
+                            setMore(!more)
+                        }}
+                    >
+                        More <span aria-hidden='true'>{more ? '▴' : '▾'}</span>
+                    </button>
+                </div>
+            )}
+            {!defeated && !typing && more && (
+                <div
+                    id={moreId}
+                    className='enemy-more'
+                    role='group'
+                    aria-label={`More for ${label}`}
+                    onKeyDown={onMoreKey}
+                >
+                    <button
+                        type='button'
+                        className='button button-secondary button-small'
                         aria-label={`Defeat ${label}`}
                         title='An effect defeats it at once'
+                        // The menu opens on its first choice.
+                        autoFocus
                         onClick={() => {
                             focusBack.current = true
+                            setMore(false)
                             onDefeat()
                         }}
                     >
                         Defeat
                     </button>
+                    <button
+                        type='button'
+                        className='button button-quiet button-small'
+                        aria-label={`Remove ${label}`}
+                        title='It is not in this combat: it leaves it, not defeated'
+                        onClick={onRemove}
+                    >
+                        Remove
+                    </button>
+                    <span className='enemy-attack-note'>
+                        Defeat: an effect defeats it. Remove: it is not in this combat.
+                    </span>
                 </div>
             )}
             {!defeated && typing && (
@@ -208,7 +259,7 @@ const EnemyRow = ({
                     onKeyDown={onFormKey}
                     onSubmit={(event) => {
                         event.preventDefault()
-                        if (damage === null || damage === 0 || total === null) return
+                        if (damage === null || damage === 0) return
                         onAttack(total)
                         close()
                     }}
@@ -219,33 +270,33 @@ const EnemyRow = ({
                             chosenId={chosenId}
                             onChoose={(prefill) => {
                                 setChosenId(prefill.id)
-                                setValue(String(prefill.total))
+                                setTotal(prefill.total)
                             }}
                         />
                     )}
-                    <label className='form-field'>
+                    <div className='form-field'>
                         <span>Attack total</span>
-                        <input
-                            className='text-input'
-                            type='number'
-                            inputMode='numeric'
+                        <Stepper
+                            label='Attack total'
+                            unit='attack total'
+                            value={total}
                             min={0}
-                            value={value}
+                            typeable
                             autoFocus
-                            onChange={(event) => {
-                                setValue(event.target.value)
-                                // A typed total is the players' own: no card filled it.
+                            onChange={(value) => {
+                                setTotal(value)
+                                // A total set by hand is the players' own: no card filled it.
                                 setChosenId(null)
                             }}
                         />
-                    </label>
+                    </div>
                     <p className='enemy-attack-note' role='status'>
                         {damage === null
-                            ? `Type the attack total of the hero. Defense ${kind.defense} comes off.`
+                            ? `Set the attack total of the hero. Defense ${kind.defense} comes off.`
                             : damage === 0
                               ? `No damage: the total does not pass defense ${kind.defense}.`
-                              : `${total ?? 0} minus defense ${kind.defense}: ${damage} damage${
-                                    damage < (total ?? 0) - kind.defense
+                              : `${total} minus defense ${kind.defense}: ${damage} damage${
+                                    damage < total - kind.defense
                                         ? `, the rest is lost (${view.healthLeft} health left)`
                                         : ''
                                 }.`}
@@ -293,6 +344,12 @@ type Props = {
 const CombatEnemies = ({ campaign, combatId, characterId, prefills = NO_PREFILLS }: Props) => {
     const [, dispatch] = useContext(AppContext)
     const heading = useRef<HTMLHeadingElement>(null)
+    const focusHeading = useRef(false)
+    useEffect(() => {
+        if (!focusHeading.current) return
+        focusHeading.current = false
+        heading.current?.focus()
+    })
     const combat = campaign.combats.find((item) => item.id === combatId)
     const heroes = heroesInGame(campaign)
     const views = combat ? enemyViewsOf(campaign, combat) : []
@@ -341,6 +398,11 @@ const CombatEnemies = ({ campaign, combatId, characterId, prefills = NO_PREFILLS
                         }}
                         onDefeat={() => {
                             dispatch({ type: 'enemy/defeat', ...ids, enemyId: view.enemy.id })
+                        }}
+                        onRemove={() => {
+                            // The row goes: the focus goes to the Enemies heading.
+                            focusHeading.current = true
+                            dispatch({ type: 'enemy/remove', ...ids, enemyId: view.enemy.id })
                         }}
                         onFallen={() => {
                             heading.current?.focus()

@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { loadAppData } from './store/storage'
+import { stepperNumber, typeNumber } from './test/steppers'
+import { smallControls } from './test/tap-targets'
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -55,17 +57,20 @@ const addKind = async (
 const startCombat = async (user: User, picks: Record<string, number>) => {
     await user.click(screen.getByRole('button', { name: 'Start combat' }))
     const picker = within(screen.getByRole('region', { name: 'Start combat' }))
-    for (const [name, count] of Object.entries(picks)) {
-        const field = picker.getByLabelText(`Number of ${name}`)
-        await user.clear(field)
-        await user.type(field, String(count))
-    }
+    for (const [name, count] of Object.entries(picks))
+        await typeNumber(user, picker, `Number of ${name}`, count)
     await user.click(picker.getByRole('button', { name: 'Start the combat' }))
+}
+
+/** "Defeat" waits in the "More" menu of the enemy. */
+const defeat = async (user: User, label: string) => {
+    await user.click(enemy(label).getByRole('button', { name: `More for ${label}` }))
+    await user.click(enemy(label).getByRole('button', { name: `Defeat ${label}` }))
 }
 
 const attack = async (user: User, label: string, total: number) => {
     await user.click(enemy(label).getByRole('button', { name: `Attack ${label}` }))
-    await user.type(enemy(label).getByLabelText('Attack total'), String(total))
+    await typeNumber(user, enemy(label), 'Attack total', total)
     await user.click(enemy(label).getByRole('button', { name: /^Deal \d+ damage$/ }))
 }
 
@@ -115,16 +120,16 @@ describe('enemies', () => {
 
         // Attack total 6 against defense 2: 4 damage.
         await user.click(enemy('Draugr 1').getByRole('button', { name: 'Attack Draugr 1' }))
-        await user.type(enemy('Draugr 1').getByLabelText('Attack total'), '6')
+        await typeNumber(user, enemy('Draugr 1'), 'Attack total', 6)
         expect(enemy('Draugr 1').getByRole('button', { name: 'Deal 4 damage' })).toBeEnabled()
         await user.click(enemy('Draugr 1').getByRole('button', { name: 'Deal 4 damage' }))
         expect(enemy('Draugr 1').getByText('Health 1/5')).toBeInTheDocument()
 
-        await user.click(enemy('Draugr 2').getByRole('button', { name: 'Defeat Draugr 2' }))
+        await defeat(user, 'Draugr 2')
         expect(enemy('Draugr 2').getByText('Defeated')).toBeInTheDocument()
         await user.click(screen.getByRole('button', { name: /Undo enemy defeat/ }))
         expect(enemy('Draugr 2').getByText('Health 5/5')).toBeInTheDocument()
-        await user.click(enemy('Draugr 2').getByRole('button', { name: 'Defeat Draugr 2' }))
+        await defeat(user, 'Draugr 2')
 
         // 7 against defense 2 is 5, but only 1 health is left: the rest is lost.
         await attack(user, 'Draugr 1', 7)
@@ -157,19 +162,72 @@ describe('enemies', () => {
             enemy('Draugr 1').getByRole('button', { name: 'Attack Draugr 1' })
 
         await user.click(attackButton())
-        expect(enemy('Draugr 1').getByLabelText('Attack total')).toHaveFocus()
+        // The focus goes to the number, not to a number field: no phone keyboard.
+        expect(stepperNumber(enemy('Draugr 1'), 'Attack total')).toHaveFocus()
+        expect(enemy('Draugr 1').queryByRole('spinbutton')).toBeNull()
         await user.click(enemy('Draugr 1').getByRole('button', { name: 'Cancel' }))
         expect(attackButton()).toHaveFocus()
 
         await user.click(attackButton())
         await user.keyboard('{Escape}')
-        expect(enemy('Draugr 1').queryByLabelText('Attack total')).toBeNull()
+        expect(enemy('Draugr 1').queryByRole('group', { name: 'Attack total' })).toBeNull()
         expect(attackButton()).toHaveFocus()
 
         await user.click(attackButton())
-        await user.keyboard('6{Enter}')
+        // Enter on the number opens its field; Enter in the field deals the damage.
+        await user.keyboard('{Enter}6{Enter}')
         expect(enemy('Draugr 1').getByText('Health 1/5')).toBeInTheDocument()
         expect(attackButton()).toHaveFocus()
+    })
+
+    it('sets the attack total with − and +, or by a tap on the number', async () => {
+        const user = await start()
+        await addKind(user, { name: 'Draugr', health: 5, attack: 3, defense: 2 })
+        await startCombat(user, { Draugr: 1 })
+        await user.click(enemy('Draugr').getByRole('button', { name: 'Attack Draugr' }))
+        const total = within(enemy('Draugr').getByRole('group', { name: 'Attack total' }))
+        expect(stepperNumber(total, 'Attack total')).toHaveTextContent('0')
+        expect(total.getByRole('button', { name: 'One less attack total' })).toBeDisabled()
+        expect(enemy('Draugr').getByText(/Set the attack total of the hero/)).toBeVisible()
+        for (let step = 0; step < 4; step++)
+            await user.click(total.getByRole('button', { name: 'One more attack total' }))
+        expect(stepperNumber(total, 'Attack total')).toHaveTextContent('4')
+        expect(enemy('Draugr').getByText('4 minus defense 2: 2 damage.')).toBeVisible()
+        expect(smallControls(enemy('Draugr').getAllByRole('button'))).toEqual([])
+        await typeNumber(user, enemy('Draugr'), 'Attack total', 12)
+        expect(
+            enemy('Draugr').getByText(/12 minus defense 2: 5 damage, the rest is lost/)
+        ).toBeVisible()
+    })
+
+    it('keeps Defeat and Remove in the More menu of an enemy, away from Attack', async () => {
+        const user = await start()
+        await addKind(user, { name: 'Draugr', health: 5, attack: 3, defense: 2 })
+        await startCombat(user, { Draugr: 2 })
+        const more = () => enemy('Draugr 2').getByRole('button', { name: 'More for Draugr 2' })
+        expect(enemy('Draugr 2').queryByRole('button', { name: 'Defeat Draugr 2' })).toBeNull()
+        expect(more()).toHaveAttribute('aria-expanded', 'false')
+        await user.click(more())
+        expect(more()).toHaveAttribute('aria-expanded', 'true')
+        const menu = within(enemy('Draugr 2').getByRole('group', { name: 'More for Draugr 2' }))
+        // Every control of the enemies, the menu included, is a tap target of 44 px at least.
+        expect(smallControls(enemies().getAllByRole('button'))).toEqual([])
+        // The menu opens on its first choice; Escape closes it, back on More.
+        expect(menu.getByRole('button', { name: 'Defeat Draugr 2' })).toHaveFocus()
+        await user.keyboard('{Escape}')
+        expect(enemy('Draugr 2').queryByRole('group', { name: 'More for Draugr 2' })).toBeNull()
+        expect(more()).toHaveFocus()
+
+        // Remove: no confirmation, the enemy leaves the combat, not defeated; undo brings it back.
+        await user.click(more())
+        await user.click(enemy('Draugr 2').getByRole('button', { name: 'Remove Draugr 2' }))
+        expect(enemies().queryByRole('listitem', { name: 'Draugr 2' })).toBeNull()
+        expect(enemies().getByRole('listitem', { name: 'Draugr' })).toBeInTheDocument()
+        expect(enemies().getByText('1 of 1 left')).toBeInTheDocument()
+        expect(enemies().getByRole('heading', { name: /Enemies/ })).toHaveFocus()
+        await user.click(screen.getByRole('button', { name: /Undo enemy removal/ }))
+        expect(enemies().getByText('2 of 2 left')).toBeInTheDocument()
+        expect(enemy('Draugr 2').getByText('Health 5/5')).toBeInTheDocument()
     })
 
     it('gives the focus to the Enemies heading when an enemy falls', async () => {
@@ -178,11 +236,11 @@ describe('enemies', () => {
         await startCombat(user, { Draugr: 2 })
         const heading = () => enemies().getByRole('heading', { name: /Enemies/ })
 
-        await user.click(enemy('Draugr 2').getByRole('button', { name: 'Defeat Draugr 2' }))
+        await defeat(user, 'Draugr 2')
         expect(heading()).toHaveFocus()
 
         await user.click(enemy('Draugr 1').getByRole('button', { name: 'Attack Draugr 1' }))
-        await user.keyboard('9{Enter}')
+        await user.keyboard('{Enter}9{Enter}')
         expect(enemy('Draugr 1').getByText('Defeated')).toBeInTheDocument()
         expect(heading()).toHaveFocus()
     })

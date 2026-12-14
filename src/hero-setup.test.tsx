@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { RuneType } from './enums'
 import { loadAppData } from './store/storage'
+import { smallControls } from './test/tap-targets'
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -185,7 +186,6 @@ describe('hero setup card', () => {
         expect(inCard().getByText('0 runes')).toBeInTheDocument()
         // No rune: nothing to save.
         expect(inCard().getByRole('button', { name: 'Save' })).toBeDisabled()
-        for (const button of inCard().getAllByRole('button'))
-            expect(button).toHaveClass('hero-setup-control')
+        expect(smallControls(inCard().getAllByRole('button'))).toEqual([])
     })
 })

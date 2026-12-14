@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import App from './App'
 import { loadAppData } from './store/storage'
+import { smallControls } from './test/tap-targets'
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -66,6 +67,9 @@ describe('status tokens', () => {
 
         // With a full track, the picker names the token that the next one discards.
         await user.click(within(panel()).getByRole('button', { name: 'Add status' }))
+        // Every control of the panel, the picker and the remove buttons included, is a tap
+        // target of 44 px at least.
+        expect(smallControls(within(panel()).getAllByRole('button'))).toEqual([])
         expect(within(panel()).getByText(/Lose 1 defense leaves the track/)).toBeInTheDocument()
         await user.click(
             within(within(panel()).getByRole('group', { name: 'Add status' })).getByRole('button', {

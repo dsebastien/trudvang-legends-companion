@@ -289,6 +289,7 @@ const UNDO_KINDS: UndoKind[] = [
     'enemy-kind-remove',
     'enemy-damage',
     'enemy-defeat',
+    'enemy-remove',
     'enemy-attack',
     'enemy-card',
     'enemy-map-remove'
