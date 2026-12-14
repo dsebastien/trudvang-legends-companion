@@ -28,9 +28,12 @@ const deckNames = () =>
         .getAllByRole('listitem')
         .map((row) => row.querySelector('.item-name')?.textContent)
 const combatItems = () =>
-    within(screen.getByRole('region', { name: 'Combat planning' })).getByRole('region', {
-        name: 'Items'
-    })
+    within(screen.getByRole('region', { name: /^Combat (planning|resolution)$/ })).getByRole(
+        'region',
+        {
+            name: 'Items'
+        }
+    )
 const savedHero = () => loadAppData().campaigns[0]?.characters[0]
 
 const addTyped = async (user: User, name: string, where: 'Top' | 'Bottom') => {
@@ -116,7 +119,7 @@ describe('Items deck', () => {
             'Not Instant: use it after Start resolution (R p.25).'
         )
 
-        const planning = screen.getByRole('region', { name: 'Combat planning' })
+        const planning = screen.getByRole('region', { name: /^Combat (planning|resolution)$/ })
         await user.click(within(planning).getByRole('button', { name: 'Stop drawing' }))
         await user.click(within(planning).getByRole('button', { name: 'Start resolution' }))
         // The empty Miss track triggers the permanent status: Lydana gains 1 Chronicle point.

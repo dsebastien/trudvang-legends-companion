@@ -2436,6 +2436,19 @@ describe('reducer status tokens', () => {
         })
     })
 
+    it('ignores a stop once the combat is in resolution', () => {
+        const { state, campaign, hero } = setup()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        // A full Miss track ends planning with no stop: resolution starts with stopped unset.
+        let next = reducer(state, { type: 'combat/start', combatId: 'c1', ...ids })
+        next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Dark, Dark] })
+        next = reducer(next, { type: 'combat/draw', ...ids, runes: [Dark, Dark] })
+        next = reducer(next, { type: 'combat/resolve', campaignId: campaign.id, combatId: 'c1' })
+        expect(next.campaigns[0]?.combats[0]?.heroes[0]?.stopped).toBeFalsy()
+        // "Stop drawing" is a planning action: no change and no undo step in resolution.
+        expect(reducer(next, { type: 'combat/stop', ...ids })).toBe(next)
+    })
+
     it('clears every token at the end of an adventure, in its undo step (R p.33)', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }

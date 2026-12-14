@@ -609,7 +609,10 @@ const CombatPanel = ({
     )
 
     return (
-        <section className='rune-panel combat-panel' aria-label='Combat planning'>
+        <section
+            className='rune-panel combat-panel'
+            aria-label={resolving ? 'Combat resolution' : 'Combat planning'}
+        >
             <div className='panel-heading'>
                 <div>
                     <span className='section-kicker'>Combat {party.number}</span>
@@ -658,7 +661,7 @@ const CombatPanel = ({
             <p className='combat-status' role='status'>
                 {resolving
                     ? canPutBack
-                        ? 'The Miss track is full. Tap a rune of the last draw that fits no feat to put it back in the bag.'
+                        ? 'The Miss track is full. Under On feats, tap a rune of the last draw that fits no feat to put it back in the bag.'
                         : null
                     : waiting.length > 0
                       ? 'Place each rune you drew on a free slot it fits. Draw 3 and Stop drawing wait until every rune is placed.'

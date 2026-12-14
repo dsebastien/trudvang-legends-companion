@@ -22,7 +22,8 @@ const start = async () => {
 
 const kindsPanel = () => within(screen.getByRole('region', { name: 'Enemy kinds' }))
 const mapPanel = () => within(screen.getByRole('region', { name: 'Enemies still on the map' }))
-const planning = () => within(screen.getByRole('region', { name: 'Combat planning' }))
+const planning = () =>
+    within(screen.getByRole('region', { name: /^Combat (planning|resolution)$/ }))
 const enemies = () => within(planning().getByRole('region', { name: 'Enemies' }))
 const enemy = (label: string) => within(enemies().getByRole('listitem', { name: label }))
 const onMap = (label: string) => within(mapPanel().getByRole('listitem', { name: label }))

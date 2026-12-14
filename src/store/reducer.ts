@@ -1556,6 +1556,8 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 }
             )
         case 'combat/stop':
+            // "Stop drawing" is a planning action: no more once the combat is in resolution.
+            if (isInResolution(state, action.campaignId, action.characterId)) return state
             return updateCombatWithUndo(
                 state,
                 action.campaignId,

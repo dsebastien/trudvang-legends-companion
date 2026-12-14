@@ -18,7 +18,7 @@ const start = async () => {
     return user
 }
 
-const planning = () => screen.getByRole('region', { name: 'Combat planning' })
+const planning = () => screen.getByRole('region', { name: /^Combat (planning|resolution)$/ })
 const missTrack = () => within(planning()).getByRole('region', { name: 'Miss track' })
 const onFeats = () => within(planning()).getByRole('region', { name: 'On feats' })
 const runesIn = (region: HTMLElement) => within(region).queryAllByRole('img').length
@@ -149,7 +149,9 @@ describe('combat planning', () => {
 
         // Combat over: every rune back in the bag, no more combat, no XP.
         await endCombat(user, 'Combat over')
-        expect(screen.queryByRole('region', { name: 'Combat planning' })).not.toBeInTheDocument()
+        expect(
+            screen.queryByRole('region', { name: /^Combat (planning|resolution)$/ })
+        ).not.toBeInTheDocument()
         expect(inBag()).toBe(15)
         expect(xpShown()).toBe('0 / 3')
         expect(loadAppData().campaigns[0]?.combats).toEqual([])
@@ -159,7 +161,9 @@ describe('combat planning', () => {
         await user.click(screen.getByRole('button', { name: 'Undo Lydana: stop drawing' }))
         await user.click(screen.getByRole('button', { name: 'Undo Lydana: combat draw' }))
         await user.click(screen.getByRole('button', { name: 'Undo Lydana: start of combat' }))
-        expect(screen.queryByRole('region', { name: 'Combat planning' })).not.toBeInTheDocument()
+        expect(
+            screen.queryByRole('region', { name: /^Combat (planning|resolution)$/ })
+        ).not.toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Start combat' })).toBeInTheDocument()
     })
 
@@ -346,7 +350,9 @@ describe('resolution and end of combat', () => {
         expect(within(missTrack()).queryByText(/At resolution/)).toBeNull()
 
         await endCombat(user, 'Enemies defeated')
-        expect(screen.queryByRole('region', { name: 'Combat planning' })).not.toBeInTheDocument()
+        expect(
+            screen.queryByRole('region', { name: /^Combat (planning|resolution)$/ })
+        ).not.toBeInTheDocument()
         expect(inBag()).toBe(15)
         expect(xpShown()).toBe('3 / 3')
         const progress = screen.getByRole('region', { name: 'Experience and feats' })
@@ -405,11 +411,13 @@ describe('resolution and end of combat', () => {
         ).toBeInTheDocument()
 
         // In resolution, the status line shows only while a rune of the last draw can go back to the bag.
-        expect(within(planning()).getByText(/Tap a rune of the last draw/)).toBeInTheDocument()
+        expect(
+            within(planning()).getByText(/Under On feats, tap a rune of the last draw/)
+        ).toBeInTheDocument()
         await user.click(
             within(onFeats()).getByRole('button', { name: 'Put the wind rune back in the bag' })
         )
         expect(within(planning()).queryByText(/The Miss track is full/)).toBeNull()
-        expect(within(planning()).queryByText(/Tap a rune of the last draw/)).toBeNull()
+        expect(within(planning()).queryByText(/tap a rune of the last draw/i)).toBeNull()
     })
 })
