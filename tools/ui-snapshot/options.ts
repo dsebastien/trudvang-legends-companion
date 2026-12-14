@@ -160,18 +160,30 @@ const slug = (text: string): string =>
         .replace(/^-|-$/g, '')
 
 /**
- * `<scenario>-<region>[-<clicks>]-<width>.png`: "app" with no scenario, "page" for the full page,
- * and the controls clicked before the capture, so a shot of an open form keeps its own name.
+ * `<scenario>[-route-<route>]-<region>[-<clicks>]-<width>.png`: "app" with no scenario and no
+ * route, "page" for the full page, the route of --route ("home" for `/`), and the controls
+ * clicked before the capture, so a shot of a route or of an open form keeps its own name.
+ * Only letters, digits and hyphens: safe file names on Windows too.
  */
 export const shotFileName = (
     scenario: string | null,
     target: string | null,
     width: number,
-    clicks: readonly string[] = []
-) =>
-    [scenario ?? 'app', target === null ? 'page' : slug(target), ...clicks.map(slug), width].join(
-        '-'
-    ) + '.png'
+    clicks: readonly string[] = [],
+    route: string | null = null
+) => {
+    const routePart = route === null ? [] : [`route-${slug(route) || 'home'}`]
+    const head = scenario === null && route !== null ? [] : [scenario ?? 'app']
+    return (
+        [
+            ...head,
+            ...routePart,
+            target === null ? 'page' : slug(target),
+            ...clicks.map(slug),
+            width
+        ].join('-') + '.png'
+    )
+}
 
 /** The usual places of Chrome or Edge, in the order to try them. */
 export const chromeCandidates = (
