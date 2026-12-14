@@ -6,6 +6,8 @@ export const MAX_ENEMY_STAT = 99
 export const MAX_ENEMY_KINDS = 50
 /** The most enemies in one combat. */
 export const MAX_ENEMIES_IN_COMBAT = 20
+/** The most enemies still on the map: the newest stay. */
+export const MAX_ENEMIES_ON_MAP = 100
 export const MAX_ENEMY_NAME = 60
 /** The short words of an ability: a reminder, never the card text. */
 export const MAX_ABILITY_TEXT = 40
@@ -50,8 +52,12 @@ export const abilityLine = (kind: Pick<EnemyKind, 'ability1' | 'ability2'>): str
 /** The enemies of a combat: none in a combat with no enemy, or saved before enemies. */
 export const enemiesOf = (combat: Combat): Enemy[] => combat.enemies ?? []
 
-/** True when an enemy of a combat is of this kind: the kind cannot be removed then. */
-export const isEnemyKindInUse = (combats: Combat[], kindId: string): boolean =>
+/**
+ * True when an enemy of a combat, or an enemy still on the map, is of this kind: the kind cannot
+ * be removed then.
+ */
+export const isEnemyKindInUse = (combats: Combat[], kindId: string, onMap: Enemy[] = []): boolean =>
+    onMap.some((enemy) => enemy.kindId === kindId) ||
     combats.some((combat) => enemiesOf(combat).some((enemy) => enemy.kindId === kindId))
 
 /** A kind and the number of its enemies in the region, picked at the start of a combat. */
@@ -237,25 +243,46 @@ export const enemiesLeftIn = (
 /** An enemy that an edit of its kind defeats: its label in its combat and its damage. */
 export type DefeatedByEdit = { label: string; damage: number }
 
+/** The standing enemies of a list that the edited kind defeats, with their label and damage. */
+const defeatedIn = (
+    enemies: Enemy[],
+    kinds: EnemyKind[],
+    edited: EnemyKind,
+    heroes: number,
+    suffix = ''
+): DefeatedByEdit[] =>
+    enemyViews(enemies, kinds, heroes)
+        .filter(
+            (view) =>
+                view.kind.id === edited.id &&
+                !view.defeated &&
+                settleEnemy(view.enemy, edited, heroes) !== view.enemy
+        )
+        .map((view) => ({ label: `${view.label}${suffix}`, damage: view.enemy.damage }))
+
 /**
- * The standing enemies of running combats that the edited kind defeats: its new health is at or
- * below their damage (R p.12). The players see them before they save the edit.
+ * The standing enemies of running combats, and the enemies still on the map, that the edited kind
+ * defeats: its new health is at or below their damage (R p.12). The players see them before they
+ * save the edit.
  */
 export const defeatedByKindEdit = (
-    campaign: Pick<Campaign, 'combats' | 'enemyKinds' | 'characters'>,
+    campaign: Pick<Campaign, 'combats' | 'enemyKinds' | 'characters'> &
+        Partial<Pick<Campaign, 'enemiesOnMap'>>,
     edited: EnemyKind
 ): DefeatedByEdit[] => {
     const heroes = heroesInGame(campaign)
-    return campaign.combats.flatMap((combat) =>
-        enemyViewsOf(campaign, combat)
-            .filter(
-                (view) =>
-                    view.kind.id === edited.id &&
-                    !view.defeated &&
-                    settleEnemy(view.enemy, edited, heroes) !== view.enemy
-            )
-            .map((view) => ({ label: view.label, damage: view.enemy.damage }))
-    )
+    return [
+        ...campaign.combats.flatMap((combat) =>
+            defeatedIn(enemiesOf(combat), campaign.enemyKinds, edited, heroes)
+        ),
+        ...defeatedIn(
+            campaign.enemiesOnMap ?? [],
+            campaign.enemyKinds,
+            edited,
+            heroes,
+            ' on the map'
+        )
+    ]
 }
 
 /**
@@ -301,3 +328,52 @@ export const combatsAfterHeroCount = (
         const kind = kinds.find((item) => item.id === enemy.kindId)
         return kind ? withoutSpentCard(settleEnemy(enemy, kind, heroes), kind, heroes) : enemy
     })
+
+/**
+ * The enemies of a combat that survive it, for the map: the standing ones, with their damage
+ * (R p.27). They have made no attack and hold no drawn card in their next combat (R p.16).
+ */
+export const survivorsOf = (enemies: Enemy[]): Enemy[] =>
+    enemies
+        .filter((enemy) => !enemy.defeated)
+        .map(({ id, kindId, damage }) => ({ id, kindId, damage, defeated: false }))
+
+/** The enemies on the map with the survivors of a combat after them; the newest 100 stay. */
+export const withSurvivors = (onMap: Enemy[], survivors: Enemy[]): Enemy[] =>
+    survivors.length === 0 ? onMap : [...onMap, ...survivors].slice(-MAX_ENEMIES_ON_MAP)
+
+/**
+ * The enemies of a new combat: the enemies on the map that the players picked, with their damage,
+ * in the order of the map, then the new enemies of the picks. The list stops at 20 enemies; the
+ * picked enemies past that stay on the map.
+ */
+export const takeFromMap = (
+    onMap: Enemy[],
+    pickedIds: string[],
+    picks: EnemyPick[],
+    kinds: EnemyKind[],
+    makeId: () => string
+): { enemies: Enemy[]; onMap: Enemy[] } => {
+    const taken = onMap
+        .filter(
+            (enemy) =>
+                pickedIds.includes(enemy.id) && kinds.some((kind) => kind.id === enemy.kindId)
+        )
+        .slice(0, MAX_ENEMIES_IN_COMBAT)
+    const fresh = enemiesFor(picks, kinds, makeId).slice(0, MAX_ENEMIES_IN_COMBAT - taken.length)
+    return {
+        enemies: [...taken, ...fresh],
+        onMap: taken.length === 0 ? onMap : onMap.filter((enemy) => !taken.includes(enemy))
+    }
+}
+
+/**
+ * The enemies on the map after an edit of a kind: an enemy of that kind whose damage reaches the
+ * new health is defeated and leaves the map (R p.12). The same list when the edit defeats nobody.
+ */
+export const mapAfterKindEdit = (onMap: Enemy[], edited: EnemyKind, heroes: number): Enemy[] => {
+    const next = onMap.filter(
+        (enemy) => enemy.kindId !== edited.id || !settleEnemy(enemy, edited, heroes).defeated
+    )
+    return next.length === onMap.length ? onMap : next
+}
