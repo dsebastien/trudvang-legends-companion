@@ -794,11 +794,12 @@ const parseEnemies = (
  * Reads the enemies still on the map: a save from before them has none. Each is read as an enemy
  * of a combat, then a defeated enemy leaves the map, and an enemy keeps no attack count and no
  * drawn card: those belong to a combat. An enemy whose id an enemy of a combat uses (`combats`)
- * gets a new id.
+ * gets a new id. The 100 newest stay.
  */
 const parseEnemiesOnMap = (value: unknown, scale: EnemyScale, combats: Combat[] = []): Enemy[] => {
     const ids = new Set(combats.flatMap((combat) => enemiesOf(combat).map((enemy) => enemy.id)))
-    return survivorsOf(parseEnemies(value, scale, MAX_ENEMIES_ON_MAP, ids))
+    // The newest enemies stay, as when a combat ends (withSurvivors).
+    return survivorsOf(parseEnemies(value, scale, Infinity, ids)).slice(-MAX_ENEMIES_ON_MAP)
 }
 
 /**
