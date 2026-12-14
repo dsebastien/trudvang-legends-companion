@@ -71,7 +71,7 @@ The rules are on printed p.4 of the book. P.3 is the story of the campaign, with
     - He keeps them next to his hero dashboard. A token leaves only when a feat card says so.
     - He holds 6 at most: a gain above 6 is lost.
     - They do not carry over to the next adventure.
-- Johrus, the Demon Hunter, plays in any campaign. Outside Darkwoods, a Demon Hunter counts as a Dimwalker for conditions (DW p.4). Ticket #98: the class is missing from the app. Not modeled: the "counts as" rule, because the app does not read story conditions.
+- Johrus, the Demon Hunter, plays in any campaign. Outside Darkwoods, a Demon Hunter counts as a Dimwalker for conditions (DW p.4). The Demon Hunter is in the class list of the app (#98). Not modeled: the "counts as" rule, because the app does not read story conditions.
 - At the end of the campaign, the components go back to their boxes as in the core box. Darkwoods Story cards start with "DW" (DW p.4). Nothing new for the app.
 
 ## Expansions with no rules online
@@ -84,6 +84,6 @@ The 2019 Kickstarter updates on these 3 boxes show the design intent, not the fi
 
 ## In the app
 
-- The class list holds the Warlock, the Warlord and the Sentinel. The Demon Hunter is missing (#98).
-- The expansion classes show their official icon. They have no starting item (#90) and no class feats (#89) in the app yet.
+- The class list holds the Warlock, the Warlord, the Sentinel and the Demon Hunter.
+- The expansion classes show their official icon (WM p.5, WL p.4, DW p.4). They have no starting item (#90) and no class feats (#89) in the app yet.
 - The app has no Hum token, no guard and no Hex: the players track them at the table until #99, #100 and #102 are done. Its combat hand has no discard yet (#101).
