@@ -11,6 +11,7 @@ import { healthOf, isDefeated, maxHealthOf } from '../../src/domain/health'
 import { itemView } from '../../src/domain/items'
 import { attackPrefills } from '../../src/domain/attack-prefill'
 import { featCardView } from '../../src/domain/feat-deck'
+import { heroResult, partyOutcome } from '../../src/domain/party-test'
 import { parseAppData } from '../../src/store/storage'
 import { encodeShare, shareUrl } from '../../src/store/share'
 import { CharacterName, RuneType } from '../../src/enums'
@@ -65,6 +66,35 @@ describe('UI snapshot scenarios', () => {
         expect(hero?.test).toBeNull()
         expect(campaign.combats).toEqual([])
         expect(hero?.log.map((entry) => entry.kind)).toEqual(['free'])
+    })
+
+    it('party-test-picker: 3 heroes, nothing played', () => {
+        const campaign = onlyCampaign('party-test-picker')
+        expect(campaign.characters.map((hero) => hero.name)).toEqual([
+            'Lydana',
+            'Volgr',
+            'Maelling'
+        ])
+        expect(campaign.partyTests).toEqual([])
+    })
+
+    it('party-test-draws: Lydana failed, Volgr and Maelling still to draw', () => {
+        const campaign = onlyCampaign('party-test-draws')
+        const [test] = campaign.partyTests
+        expect(test).toMatchObject({ test: { type: 'Strength', difficulty: 3 }, outcome: 'any' })
+        expect(test?.heroes).toHaveLength(3)
+        const results = campaign.characters.map((hero) => test && heroResult(hero, test.test))
+        expect(results).toEqual([false, null, null])
+        expect(campaign.activeCharacterId).toBe(campaign.characters[0]?.id)
+    })
+
+    it('party-test-outcome: every hero has drawn, at least 1 hero succeeds', () => {
+        const campaign = onlyCampaign('party-test-outcome')
+        const [test] = campaign.partyTests
+        if (!test) throw new Error('No party test')
+        const results = campaign.characters.map((hero) => heroResult(hero, test.test))
+        expect(results).toEqual([false, true, false])
+        expect(partyOutcome(test.outcome, results)).toBe('success')
     })
 
     it('attack-deck: 4 cards recorded, 8 cards left', () => {
