@@ -34,17 +34,23 @@ const draugr: EnemyKind = {
 
 const fresh = (id = 'e1', kindId = 'draugr'): Enemy => ({ id, kindId, damage: 0, defeated: false })
 
+/** The heroes in the game of these tests: a non-Boss enemy does not depend on them. */
+const HEROES = 2
+
+/** A Boss (R p.17). */
+const giant: EnemyKind = { ...draugr, id: 'giant', name: 'Frost giant', health: 10, boss: true }
+
 describe('enemy attacks left', () => {
     it('gives a non-Boss enemy 1 attack per combat (R p.16)', () => {
         const enemy = fresh()
-        expect(attacksLeft(enemy, draugr)).toBe(1)
+        expect(attacksLeft(enemy, draugr, HEROES)).toBe(1)
         const attacked = recordEnemyAttack(enemy)
         expect(attacked.attacks).toBe(1)
-        expect(attacksLeft(attacked, draugr)).toBe(0)
+        expect(attacksLeft(attacked, draugr, HEROES)).toBe(0)
     })
 
     it('gives a defeated enemy no attack: it left the board (R p.27)', () => {
-        expect(attacksLeft({ ...fresh(), defeated: true }, draugr)).toBe(0)
+        expect(attacksLeft({ ...fresh(), defeated: true }, draugr, HEROES)).toBe(0)
     })
 
     it('counts the attacks left of the enemies of a combat', () => {
@@ -54,7 +60,50 @@ describe('enemy attacks left', () => {
             { ...fresh('e3'), defeated: true },
             fresh('e4')
         ]
-        expect(enemyAttacksLeft(enemyViews(enemies, [draugr]))).toBe(2)
+        expect(enemyAttacksLeft(enemyViews(enemies, [draugr], HEROES), HEROES)).toBe(2)
+    })
+})
+
+describe('the attacks of a Boss (R p.17)', () => {
+    it('attacks once per hero in the game: 3 attacks with 3 heroes', () => {
+        const once = recordEnemyAttack(fresh('g', 'giant'))
+        expect(attacksLeft(fresh('g', 'giant'), giant, 3)).toBe(3)
+        expect(attacksLeft(once, giant, 3)).toBe(2)
+        expect(attacksLeft(recordEnemyAttack(recordEnemyAttack(once)), giant, 3)).toBe(0)
+        // A non-Boss enemy attacks once, whatever the number of heroes.
+        expect(attacksLeft(fresh(), draugr, 3)).toBe(1)
+    })
+
+    it('counts the attacks of a Boss in the attacks left of the combat', () => {
+        const enemies = [fresh('e1'), fresh('g', 'giant')]
+        expect(enemyAttacksLeft(enemyViews(enemies, [draugr, giant], 3), 3)).toBe(4)
+    })
+
+    it('makes its next attack with a new card while it has attacks left', () => {
+        const hero = { ...customCharacter('Ulf'), maxHealth: 9 }
+        const others = [customCharacter('Briya'), customCharacter('Ari')]
+        const once = recordEnemyAttack(fresh('g', 'giant'))
+        const campaign = {
+            combats: [
+                {
+                    id: 'c1',
+                    number: 1,
+                    heroes: [newPlanning(hero.id)],
+                    resolution: [
+                        { characterId: hero.id, zone: 'neutral' as const, heroCardMiss: false }
+                    ],
+                    enemies: [once]
+                }
+            ],
+            enemyKinds: [giant],
+            characters: [hero, ...others],
+            attackDeck: fullAttackDeck()
+        }
+        const attack = { combatId: 'c1', enemyId: 'g', characterId: hero.id, card: 'zero' as const }
+        // 3 heroes in the game, 1 attack made: 2 left.
+        expect(enemyAttackBlock(campaign, attack)).toBeNull()
+        // With 1 hero in the game, the Boss has made its only attack.
+        expect(enemyAttackBlock({ ...campaign, characters: [hero] }, attack)).toBe('no-attack')
     })
 })
 

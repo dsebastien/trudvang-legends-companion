@@ -1,6 +1,13 @@
 import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { AttackPrefill, AttackPrefills } from '../domain/attack-prefill'
-import { abilityLine, attackDamage, enemiesOf, enemyViews, type EnemyView } from '../domain/enemies'
+import {
+    abilityLine,
+    attackDamage,
+    enemiesOf,
+    enemyViews,
+    heroesInGame,
+    type EnemyView
+} from '../domain/enemies'
 import { canDefend, enemyAttacksLeft } from '../domain/enemy-attacks'
 import { isDefeated } from '../domain/health'
 import { AppContext } from '../store/app-context'
@@ -90,6 +97,8 @@ const AttackCards = ({ prefills, chosenId, onChoose }: PrefillProps) => {
 
 type RowProps = {
     view: EnemyView
+    /** The heroes in the game: a Boss scales with them (R p.17). */
+    heroes: number
     /** The attack totals that the active Attack cards of the hero fill. */
     prefills: AttackPrefills
     onAttack: (total: number) => void
@@ -105,6 +114,7 @@ type RowProps = {
 /** One enemy: its health left, attack and defense, and "Attack" and "Defeat" while it stands. */
 const EnemyRow = ({
     view,
+    heroes,
     prefills,
     onAttack,
     onDefeat,
@@ -128,7 +138,7 @@ const EnemyRow = ({
     })
     const nameId = `enemy-${enemy.id}`
     const total = totalOf(value)
-    const damage = total === null ? null : attackDamage(enemy, kind, total)
+    const damage = total === null ? null : attackDamage(enemy, kind, total, heroes)
     const abilities = abilityLine(kind)
     const close = () => {
         setTyping(false)
@@ -282,7 +292,8 @@ const CombatEnemies = ({ campaign, combatId, characterId, prefills = NO_PREFILLS
     const [, dispatch] = useContext(AppContext)
     const heading = useRef<HTMLHeadingElement>(null)
     const combat = campaign.combats.find((item) => item.id === combatId)
-    const views = combat ? enemyViews(enemiesOf(combat), campaign.enemyKinds) : []
+    const heroes = heroesInGame(campaign)
+    const views = combat ? enemyViews(enemiesOf(combat), campaign.enemyKinds, heroes) : []
     if (!combat || views.length === 0) return null
     const left = views.filter((view) => !view.defeated).length
     const ids = { campaignId: campaign.id, combatId }
@@ -292,7 +303,7 @@ const CombatEnemies = ({ campaign, combatId, characterId, prefills = NO_PREFILLS
     // defend.
     const resolution = combat.resolution !== undefined
     const defenders = campaign.characters.filter((character) => canDefend(combat, character))
-    const attacks = enemyAttacksLeft(views)
+    const attacks = enemyAttacksLeft(views, heroes)
     return (
         <section className='combat-enemies' aria-label='Enemies'>
             <h3 ref={heading} tabIndex={-1}>
@@ -315,6 +326,7 @@ const CombatEnemies = ({ campaign, combatId, characterId, prefills = NO_PREFILLS
                     <EnemyRow
                         key={view.enemy.id}
                         view={view}
+                        heroes={heroes}
                         prefills={prefills}
                         onAttack={(total) => {
                             dispatch({

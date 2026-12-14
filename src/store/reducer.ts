@@ -46,6 +46,7 @@ import {
     enemiesOf,
     enemyKindFrom,
     enemyViews,
+    heroesInGame,
     hitEnemy,
     isEnemyKindInUse,
     MAX_ENEMY_KINDS,
@@ -585,7 +586,7 @@ const withEnemy = (
 ): Campaign => {
     const combat = campaign.combats.find((item) => item.id === combatId)
     const view = combat
-        ? enemyViews(enemiesOf(combat), campaign.enemyKinds).find(
+        ? enemyViews(enemiesOf(combat), campaign.enemyKinds, heroesInGame(campaign)).find(
               (item) => item.enemy.id === enemyId
           )
         : undefined
@@ -622,7 +623,7 @@ const withEnemyAttack = (
     const combat = campaign.combats.find((item) => item.id === action.combatId)
     const view =
         combat &&
-        enemyViews(enemiesOf(combat), campaign.enemyKinds).find(
+        enemyViews(enemiesOf(combat), campaign.enemyKinds, heroesInGame(campaign)).find(
             (item) => item.enemy.id === action.enemyId
         )
     const defender = campaign.characters.find((item) => item.id === action.characterId)
@@ -677,7 +678,9 @@ const withDrawnCard = (
 
 /** True when an enemy of the combat still stands: the region is not free. */
 const hasEnemyLeft = (campaign: Campaign, combat: Combat): boolean =>
-    enemyViews(enemiesOf(combat), campaign.enemyKinds).some((view) => !view.defeated)
+    enemyViews(enemiesOf(combat), campaign.enemyKinds, heroesInGame(campaign)).some(
+        (view) => !view.defeated
+    )
 
 /**
  * Replaces the enemy attack deck of a campaign. One undo step keeps the deck before the change:
@@ -1669,7 +1672,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     campaign,
                     'enemy-kind-edit',
                     campaign.enemyKinds.map((item) => (item === current ? edited : item)),
-                    combatsAfterKindEdit(campaign.combats, edited)
+                    combatsAfterKindEdit(campaign.combats, edited, heroesInGame(campaign))
                 )
             })
         case 'enemy-kind/remove':
@@ -1695,7 +1698,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     'enemy-damage',
                     action.combatId,
                     action.enemyId,
-                    (enemy, kind) => hitEnemy(enemy, kind, action.total)
+                    (enemy, kind) => hitEnemy(enemy, kind, action.total, heroesInGame(campaign))
                 )
             })
         case 'enemy/defeat':
