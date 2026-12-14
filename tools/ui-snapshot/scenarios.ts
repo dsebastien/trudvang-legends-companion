@@ -257,8 +257,9 @@ const enemiesCombat = (): Table => {
     const [first, second] = enemiesOfCombat(table)
     if (!first || !second) throw new Error('The combat has no enemies.')
     const ids = { campaignId: table.campaignId, combatId: combatIdOf(table) }
+    const characterId = table.character(Lydana).id
     return table
-        .dispatch({ type: 'enemy/attack', ...ids, enemyId: first.id, total: 6 })
+        .dispatch({ type: 'enemy/attack', ...ids, enemyId: first.id, characterId, total: 6 })
         .dispatch({ type: 'enemy/defeat', ...ids, enemyId: second.id })
 }
 
@@ -849,6 +850,7 @@ export const SCENARIOS: Record<string, Scenario> = {
                     campaignId: table.campaignId,
                     combatId: combatIdOf(table),
                     enemyId,
+                    characterId: table.character(Lydana).id,
                     total
                 })
             hit(first.id, 9)

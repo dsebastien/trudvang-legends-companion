@@ -321,6 +321,7 @@ const CombatEnemies = ({ campaign, combatId, characterId, prefills = NO_PREFILLS
                                 type: 'enemy/attack',
                                 ...ids,
                                 enemyId: view.enemy.id,
+                                characterId,
                                 total
                             })
                         }}

@@ -37,6 +37,7 @@ import {
 } from '../domain/attack-deck'
 import {
     attacksLeft,
+    canAttack,
     canDefend,
     healthLoss,
     isValidDefense,
@@ -232,6 +233,8 @@ export type Action =
           campaignId: string
           combatId: string
           enemyId: string
+          /** The hero who attacks: in the combat, and not defeated (R p.27). */
+          characterId: string
           total: number
       }
     /** An effect that defeats an enemy at once. */
@@ -1647,15 +1650,19 @@ export const reducer = (state: AppData, action: Action): AppData => {
             )
         case 'enemy/attack':
             if (!Number.isInteger(action.total)) return state
-            return updateCampaign(state, action.campaignId, (campaign) =>
-                withEnemy(
+            return updateCampaign(state, action.campaignId, (campaign) => {
+                // A defeated hero, or a hero of another combat, does not attack (R p.27).
+                const combat = campaign.combats.find((item) => item.id === action.combatId)
+                const hero = campaign.characters.find((item) => item.id === action.characterId)
+                if (!combat || !hero || !canAttack(combat, hero)) return campaign
+                return withEnemy(
                     campaign,
                     'enemy-damage',
                     action.combatId,
                     action.enemyId,
                     (enemy, kind) => hitEnemy(enemy, kind, action.total)
                 )
-            )
+            })
         case 'enemy/defeat':
             return updateCampaign(state, action.campaignId, (campaign) =>
                 withEnemy(campaign, 'enemy-defeat', action.combatId, action.enemyId, defeatEnemy)
