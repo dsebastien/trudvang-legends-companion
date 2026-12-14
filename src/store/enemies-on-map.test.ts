@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_CHARACTERS } from '../k'
 import { characterFromTemplate, createCampaign, customCharacter } from '../domain/campaign'
-import type { AppData, Campaign, Enemy, EnemyKind } from '../types'
+import type { AppData, AttackCardKind, Campaign, Enemy, EnemyKind } from '../types'
 import { reducer } from './reducer'
 import { decodeShare, encodeShare, parseShared } from './share'
 import { exportFile, loadAppData, parseImport, saveAppData, STORAGE_KEY } from './storage'
@@ -100,3 +100,226 @@ describe('enemies still on the map in the saved data', () => {
         expect(imported.enemiesOnMap[1]?.id).not.toBe('a')
     })
 })
+
+const undo = (state: AppData, id: string) =>
+    reducer(state, { type: 'campaign/undo', campaignId: id })
+
+const mapOf = (state: AppData) => campaignOf(state).enemiesOnMap
+
+const enemiesIn = (state: AppData, combatId = 'c1'): Enemy[] =>
+    campaignOf(state).combats.find((combat) => combat.id === combatId)?.enemies ?? []
+
+/**
+ * Lydana and Ulf in resolution against 3 Draugr (health 5, defense 2): Draugr 1 took 3 damage
+ * and attacked Lydana, Draugr 2 is defeated, Draugr 3 holds a +1 card drawn in the app.
+ */
+const fought = () => {
+    const campaign = withMap([])
+    const id = campaign.id
+    const [hero, other] = campaign.characters
+    if (!hero || !other) throw new Error('No heroes')
+    let state: AppData = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+    state = reducer(state, {
+        type: 'combat/start',
+        campaignId: id,
+        combatId: 'c1',
+        characterId: hero.id,
+        others: [other.id],
+        enemies: [{ kindId: draugr.id, count: 3 }]
+    })
+    const [first, second, third] = enemiesIn(state)
+    if (!first || !second || !third) throw new Error('No enemies')
+    const ids = { campaignId: id, combatId: 'c1' }
+    state = reducer(state, {
+        type: 'enemy/attack',
+        ...ids,
+        enemyId: first.id,
+        characterId: hero.id,
+        total: 5
+    })
+    state = reducer(state, { type: 'enemy/defeat', ...ids, enemyId: second.id })
+    for (const characterId of [hero.id, other.id])
+        state = reducer(state, { type: 'combat/stop', campaignId: id, characterId })
+    state = reducer(state, { type: 'combat/resolve', ...ids })
+    const card: AttackCardKind = 'zero'
+    state = reducer(state, {
+        type: 'enemy/attack-hero',
+        ...ids,
+        enemyId: first.id,
+        characterId: hero.id,
+        card,
+        defense: 0
+    })
+    state = reducer(state, { type: 'attack-deck/mode', campaignId: id, mode: 'draw' })
+    state = reducer(state, { type: 'enemy/draw-card', ...ids, enemyId: third.id, card: 'plus1' })
+    return { state, id, hero, other, first, third }
+}
+
+const combatOver = (state: AppData, id: string, combatId = 'c1') =>
+    reducer(state, { type: 'combat/end', campaignId: id, combatId, end: 'over' })
+
+describe('enemies still on the map in the reducer', () => {
+    it('"Combat over" moves the survivors to the map with their damage, as one undo step', () => {
+        const { state, id, first, third } = fought()
+        const over = combatOver(state, id)
+        expect(campaignOf(over).combats).toEqual([])
+        // Draugr 1 keeps its 3 damage but not its attack: it attacks again in its next combat.
+        expect(mapOf(over)).toEqual([standing(first.id, 3), standing(third.id, 0)])
+        const undone = undo(over, id)
+        expect(mapOf(undone)).toEqual([])
+        expect(enemiesIn(undone)).toEqual(enemiesIn(state))
+    })
+
+    it('adds the survivors after the enemies already on the map', () => {
+        const { state, id, first, third } = fought()
+        const seeded = {
+            campaigns: state.campaigns.map((campaign) => ({
+                ...campaign,
+                enemiesOnMap: [standing('old', 1)]
+            }))
+        }
+        expect(mapOf(combatOver(seeded, id)).map((enemy) => enemy.id)).toEqual([
+            'old',
+            first.id,
+            third.id
+        ])
+    })
+
+    it('"Enemies defeated" puts no enemy on the map', () => {
+        const { state, id, first, third } = fought()
+        let won = state
+        for (const enemy of [first, third])
+            won = reducer(won, {
+                type: 'enemy/defeat',
+                campaignId: id,
+                combatId: 'c1',
+                enemyId: enemy.id
+            })
+        won = reducer(won, { type: 'combat/end', campaignId: id, combatId: 'c1', end: 'victory' })
+        expect(campaignOf(won).combats).toEqual([])
+        expect(mapOf(won)).toEqual([])
+    })
+
+    it('"Start combat" takes the picked enemies off the map with their damage, and new ones', () => {
+        const { state, id, hero, first, third } = fought()
+        const over = combatOver(state, id)
+        const started = reducer(over, {
+            type: 'combat/start',
+            campaignId: id,
+            combatId: 'c2',
+            characterId: hero.id,
+            fromMap: [first.id],
+            enemies: [{ kindId: draugr.id, count: 1 }]
+        })
+        const enemies = enemiesIn(started, 'c2')
+        expect(enemies.map((enemy) => [enemy.damage, enemy.defeated])).toEqual([
+            [3, false],
+            [0, false]
+        ])
+        expect(enemies[0]?.id).toBe(first.id)
+        expect(mapOf(started)).toEqual([standing(third.id, 0)])
+        // One undo puts the enemy back on the map.
+        const undone = undo(started, id)
+        expect(campaignOf(undone).combats).toEqual([])
+        expect(mapOf(undone)).toEqual(mapOf(over))
+    })
+
+    it('ignores an enemy id that is not on the map', () => {
+        const { state, id, hero } = fought()
+        const over = combatOver(state, id)
+        const started = reducer(over, {
+            type: 'combat/start',
+            campaignId: id,
+            combatId: 'c2',
+            characterId: hero.id,
+            fromMap: ['nope']
+        })
+        expect(enemiesIn(started, 'c2')).toEqual([])
+        expect(mapOf(started)).toBe(mapOf(over))
+    })
+
+    it('removes an enemy from the map as one undo step', () => {
+        const { state, id, first, third } = fought()
+        const over = combatOver(state, id)
+        const removed = reducer(over, {
+            type: 'enemy/remove-from-map',
+            campaignId: id,
+            enemyId: first.id
+        })
+        expect(mapOf(removed)).toEqual([standing(third.id, 0)])
+        expect(campaignOf(removed).undo.at(-1)?.kind).toBe('enemy-map-remove')
+        expect(mapOf(undo(removed, id))).toEqual(mapOf(over))
+        expect(reducer(over, { type: 'enemy/remove-from-map', campaignId: id, enemyId: 'x' })).toBe(
+            over
+        )
+    })
+
+    it('"End adventure" leaves the map as it is', () => {
+        const { state, id } = fought()
+        const over = combatOver(state, id)
+        const ended = reducer(over, { type: 'campaign/end-adventure', campaignId: id })
+        expect(mapOf(ended)).toEqual(mapOf(over))
+    })
+
+    it('keeps a kind that an enemy on the map uses', () => {
+        const { state, id } = fought()
+        const over = combatOver(state, id)
+        expect(
+            kindsAfter(
+                reducer(over, { type: 'enemy-kind/remove', campaignId: id, kindId: draugr.id })
+            )
+        ).toEqual(['Draugr'])
+    })
+
+    it('drops off the map an enemy that a lower health defeats, in the undo step of the edit', () => {
+        const { state, id, third } = fought()
+        const over = combatOver(state, id)
+        const { id: _id, ...stats } = draugr
+        const edited = reducer(over, {
+            type: 'enemy-kind/edit',
+            campaignId: id,
+            kindId: draugr.id,
+            kind: { ...stats, health: 3 }
+        })
+        expect(mapOf(edited)).toEqual([standing(third.id, 0)])
+        expect(mapOf(undo(edited, id))).toEqual(mapOf(over))
+    })
+
+    it('undoes a step of the map after a reload', () => {
+        const { state, id, first } = fought()
+        const over = combatOver(state, id)
+        const removed = reducer(over, {
+            type: 'enemy/remove-from-map',
+            campaignId: id,
+            enemyId: first.id
+        })
+        saveAppData(removed)
+        expect(mapOf(undo(loadAppData(), id))).toEqual(mapOf(over))
+    })
+
+    it('keeps the removal step when the hero that owns it leaves the party', () => {
+        const { state, id, hero, other, first } = fought()
+        const over = combatOver(state, id)
+        const selected = reducer(over, {
+            type: 'character/select',
+            campaignId: id,
+            characterId: other.id
+        })
+        const removed = reducer(selected, {
+            type: 'enemy/remove-from-map',
+            campaignId: id,
+            enemyId: first.id
+        })
+        expect(campaignOf(removed).undo.at(-1)?.characterId).toBe(other.id)
+        const left = reducer(removed, {
+            type: 'character/remove',
+            campaignId: id,
+            characterId: other.id
+        })
+        const undone = undo(left, id)
+        expect(mapOf(undone)).toEqual(mapOf(over))
+        expect(campaignOf(undone).characters.map((item) => item.id)).toEqual([hero.id])
+    })
+})
+
+const kindsAfter = (state: AppData) => campaignOf(state).enemyKinds.map((kind) => kind.name)
