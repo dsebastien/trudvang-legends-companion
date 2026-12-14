@@ -3797,6 +3797,60 @@ kbd {
     list-style: none;
 }
 
+.share-qr-open {
+    display: flex;
+    margin: 0 auto 12px;
+}
+
+/*
+ * The full-screen code: white from edge to edge, over the page, the code as wide as the shorter
+ * side of the screen (its quiet zone is in the SVG). The Close button takes the room left on
+ * the longer side: under the code when the screen stands, beside it when the screen lies.
+ */
+.share-qr-full {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #fff;
+    cursor: pointer;
+    overscroll-behavior: contain;
+}
+
+.share-qr-full-code {
+    display: block;
+    flex: none;
+    width: min(100vw, 100dvh - 64px);
+    height: auto;
+}
+
+/* Dark on white, hover included: the quiet button is made for the dark page. */
+.share-qr-full-close,
+.share-qr-full-close:hover:not(:disabled) {
+    flex: none;
+    border-color: #211b10;
+    background: #fff;
+    color: #211b10;
+}
+
+.share-qr-full-close:focus-visible {
+    outline-color: #211b10;
+}
+
+@media (orientation: landscape) {
+    .share-qr-full {
+        flex-direction: row;
+    }
+
+    .share-qr-full-code {
+        width: min(100vw - 120px, 100dvh);
+    }
+}
+
 .title-row {
     flex-wrap: wrap;
 }
