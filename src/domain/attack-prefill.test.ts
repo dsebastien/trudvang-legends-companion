@@ -19,7 +19,7 @@ import { newPlanning } from './combat'
 import { featCardView, type FeatCardView } from './feat-deck'
 import { emptyProgress } from './progress'
 
-const { Agnarbork, Dora, Hjalmar, Maelling, Mell, Snorri, Tolgjar, Volgr } = CharacterName
+const { Agnarbork, Dora, Hjalmar, Maelling, Mell, Snorri, Tolgjar, Volgr, Waldkarl } = CharacterName
 const { Fire, Wild, Wind } = RuneType
 
 const statuses = (attack: number): StatusTotals => ({
@@ -279,6 +279,30 @@ describe('attackPrefills', () => {
             expect(attackPrefills(withActive(hand, ['hero-3']), hand, statuses(0)).cards).toEqual([
                 {
                     id: 'hero-3',
+                    name,
+                    damageText: `${damage} damage`,
+                    cost: null,
+                    repeatCost: null,
+                    damage,
+                    adjust: false,
+                    hits: 1,
+                    total: damage
+                }
+            ])
+        }
+    })
+
+    it('fills the base damage of Swirl Strike at each level, not its paid damage to the others', () => {
+        const levels: [FeatLevel, string, number][] = [
+            ['I', 'Swirl Strike', 2],
+            ['II', 'Swirl Strike II', 3],
+            ['Legendary', 'Legendary Swirl Strike', 4]
+        ]
+        for (const [level, name, damage] of levels) {
+            const hand = handOf(leveled('hero-2', level), Waldkarl, [['hero-2']])
+            expect(attackPrefills(withActive(hand, ['hero-2']), hand, statuses(0)).cards).toEqual([
+                {
+                    id: 'hero-2',
                     name,
                     damageText: `${damage} damage`,
                     cost: null,

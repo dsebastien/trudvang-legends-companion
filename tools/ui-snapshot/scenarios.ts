@@ -116,8 +116,21 @@ export class Table {
     }
 }
 
-const { Briya, Dora, Hjalmar, Kattly, Lydana, Maelling, Mell, Sigge, Snorri, Ulf, Volgr, Vorkal } =
-    CharacterName
+const {
+    Briya,
+    Dora,
+    Hjalmar,
+    Kattly,
+    Lydana,
+    Maelling,
+    Mell,
+    Sigge,
+    Snorri,
+    Ulf,
+    Volgr,
+    Vorkal,
+    Waldkarl
+} = CharacterName
 const { Dark, Earth, Fire, Water, Wild, Wind } = RuneType
 
 const party = () => new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
@@ -968,6 +981,11 @@ export const SCENARIOS: Record<string, Scenario> = {
         description:
             'A new Hjalmar (Lost Stories, Warrior): max health and bag from his card, no setup card; his hero feats name the Dark runes of his Miss track, Instant and the stop of the draw in their effect lines, next to the Warrior class feats. The panel opens folded: with --click "Experience and feats", the lines show.',
         build: () => new Table('Lost Stories', [hero(Hjalmar)]).state()
+    },
+    'waldkarl-feats': {
+        description:
+            'A new Waldkarl (Lost Stories, Warrior): max health and bag from his card, no setup card; his hero feats next to the Warrior feats. The panel opens folded: with --click "Experience and feats", the effect lines show.',
+        build: () => new Table('Lost Stories', [hero(Waldkarl)]).state()
     },
     'feats-all-levels': {
         description:

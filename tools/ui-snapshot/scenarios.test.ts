@@ -63,6 +63,12 @@ describe('UI snapshot scenarios', () => {
         expect(campaign.combats).toEqual([])
     })
 
+    it('waldkarl-feats: a new Waldkarl, with nothing played yet', () => {
+        const campaign = onlyCampaign('waldkarl-feats')
+        expect(campaign.characters.map((character) => character.name)).toEqual(['Waldkarl'])
+        expect(campaign.combats).toEqual([])
+    })
+
     it('two-heroes: a campaign with two heroes and nothing played yet', () => {
         const campaign = onlyCampaign('two-heroes')
         expect(campaign.characters.map((character) => character.name)).toEqual(['Lydana', 'Volgr'])
