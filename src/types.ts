@@ -349,6 +349,11 @@ export type Enemy = {
     damage: number
     /** True when an effect defeated it at once, whatever its damage. */
     defeated: boolean
+    /**
+     * The attacks the enemy made in this combat (R p.16). Absent when it has made none yet (or in
+     * a combat saved before enemy attacks).
+     */
+    attacks?: number
 }
 
 /** The 9 kinds of card of the enemy attack deck (R p.17). */
