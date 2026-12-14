@@ -1,11 +1,13 @@
 import { join } from 'node:path'
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import {
     chromeCandidates,
     chromeFlags,
     findChromeIn,
     parseOptions,
-    shotFileName
+    shotFileName,
+    startScript
 } from './options.ts'
 
 const context = { repoRoot: '/work/tlc', tmpDir: '/tmp' }
@@ -224,5 +226,31 @@ describe('chromeFlags', () => {
     it('gives no flag when CHROME_FLAGS is empty or not set', () => {
         expect(chromeFlags(undefined)).toEqual([])
         expect(chromeFlags('  ')).toEqual([])
+    })
+})
+
+describe('startScript', () => {
+    const run = (origin: string, stored: Record<string, string>) => {
+        const store = new Map(Object.entries(stored))
+        const localStorage = {
+            clear: () => {
+                store.clear()
+            },
+            setItem: (key: string, value: string) => store.set(key, value)
+        }
+        const source = startScript('http://localhost:5173', 'campaign-key', { a: 1 })
+        runInNewContext(source, { location: { origin }, localStorage })
+        return store
+    }
+
+    it('clears the device flags and writes the campaign on the origin of the app', () => {
+        const store = run('http://localhost:5173', { 'app:feats-open': 'true' })
+        expect([...store.keys()]).toEqual(['campaign-key'])
+        expect(store.get('campaign-key')).toBe('{"a":1}')
+    })
+
+    it('leaves the local storage of another origin alone', () => {
+        const store = run('https://example.com', { 'app:feats-open': 'true' })
+        expect([...store.keys()]).toEqual(['app:feats-open'])
     })
 })

@@ -20,7 +20,7 @@ import {
     type SmallTarget,
     type SmallText
 } from './in-page.ts'
-import { HELP, parseOptions, shotFileName, type SnapshotOptions } from './options.ts'
+import { HELP, parseOptions, shotFileName, startScript, type SnapshotOptions } from './options.ts'
 import type * as ScenarioModule from './scenarios.ts'
 
 /** The signals that stop the tool: Ctrl+C, a kill, a closed terminal (Ctrl+Break on Windows). */
@@ -415,9 +415,7 @@ const snapshot = async (options: SnapshotOptions) => {
         await page.send('Accessibility.enable')
         if (state && scenarios) {
             // Runs before the app on each load of the app's origin, so the app reads this state.
-            const source = `if (location.origin === ${JSON.stringify(new URL(base).origin)}) {
-                localStorage.setItem(${JSON.stringify(scenarios.STORAGE_KEY)}, ${JSON.stringify(JSON.stringify(state.data))})
-            }`
+            const source = startScript(new URL(base).origin, scenarios.STORAGE_KEY, state.data)
             await page.send('Page.addScriptToEvaluateOnNewDocument', { source })
         }
         const route = options.route ?? state?.route ?? '/'
