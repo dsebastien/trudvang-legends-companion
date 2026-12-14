@@ -584,6 +584,56 @@ describe('a Boss in the reducer (R p.17)', () => {
         expect(enemiesOf(undone)[0]).toMatchObject({ damage: 20, defeated: true })
     })
 
+    it('has no attack left after 2 of 3 when a hero leaves; its drawn card stays revealed', () => {
+        const { state: start, id, hero, other, third } = bossCombat()
+        let state = resolve(start, id, [hero.id, other.id])
+        state = enemyAttack(state, id, hero.id, 'zero', 0)
+        state = enemyAttack(state, id, other.id, 'plus1', 0)
+        state = reducer(state, { type: 'attack-deck/mode', campaignId: id, mode: 'draw' })
+        state = reducer(state, {
+            type: 'enemy/draw-card',
+            campaignId: id,
+            combatId: 'c1',
+            enemyId: enemyId(state),
+            card: 'plus2'
+        })
+        expect(enemiesOf(state)[0]).toMatchObject({ attacks: 2, pending: 'plus2' })
+        // Ari leaves: 2 heroes, 2 attacks, both made. The +2 drawn for a third attack is dropped
+        // from the Boss and stays with the revealed cards: 3 revealed, 9 left in the deck.
+        const after = reducer(state, {
+            type: 'character/remove',
+            campaignId: id,
+            characterId: third.id
+        })
+        expect(enemiesOf(after)[0]).toEqual({
+            id: enemyId(state),
+            kindId: enemiesOf(state)[0]?.kindId,
+            damage: 0,
+            defeated: false,
+            attacks: 2
+        })
+        expect(campaignOf(after).attackDeck.revealed).toEqual(['zero', 'plus1', 'plus2'])
+        expect(enemyAttack(after, id, hero.id, 'plus2', 0)).toBe(after)
+    })
+
+    it('drops on load a card drawn for an attack the Boss no longer makes', () => {
+        const { state } = bossCombat()
+        const campaign = campaignOf(state)
+        const [combat] = campaign.combats
+        const [boss] = enemiesOf(state)
+        if (!combat || !boss) throw new Error('No Boss')
+        // 2 heroes left in the saved campaign: 2 attacks, both made, and a card still on it.
+        const saved = {
+            ...campaign,
+            characters: campaign.characters.slice(0, 2),
+            combats: [{ ...combat, enemies: [{ ...boss, attacks: 2, pending: 'plus1' }] }]
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [saved] }))
+        const loaded = enemiesOf(loadAppData())[0]
+        expect(loaded).toMatchObject({ attacks: 2 })
+        expect(loaded?.pending).toBeUndefined()
+    })
+
     it('keeps its damage above the health of its kind through a save and a load', () => {
         const { state, id, hero } = bossCombat()
         const hit = heroAttack(state, id, hero.id, 14)
