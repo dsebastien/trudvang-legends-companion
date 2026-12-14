@@ -1,5 +1,5 @@
 import type { Campaign, CampaignCharacter, HeroTest, OutcomePair, PartyTest } from '../types'
-import { combatOf } from './combat'
+import { combatOf, partyTestOf } from './combat'
 import { successChance, testResult } from './hero-test'
 
 /** The 4 outcome pairs of a test (R p.21), in the order the picker shows them. */
@@ -77,10 +77,6 @@ export const heroChance = (hero: TestHero, test: HeroTest): number => {
     if (result !== null) return result ? 1 : 0
     return successChance([...hero.bag.inBag, ...hero.bag.drawn], test.type, test.difficulty)
 }
-
-/** The party test a hero takes part in, or undefined. */
-export const partyTestOf = (campaign: Campaign, characterId: string): PartyTest | undefined =>
-    campaign.partyTests.find((test) => test.heroes.includes(characterId))
 
 /** A hero joins a party test when in no combat, no test and no other party test. */
 export const canJoinPartyTest = (campaign: Campaign, character: CampaignCharacter): boolean =>
