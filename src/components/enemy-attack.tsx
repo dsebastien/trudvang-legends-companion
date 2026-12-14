@@ -63,7 +63,14 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
         if (left === 0) onSpent()
         else button.current?.focus()
     })
-    if (left === 0 || defenders.length === 0) return null
+    // A standing enemy that has made its attacks says so; a defeated one shows nothing.
+    if (left === 0)
+        return view.defeated ? null : (
+            <div className='enemy-strike'>
+                <span className='enemy-strike-left'>No attack left</span>
+            </div>
+        )
+    if (defenders.length === 0) return null
 
     const { label, kind } = view
     const deck = campaign.attackDeck
@@ -148,8 +155,15 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
                 close()
             }}
         >
+            <span className='enemy-strike-label' id={`defender-${view.enemy.id}`}>
+                Defending hero
+            </span>
             <fieldset className='item-fieldset'>
-                <div className='item-place' role='radiogroup' aria-label='Defending hero'>
+                <div
+                    className='item-place'
+                    role='radiogroup'
+                    aria-labelledby={`defender-${view.enemy.id}`}
+                >
                     {defenders.map((hero) => (
                         <label key={hero.id} className='title-check'>
                             <input
@@ -166,8 +180,15 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
                     ))}
                 </div>
             </fieldset>
+            <span className='enemy-strike-label' id={`attack-card-${view.enemy.id}`}>
+                Enemy attack card
+            </span>
             {deck.mode === 'record' ? (
-                <div className='feat-choices' role='group' aria-label='Enemy attack card'>
+                <div
+                    className='feat-choices'
+                    role='group'
+                    aria-labelledby={`attack-card-${view.enemy.id}`}
+                >
                     {ATTACK_CARDS.map(({ kind: cardKind, label: cardLabel }) => (
                         <button
                             key={cardKind}
