@@ -148,6 +148,9 @@ const CombatStart = ({ heroes, activeId, enemyKinds, onMap = [], onStart, onCanc
                     </p>
                 ) : (
                     <div className='combat-start-kinds'>
+                        {onMap.length > 0 && (
+                            <span className='combat-start-label'>New enemies, by kind:</span>
+                        )}
                         {enemyKinds.map((kind) => (
                             <label key={kind.id} className='combat-start-kind'>
                                 <input
