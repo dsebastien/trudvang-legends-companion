@@ -471,6 +471,25 @@ describe('UI snapshot scenarios', () => {
         ])
     })
 
+    it('combat-attack-prefill-rune-bonus: Mell, Gust Strike and Crush active, attack +1', () => {
+        const campaign = onlyCampaign('combat-attack-prefill-rune-bonus')
+        const [combat] = campaign.combats
+        const [planning] = combat?.heroes ?? []
+        const mell = campaign.characters[0]
+        if (!combat || !planning || !mell) throw new Error('No combat')
+        const hand = planning.featCards.map((card) =>
+            featCardView(card, mell.progress, mell.template)
+        )
+        expect(
+            attackPrefills(planning, hand, combat.resolution?.[0]?.statuses).cards.map(
+                (prefill) => [prefill.name, prefill.runeBonus?.damage ?? null, prefill.total]
+            )
+        ).toEqual([
+            ['Gust Strike', 2, 5],
+            ['Crush', null, 5]
+        ])
+    })
+
     it('combat-enemy-attacks: Draugr 1 attacked Volgr in resolution, the chief still attacks', () => {
         const campaign = onlyCampaign('combat-enemy-attacks')
         const [combat] = campaign.combats

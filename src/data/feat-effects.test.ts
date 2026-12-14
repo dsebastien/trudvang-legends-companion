@@ -21,9 +21,9 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 12 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 13 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 19 and 21 on issue #89 (and the owner's Level
+ * the batches 1 to 14 on issue #30 and batches 15 to 21 on issue #89 (and the owner's Level
  * I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -162,6 +162,17 @@ const SAMPLE: Record<string, string[]> = {
         '3 damage',
         '1 Chronicle point and 1 positive status token (discarded): +3 damage'
     ],
+    // Mell (batch 20 on #89): Instant, Dark runes out, a defeat in place of a block, a rune bonus.
+    'Legendary Diplomatic': ['Instant', 'Up to 2 Dark runes discarded by each hero'],
+    'Intimidation II': [
+        'Block 3',
+        'Or 2 Chronicle points: the only enemy in the combat is defeated, unless a Boss'
+    ],
+    'Influence': [
+        'Gain 1 Chronicle point',
+        'Or 1 of your status tokens to the discard: 1 token of that type to each other hero'
+    ],
+    'Legendary Gust Strike': ['3 damage', '+2 damage per Wind rune on its slots'],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
     'Defense II': ['Block 3', 'If all damage is blocked: gain 1 Chronicle point and 1 health'],

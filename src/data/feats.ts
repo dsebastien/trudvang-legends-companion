@@ -5,10 +5,10 @@ import type { FeatLevel } from '../types'
  * Feat catalog of Trudvang Legends. Sources: the official rulebook and FAQ, the CMON Kickstarter
  * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
- * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora and Tolgjar
- * (2026-12-14). The catalog holds the name, the type, the rune slots and the values (numbers) of
- * a card at each level, never its text. A null entry is not confirmed by a source: the app shows
- * a placeholder, and players can type the name from their card.
+ * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar
+ * and Mell (2026-12-14). The catalog holds the name, the type, the rune slots and the values
+ * (numbers) of a card at each level, never its text. A null entry is not confirmed by a source: the
+ * app shows a placeholder, and players can type the name from their card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -46,6 +46,18 @@ export type FeatValues = {
      * "1 Chronicle point". An effect line says it too. "Attack" shows it on the prefill.
      */
     repeatCost?: string
+    /**
+     * A damage bonus for each rune of one type on the slots of the card itself: Gust Strike deals
+     * +1 damage per Wind rune on its slots. An effect line says it too. "Attack" counts the runes
+     * on the slots and adds the bonus to the prefill.
+     */
+    runeBonus?: RuneBonus
+}
+
+/** The damage a card adds for each rune of one type on its own slots. */
+export type RuneBonus = {
+    rune: RuneType
+    damage: number
 }
 
 /** A feat card at one level: its name, its type, its rune slots and its values. */
@@ -531,9 +543,28 @@ const perActiveAttack = (gain: string): string => `Per active Attack: ${gain}`
 const punchBonus = (n: number): string =>
     `1 Chronicle point and 1 positive status token (discarded): +${n} damage`
 
+/** The Diplomatic lines: the Instant keyword, then the Dark runes that heroes discard. */
+const diplomatic = (discards: string): readonly string[] => ['Instant', discards]
+
+/** The Intimidation line: in place of the block, a paid defeat of a lone enemy that is no Boss. */
+const LONE_DEFEAT = 'Or 2 Chronicle points: the only enemy in the combat is defeated, unless a Boss'
+
+/** The Influence lines: Chronicle points, or 1 status token shared out to the other heroes. */
+const influence = (points: string): readonly string[] => [
+    `Gain ${points}`,
+    'Or 1 of your status tokens to the discard: 1 token of that type to each other hero'
+]
+
+/** The Gust Strike values: the damage, and a bonus per Wind rune on the slots of the card. */
+const gustStrike = (damage: number, perWind: number): FeatValues => ({
+    damage,
+    runeBonus: { rune: Wind, damage: perWind },
+    effects: [`+${perWind} damage per Wind rune on its slots`]
+})
+
 /**
- * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora and Tolgjar
- * (Lost Stories) come from the photographed cards. The other heroes of the expansions have no
+ * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar and
+ * Mell (Lost Stories) come from the photographed cards. The other heroes of the expansions have no
  * catalog yet, so their feats stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
@@ -1119,6 +1150,55 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     }
                 ],
                 [[Water], [Earth], [Earth, Water]]
+            )
+        ]
+    },
+    [CharacterName.Mell]: {
+        feats: [
+            feat(
+                'Diplomatic',
+                'Skill',
+                [[Earth], [Wind]],
+                [
+                    { effects: diplomatic('1 Dark rune discarded by you and by 1 other hero') },
+                    { effects: diplomatic('1 Dark rune discarded by each hero') },
+                    { effects: diplomatic('Up to 2 Dark runes discarded by each hero') }
+                ],
+                [[Earth], [Wind], [Earth, Wind]]
+            ),
+            feat(
+                'Intimidation',
+                'Block',
+                [[Earth], [Water]],
+                [
+                    { block: 2, effects: [LONE_DEFEAT] },
+                    { block: 3, effects: [LONE_DEFEAT] },
+                    { block: 4, effects: [LONE_DEFEAT] }
+                ]
+            ),
+            feat(
+                'Influence',
+                'Skill',
+                [
+                    [Earth, Water],
+                    [Earth, Water]
+                ],
+                [
+                    { effects: influence('1 Chronicle point') },
+                    { effects: influence('2 Chronicle points') },
+                    { effects: influence('3 Chronicle points') }
+                ]
+            ),
+            // The prefill of "Attack" adds the bonus for the Wind runes on the slots of the card.
+            feat(
+                'Gust Strike',
+                'Attack',
+                [
+                    [Fire, Wind],
+                    [Fire, Wind]
+                ],
+                [gustStrike(2, 1), gustStrike(3, 1), gustStrike(3, 2)],
+                threeDual(Fire, Wind)
             )
         ]
     },

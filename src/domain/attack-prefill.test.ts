@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CLASS_FEATS, HERO_FEATS, type FeatCard } from '../data/feats'
-import { CharacterName } from '../enums'
+import { CharacterName, RuneType } from '../enums'
 import type {
     CampaignCharacter,
     Combat,
@@ -18,7 +18,8 @@ import { newPlanning } from './combat'
 import { featCardView, type FeatCardView } from './feat-deck'
 import { emptyProgress } from './progress'
 
-const { Dora, Maelling, Snorri, Tolgjar, Volgr } = CharacterName
+const { Dora, Maelling, Mell, Snorri, Tolgjar, Volgr } = CharacterName
+const { Fire, Wild, Wind } = RuneType
 
 const statuses = (attack: number): StatusTotals => ({
     health: 0,
@@ -52,6 +53,16 @@ const withActive = (hand: FeatCardView[], active: FeatCardId[]): HeroPlanning =>
         )
 })
 
+/** A planning with the runes given on the slots of 1 card, in slot order. */
+const withRunes = (hand: FeatCardView[], card: FeatCardId, runes: RuneType[]): HeroPlanning => ({
+    ...newPlanning(
+        'hero',
+        'pick',
+        hand.map((view) => view.id)
+    ),
+    onFeats: runes.map((type, slot) => ({ type, group: 1, on: { card, slot } }))
+})
+
 const leveled = (slot: FeatSlot, level: FeatLevel): Progress => {
     const progress = emptyProgress()
     return {
@@ -77,6 +88,7 @@ describe('attackPrefills', () => {
                     damageText: '4 damage',
                     cost: null,
                     repeatCost: null,
+                    runeBonus: null,
                     damage: 4,
                     adjust: false,
                     hits: 1,
@@ -99,6 +111,7 @@ describe('attackPrefills', () => {
                     damageText: '3 damage per health lost, up to 3',
                     cost: null,
                     repeatCost: null,
+                    runeBonus: null,
                     damage: 3,
                     adjust: true,
                     hits: 1,
@@ -120,6 +133,7 @@ describe('attackPrefills', () => {
                 damageText: '6 damage',
                 cost: '2 Chronicle points or 3 Earth runes',
                 repeatCost: null,
+                runeBonus: null,
                 damage: 6,
                 adjust: false,
                 hits: 1,
@@ -158,6 +172,7 @@ describe('attackPrefills', () => {
             damageText: '2 damage, 3 times',
             cost: '2 Chronicle points or 3 Earth runes',
             repeatCost: null,
+            runeBonus: null,
             damage: 2,
             adjust: false,
             hits: 3,
@@ -199,6 +214,7 @@ describe('attackPrefills', () => {
                     damageText: `${damage} damage`,
                     cost: null,
                     repeatCost: '1 Chronicle point',
+                    runeBonus: null,
                     damage,
                     adjust: false,
                     hits: 1,
@@ -281,6 +297,91 @@ describe('attackPrefills', () => {
                 .map((prefill) => prefill.name)
         )
         expect(repeated).toEqual(['Frenzy Strike', 'Frenzy Strike II', 'Legendary Frenzy Strike'])
+    })
+
+    it('adds the bonus of Gust Strike for each Wind rune on its slots: 0, 1 and 2', () => {
+        const hand = handOf(emptyProgress(), Mell, [['hero-3']])
+        const cases: [RuneType[], number][] = [
+            [[Fire, Fire], 0],
+            [[Wind, Fire], 1],
+            [[Wind, Wind], 2]
+        ]
+        for (const [runes, winds] of cases)
+            // Gust Strike deals 2, +1 per Wind rune, and Deal +1 attack triggered.
+            expect(
+                attackPrefills(withRunes(hand, 'hero-3', runes), hand, statuses(1)).cards
+            ).toEqual([
+                {
+                    id: 'hero-3',
+                    name: 'Gust Strike',
+                    damageText: '2 damage',
+                    cost: null,
+                    repeatCost: null,
+                    runeBonus: { rune: Wind, runes: winds, damage: winds },
+                    damage: 2,
+                    adjust: false,
+                    hits: 1,
+                    total: 2 + winds + 1
+                }
+            ])
+    })
+
+    it('adds +2 per Wind rune on Legendary Gust Strike: 3 Wind runes on its 3 slots', () => {
+        const hand = handOf(leveled('hero-3', 'Legendary'), Mell, [['hero-3']])
+        const [gust] = attackPrefills(
+            withRunes(hand, 'hero-3', [Wind, Wind, Wind]),
+            hand,
+            undefined
+        ).cards
+        // 3 damage, +2 for each of the 3 Wind runes: 9.
+        expect(gust).toMatchObject({
+            name: 'Legendary Gust Strike',
+            damage: 3,
+            runeBonus: { rune: Wind, runes: 3, damage: 6 },
+            total: 9
+        })
+        // Gust Strike II keeps +1 per Wind rune: 3 + 2.
+        const two = handOf(leveled('hero-3', 'II'), Mell, [['hero-3']])
+        expect(
+            attackPrefills(withRunes(two, 'hero-3', [Wind, Wind]), two, undefined).cards[0]?.total
+        ).toBe(5)
+    })
+
+    it('counts no Wild rune as a Wind rune for Gust Strike, and no rune of another card', () => {
+        const hand = handOf(emptyProgress(), Mell, [['hero-3'], ['class-0']])
+        // A Wild rune fills a slot of Gust Strike, but it is not a Wind rune (R p.19).
+        const planning: HeroPlanning = {
+            ...withRunes(hand, 'hero-3', [Wild, Wind]),
+            // Crush, active too, holds a Wind rune on its dual slot: it is not on Gust Strike.
+            onFeats: [
+                ...withRunes(hand, 'hero-3', [Wild, Wind]).onFeats,
+                ...withRunes(hand, 'class-0', [Fire, Wind]).onFeats
+            ]
+        }
+        expect(
+            attackPrefills(planning, hand, undefined).cards.map((card) => [card.name, card.total])
+        ).toEqual([
+            ['Gust Strike', 3],
+            ['Crush', 4]
+        ])
+    })
+
+    it('gives a rune bonus to no other card of the catalog', () => {
+        const cards: FeatCard[] = [
+            ...Object.values(HERO_FEATS).flatMap((hero) => hero.feats),
+            ...Object.values(CLASS_FEATS).flatMap((cls) => cls?.feats ?? [])
+        ]
+            .flatMap((feat) => (feat ? [feat.I, feat.II, feat.Legendary] : []))
+            .concat(
+                Object.values(CLASS_FEATS).flatMap((cls) =>
+                    (cls?.ultimates ?? []).filter((card): card is FeatCard => card !== null)
+                )
+            )
+        expect(cards.filter((card) => card.values?.runeBonus).map((card) => card.name)).toEqual([
+            'Gust Strike',
+            'Gust Strike II',
+            'Legendary Gust Strike'
+        ])
     })
 
     it('never fills a total under 0', () => {

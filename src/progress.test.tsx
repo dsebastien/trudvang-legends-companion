@@ -26,6 +26,7 @@ const start = async (
         | 'Iona'
         | 'Dora'
         | 'Tolgjar'
+        | 'Mell'
         | 'Sigge'
         | 'Morkka'
         | { custom: string } = 'Maelling',
@@ -356,6 +357,30 @@ describe('experience and feats', () => {
         expect(slotsOf(punch)).toEqual(['Earth or Fire', 'Earth or Fire'])
         expect(slotsOf(rowOf('Outrage'))).toEqual(['Water', 'Water or Wind'])
         expect(within(rowOf('Mud Wall')).getByText('Vitner Weaver · Block')).toBeInTheDocument()
+    })
+
+    it('shows the hero feats of Mell and the class feats of the Warrior', async () => {
+        await start('Mell')
+        expect(
+            featRows().map(
+                (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+            )
+        ).toEqual([
+            'Diplomatic',
+            'Intimidation',
+            'Influence',
+            'Gust Strike',
+            'Crush',
+            'Crush',
+            'Defense',
+            'Defense'
+        ])
+        const gust = rowOf('Gust Strike')
+        expect(within(gust).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(gust)).toEqual(['Fire or Wind', 'Fire or Wind'])
+        expect(within(rowOf('Intimidation')).getByText('Hero · Block')).toBeInTheDocument()
+        expect(slotsOf(rowOf('Diplomatic'))).toEqual(['Earth', 'Wind'])
+        expect(within(rowOf('Crush')).getByText('Warrior · Attack')).toBeInTheDocument()
     })
 
     it('shows the feats of Volgr and of the Warrior class', async () => {
