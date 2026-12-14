@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 36 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 38 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(36)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(38)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -1103,6 +1103,106 @@ describe('feat catalog data', () => {
                 type: 'Skill',
                 slots: chamberSlots,
                 values: { effects: dream(3, '3 Chronicle points') }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Hjalmar as on the owner photos (batch 24 on #89)', () => {
+        const hjalmar = heroFeats(CharacterName.Hjalmar)
+        expect(hjalmar.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Inner Force', 'Inner Force II', 'Legendary Inner Force'],
+            ['Reaction', 'Reaction II', 'Legendary Reaction'],
+            ['Preparation', 'Preparation II', 'Legendary Preparation'],
+            ['Interruptive Strike', 'Interruptive Strike II', 'Legendary Interruptive Strike']
+        ])
+        const [innerForce, reaction, preparation, interruptive] = hjalmar
+        const earthWater = [Earth, Water]
+        const dark = 'If 3 or more Dark runes on your Miss track'
+        expect(innerForce).toEqual({
+            I: {
+                name: 'Inner Force',
+                type: 'Skill',
+                slots: [earthWater, earthWater],
+                values: { effects: ['Gain 1 Chronicle point', `${dark}: +1 Chronicle point`] }
+            },
+            II: {
+                name: 'Inner Force II',
+                type: 'Skill',
+                slots: [earthWater, earthWater],
+                values: { effects: ['Gain 2 Chronicle points', `${dark}: +1 Chronicle point`] }
+            },
+            Legendary: {
+                name: 'Legendary Inner Force',
+                type: 'Skill',
+                slots: [earthWater, earthWater, earthWater],
+                values: { effects: ['Gain 3 Chronicle points', `${dark}: +2 Chronicle points`] }
+            }
+        })
+        const earthFire = [Earth, Fire]
+        const paid = (damage: number) =>
+            `1 Chronicle point: if 3 or more Dark runes on your Miss track, ${damage} damage`
+        expect(reaction).toEqual({
+            I: {
+                name: 'Reaction',
+                type: 'Block',
+                slots: [earthFire, earthFire],
+                values: { block: 2, effects: [paid(3)] }
+            },
+            II: {
+                name: 'Reaction II',
+                type: 'Block',
+                slots: [earthFire, earthFire],
+                values: { block: 3, effects: [paid(4)] }
+            },
+            Legendary: {
+                name: 'Legendary Reaction',
+                type: 'Block',
+                slots: [earthFire, earthFire, earthFire],
+                values: { block: 4, effects: [paid(5)] }
+            }
+        })
+        const offMiss = ['Instant', '1 rune off your Miss track, discarded']
+        const heal = (n: number) => `If it is Earth or Wind: gain ${n} health`
+        expect(preparation).toEqual({
+            I: {
+                name: 'Preparation',
+                type: 'Skill',
+                slots: [earthWater, earthWater],
+                values: { effects: [...offMiss, heal(1)] }
+            },
+            II: {
+                name: 'Preparation II',
+                type: 'Skill',
+                slots: [earthWater, earthWater],
+                values: { effects: [...offMiss, heal(2)] }
+            },
+            Legendary: {
+                name: 'Legendary Preparation',
+                type: 'Skill',
+                slots: [earthWater, earthWater],
+                values: { effects: [...offMiss, heal(3)] }
+            }
+        })
+        const fireWind = [Fire, Wind]
+        const stop = ['Instant', 'Your rune draw stops']
+        expect(interruptive).toEqual({
+            I: {
+                name: 'Interruptive Strike',
+                type: 'Attack',
+                slots: [fireWind, fireWind],
+                values: { damage: 4, fast: true, effects: stop }
+            },
+            II: {
+                name: 'Interruptive Strike II',
+                type: 'Attack',
+                slots: [fireWind, fireWind],
+                values: { damage: 5, fast: true, effects: stop }
+            },
+            Legendary: {
+                name: 'Legendary Interruptive Strike',
+                type: 'Attack',
+                slots: [fireWind, fireWind],
+                values: { damage: 6, fast: true, effects: stop }
             }
         })
     })

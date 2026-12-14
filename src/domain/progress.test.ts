@@ -327,6 +327,23 @@ describe('progress', () => {
             )
         })
 
+        it('names the Level I feats of Hjalmar and keeps the feats of the Warrior class', () => {
+            const progress = emptyProgress()
+            expect(names(progress, CharacterName.Hjalmar)).toEqual([
+                'Inner Force',
+                'Reaction',
+                'Preparation',
+                'Interruptive Strike',
+                'Crush',
+                'Crush',
+                'Defense',
+                'Defense'
+            ])
+            expect(ultimateCards(progress, CharacterName.Hjalmar).map((card) => card.name)).toEqual(
+                ['Ultimate Charged Strike', 'Ultimate Charged Block']
+            )
+        })
+
         it('gives the type and the rune slots of a Level I feat, dual slots included', () => {
             const progress = emptyProgress()
             const card = (slot: string, template: CharacterName) => {
