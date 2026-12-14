@@ -4,7 +4,7 @@ import type { FeatLevel } from '../types'
 /**
  * Feat catalog of Trudvang Legends. Sources: the official rulebook and FAQ, the CMON Kickstarter
  * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and Kattly,
- * and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes (photographed on 2026-12-12 and 2026-12-13). The catalog holds the name, the type, the
+ * and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes (photographed on 2026-12-12 and 2026-12-13), and of Ivor (2026-12-14). The catalog holds the name, the type, the
  * rune slots and the values (numbers) of a card at each level, never its text. A null entry is not
  * confirmed by a source: the app shows a placeholder, and players can type the name from their card.
  */
@@ -403,9 +403,25 @@ const vitnerFocus = (n: number): readonly string[] => [
     `Or 2 Chronicle points: each of your Attacks +${n} damage`
 ]
 
+/** The "Next Block" line: a block bonus that waits for a later Block card of the hero. */
+const nextBlock = (n: number): string => `Next Block +${n} block`
+
+/** The Quiver Deflect line: the top card of the feat deck goes to the discard pile. */
+const quiverDiscard = (gain: string): string =>
+    `Discard the top card of your feat deck: if it is a Block, gain ${gain}`
+
+/** The Defensive Shot line, the same at every level. */
+const DEFENSE_AS_ATTACK =
+    'Your positive defense tokens count as positive attack tokens for this Attack'
+
+/** The Defensive Stance line: health for a Chronicle point once the Block stops every damage. */
+const stanceHeal = (n: number): string =>
+    `1 Chronicle point: if all damage is blocked, gain ${n} health`
+
 /**
- * The feats of the 6 heroes of the core box come from the photographed cards. The heroes of the
- * expansions have no catalog yet, so their feats stay null and players type them from their cards.
+ * The feats of the 6 heroes of the core box and of Ivor (Lost Stories) come from the photographed
+ * cards. The other heroes of the expansions have no catalog yet, so their feats stay null and
+ * players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Briya]: {
@@ -538,6 +554,68 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { effects: ['You and another hero gain 3 Chronicle points'] }
                 ],
                 [[Water], [Wind], [Water, Wind]]
+            )
+        ]
+    },
+    [CharacterName.Ivor]: {
+        feats: [
+            feat(
+                'Quiver Deflect',
+                'Skill',
+                [[Water], [Fire, Water]],
+                [
+                    { effects: [nextBlock(1), quiverDiscard('1 positive defense token')] },
+                    {
+                        effects: [
+                            nextBlock(1),
+                            quiverDiscard('1 positive defense token and 1 Chronicle point')
+                        ]
+                    },
+                    {
+                        effects: [
+                            nextBlock(2),
+                            quiverDiscard('2 positive defense tokens and 1 Chronicle point')
+                        ]
+                    }
+                ]
+            ),
+            feat(
+                'Defensive Shot',
+                'Attack',
+                [[Fire], [Fire, Wind]],
+                [
+                    { damage: 3, effects: [DEFENSE_AS_ATTACK] },
+                    { damage: 4, effects: [DEFENSE_AS_ATTACK] },
+                    { damage: 6, effects: [DEFENSE_AS_ATTACK] }
+                ],
+                [[Fire], [Fire, Wind], [Fire, Wind]]
+            ),
+            // Misprint: the Legendary card of Barrier is titled "Barrier II" on the owner's copy,
+            // but its 3 slots and its values are above Barrier II. The catalog names it
+            // "Legendary Barrier" (owner's decision, 2026-12-14, #128).
+            feat(
+                'Barrier',
+                'Skill',
+                [
+                    [Earth, Wind],
+                    [Earth, Wind]
+                ],
+                [
+                    { effects: ['Gain 1 Chronicle point', nextBlock(1)] },
+                    { effects: ['Gain 1 Chronicle point', nextBlock(2)] },
+                    { effects: ['Gain 2 Chronicle points', nextBlock(3)] }
+                ],
+                threeDual(Earth, Wind)
+            ),
+            feat(
+                'Defensive Stance',
+                'Block',
+                [[Earth], [Earth, Wind]],
+                [
+                    { block: 2, effects: [stanceHeal(2)] },
+                    { block: 3, effects: [stanceHeal(2)] },
+                    { block: 3, effects: [stanceHeal(3)] }
+                ]
             )
         ]
     },

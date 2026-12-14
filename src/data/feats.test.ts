@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 18 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 20 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(18)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(20)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -136,5 +136,123 @@ describe('feat catalog data', () => {
             'Ultimate Sustain',
             'Ultimate Invigoration'
         ])
+    })
+
+    it('holds the 12 cards of Ivor as on the owner photos (batch 15 on #89)', () => {
+        const ivor = heroFeats(CharacterName.Ivor)
+        expect(ivor.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Quiver Deflect', 'Quiver Deflect II', 'Legendary Quiver Deflect'],
+            ['Defensive Shot', 'Defensive Shot II', 'Legendary Defensive Shot'],
+            ['Barrier', 'Barrier II', 'Legendary Barrier'],
+            ['Defensive Stance', 'Defensive Stance II', 'Legendary Defensive Stance']
+        ])
+        const [quiver, shot, barrier, stance] = ivor
+        const discard = 'Discard the top card of your feat deck: if it is a Block, gain'
+        expect(quiver).toEqual({
+            I: {
+                name: 'Quiver Deflect',
+                type: 'Skill',
+                slots: [[Water], [Fire, Water]],
+                values: {
+                    effects: ['Next Block +1 block', `${discard} 1 positive defense token`]
+                }
+            },
+            II: {
+                name: 'Quiver Deflect II',
+                type: 'Skill',
+                slots: [[Water], [Fire, Water]],
+                values: {
+                    effects: [
+                        'Next Block +1 block',
+                        `${discard} 1 positive defense token and 1 Chronicle point`
+                    ]
+                }
+            },
+            Legendary: {
+                name: 'Legendary Quiver Deflect',
+                type: 'Skill',
+                slots: [[Water], [Fire, Water]],
+                values: {
+                    effects: [
+                        'Next Block +2 block',
+                        `${discard} 2 positive defense tokens and 1 Chronicle point`
+                    ]
+                }
+            }
+        })
+        const tokens =
+            'Your positive defense tokens count as positive attack tokens for this Attack'
+        expect(shot).toEqual({
+            I: {
+                name: 'Defensive Shot',
+                type: 'Attack',
+                slots: [[Fire], [Fire, Wind]],
+                values: { damage: 3, effects: [tokens] }
+            },
+            II: {
+                name: 'Defensive Shot II',
+                type: 'Attack',
+                slots: [[Fire], [Fire, Wind]],
+                values: { damage: 4, effects: [tokens] }
+            },
+            Legendary: {
+                name: 'Legendary Defensive Shot',
+                type: 'Attack',
+                slots: [[Fire], [Fire, Wind], [Fire, Wind]],
+                values: { damage: 6, effects: [tokens] }
+            }
+        })
+        expect(barrier).toEqual({
+            I: {
+                name: 'Barrier',
+                type: 'Skill',
+                slots: [
+                    [Earth, Wind],
+                    [Earth, Wind]
+                ],
+                values: { effects: ['Gain 1 Chronicle point', 'Next Block +1 block'] }
+            },
+            II: {
+                name: 'Barrier II',
+                type: 'Skill',
+                slots: [
+                    [Earth, Wind],
+                    [Earth, Wind]
+                ],
+                values: { effects: ['Gain 1 Chronicle point', 'Next Block +2 block'] }
+            },
+            // The card prints "Barrier II" as its title: 3 slots and higher values make it Legendary.
+            Legendary: {
+                name: 'Legendary Barrier',
+                type: 'Skill',
+                slots: [
+                    [Earth, Wind],
+                    [Earth, Wind],
+                    [Earth, Wind]
+                ],
+                values: { effects: ['Gain 2 Chronicle points', 'Next Block +3 block'] }
+            }
+        })
+        const heal = (n: number) => `1 Chronicle point: if all damage is blocked, gain ${n} health`
+        expect(stance).toEqual({
+            I: {
+                name: 'Defensive Stance',
+                type: 'Block',
+                slots: [[Earth], [Earth, Wind]],
+                values: { block: 2, effects: [heal(2)] }
+            },
+            II: {
+                name: 'Defensive Stance II',
+                type: 'Block',
+                slots: [[Earth], [Earth, Wind]],
+                values: { block: 3, effects: [heal(2)] }
+            },
+            Legendary: {
+                name: 'Legendary Defensive Stance',
+                type: 'Block',
+                slots: [[Earth], [Earth, Wind]],
+                values: { block: 3, effects: [heal(3)] }
+            }
+        })
     })
 })

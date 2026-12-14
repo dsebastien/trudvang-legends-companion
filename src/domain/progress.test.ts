@@ -167,6 +167,24 @@ describe('progress', () => {
             ])
         })
 
+        it('names the Level I feats of Ivor and keeps the feats of the Ranger class', () => {
+            const progress = emptyProgress()
+            expect(names(progress, CharacterName.Ivor)).toEqual([
+                'Quiver Deflect',
+                'Defensive Shot',
+                'Barrier',
+                'Defensive Stance',
+                'Quick Shot',
+                'Quick Shot',
+                'Dodge',
+                'Dodge'
+            ])
+            expect(ultimateCards(progress, CharacterName.Ivor).map((card) => card.name)).toEqual([
+                'Ultimate Multi-Shot',
+                'Ultimate Charged Shot'
+            ])
+        })
+
         it('gives the type and the rune slots of a Level I feat, dual slots included', () => {
             const progress = emptyProgress()
             const card = (slot: string, template: CharacterName) => {

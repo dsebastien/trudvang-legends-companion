@@ -21,9 +21,10 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 6 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 7 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 (and the owner's Level I photos for Crippling Shot), written
+ * the batches 1 to 14 on issue #30 and batch 15 on issue #89 (and the owner's Level I photos for
+ * Crippling Shot), written
  * here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -82,6 +83,17 @@ const SAMPLE: Record<string, string[]> = {
         '1 Chronicle point: 1 discarded feat card to the top of the deck'
     ],
     'Ghost Voices II': ['Gain 1 positive Chronicle token', 'Lose 2 Chronicle points or 2 health'],
+    // Ivor (batch 15 on #89): the effects that wait for a later Block or read the feat deck.
+    'Quiver Deflect II': [
+        'Next Block +1 block',
+        'Discard the top card of your feat deck: if it is a Block, gain 1 positive defense token and 1 Chronicle point'
+    ],
+    'Legendary Defensive Shot': [
+        '6 damage',
+        'Your positive defense tokens count as positive attack tokens for this Attack'
+    ],
+    'Legendary Barrier': ['Gain 2 Chronicle points', 'Next Block +3 block'],
+    'Defensive Stance': ['Block 2', '1 Chronicle point: if all damage is blocked, gain 2 health'],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
     'Defense II': ['Block 3', 'If all damage is blocked: gain 1 Chronicle point and 1 health'],
