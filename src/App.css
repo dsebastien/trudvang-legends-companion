@@ -431,9 +431,11 @@ h2 {
     justify-content: center;
     gap: 7px;
     padding: 0 15px;
-    border: 1px solid transparent;
+    /* A button with no variant class gets the secondary look, never the light grey of the browser. */
+    border: 1px solid var(--color-border-strong);
     border-radius: 10px;
-    color: var(--color-text);
+    background: var(--color-surface-soft);
+    color: var(--color-gold-bright);
     cursor: pointer;
     font-size: 0.76rem;
     font-weight: 650;

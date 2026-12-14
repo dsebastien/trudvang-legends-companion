@@ -9,6 +9,8 @@ export default defineConfig({
     test: {
         environment: 'jsdom',
         setupFiles: ['./src/test/setup.ts'],
+        // Return the text of a CSS file imported with ?raw (the style tests read App.css).
+        css: { include: [/\.css\?raw$/] },
         clearMocks: true,
         restoreMocks: true,
         // The app-level tests click through whole flows: a busy machine can take more than 5 s.
