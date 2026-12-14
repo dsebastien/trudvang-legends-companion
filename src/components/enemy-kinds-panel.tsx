@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import {
     abilityLine,
+    defeatedByKindEdit,
     enemyKindFrom,
     isEnemyKindInUse,
     MAX_ABILITY_TEXT,
@@ -66,6 +67,8 @@ type FormProps = {
     initial: Draft
     onSave: (kind: EnemyKindInput) => void
     onCancel: () => void
+    /** The labels and damage of the enemies that saving these stats defeats (R p.12). */
+    defeats?: ((kind: EnemyKindInput) => { label: string; damage: number }[]) | undefined
 }
 
 const STATS = [
@@ -75,9 +78,10 @@ const STATS = [
 ] as const
 
 /** The form of a new or an edited enemy kind: the stats and short words, never the card text. */
-const KindForm = ({ label, initial, onSave, onCancel }: FormProps) => {
+const KindForm = ({ label, initial, onSave, onCancel, defeats }: FormProps) => {
     const [draft, setDraft] = useState<Draft>(initial)
     const kind = inputOf(draft)
+    const falling = kind && defeats ? defeats(kind) : []
     const set = (changes: Partial<Draft>) => {
         setDraft((current) => ({ ...current, ...changes }))
     }
@@ -170,6 +174,12 @@ const KindForm = ({ label, initial, onSave, onCancel }: FormProps) => {
                     to {MAX_ENEMY_STAT}.
                 </p>
             )}
+            {falling.length > 0 && (
+                <p className='enemy-kind-defeats' role='status'>
+                    Saving defeats{' '}
+                    {falling.map((item) => `${item.label} (${item.damage} damage)`).join(', ')}.
+                </p>
+            )}
             <div className='toolbar'>
                 <button
                     type='submit'
@@ -257,6 +267,9 @@ const EnemyKindsPanel = ({ campaign }: { campaign: Campaign }) => {
                                 <KindForm
                                     label={`Edit ${kind.name}`}
                                     initial={draftOf(kind)}
+                                    defeats={(input) =>
+                                        defeatedByKindEdit(campaign, { id: kind.id, ...input })
+                                    }
                                     onSave={(input) => {
                                         dispatch({
                                             type: 'enemy-kind/edit',
