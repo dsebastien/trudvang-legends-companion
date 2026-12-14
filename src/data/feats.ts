@@ -476,8 +476,9 @@ const vitnerCharge = (points: number): readonly string[] => [
 ]
 
 /**
- * The Discharge line: in place of the damage of the card, a larger damage for every Chronicle
- * point of the hero. A card has 1 damage number, so the prefill of "Attack" fills the free option.
+ * The Discharge line: the second option of the card. In place of the damage of the card, the hero
+ * spends all their Chronicle points, whatever their number, and deals this fixed damage. A card
+ * has 1 damage number, so the prefill of "Attack" fills the free option.
  */
 const discharge = (damage: number): string =>
     `Or all your Chronicle points: ${damage} damage instead`
