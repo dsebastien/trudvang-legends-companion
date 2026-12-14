@@ -6,6 +6,7 @@ import {
     drawAttackCard,
     fullAttackDeck,
     isFullAttackDeck,
+    nextCardOdds,
     revealAttackCard,
     shuffleAttackDeck
 } from './attack-deck'
@@ -134,6 +135,53 @@ describe('the enemy attack deck', () => {
             )
             // plus3 and miss left: the average of the modifiers is +3
             expect(odds.expected).toBe(3)
+        })
+    })
+
+    describe('odds of the next card for the attack form', () => {
+        const both = { ability1: 'Poison', ability2: 'Howl' }
+        const line = (...args: Parameters<typeof nextCardOdds>) =>
+            `Next card: ${nextCardOdds(...args).join(' · ')}`
+
+        it('gives the expected modifier, the Miss and both abilities on a full deck', () => {
+            // 3/11 = +0.27, Miss 1/12, Ability 1 3/12, Ability 2 2/12
+            expect(line(fullAttackDeck(), both)).toBe(
+                'Next card: expected +0.3 · Miss 8% · Ability 1 25% · Ability 2 17%'
+            )
+        })
+
+        it('follows the cards left', () => {
+            const deck = reveal(['minus2Ability2', 'minus1Ability1', 'minus1Ability2', 'zero'])
+            // 8 left: 0 0 +1 +1 +2 +3 = 7/7 = +1, Miss 1/8, Ability 1 2/8, Ability 2 0/8
+            expect(line(deck, both)).toBe(
+                'Next card: expected +1.0 · Miss 13% · Ability 1 25% · Ability 2 0%'
+            )
+        })
+
+        it('writes a negative expected modifier with a minus sign', () => {
+            const deck = reveal(['zero', 'zero', 'zeroAbility1', 'zeroAbility1', 'plus1', 'plus1'])
+            // 6 left: -2 -1 -1 +2 +3 = 1/5 = +0.2
+            expect(line(deck, both)).toMatch(/^Next card: expected \+0\.2 /)
+            const low = reveal(['plus1', 'plus1', 'plus2', 'zero', 'zero'])
+            // 7 left: -2 -1 -1 0 0 +3 = -1/6 = -0.2
+            expect(line(low, both)).toMatch(/^Next card: expected −0\.2 /)
+        })
+
+        it('shows only the abilities the enemy kind has', () => {
+            const deck = fullAttackDeck()
+            expect(line(deck, { ability1: 'Poison', ability2: '' })).toBe(
+                'Next card: expected +0.3 · Miss 8% · Ability 1 25%'
+            )
+            expect(line(deck, { ability1: '', ability2: 'Howl' })).toBe(
+                'Next card: expected +0.3 · Miss 8% · Ability 2 17%'
+            )
+            expect(line(deck, { ability1: '', ability2: '' })).toBe(
+                'Next card: expected +0.3 · Miss 8%'
+            )
+        })
+
+        it('is the same in both deck modes', () => {
+            expect(line(fullAttackDeck('draw'), both)).toBe(line(fullAttackDeck('record'), both))
         })
     })
 })

@@ -1,4 +1,4 @@
-import type { AttackCardKind, AttackDeck, AttackDeckMode } from '../types'
+import type { AttackCardKind, AttackDeck, AttackDeckMode, EnemyKind } from '../types'
 
 export type AttackCard = {
     kind: AttackCardKind
@@ -197,3 +197,31 @@ export const attackOdds = (deck: AttackDeck): AttackOdds => {
 }
 
 export const attackCardLabel = (kind: AttackCardKind): string => cardOf(kind).label
+
+/** "25%": the chance of `count` cards out of `total`, rounded to a whole percent. */
+const percentOf = (count: number, total: number): string =>
+    total === 0 ? '0%' : `${String(Math.round((count / total) * 100))}%`
+
+/** "+0.3", "−0.2" or "0": an average modifier with one decimal. */
+const signedAverage = (value: number): string => {
+    const rounded = Math.round(value * 10) / 10
+    if (rounded === 0) return '0'
+    return rounded > 0 ? `+${rounded.toFixed(1)}` : `−${Math.abs(rounded).toFixed(1)}`
+}
+
+/**
+ * The odds of the next card for the enemy attack form, one part per outcome: "expected +0.3",
+ * "Miss 8%", "Ability 1 25%", "Ability 2 17%". Only the abilities that the enemy kind has show.
+ */
+export const nextCardOdds = (
+    deck: AttackDeck,
+    kind: Pick<EnemyKind, 'ability1' | 'ability2'>
+): string[] => {
+    const odds = attackOdds(deck)
+    return [
+        ...(odds.expected === null ? [] : [`expected ${signedAverage(odds.expected)}`]),
+        `Miss ${percentOf(odds.miss, odds.total)}`,
+        ...(kind.ability1 ? [`Ability 1 ${percentOf(odds.ability1, odds.total)}`] : []),
+        ...(kind.ability2 ? [`Ability 2 ${percentOf(odds.ability2, odds.total)}`] : [])
+    ]
+}
