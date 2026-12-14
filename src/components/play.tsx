@@ -25,7 +25,7 @@ import {
 } from '../domain/combat'
 import { useWakeLock } from './use-wake-lock'
 import { healthOf, isDefeated, MAX_CHRONICLE_POINTS, maxHealthOf } from '../domain/health'
-import type { CampaignCharacter } from '../types'
+import type { CampaignCharacter, Combat, HeroPlanning } from '../types'
 
 export const CampaignNotFound = () => (
     <main className='page-content'>
@@ -43,6 +43,10 @@ export const CampaignNotFound = () => (
         </div>
     </main>
 )
+
+/** Where a hero of a combat stands, for the switcher: planning, stopped, or resolution. */
+const combatStep = (combat: Combat, planning: HeroPlanning): string =>
+    combat.resolution ? 'Resolution' : isPlanningOver(planning) ? 'Stopped' : 'Planning'
 
 /** The short line of the switcher: "Health 7/9 · Chronicle 3/12". */
 const tracksLine = (character: CampaignCharacter): string => {
@@ -133,8 +137,7 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
                             <span
                                 className={`switch-combat ${isPlanningOver(planning) ? 'is-stopped' : 'is-planning'}`}
                             >
-                                Combat {combat.number} ·{' '}
-                                {isPlanningOver(planning) ? 'Stopped' : 'Planning'} · Miss{' '}
+                                Combat {combat.number} · {combatStep(combat, planning)} · Miss{' '}
                                 {missCount(planning)}/{MISS_TRACK_SIZE}
                             </span>
                         )}

@@ -144,7 +144,10 @@ export type CombatFeats = {
 
 type FeatHandProps = {
     feats: CombatFeats
-    /** False once resolution has started: the cards stay as they are. */
+    /**
+     * False once resolution has started: the cards stay as they are, folded to their name, their
+     * note and their effect lines, with no "Discard" and no "Draw 1 more feat".
+     */
     open: boolean
     onPick: (card: FeatCardId) => void
     onMore: () => void
@@ -208,14 +211,14 @@ const FeatHand = ({
                     </button>
                 )}
             </div>
-            {!canDiscard && hand.length > 0 && (
+            {open && !canDiscard && hand.length > 0 && (
                 <p id={reasonId} className='lock-note feat-discard-wait'>
                     Discard waits until every rune you drew is placed.
                 </p>
             )}
             {hand.length === 0 ? (
                 <p className='bag-empty'>
-                    {discarded.length > 0
+                    {discarded.length > 0 || !open
                         ? 'No feat card in hand.'
                         : mode === 'pick'
                           ? 'Tap the feat cards you drew. Draw runes before or after.'
@@ -230,20 +233,23 @@ const FeatHand = ({
                             heroClass={feats.heroClass}
                             slots={slotsOf(view)}
                             note={noteOf(view)}
+                            folded={!open}
                             action={
-                                <button
-                                    type='button'
-                                    className='button button-quiet button-small feat-discard'
-                                    aria-label={`Discard ${names.get(view.id) ?? view.name}`}
-                                    disabled={!canDiscard}
-                                    aria-describedby={canDiscard ? undefined : reasonId}
-                                    title='For an effect that discards a feat: the runes on its slots stay out of the bag until the combat ends'
-                                    onClick={() => {
-                                        onDiscard(view.id)
-                                    }}
-                                >
-                                    Discard
-                                </button>
+                                open && (
+                                    <button
+                                        type='button'
+                                        className='button button-quiet button-small feat-discard'
+                                        aria-label={`Discard ${names.get(view.id) ?? view.name}`}
+                                        disabled={!canDiscard}
+                                        aria-describedby={canDiscard ? undefined : reasonId}
+                                        title='For an effect that discards a feat: the runes on its slots stay out of the bag until the combat ends'
+                                        onClick={() => {
+                                            onDiscard(view.id)
+                                        }}
+                                    >
+                                        Discard
+                                    </button>
+                                )
                             }
                         />
                     ))}
@@ -435,7 +441,10 @@ const PlanningSlots = ({
     )
 }
 
-/** The planning of one hero in a combat: draws of 3, the feats and the Miss track. */
+/**
+ * The combat of one hero. In planning: draws of 3, the feats and the Miss track. In resolution: the
+ * Miss track effects, the enemies, the feat cards folded, the items, then the end of the combat.
+ */
 const CombatPanel = ({
     bag,
     planning,
@@ -543,66 +552,129 @@ const CombatPanel = ({
         moveRune(bag, planning, from, index, hand).planning !== planning
     const name = (rune: PlacedRune) => rune.type.toLowerCase()
     const leftovers = planning.leftovers.length
+    // In resolution, the panel keeps what the table resolves: the planning controls go.
+    const resolving = phase === 'resolution'
+
+    const featHand = (
+        <FeatHand
+            feats={feats}
+            open={!resolving}
+            onPick={onPickFeat}
+            onMore={onMoreFeat}
+            onDiscard={onDiscardFeat}
+            canDiscard={waiting.length === 0}
+            slotsOf={slotsOf}
+            noteOf={noteOf}
+        />
+    )
+    const effects = effect && (
+        <section className={`combat-resolution is-${effect.zone}`} aria-label='Miss track effects'>
+            <h3>Miss track effects</h3>
+            <ul className='resolution-effects'>
+                <li>{RESOLUTION_TEXT[effect.zone]}</li>
+                {statusLines.map((line) => (
+                    <li key={line}>{line}</li>
+                ))}
+                {effect.heroCardMiss && <li>The Miss effect of the hero card triggers</li>}
+            </ul>
+            {moved && (
+                <p className='resolution-hint'>
+                    Health and Chronicle points are already on the tracks.
+                </p>
+            )}
+            {modifiers && (
+                <p className='resolution-hint'>
+                    Attack and defense count for Attacks and Blocks only, not for Personalities,
+                    Companions or Items.
+                </p>
+            )}
+            <details className='resolution-steps-fold'>
+                <summary>Resolution steps (R p.27)</summary>
+                <ol className='resolution-steps' aria-label='Steps of resolution'>
+                    {RESOLUTION_STEPS.map((step) => (
+                        <li key={step}>{step}</li>
+                    ))}
+                </ol>
+                <p className='resolution-hint'>In the order your table needs.</p>
+            </details>
+        </section>
+    )
+    const leftoversLine = leftovers > 0 && (
+        <p className='combat-leftovers'>
+            {leftovers} {leftovers === 1 ? 'rune' : 'runes'} fit nowhere and went back to the bag:{' '}
+            {planning.leftovers.map((type, index) => (
+                <DisplayedRune key={`left-${index}`} type={type} size={20} />
+            ))}
+        </p>
+    )
 
     return (
         <section className='rune-panel combat-panel' aria-label='Combat planning'>
             <div className='panel-heading'>
                 <div>
                     <span className='section-kicker'>Combat {party.number}</span>
-                    <h2>Planning</h2>
+                    <h2>{resolving ? 'Resolution' : 'Planning'}</h2>
                 </div>
-                <span className='panel-count'>
-                    {over
-                        ? 'Planning over'
-                        : `${planning.groups} ${planning.groups === 1 ? 'group' : 'groups'} drawn`}
-                </span>
+                {!resolving && (
+                    <span className='panel-count'>
+                        {over
+                            ? 'Planning over'
+                            : `${planning.groups} ${planning.groups === 1 ? 'group' : 'groups'} drawn`}
+                    </span>
+                )}
             </div>
-            <div className='combat-actions'>
-                <button
-                    type='button'
-                    className='button button-primary'
-                    disabled={!canDrawGroup(bag, planning)}
-                    onClick={onDraw}
-                    title='Shortcut: D'
-                >
-                    <span aria-hidden='true'>✦</span> Draw {DRAW_SIZE}
-                </button>
-                <button
-                    type='button'
-                    className='button button-quiet'
-                    disabled={over || waiting.length > 0}
-                    onClick={onStop}
-                >
-                    Stop drawing
-                </button>
-                {!effect && (
+            {!resolving && (
+                <div className='combat-actions'>
+                    <button
+                        type='button'
+                        className='button button-primary'
+                        disabled={!canDrawGroup(bag, planning)}
+                        onClick={onDraw}
+                        title='Shortcut: D'
+                    >
+                        <span aria-hidden='true'>✦</span> Draw {DRAW_SIZE}
+                    </button>
                     <button
                         type='button'
                         className='button button-quiet'
-                        disabled={!canExhaust}
-                        onClick={onExhaust}
-                        title='Shortcut: E. The hero card flips and the last runes drawn go back to the bag'
+                        disabled={over || waiting.length > 0}
+                        onClick={onStop}
                     >
-                        <span aria-hidden='true'>↶</span> Exhaust hero card
+                        Stop drawing
                     </button>
-                )}
-            </div>
+                    {!effect && (
+                        <button
+                            type='button'
+                            className='button button-quiet'
+                            disabled={!canExhaust}
+                            onClick={onExhaust}
+                            title='Shortcut: E. The hero card flips and the last runes drawn go back to the bag'
+                        >
+                            <span aria-hidden='true'>↶</span> Exhaust hero card
+                        </button>
+                    )}
+                </div>
+            )}
             <p className='combat-status' role='status'>
-                {waiting.length > 0
-                    ? 'Place each rune you drew on a free slot it fits. Draw 3 and Stop drawing wait until every rune is placed.'
-                    : planning.stopped
-                      ? 'You stopped drawing. Planning is over.'
-                      : misses >= MISS_TRACK_SIZE
-                        ? canPutBack
-                            ? 'The Miss track is full. Planning is over. Tap a rune of the last draw that fits no feat to put it back in the bag.'
-                            : 'The Miss track is full. Planning is over.'
-                        : bag.inBag.length === 0
-                          ? 'The bag is empty. Stop drawing to end planning.'
-                          : kind === 'known'
-                            ? 'A Dark rune, or a rune that fits no free slot of your feats, goes to the Miss track by itself.'
-                            : kind === 'mixed'
-                              ? 'A Dark rune goes to the Miss track by itself. A rune that fits no free slot goes on a feat with no slot data: tap it to move it to the Miss track and back.'
-                              : 'A Dark rune goes to the Miss track by itself. Tap any other rune to move it to the Miss track and back.'}
+                {resolving
+                    ? canPutBack
+                        ? 'The Miss track is full. Tap a rune of the last draw that fits no feat to put it back in the bag.'
+                        : null
+                    : waiting.length > 0
+                      ? 'Place each rune you drew on a free slot it fits. Draw 3 and Stop drawing wait until every rune is placed.'
+                      : planning.stopped
+                        ? 'You stopped drawing. Planning is over.'
+                        : misses >= MISS_TRACK_SIZE
+                          ? canPutBack
+                              ? 'The Miss track is full. Planning is over. Tap a rune of the last draw that fits no feat to put it back in the bag.'
+                              : 'The Miss track is full. Planning is over.'
+                          : bag.inBag.length === 0
+                            ? 'The bag is empty. Stop drawing to end planning.'
+                            : kind === 'known'
+                              ? 'A Dark rune, or a rune that fits no free slot of your feats, goes to the Miss track by itself.'
+                              : kind === 'mixed'
+                                ? 'A Dark rune goes to the Miss track by itself. A rune that fits no free slot goes on a feat with no slot data: tap it to move it to the Miss track and back.'
+                                : 'A Dark rune goes to the Miss track by itself. Tap any other rune to move it to the Miss track and back.'}
             </p>
             {out && (
                 <p className='combat-out' role='status'>
@@ -640,15 +712,9 @@ const CombatPanel = ({
                     </button>
                 </div>
             )}
-            {leftovers > 0 && (
-                <p className='combat-leftovers'>
-                    {leftovers} {leftovers === 1 ? 'rune' : 'runes'} fit nowhere and went back to
-                    the bag:{' '}
-                    {planning.leftovers.map((type, index) => (
-                        <DisplayedRune key={`left-${index}`} type={type} size={20} />
-                    ))}
-                </p>
-            )}
+            {!resolving && leftoversLine}
+            {resolving && effects}
+            {resolving && enemies}
             {waiting.length > 0 && (
                 <div className='runes-to-place' role='group' aria-label='Runes to place'>
                     <p>Tap a rune, then a free slot it fits on your feat cards.</p>
@@ -686,17 +752,9 @@ const CombatPanel = ({
                     )}
                 </div>
             )}
-            <FeatHand
-                feats={feats}
-                open={phase !== 'resolution'}
-                onPick={onPickFeat}
-                onMore={onMoreFeat}
-                onDiscard={onDiscardFeat}
-                canDiscard={waiting.length === 0}
-                slotsOf={slotsOf}
-                noteOf={noteOf}
-            />
+            {featHand}
             {items}
+            {resolving && leftoversLine}
             {!over && (
                 <div className='combat-odds' aria-label='Combat odds'>
                     <div>
@@ -712,96 +770,67 @@ const CombatPanel = ({
                     )}
                 </div>
             )}
-            {effect && (
-                <section className={`combat-resolution is-${effect.zone}`} aria-label='Resolution'>
-                    <h3>Resolution</h3>
-                    <ul className='resolution-effects'>
-                        <li>{RESOLUTION_TEXT[effect.zone]}</li>
-                        {statusLines.map((line) => (
-                            <li key={line}>{line}</li>
-                        ))}
-                        {effect.heroCardMiss && <li>The Miss effect of the hero card triggers</li>}
-                    </ul>
-                    {moved && (
-                        <p className='resolution-hint'>
-                            Health and Chronicle points are already on the tracks.
-                        </p>
-                    )}
-                    {modifiers && (
-                        <p className='resolution-hint'>
-                            Attack and defense count for Attacks and Blocks only, not for
-                            Personalities, Companions or Items.
-                        </p>
-                    )}
-                    <p className='resolution-hint'>
-                        Steps of resolution (R p.27), in the order your table needs:
-                    </p>
-                    <ol className='resolution-steps' aria-label='Steps of resolution'>
-                        {RESOLUTION_STEPS.map((step) => (
-                            <li key={step}>{step}</li>
-                        ))}
-                    </ol>
-                    <p className='resolution-hint'>Then end the combat.</p>
-                </section>
-            )}
             <div className='combat-areas'>
-                <section className='combat-area' aria-label='On feats'>
-                    <h3>
-                        On feats{' '}
-                        <span className='combat-area-count'>{planning.onFeats.length}</span>
-                    </h3>
-                    {looseRunes.length === 0 ? (
-                        <p className='bag-empty'>
-                            {kind === 'none'
-                                ? 'Draw runes to fill your feats.'
-                                : 'The runes on rune slots show on the feat cards.'}
-                        </p>
-                    ) : (
-                        <div className='combat-rune-grid'>
-                            {looseRunes.map(({ rune, index }) => {
-                                const back = canSendBack(planning, rune)
-                                // A rune with a free slot it fits: a tap chooses it, as a rune to
-                                // place. Otherwise a tap moves it to the Miss track.
-                                // A rune on a card that lost its slot data stays where it is.
-                                const toSlot = !back && !rune.on && hasSlotTarget(index)
-                                return (
-                                    <TableRune
-                                        key={`feat-${index}`}
-                                        rune={rune}
-                                        recent={recent(rune)}
-                                        chosen={toSlot ? isChosenLoose(index) : undefined}
-                                        moveLabel={
-                                            back
-                                                ? `Put the ${name(rune)} rune back in the bag`
-                                                : toSlot
-                                                  ? `Choose the ${name(rune)} rune to place it on a slot`
-                                                  : canMove('feats', index)
-                                                    ? `Move the ${name(rune)} rune to the Miss track`
-                                                    : null
-                                        }
-                                        onMove={() => {
-                                            if (back) onSendBack(index)
-                                            else if (toSlot) setChosen({ from: 'feats', index })
-                                            else onMove('feats', index)
-                                        }}
-                                    />
-                                )
-                            })}
-                        </div>
-                    )}
-                    {chosenLoose && canMove('feats', chosenLoose.index) && (
-                        <button
-                            type='button'
-                            className='button button-quiet button-small loose-to-miss'
-                            onClick={() => {
-                                setChosen(null)
-                                onMove('feats', chosenLoose.index)
-                            }}
-                        >
-                            Move the {name(chosenLoose.rune)} rune to the Miss track
-                        </button>
-                    )}
-                </section>
+                {/* In resolution the feat cards fold: "On feats" shows the runes with no slot only. */}
+                {(!resolving || looseRunes.length > 0) && (
+                    <section className='combat-area' aria-label='On feats'>
+                        <h3>
+                            On feats{' '}
+                            <span className='combat-area-count'>{planning.onFeats.length}</span>
+                        </h3>
+                        {looseRunes.length === 0 ? (
+                            <p className='bag-empty'>
+                                {kind === 'none'
+                                    ? 'Draw runes to fill your feats.'
+                                    : 'The runes on rune slots show on the feat cards.'}
+                            </p>
+                        ) : (
+                            <div className='combat-rune-grid'>
+                                {looseRunes.map(({ rune, index }) => {
+                                    const back = canSendBack(planning, rune)
+                                    // A rune with a free slot it fits: a tap chooses it, as a rune to
+                                    // place. Otherwise a tap moves it to the Miss track.
+                                    // A rune on a card that lost its slot data stays where it is.
+                                    const toSlot = !back && !rune.on && hasSlotTarget(index)
+                                    return (
+                                        <TableRune
+                                            key={`feat-${index}`}
+                                            rune={rune}
+                                            recent={recent(rune)}
+                                            chosen={toSlot ? isChosenLoose(index) : undefined}
+                                            moveLabel={
+                                                back
+                                                    ? `Put the ${name(rune)} rune back in the bag`
+                                                    : toSlot
+                                                      ? `Choose the ${name(rune)} rune to place it on a slot`
+                                                      : canMove('feats', index)
+                                                        ? `Move the ${name(rune)} rune to the Miss track`
+                                                        : null
+                                            }
+                                            onMove={() => {
+                                                if (back) onSendBack(index)
+                                                else if (toSlot) setChosen({ from: 'feats', index })
+                                                else onMove('feats', index)
+                                            }}
+                                        />
+                                    )
+                                })}
+                            </div>
+                        )}
+                        {chosenLoose && canMove('feats', chosenLoose.index) && (
+                            <button
+                                type='button'
+                                className='button button-quiet button-small loose-to-miss'
+                                onClick={() => {
+                                    setChosen(null)
+                                    onMove('feats', chosenLoose.index)
+                                }}
+                            >
+                                Move the {name(chosenLoose.rune)} rune to the Miss track
+                            </button>
+                        )}
+                    </section>
+                )}
                 <section className={`combat-area miss-track is-${zone}`} aria-label='Miss track'>
                     <h3>
                         Miss track{' '}
@@ -839,7 +868,7 @@ const CombatPanel = ({
                     )}
                 </section>
             </div>
-            {enemies}
+            {!resolving && enemies}
             {enemiesLeft === 0 && !confirming && (
                 <p className='combat-free' role='status'>
                     Every enemy is defeated: the region is free. End the combat with Enemies

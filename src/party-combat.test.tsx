@@ -25,7 +25,7 @@ const switcher = () => screen.getByRole('navigation', { name: 'Characters' })
 const chip = (name: string) => within(switcher()).getByRole('button', { name: new RegExp(name) })
 const planning = () => screen.getByRole('region', { name: 'Combat planning' })
 const missTrack = () => within(planning()).getByRole('region', { name: 'Miss track' })
-const resolution = () => within(planning()).queryByRole('region', { name: 'Resolution' })
+const resolution = () => within(planning()).queryByRole('region', { name: 'Miss track effects' })
 const picker = () => screen.getByRole('group', { name: 'Heroes in the combat' })
 const xpShown = () =>
     within(screen.getByLabelText('Rune bag status'))

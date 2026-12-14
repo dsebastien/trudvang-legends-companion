@@ -51,7 +51,8 @@ const LEVEL_MARKS = { I: 'I', II: 'II', Legendary: 'L', Ultimate: 'U' } as const
 
 /**
  * A feat card in hand in a combat: its level, its name, where it comes from, its type and its rune
- * slots. A card with no catalog data shows its name only.
+ * slots. A card with no catalog data shows its name only. A folded card shows its level, its name,
+ * its effect lines and its note.
  */
 type FeatLineProps = {
     view: FeatCardView
@@ -62,9 +63,18 @@ type FeatLineProps = {
     note?: ReactNode
     /** A control under the note, such as "Discard" on a card in hand. */
     action?: ReactNode
+    /** True in resolution: the card shows its name, its note and its effect lines only. */
+    folded?: boolean
 }
 
-export const FeatLine = ({ view, heroClass, slots, note, action }: FeatLineProps) => {
+export const FeatLine = ({
+    view,
+    heroClass,
+    slots,
+    note,
+    action,
+    folded = false
+}: FeatLineProps) => {
     const fromHero = view.id !== 'ultimate' && isHeroSlot(view.id)
     const source = view.id === 'ultimate' ? 'Ultimate' : fromHero ? 'Hero' : (heroClass ?? 'Class')
     return (
@@ -75,18 +85,20 @@ export const FeatLine = ({ view, heroClass, slots, note, action }: FeatLineProps
             </span>
             <span className='feat-text'>
                 <span className='feat-name'>{view.name}</span>
-                <span className='feat-source'>
-                    {!fromHero && view.id !== 'ultimate' && (
-                        <ClassIcon heroClass={heroClass} size={12} decorative />
-                    )}
-                    {source}
-                    {view.card && ` · ${view.card.type}`}
-                </span>
+                {!folded && (
+                    <span className='feat-source'>
+                        {!fromHero && view.id !== 'ultimate' && (
+                            <ClassIcon heroClass={heroClass} size={12} decorative />
+                        )}
+                        {source}
+                        {view.card && ` · ${view.card.type}`}
+                    </span>
+                )}
                 <FeatValuesText values={view.card?.values} />
                 {note}
                 {action}
             </span>
-            {slots ?? (view.card && <RuneSlots slots={view.card.slots} />)}
+            {!folded && (slots ?? (view.card && <RuneSlots slots={view.card.slots} />))}
         </li>
     )
 }

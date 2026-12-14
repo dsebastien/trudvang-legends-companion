@@ -26,7 +26,7 @@ const inBag = () =>
     within(screen.getByRole('region', { name: 'In the bag' })).queryAllByRole('img').length
 const odds = (label: string) =>
     within(planning()).getByText(label).closest('div')?.querySelector('strong')?.textContent
-const resolution = () => within(planning()).getByRole('region', { name: 'Resolution' })
+const resolution = () => within(planning()).getByRole('region', { name: 'Miss track effects' })
 const xpShown = () =>
     within(screen.getByLabelText('Rune bag status'))
         .getByText('XP')
@@ -276,7 +276,7 @@ describe('hero card', () => {
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
         await user.click(within(planning()).getByRole('button', { name: 'Stop drawing' }))
         // Alone in the combat and done: resolution waits for the tap, the exhaust is still there.
-        expect(within(planning()).queryByRole('region', { name: 'Resolution' })).toBeNull()
+        expect(within(planning()).queryByRole('region', { name: 'Miss track effects' })).toBeNull()
         expect(exhaustButton()).toBeEnabled()
 
         await startResolution(user)
@@ -288,7 +288,7 @@ describe('hero card', () => {
 
         // Undo takes the start of resolution back; the exhaust opens planning again.
         await user.click(screen.getByRole('button', { name: 'Undo Lydana: start of resolution' }))
-        expect(within(planning()).queryByRole('region', { name: 'Resolution' })).toBeNull()
+        expect(within(planning()).queryByRole('region', { name: 'Miss track effects' })).toBeNull()
         await user.click(exhaustButton())
         expect(within(missTrack()).getByText('3 / 5')).toBeInTheDocument()
         expect(runesIn(onFeats())).toBe(0)
@@ -333,7 +333,7 @@ describe('resolution and end of combat', () => {
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
         random.mockReturnValue(0.99)
         await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
-        expect(within(planning()).queryByRole('region', { name: 'Resolution' })).toBeNull()
+        expect(within(planning()).queryByRole('region', { name: 'Miss track effects' })).toBeNull()
         expect(within(missTrack()).getByText(/At resolution/)).toBeInTheDocument()
 
         await user.click(within(planning()).getByRole('button', { name: 'Stop drawing' }))
@@ -342,7 +342,7 @@ describe('resolution and end of combat', () => {
             within(resolution()).getByText('Positive statuses trigger, the permanent one included')
         ).toBeInTheDocument()
         expect(within(resolution()).queryByText(/Miss effect of the hero card/)).toBeNull()
-        // The Resolution box shows the effect: the Miss track does not repeat it.
+        // The Miss track effects box shows the effect: the Miss track does not repeat it.
         expect(within(missTrack()).queryByText(/At resolution/)).toBeNull()
 
         await endCombat(user, 'Enemies defeated')
@@ -404,12 +404,12 @@ describe('resolution and end of combat', () => {
             within(resolution()).getByText('The Miss effect of the hero card triggers')
         ).toBeInTheDocument()
 
-        // The tap hint shows only while a rune of the last draw can go back to the bag.
+        // In resolution, the status line shows only while a rune of the last draw can go back to the bag.
         expect(within(planning()).getByText(/Tap a rune of the last draw/)).toBeInTheDocument()
         await user.click(
             within(onFeats()).getByRole('button', { name: 'Put the wind rune back in the bag' })
         )
-        expect(within(planning()).getByText(/The Miss track is full/)).toBeInTheDocument()
+        expect(within(planning()).queryByText(/The Miss track is full/)).toBeNull()
         expect(within(planning()).queryByText(/Tap a rune of the last draw/)).toBeNull()
     })
 })
