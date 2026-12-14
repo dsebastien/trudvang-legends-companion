@@ -51,20 +51,26 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
     const [, dispatch] = useContext(AppContext)
     const [open, setOpen] = useState(false)
     const [chosen, setChosen] = useState<string | null>(null)
-    const [card, setCard] = useState<AttackCardKind | null>(null)
+    // The card the players tapped in "Record my cards".
+    const [tapped, setTapped] = useState<AttackCardKind | null>(null)
     const [value, setValue] = useState('0')
     // Why "Resolve the attack" did not apply: the campaign changed while the form was open.
     const [problem, setProblem] = useState<string | null>(null)
     const button = useRef<HTMLButtonElement>(null)
+    const defenseInput = useRef<HTMLInputElement>(null)
     const left = attacksLeft(view.enemy, view.kind)
     // Set when the form closes: the focus goes back to the button, or to the Enemies heading once
-    // the enemy has no attack left, after the next render.
-    const focusBack = useRef(false)
+    // the enemy has no attack left, after the next render. Set to 'defense' after a draw: the
+    // draw button goes, and the focus goes on to the defense.
+    const focusNext = useRef<'back' | 'defense' | null>(null)
     useEffect(() => {
-        if (!focusBack.current) return
-        focusBack.current = false
-        if (left === 0) onSpent()
-        else button.current?.focus()
+        const wanted = focusNext.current
+        focusNext.current = null
+        if (wanted === 'defense') defenseInput.current?.focus()
+        else if (wanted === 'back') {
+            if (left === 0) onSpent()
+            else button.current?.focus()
+        }
     })
     // A standing enemy that has made its attacks says so; a defeated one shows nothing.
     if (left === 0)
@@ -83,13 +89,31 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
         defenders[0]
     if (!defender) return null
     const defense = defenseOf(value)
+    // A card drawn in the app is final: it stays on the enemy until its attack is resolved, through
+    // Cancel, Escape and a reload.
+    const pending = view.enemy.pending ?? null
+    const card = pending ?? (deck.mode === 'record' ? tapped : null)
     const close = () => {
         setOpen(false)
         setChosen(null)
-        setCard(null)
+        setTapped(null)
         setValue('0')
         setProblem(null)
-        focusBack.current = true
+        focusNext.current = 'back'
+    }
+    const draw = () => {
+        // The random draw stays here, outside the reducer: the reducer gets the card drawn.
+        const drawn = drawAttackCard(deck)
+        if (!drawn) return
+        dispatch({
+            type: 'enemy/draw-card',
+            campaignId: campaign.id,
+            combatId,
+            enemyId: view.enemy.id,
+            card: drawn
+        })
+        setProblem(null)
+        focusNext.current = 'defense'
     }
     const onFormKey = (event: KeyboardEvent<HTMLFormElement>) => {
         if (event.key !== 'Escape') return
@@ -113,6 +137,7 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
                 </button>
                 <span className='enemy-strike-left'>
                     {left === 1 ? '1 attack left' : `${left} attacks left`}
+                    {pending && `, card drawn: ${attackCardLabel(pending)}`}
                 </span>
             </div>
         )
@@ -157,13 +182,9 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
                 if (block !== null) {
                     // The deck or the combat changed while the form was open (an undo, a card
                     // recorded in the deck panel): the form stays open and says why.
-                    const drawn = deck.mode === 'draw'
-                    if (block === 'card' && drawn) setCard(null)
                     setProblem(
                         block === 'card'
-                            ? `The deck changed: no ${attackCardLabel(card)} card is left. ${
-                                  drawn ? 'Draw the card again.' : 'Tap the card you revealed.'
-                              }`
+                            ? `The deck changed: no ${attackCardLabel(card)} card is left. Tap the card you revealed.`
                             : block === 'defender'
                               ? `${defender.name} can no longer defend: choose another hero.`
                               : `${label} can no longer attack now.`
@@ -203,7 +224,7 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
             <span className='enemy-strike-label' id={`attack-card-${view.enemy.id}`}>
                 Enemy attack card
             </span>
-            {deck.mode === 'record' ? (
+            {pending ? null : deck.mode === 'record' ? (
                 <div
                     className='feat-choices'
                     role='group'
@@ -217,7 +238,7 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
                             aria-pressed={card === cardKind}
                             disabled={!canReveal(deck, cardKind)}
                             onClick={() => {
-                                setCard(cardKind)
+                                setTapped(cardKind)
                                 setProblem(null)
                             }}
                         >
@@ -226,25 +247,15 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
                     ))}
                 </div>
             ) : (
-                card === null && (
-                    <div className='toolbar'>
-                        <button
-                            type='button'
-                            className='button button-small'
-                            onClick={() => {
-                                // The random draw stays here, outside the reducer.
-                                setCard(drawAttackCard(deck))
-                                setProblem(null)
-                            }}
-                        >
-                            Draw the attack card
-                        </button>
-                    </div>
-                )
+                <div className='toolbar'>
+                    <button type='button' className='button button-small' onClick={draw}>
+                        Draw the attack card
+                    </button>
+                </div>
             )}
             {card !== null && (
                 <p className='enemy-strike-card'>
-                    {deck.mode === 'draw' && <>Drawn: {attackCardLabel(card)}. </>}
+                    {pending && <>Drawn: {attackCardLabel(pending)}. </>}
                     <strong>{total}</strong>
                     {ability && <> · {ability}</>}
                 </p>
@@ -252,6 +263,7 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
             <label className='form-field'>
                 <span>Defense of {defender.name}</span>
                 <input
+                    ref={defenseInput}
                     className='text-input'
                     type='number'
                     inputMode='numeric'
