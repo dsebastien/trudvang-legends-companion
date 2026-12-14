@@ -121,9 +121,14 @@ export const combatOf = (campaign: Campaign, characterId: string): Combat | unde
         combat.heroes.some((planning) => planning.characterId === characterId)
     )
 
-/** True when a hero may start or join a new combat: the hero is in no combat and in no test. */
+/**
+ * True when a hero may start or join a new combat: the hero is in no combat, in no test and in no
+ * party test.
+ */
 export const canJoinCombat = (campaign: Campaign, character: CampaignCharacter): boolean =>
-    !combatOf(campaign, character.id) && !character.test
+    !combatOf(campaign, character.id) &&
+    !character.test &&
+    !campaign.partyTests.some((test) => test.heroes.includes(character.id))
 
 /** The number of a new combat: the lowest number that no running combat holds, from 1. */
 export const nextCombatNumber = (combats: Combat[]): number => {

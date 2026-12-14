@@ -226,6 +226,8 @@ const UNDO_KINDS: UndoKind[] = [
     'test-draw',
     'test-redraw',
     'test-end',
+    'party-test-start',
+    'party-test-end',
     'feat-pick',
     'feat-more',
     'feat-deck-reset',

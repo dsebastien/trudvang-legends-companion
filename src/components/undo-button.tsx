@@ -31,6 +31,8 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'test-draw': 'test draw',
     'test-redraw': 'exhaust and draw again',
     'test-end': 'end of test',
+    'party-test-start': 'start of party test',
+    'party-test-end': 'end of party test',
     'feat-pick': 'feat card tap',
     'feat-more': 'one more feat',
     'feat-deck-reset': 'feat deck reset',
