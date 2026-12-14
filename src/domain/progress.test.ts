@@ -293,6 +293,23 @@ describe('progress', () => {
             ])
         })
 
+        it('names the Level I feats of Mordhan and keeps the feats of the Bard class', () => {
+            const progress = emptyProgress()
+            expect(names(progress, CharacterName.Mordhan)).toEqual([
+                'Command',
+                'Brave Song',
+                'Shuffle',
+                'Bounce',
+                'Strike',
+                'Strike',
+                'Battle Chant',
+                'Battle Chant'
+            ])
+            expect(ultimateCards(progress, CharacterName.Mordhan).map((card) => card.name)).toEqual(
+                ['Ultimate Sonata', 'Ultimate Resting Song']
+            )
+        })
+
         it('gives the type and the rune slots of a Level I feat, dual slots included', () => {
             const progress = emptyProgress()
             const card = (slot: string, template: CharacterName) => {

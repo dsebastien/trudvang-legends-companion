@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 32 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 34 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(32)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(34)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -867,6 +867,121 @@ describe('feat catalog data', () => {
                 type: 'Attack',
                 slots: [fireOrWind, fireOrWind, fireOrWind],
                 values: { damage: 3, runeBonus: { rune: Wind, damage: 2 }, effects: [perWind(2)] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Mordhan as on the owner photos (batch 22 on #89)', () => {
+        const mordhan = heroFeats(CharacterName.Mordhan)
+        expect(mordhan.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Command', 'Command II', 'Legendary Command'],
+            ['Brave Song', 'Brave Song II', 'Legendary Brave Song'],
+            ['Shuffle', 'Shuffle II', 'Legendary Shuffle'],
+            ['Bounce', 'Bounce II', 'Legendary Bounce']
+        ])
+        const [command, braveSong, shuffle, bounce] = mordhan
+        const reorder = (points: string) =>
+            `Any 1 hero gains ${points} and may reorder their status tokens`
+        expect(command).toEqual({
+            I: {
+                name: 'Command',
+                type: 'Skill',
+                slots: [[Earth], [Wind]],
+                values: { effects: [reorder('1 Chronicle point')] }
+            },
+            II: {
+                name: 'Command II',
+                type: 'Skill',
+                slots: [[Earth], [Wind]],
+                values: { effects: [reorder('2 Chronicle points')] }
+            },
+            Legendary: {
+                name: 'Legendary Command',
+                type: 'Skill',
+                slots: [[Earth], [Wind], [Earth, Wind]],
+                values: { effects: [reorder('3 Chronicle points')] }
+            }
+        })
+        const song = (n: number) => `Each Attack of any 1 hero: +${n} damage`
+        const songSlots = [[Wind], [Water, Wind]]
+        expect(braveSong).toEqual({
+            I: {
+                name: 'Brave Song',
+                type: 'Skill',
+                slots: songSlots,
+                values: { effects: [song(1)] }
+            },
+            II: {
+                name: 'Brave Song II',
+                type: 'Skill',
+                slots: songSlots,
+                values: { effects: [song(2)] }
+            },
+            Legendary: {
+                name: 'Legendary Brave Song',
+                type: 'Skill',
+                slots: songSlots,
+                values: { effects: [song(3)] }
+            }
+        })
+        const dual = [Water, Wind]
+        expect(shuffle).toEqual({
+            I: {
+                name: 'Shuffle',
+                type: 'Skill',
+                slots: [dual, dual],
+                values: {
+                    effects: [
+                        'Any 1 hero gains 1 health and may put 1 discarded feat card on top of their feat deck'
+                    ]
+                }
+            },
+            II: {
+                name: 'Shuffle II',
+                type: 'Skill',
+                slots: [dual, dual],
+                values: {
+                    effects: [
+                        'Any 1 hero gains 2 health and may put 1 discarded feat card on top of their feat deck'
+                    ]
+                }
+            },
+            Legendary: {
+                name: 'Legendary Shuffle',
+                type: 'Skill',
+                slots: [dual, dual, dual],
+                values: {
+                    effects: [
+                        'Any 2 heroes each gain 3 health and may put 1 discarded feat card on top of their feat deck'
+                    ]
+                }
+            }
+        })
+        const discardOne = '1 Chronicle point: any 1 hero discards their rightmost status token'
+        const bounceSlots = [[Earth], [Earth, Water]]
+        expect(bounce).toEqual({
+            I: {
+                name: 'Bounce',
+                type: 'Block',
+                slots: bounceSlots,
+                values: { block: 2, effects: [discardOne] }
+            },
+            II: {
+                name: 'Bounce II',
+                type: 'Block',
+                slots: bounceSlots,
+                values: { block: 3, effects: [discardOne] }
+            },
+            Legendary: {
+                name: 'Legendary Bounce',
+                type: 'Block',
+                slots: bounceSlots,
+                values: {
+                    block: 4,
+                    effects: [
+                        '1 Chronicle point: any 2 heroes each discard their rightmost status token'
+                    ]
+                }
             }
         })
     })

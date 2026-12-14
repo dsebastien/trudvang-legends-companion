@@ -227,4 +227,9 @@ describe('max health catalog', () => {
         expect(maxHealthOf(hero({ template: CharacterName.Mell }))).toBe(9)
         expect(maxHealthOf(hero({ template: CharacterName.Mell, maxHealth: 10 }))).toBe(10)
     })
+
+    it('knows the max health of Mordhan from his hero card', () => {
+        expect(maxHealthOf(hero({ template: CharacterName.Mordhan }))).toBe(9)
+        expect(maxHealthOf(hero({ template: CharacterName.Mordhan, maxHealth: 12 }))).toBe(12)
+    })
 })
