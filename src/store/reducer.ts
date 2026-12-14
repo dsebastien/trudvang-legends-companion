@@ -726,8 +726,9 @@ const withEnemy = (
 }
 
 /**
- * Takes a standing enemy out of a combat: it is not defeated and does not go back to the map. A
- * combat whose last enemy goes has no enemy in the app. One undo step, as for an attack.
+ * Takes a standing enemy out of a combat, not defeated. An enemy that "Start combat" took from the
+ * map goes back there with its damage, as the newest enemy; a new enemy just leaves. A combat
+ * whose last enemy goes has no enemy in the app. One undo step, as for an attack.
  */
 const withoutEnemy = (campaign: Campaign, combatId: string, enemyId: string): Campaign => {
     const combat = campaign.combats.find((item) => item.id === combatId)
@@ -739,17 +740,23 @@ const withoutEnemy = (campaign: Campaign, combatId: string, enemyId: string): Ca
     const left = enemiesOf(combat).filter((enemy) => enemy.id !== enemyId)
     const changed: Combat = left.length > 0 ? { ...rest, enemies: left } : rest
     const combats = campaign.combats.map((item) => (item === combat ? changed : item))
+    // Back on the map with its damage, with no attack count and no drawn card (R p.27).
+    const enemiesOnMap = view.enemy.fromMap
+        ? withSurvivors(campaign.enemiesOnMap, survivorsOf([view.enemy]))
+        : campaign.enemiesOnMap
+    const mapChanged = enemiesOnMap !== campaign.enemiesOnMap
     const inIt = (id: string) => combat.heroes.some((item) => item.characterId === id)
     const owner =
         campaign.characters.find(
             (character) => character.id === campaign.activeCharacterId && inIt(character.id)
         ) ?? campaign.characters.find((character) => inIt(character.id))
-    if (!owner) return { ...campaign, combats }
+    if (!owner) return { ...campaign, combats, enemiesOnMap }
     const entry: UndoEntry = {
         ...snapshot(owner, 'enemy-remove', newId()),
-        combats: campaign.combats
+        combats: campaign.combats,
+        ...(mapChanged ? { enemiesOnMap: campaign.enemiesOnMap } : {})
     }
-    return { ...campaign, combats, undo: trimUndo([...campaign.undo, entry]) }
+    return { ...campaign, combats, enemiesOnMap, undo: trimUndo([...campaign.undo, entry]) }
 }
 
 /**

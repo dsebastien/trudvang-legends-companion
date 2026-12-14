@@ -241,14 +241,15 @@ const EnemyRow = ({
                     <button
                         type='button'
                         className='button button-quiet button-small'
-                        aria-label={`Remove ${label}`}
+                        aria-label={`Remove ${label} from this combat`}
                         title='It is not in this combat: it leaves it, not defeated'
                         onClick={onRemove}
                     >
                         Remove
                     </button>
                     <span className='enemy-attack-note'>
-                        Defeat: an effect defeats it. Remove: it is not in this combat.
+                        Defeat: an effect defeats it. Remove: it is not in this combat; an enemy
+                        from the map goes back there.
                     </span>
                 </div>
             )}
@@ -278,7 +279,7 @@ const EnemyRow = ({
                         <span>Attack total</span>
                         <Stepper
                             label='Attack total'
-                            unit='attack total'
+                            unit='attack point'
                             value={total}
                             min={0}
                             typeable

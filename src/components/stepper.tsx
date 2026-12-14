@@ -130,9 +130,15 @@ const Stepper = ({
                         }}
                         onChange={(event) => {
                             const text = event.target.value
-                            setTyped(text)
                             // An empty field keeps the last number: the next digit gives the new one.
-                            if (/^\d+$/.test(text.trim())) onChange(clamp(Number(text)))
+                            if (!/^\d+$/.test(text.trim())) {
+                                setTyped(text)
+                                return
+                            }
+                            // A number past a limit shows the limit at once, in the field too.
+                            const number = clamp(Number(text))
+                            setTyped(number === Number(text) ? text : String(number))
+                            onChange(number)
                         }}
                         onKeyDown={onKey}
                         onBlur={() => {

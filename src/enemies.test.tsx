@@ -187,10 +187,10 @@ describe('enemies', () => {
         await user.click(enemy('Draugr').getByRole('button', { name: 'Attack Draugr' }))
         const total = within(enemy('Draugr').getByRole('group', { name: 'Attack total' }))
         expect(stepperNumber(total, 'Attack total')).toHaveTextContent('0')
-        expect(total.getByRole('button', { name: 'One less attack total' })).toBeDisabled()
+        expect(total.getByRole('button', { name: 'One less attack point' })).toBeDisabled()
         expect(enemy('Draugr').getByText(/Set the attack total of the hero/)).toBeVisible()
         for (let step = 0; step < 4; step++)
-            await user.click(total.getByRole('button', { name: 'One more attack total' }))
+            await user.click(total.getByRole('button', { name: 'One more attack point' }))
         expect(stepperNumber(total, 'Attack total')).toHaveTextContent('4')
         expect(enemy('Draugr').getByText('4 minus defense 2: 2 damage.')).toBeVisible()
         expect(smallControls(enemy('Draugr').getAllByRole('button'))).toEqual([])
@@ -220,7 +220,9 @@ describe('enemies', () => {
 
         // Remove: no confirmation, the enemy leaves the combat, not defeated; undo brings it back.
         await user.click(more())
-        await user.click(enemy('Draugr 2').getByRole('button', { name: 'Remove Draugr 2' }))
+        await user.click(
+            enemy('Draugr 2').getByRole('button', { name: 'Remove Draugr 2 from this combat' })
+        )
         expect(enemies().queryByRole('listitem', { name: 'Draugr 2' })).toBeNull()
         expect(enemies().getByRole('listitem', { name: 'Draugr' })).toBeInTheDocument()
         expect(enemies().getByText('1 of 1 left')).toBeInTheDocument()

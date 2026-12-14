@@ -362,7 +362,8 @@ export const takeFromMap = (
         .slice(0, MAX_ENEMIES_IN_COMBAT)
     const fresh = enemiesFor(picks, kinds, makeId).slice(0, MAX_ENEMIES_IN_COMBAT - taken.length)
     return {
-        enemies: [...taken, ...fresh],
+        // Marked, so that "Remove" can send them back to the map.
+        enemies: [...taken.map((enemy): Enemy => ({ ...enemy, fromMap: true })), ...fresh],
         onMap: taken.length === 0 ? onMap : onMap.filter((enemy) => !taken.includes(enemy))
     }
 }
