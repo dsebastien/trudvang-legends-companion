@@ -100,10 +100,10 @@ The box and the class of each expansion hero. The rules pages give the class of 
 | Alteric     | Muspelheim   | Bard          | Fan list (secondary)          | No     |
 | Morkka      | Muspelheim   | None          | KS Muspelheim (design intent) | No     |
 
-- Snorri is a Rogue in the fan list and in the fan picture guide. An artist label of 2019 says Warrior: the app does not use it.
+- Snorri is a Rogue in the fan list and in the fan picture guide.
 - The roster still spells "Hjalamr". Every source spells "Hjalmar", and #103 renames the hero.
 - Morkka never takes a class and uses no class place (KS Muspelheim, 2019 design intent).
-- Thorn Beast has no hero.
+- Thorn Beast has no hero (KS Thorn Beast).
 - Every expansion hero joins the roster with a name and a class in #103.
 
 The app takes the max health and the starting runes of a hero only from the hero card. No source online gives them for an expansion hero, so they wait for the owner's cards (#88). Until then, the players set the max health, and the default bags of the 13 roster heroes of Lost Stories come from the original Rune Draw app, with no card to confirm them (see [Runes and the rune bag](runes-and-bag.md)).
