@@ -1,15 +1,23 @@
 import type { FeatValues } from '../data/feats'
 
+/**
+ * The damage of a card with its unit, its cap and its repeat: "4 damage", "3 damage per health
+ * lost, up to 3", "2 damage, 3 times". Null for a card with no damage.
+ */
+export const damageLine = (values: FeatValues | undefined): string | null => {
+    if (values?.damage === undefined) return null
+    const per = values.per ? ` per ${values.per}` : ''
+    const max = values.max !== undefined ? `, up to ${values.max}` : ''
+    const times = values.times ? `, ${values.times} times` : ''
+    return `${values.damage} damage${per}${max}${times}`
+}
+
 /** The line of the numbers of a card: Fast, the damage, the block, the damage to the attacker. */
 const numbersLine = (values: FeatValues): string | null => {
     const parts: string[] = []
     if (values.fast) parts.push('Fast')
-    if (values.damage !== undefined) {
-        const per = values.per ? ` per ${values.per}` : ''
-        const max = values.max !== undefined ? `, up to ${values.max}` : ''
-        const times = values.times ? `, ${values.times} times` : ''
-        parts.push(`${values.damage} damage${per}${max}${times}`)
-    }
+    const damage = damageLine(values)
+    if (damage) parts.push(damage)
     if (values.block !== undefined) parts.push(`Block ${values.block}`)
     if (values.thorns !== undefined) parts.push(`${values.thorns} damage to the attacker`)
     return parts.length > 0 ? parts.join(' · ') : null
