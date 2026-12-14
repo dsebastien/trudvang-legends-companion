@@ -608,6 +608,37 @@ const statusResolution = (): Table => {
     })
 }
 
+/**
+ * A party test of Lydana, Volgr and Maelling in one region: Strength 3, "At least 1 succeeds / all
+ * fail". Lydana (active) has drawn and failed: 2 Fire, her only ones. The heroes in `drawn` draw
+ * too: Volgr gets 3 Fire (a success), Maelling 2 Fire (a failure).
+ */
+const partyTest = (drawn: CharacterName[] = []): Table => {
+    const table = new Table('Winter of Giants', [hero(Lydana), hero(Volgr), hero(Maelling)])
+    const ids = [Lydana, Volgr, Maelling].map((name) => table.character(name).id)
+    table.dispatch({
+        type: 'party-test/start',
+        campaignId: table.campaignId,
+        testId: 'region',
+        characterIds: ids,
+        test: { type: 'Strength', difficulty: 3 },
+        outcome: 'any'
+    })
+    const draws: Partial<Record<CharacterName, RuneType[]>> = {
+        [Lydana]: [Fire, Fire, Wind, Dark, Dark, Water, Earth],
+        [Volgr]: [Fire, Fire, Fire, Earth, Dark, Dark, Wind],
+        [Maelling]: [Fire, Fire, Earth, Earth, Dark, Water, Wind]
+    }
+    for (const name of [Lydana, ...drawn])
+        table.act(name, (heroIds) => ({
+            type: 'test/draw',
+            ...heroIds,
+            test: { type: 'Strength', difficulty: 3 },
+            runes: draws[name] ?? []
+        }))
+    return table
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
     'two-heroes': {
         description: 'A new campaign with Lydana and Volgr, nothing played yet.',
@@ -998,6 +1029,22 @@ export const SCENARIOS: Record<string, Scenario> = {
             const table = enemyAttack(enemiesResolution(), 0, Lydana, 'plus2', 0)
             return enemyAttack(table, 2, Lydana, 'plus3', 0).state()
         }
+    },
+    'party-test-picker': {
+        description:
+            'Lydana, Volgr and Maelling, nothing played. With --click "Party test", the picker of a party test.',
+        build: () =>
+            new Table('Winter of Giants', [hero(Lydana), hero(Volgr), hero(Maelling)]).state()
+    },
+    'party-test-draws': {
+        description:
+            'A party test of 3 heroes, Strength 3, at least 1 succeeds / all fail: Lydana (active) failed, Volgr and Maelling still to draw.',
+        build: () => partyTest().state()
+    },
+    'party-test-outcome': {
+        description:
+            'The same party test once every hero has drawn: Lydana and Maelling failed, Volgr succeeded, so at least 1 hero succeeds.',
+        build: () => partyTest([Volgr, Maelling]).state()
     },
     'share-campaign': {
         description:
