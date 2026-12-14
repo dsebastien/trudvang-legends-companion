@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_CHARACTERS } from '../k'
 import { characterFromTemplate, createCampaign, customCharacter } from '../domain/campaign'
-import type { EnemyKindInput } from '../domain/enemies'
+import { attacksLeft, enemyViewsOf, type EnemyKindInput } from '../domain/enemies'
 import { healthOf, isDefeated } from '../domain/health'
 import type { AppData, AttackCardKind, Campaign, CampaignCharacter, Enemy } from '../types'
 import { reducer } from './reducer'
@@ -632,6 +632,23 @@ describe('a Boss in the reducer (R p.17)', () => {
         const loaded = enemiesOf(loadAppData())[0]
         expect(loaded).toMatchObject({ attacks: 2 })
         expect(loaded?.pending).toBeUndefined()
+    })
+
+    it('gains health and attacks when a hero joins the campaign, with its damage kept', () => {
+        const { state, id, hero, other } = bossCombat()
+        // Total 14 against defense 2: 12 damage of 10 × 3 = 30, so 18 health left.
+        const hit = heroAttack(state, id, hero.id, 14)
+        const sif = customCharacter('Sif')
+        const joined = reducer(hit, { type: 'character/add', campaignId: id, character: sif })
+        const campaign = campaignOf(joined)
+        const [combat] = campaign.combats
+        if (!combat) throw new Error('No combat')
+        // 4 heroes: 10 × 4 = 40 health, 28 left, and 4 attacks.
+        const [view] = enemyViewsOf(campaign, combat)
+        expect([view?.enemy.damage, view?.maxHealth, view?.healthLeft]).toEqual([12, 40, 28])
+        const resolved = resolve(joined, id, [hero.id, other.id])
+        const [boss] = enemyViewsOf(campaignOf(resolved), campaignOf(resolved).combats[0] ?? combat)
+        expect(boss && attacksLeft(boss.enemy, boss.kind, 4)).toBe(4)
     })
 
     it('keeps its damage above the health of its kind through a save and a load', () => {
