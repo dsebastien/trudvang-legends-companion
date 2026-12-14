@@ -40,6 +40,7 @@ Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0
 - Combat and tests replace the free draw mode (ADR 0001): the Draw 3, Draw 1, Test 7 and Exhaust 3 buttons are gone, with their keys. Old saves and old export files load with the runes of that mode back in the bag. The runes of a saved combat or a saved test stay on the table.
 - The board of a hero shows "Start combat" and "Test" as the actions of a turn, and the free draw in its own panel.
 - New campaign: "Add" and Enter in the custom character field add the character and keep the page, with the campaign name and the picked heroes. Before, the page reloaded and lost them.
+- Every button is readable: "Add item", "Add Title", the starting item button, "Use" on the active item and "Draw the attack card" no longer show light text on a light grey background, and a button with no style of its own gets the dark secondary look.
 
 ## [2.0.0] - 2026-12-12
 
