@@ -419,7 +419,10 @@ export type Action =
           campaignId: string
           /** The id of the new party test, made outside the reducer. */
           testId: string
-          /** The heroes of the region. A hero in a combat, a test or a party test stays out. */
+          /**
+           * The heroes of the region. A hero in a combat, a test or a party test refuses the
+           * whole start.
+           */
           characterIds: string[]
           test: HeroTest
           outcome: OutcomePair
@@ -1773,13 +1776,18 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 )
                     return campaign
                 // The heroes of the region, in party order. A hero is in one test at most, and
-                // never in a test and a combat at the same time.
-                const heroes = campaign.characters.filter(
-                    (character) =>
-                        action.characterIds.includes(character.id) &&
-                        canJoinPartyTest(campaign, character)
+                // never in a test and a combat at the same time: a hero who cannot join, an
+                // unknown hero, a hero named twice or the wrong count for the pair refuses the
+                // whole start.
+                const ids = new Set(action.characterIds)
+                const heroes = campaign.characters.filter((character) => ids.has(character.id))
+                if (
+                    ids.size !== action.characterIds.length ||
+                    heroes.length !== ids.size ||
+                    !heroes.every((character) => canJoinPartyTest(campaign, character)) ||
+                    !canHoldHeroes(outcome, heroes.length)
                 )
-                if (!canHoldHeroes(outcome, heroes.length)) return campaign
+                    return campaign
                 // One undo step for every hero of the start.
                 const group = heroes.length > 1 ? newId() : undefined
                 const entries = heroes.map((character): UndoEntry => ({

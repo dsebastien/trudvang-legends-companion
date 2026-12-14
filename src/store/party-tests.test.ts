@@ -72,15 +72,13 @@ describe('party tests', () => {
     it('runs one party test per region, numbered, and a hero in one test at most', () => {
         const { state, lydana, volgr, maelling, start, of } = setup()
         const first = start(state, [lydana.id])
-        // Lydana is in a test already: she stays out of the second one.
-        const second = start(first, [lydana.id, volgr.id])
+        // Lydana is in a test already: a test with her does not start at all.
+        expect(start(first, [lydana.id, volgr.id])).toBe(first)
+        const second = start(first, [volgr.id, maelling.id])
         expect(of(second).partyTests.map((test) => [test.number, test.heroes])).toEqual([
             [1, [lydana.id]],
-            [2, [volgr.id]]
+            [2, [volgr.id, maelling.id]]
         ])
-        // Every hero is in a test: nothing starts.
-        const third = start(second, [maelling.id])
-        expect(start(third, [lydana.id, volgr.id, maelling.id])).toBe(third)
     })
 
     it('refuses an invalid test, an unknown pair, and a single hero test of 2 heroes', () => {
@@ -89,9 +87,12 @@ describe('party tests', () => {
         expect(start(state, [lydana.id], 'mandatory' as OutcomePair)).toBe(state)
         expect(start(state, [lydana.id, volgr.id], 'single')).toBe(state)
         expect(start(state, [], 'any')).toBe(state)
+        // An unknown hero, or a hero twice: the whole start is refused.
+        expect(start(state, [lydana.id, 'nobody'])).toBe(state)
+        expect(start(state, [lydana.id, lydana.id], 'single')).toBe(state)
     })
 
-    it('keeps a hero in a combat out, and starts no combat for a hero in a party test', () => {
+    it('refuses a test with a hero in a combat, and starts no combat for a hero in a test', () => {
         const { state, campaignId, lydana, volgr, start, act, of } = setup()
         const inCombat = act(state, {
             type: 'combat/start',
@@ -99,7 +100,8 @@ describe('party tests', () => {
             combatId: newId(),
             characterId: volgr.id
         })
-        const next = start(inCombat, [lydana.id, volgr.id])
+        expect(start(inCombat, [lydana.id, volgr.id])).toBe(inCombat)
+        const next = start(inCombat, [lydana.id])
         expect(of(next).partyTests[0]?.heroes).toEqual([lydana.id])
         const combat = { type: 'combat/start', campaignId, combatId: newId() } as const
         expect(act(next, { ...combat, characterId: lydana.id })).toBe(next)
