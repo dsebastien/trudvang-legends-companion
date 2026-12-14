@@ -179,7 +179,9 @@ describe('statuses at the start of resolution', () => {
         await user.click(within(planning()).getByRole('button', { name: 'Start resolution' }))
 
         expect(within(resolution()).getByText('Lose 3 health')).toBeInTheDocument()
-        expect(within(resolution()).queryByText(/Attack/)).toBeNull()
+        // No attack modifier: the steps of resolution name the Attacks, not a modifier.
+        expect(within(resolution()).queryByText(/^Each Attack deals/)).toBeNull()
+        expect(within(resolution()).queryByText(/count for Attacks and Blocks/)).toBeNull()
         expect(within(healthTrack('Health')).getByText('5 / 8')).toBeInTheDocument()
         expect(within(healthTrack('Chronicle points')).getByText('0 / 12')).toBeInTheDocument()
     })
