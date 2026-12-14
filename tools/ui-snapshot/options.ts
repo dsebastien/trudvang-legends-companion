@@ -22,6 +22,11 @@ export type SnapshotOptions = {
      * form or a menu.
      */
     clicks: string[]
+    /**
+     * The smallest size of a tap target, in CSS pixels: the report lists the controls of the
+     * target that are less high or less wide. Null: no such report.
+     */
+    targets: number | null
 }
 
 export type Options = SnapshotOptions | { kind: 'list' } | { kind: 'help' }
@@ -41,6 +46,7 @@ npm run snapshot -- [options]
   --url <url>         base URL of a running app (default: start a dev server)
   --click <name>      click the control with this accessible name before the capture;
                       repeat it to click several, in order (e.g. to open a form)
+  --targets <px>      list the controls under <px> CSS pixels high or wide (e.g. 44)
   --list              list the scenarios
   --help              show this help
 
@@ -56,7 +62,8 @@ const VALUE_FLAGS = [
     'scale',
     'out',
     'url',
-    'click'
+    'click',
+    'targets'
 ]
 
 const parseWidths = (value: string): number[] => {
@@ -70,6 +77,13 @@ const parseScale = (value: string): number => {
     const scale = Number(value)
     if (!(scale >= 1 && scale <= 4)) throw new Error(`The scale must be from 1 to 4: ${value}`)
     return scale
+}
+
+const parseTargets = (value: string): number => {
+    const size = Number(value)
+    if (!Number.isInteger(size) || size < 1 || size > 200)
+        throw new Error(`The target size must be a whole number from 1 to 200: ${value}`)
+    return size
 }
 
 const isInside = (folder: string, root: string): boolean => {
@@ -117,7 +131,8 @@ export const parseOptions = (
         scale: parseScale(values.get('scale') ?? '1'),
         out: absolute,
         url: url === undefined ? null : url.endsWith('/') ? url : `${url}/`,
-        clicks
+        clicks,
+        targets: values.has('targets') ? parseTargets(values.get('targets') ?? '') : null
     }
 }
 

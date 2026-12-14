@@ -23,8 +23,14 @@ describe('parseOptions', () => {
             scale: 1,
             out: join('/tmp', 'trudvang-snapshots'),
             url: null,
-            clicks: []
+            clicks: [],
+            targets: null
         })
+    })
+
+    it('takes the smallest size of a tap target to report', () => {
+        expect(parse('--targets', '44')).toMatchObject({ targets: 44 })
+        expect(parse('--targets=48')).toMatchObject({ targets: 48 })
     })
 
     it('keeps each control to click before the capture, in order', () => {
@@ -74,6 +80,8 @@ describe('parseOptions', () => {
         [['--widths', '390,abc'], /width/],
         [['--widths', '0'], /width/],
         [['--scale', '5'], /scale/],
+        [['--targets', '0'], /target size/],
+        [['--targets', '4.5'], /target size/],
         [['--region', 'Notes', '--selector', '.notes'], /either a --region or a --selector/],
         [['--out', '/work/tlc/shots'], /outside the repository/],
         [['--out', '/work/tlc'], /outside the repository/],
