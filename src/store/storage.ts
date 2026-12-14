@@ -204,6 +204,7 @@ type FieldName =
     | 'defeated'
     | 'attacks'
     | 'pending'
+    | 'fromMap'
     | 'partyTests'
     | 'outcome'
 
@@ -842,7 +843,9 @@ const parseEnemies = (
                 damage,
                 defeated,
                 ...(isAttackCount(attacks) ? { attacks } : {}),
-                ...(!defeated && isAttackCardKind(pending) ? { pending } : {})
+                ...(!defeated && isAttackCardKind(pending) ? { pending } : {}),
+                // A save from before the mark has none: such an enemy just leaves on "Remove".
+                ...(item.fromMap === true ? { fromMap: true as const } : {})
             }
             if (!kind || !scale) return [enemy]
             // A card drawn for an attack the enemy no longer makes is dropped: it stays revealed.

@@ -226,6 +226,61 @@ describe('enemies still on the map in the reducer', () => {
         expect(mapOf(undone)).toEqual(mapOf(over))
     })
 
+    it('marks the enemies taken from the map, and "Remove" sends such an enemy back', () => {
+        const { state, id, hero, first, third } = fought()
+        const over = combatOver(state, id)
+        const started = reducer(over, {
+            type: 'combat/start',
+            campaignId: id,
+            combatId: 'c2',
+            characterId: hero.id,
+            fromMap: [first.id],
+            enemies: [{ kindId: draugr.id, count: 1 }]
+        })
+        const [taken, fresh] = enemiesIn(started, 'c2')
+        if (!taken || !fresh) throw new Error('No enemies')
+        expect(taken.fromMap).toBe(true)
+        expect(fresh.fromMap).toBeUndefined()
+        const remove = (data: AppData, enemyId: string) =>
+            reducer(data, { type: 'enemy/remove', campaignId: id, combatId: 'c2', enemyId })
+        // Back on the map with its damage, as the newest enemy there.
+        const back = remove(started, taken.id)
+        expect(enemiesIn(back, 'c2')).toEqual([fresh])
+        expect(mapOf(back)).toEqual([standing(third.id, 0), standing(first.id, 3)])
+        // One undo takes it back into the combat and off the map.
+        const undone = undo(back, id)
+        expect(enemiesIn(undone, 'c2')).toEqual([taken, fresh])
+        expect(mapOf(undone)).toEqual(mapOf(started))
+        // A new enemy just leaves the combat: the map does not change.
+        const gone = remove(started, fresh.id)
+        expect(enemiesIn(gone, 'c2')).toEqual([taken])
+        expect(mapOf(gone)).toBe(mapOf(started))
+        expect(mapOf(undo(gone, id))).toBe(mapOf(started))
+    })
+
+    it('keeps the mark of an enemy taken from the map through a save, and loads old saves without it', () => {
+        const { state, id, hero, first } = fought()
+        const started = reducer(combatOver(state, id), {
+            type: 'combat/start',
+            campaignId: id,
+            combatId: 'c2',
+            characterId: hero.id,
+            fromMap: [first.id]
+        })
+        saveAppData(started)
+        expect(enemiesIn(loadAppData(), 'c2')[0]?.fromMap).toBe(true)
+        // A mark that is not true is dropped; a save from before the mark has none.
+        const raw = JSON.parse(JSON.stringify(campaignOf(started))) as {
+            combats: { enemies: Record<string, unknown>[] }[]
+        }
+        const enemy = raw.combats[0]?.enemies[0]
+        if (!enemy) throw new Error('No enemy')
+        enemy['fromMap'] = 'yes'
+        expect(importOne(raw).combats[0]?.enemies?.[0]?.fromMap).toBeUndefined()
+        delete enemy['fromMap']
+        expect(importOne(raw).combats[0]?.enemies?.[0]).toEqual(standing(first.id, 3))
+    })
+
     it('ignores an enemy id that is not on the map', () => {
         const { state, id, hero } = fought()
         const over = combatOver(state, id)

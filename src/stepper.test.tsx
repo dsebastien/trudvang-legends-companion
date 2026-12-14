@@ -10,7 +10,7 @@ const Kept = ({ start = 2, max = 9 }: { start?: number; max?: number }) => {
     return (
         <Stepper
             label='Attack total'
-            unit='attack total'
+            unit='attack point'
             value={value}
             min={0}
             max={max}
@@ -31,21 +31,21 @@ describe('a stepper whose number the player can type', () => {
         expect(number(2)).toHaveTextContent('2')
         // No field until the player taps the number: no phone keyboard.
         expect(screen.queryByRole('spinbutton')).toBeNull()
-        await user.click(screen.getByRole('button', { name: 'One more attack total' }))
+        await user.click(screen.getByRole('button', { name: 'One more attack point' }))
         expect(number(3)).toBeInTheDocument()
-        await user.click(screen.getByRole('button', { name: 'One less attack total' }))
-        await user.click(screen.getByRole('button', { name: 'One less attack total' }))
-        await user.click(screen.getByRole('button', { name: 'One less attack total' }))
+        await user.click(screen.getByRole('button', { name: 'One less attack point' }))
+        await user.click(screen.getByRole('button', { name: 'One less attack point' }))
+        await user.click(screen.getByRole('button', { name: 'One less attack point' }))
         expect(number(0)).toBeInTheDocument()
-        expect(screen.getByRole('button', { name: 'One less attack total' })).toBeDisabled()
+        expect(screen.getByRole('button', { name: 'One less attack point' })).toBeDisabled()
     })
 
     it('stops + at the top', async () => {
         const user = userEvent.setup()
         render(<Kept start={8} max={9} />)
-        await user.click(screen.getByRole('button', { name: 'One more attack total' }))
+        await user.click(screen.getByRole('button', { name: 'One more attack point' }))
         expect(number(9)).toBeInTheDocument()
-        expect(screen.getByRole('button', { name: 'One more attack total' })).toBeDisabled()
+        expect(screen.getByRole('button', { name: 'One more attack point' })).toBeDisabled()
     })
 
     it('opens a number field on a tap on the number, for a big value', async () => {
@@ -67,8 +67,11 @@ describe('a stepper whose number the player can type', () => {
         const user = userEvent.setup()
         render(<Kept start={2} max={9} />)
         await user.click(number(2))
-        await user.type(screen.getByRole('spinbutton', { name: 'Attack total' }), '5')
-        // "25" is past the top: 9.
+        const field = screen.getByRole('spinbutton', { name: 'Attack total' })
+        await user.type(field, '5')
+        // "25" is past the top: the field shows 9 at once.
+        expect(field).toHaveValue(9)
+        expect(screen.getByRole('group', { name: 'Attack total' })).toBeInTheDocument()
         await user.tab()
         expect(number(9)).toBeInTheDocument()
     })

@@ -407,9 +407,10 @@ describe('enemies still on the map (R p.27)', () => {
             [draugr, troll],
             () => `e${++n}`
         )
+        // The enemies taken from the map are marked: "Remove" sends them back there.
         expect(result.enemies).toEqual([
-            a,
-            c,
+            { ...a, fromMap: true },
+            { ...c, fromMap: true },
             { id: 'e1', kindId: 'troll', damage: 0, defeated: false }
         ])
         expect(result.onMap).toEqual([b])

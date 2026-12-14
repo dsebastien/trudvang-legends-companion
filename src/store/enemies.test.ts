@@ -229,6 +229,14 @@ describe('enemies in a combat', () => {
         // The last enemy gone: a combat with no enemy in the app, ended at the table.
         const none = remove(out, first?.id)
         expect(campaignOf(none).combats[0]?.enemies).toBeUndefined()
+        // As any combat with no enemy, it ends with "Enemies defeated".
+        const won = reducer(none, {
+            type: 'combat/end',
+            campaignId: id,
+            combatId: 'c1',
+            end: 'victory'
+        })
+        expect(campaignOf(won).combats).toEqual([])
         // A defeated enemy stays: it counts for the end of the combat.
         const fallen = defeat(state, id, 1)
         expect(remove(fallen)).toBe(fallen)

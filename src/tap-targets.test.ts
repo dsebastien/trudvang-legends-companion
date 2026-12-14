@@ -38,7 +38,12 @@ const targets = (ruleSelector: string, control: string): boolean => {
         .every((token) => before.includes(token))
 }
 
-/** The size in pixels of a declaration, or null for a value with no px. */
+/**
+ * The size in pixels of a declaration, or null for a value with no px. The test reads only the px
+ * values of the sizes (height and min-height, and the widths of a square target): a size in rem,
+ * var() or clamp() escapes it. The snapshot tool covers the size measured in the page:
+ * `npm run snapshot -- --targets 44`.
+ */
 const pixels = (value: string | undefined): number | null => {
     const match = /(-?[\d.]+)px/.exec(value ?? '')
     return match?.[1] ? Number(match[1]) : null

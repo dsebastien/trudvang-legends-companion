@@ -419,6 +419,11 @@ export type Enemy = {
      * it left the deck at the draw and stays until the attack is resolved. Absent: no card drawn.
      */
     pending?: AttackCardKind
+    /**
+     * True for an enemy that "Start combat" took from the enemies still on the map: "Remove"
+     * sends it back there. Absent for a new enemy, and in a combat saved before the mark.
+     */
+    fromMap?: true
 }
 
 /** The 9 kinds of card of the enemy attack deck (R p.17). */
