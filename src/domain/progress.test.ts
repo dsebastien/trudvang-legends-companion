@@ -115,8 +115,8 @@ describe('progress', () => {
         const progress = emptyProgress()
         expect(classOf(progress, CharacterName.Johrus)).toBe('Demon Hunter')
         expect(classOf(progress, CharacterName.Sigge)).toBe('Warlock')
-        expect(classOf(progress, CharacterName.Mordhan)).toBe('Bard')
-        expect(classOf(progress, CharacterName.Hjalmar)).toBe('Warrior')
+        expect(classOf(progress, CharacterName.Luriele)).toBe('Sentinel')
+        expect(classOf(progress, CharacterName.Didre)).toBe('Warrior')
     })
 
     it('gives Morkka no class, even one the players chose', () => {
