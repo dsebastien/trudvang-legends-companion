@@ -5,8 +5,8 @@ import type { FeatLevel } from '../types'
  * Feat catalog of Trudvang Legends. Sources: the official rulebook and FAQ, the CMON Kickstarter
  * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
- * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri and Ketil (2026-12-14). The
- * catalog holds the name, the type, the rune slots and the values (numbers) of a card at each
+ * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil and Iona (2026-12-14).
+ * The catalog holds the name, the type, the rune slots and the values (numbers) of a card at each
  * level, never its text. A null entry is not confirmed by a source: the app shows a placeholder,
  * and players can type the name from their card.
  */
@@ -459,10 +459,33 @@ const lowHealth = (health: number, bonus: number): string =>
  */
 const GLOOM = ['Instant', '1 rune from the bag to your Miss track'] as const
 
+/** The Water Barrier lines: a positive defense token, and 1 more for Chronicle points. */
+const waterBarrier = (cost?: string): readonly string[] => [
+    'Gain 1 positive defense token',
+    ...(cost ? [`${cost}: 1 more positive defense token`] : [])
+]
+
+/** The Untouchable line: in place of the block, a paid cancel of the whole Attack. */
+const untouchable = (points: string): string =>
+    `Or ${points}, or 1 positive defense token: cancel the whole Attack`
+
+/** The Vitner Charge lines: Chronicle points, and 1 positive status token (blue, R p.7) less. */
+const vitnerCharge = (points: number): readonly string[] => [
+    `Gain ${points} Chronicle points`,
+    'Remove 1 of your positive status tokens'
+]
+
 /**
- * The feats of the 6 heroes of the core box and of Ivor, Snorri and Ketil (Lost Stories) come from
- * the photographed cards. The other heroes of the expansions have no catalog yet, so their feats
- * stay null and players type them from their cards.
+ * The Discharge line: in place of the damage of the card, a larger damage for every Chronicle
+ * point of the hero. A card has 1 damage number, so the prefill of "Attack" fills the free option.
+ */
+const discharge = (damage: number): string =>
+    `Or all your Chronicle points: ${damage} damage instead`
+
+/**
+ * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil and Iona (Lost Stories)
+ * come from the photographed cards. The other heroes of the expansions have no catalog yet, so
+ * their feats stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Briya]: {
@@ -595,6 +618,55 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { effects: ['You and another hero gain 3 Chronicle points'] }
                 ],
                 [[Water], [Wind], [Water, Wind]]
+            )
+        ]
+    },
+    [CharacterName.Iona]: {
+        feats: [
+            feat(
+                'Water Barrier',
+                'Skill',
+                [[Water], [Earth, Water]],
+                [
+                    { effects: waterBarrier() },
+                    { effects: waterBarrier('2 Chronicle points') },
+                    { effects: waterBarrier('1 Chronicle point') }
+                ]
+            ),
+            feat(
+                'Untouchable',
+                'Block',
+                [[Earth], [Earth, Wind]],
+                [
+                    { block: 1, effects: [untouchable('2 Chronicle points')] },
+                    { block: 2, effects: [untouchable('2 Chronicle points')] },
+                    { block: 3, effects: [untouchable('1 Chronicle point')] }
+                ],
+                [[Earth], [Earth, Wind], [Earth, Wind]]
+            ),
+            feat(
+                'Vitner Charge',
+                'Skill',
+                [[Water], [Water, Wind]],
+                [
+                    { effects: vitnerCharge(2) },
+                    { effects: vitnerCharge(3) },
+                    { effects: vitnerCharge(4) }
+                ]
+            ),
+            feat(
+                'Discharge',
+                'Attack',
+                [
+                    [Earth, Fire],
+                    [Earth, Fire]
+                ],
+                [
+                    { damage: 2, effects: [discharge(5)] },
+                    { damage: 3, effects: [discharge(6)] },
+                    { damage: 4, effects: [discharge(8)] }
+                ],
+                threeDual(Earth, Fire)
             )
         ]
     },

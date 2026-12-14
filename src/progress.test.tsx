@@ -23,6 +23,7 @@ const start = async (
         | 'Ivor'
         | 'Snorri'
         | 'Ketil'
+        | 'Iona'
         | 'Sigge'
         | 'Morkka'
         | { custom: string } = 'Maelling',
@@ -284,6 +285,29 @@ describe('experience and feats', () => {
         expect(slotsOf(fireStrike)).toEqual(['Fire or Wind', 'Fire or Wind'])
         expect(slotsOf(rowOf('Gloom'))).toEqual(['Earth', 'Wind'])
         expect(within(rowOf('Soul Shatter')).getByText('Dimwalker · Attack')).toBeInTheDocument()
+    })
+
+    it('shows the hero feats of Iona and the class feats of the Vitner Weaver', async () => {
+        await start('Iona')
+        expect(
+            featRows().map(
+                (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+            )
+        ).toEqual([
+            'Water Barrier',
+            'Untouchable',
+            'Vitner Charge',
+            'Discharge',
+            'Vitner Blast',
+            'Vitner Blast',
+            'Mud Wall',
+            'Mud Wall'
+        ])
+        const untouchable = rowOf('Untouchable')
+        expect(within(untouchable).getByText('Hero · Block')).toBeInTheDocument()
+        expect(slotsOf(untouchable)).toEqual(['Earth', 'Earth or Wind'])
+        expect(slotsOf(rowOf('Discharge'))).toEqual(['Earth or Fire', 'Earth or Fire'])
+        expect(within(rowOf('Mud Wall')).getByText('Vitner Weaver · Block')).toBeInTheDocument()
     })
 
     it('shows the feats of Volgr and of the Warrior class', async () => {

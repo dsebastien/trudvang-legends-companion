@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 24 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 26 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(24)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(26)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -461,6 +461,105 @@ describe('feat catalog data', () => {
                 values: {
                     effects: [...missDraw, 'Each hero picks 1 positive status token of any type']
                 }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Iona as on the owner photos (batch 18 on #89)', () => {
+        const iona = heroFeats(CharacterName.Iona)
+        expect(iona.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Water Barrier', 'Water Barrier II', 'Legendary Water Barrier'],
+            ['Untouchable', 'Untouchable II', 'Legendary Untouchable'],
+            ['Vitner Charge', 'Vitner Charge II', 'Legendary Vitner Charge'],
+            ['Discharge', 'Discharge II', 'Legendary Discharge']
+        ])
+        const [barrier, untouchable, charge, discharge] = iona
+        const token = 'Gain 1 positive defense token'
+        const barrierSlots = [[Water], [Earth, Water]]
+        expect(barrier).toEqual({
+            I: {
+                name: 'Water Barrier',
+                type: 'Skill',
+                slots: barrierSlots,
+                values: { effects: [token] }
+            },
+            II: {
+                name: 'Water Barrier II',
+                type: 'Skill',
+                slots: barrierSlots,
+                values: { effects: [token, '2 Chronicle points: 1 more positive defense token'] }
+            },
+            Legendary: {
+                name: 'Legendary Water Barrier',
+                type: 'Skill',
+                slots: barrierSlots,
+                values: { effects: [token, '1 Chronicle point: 1 more positive defense token'] }
+            }
+        })
+        const cancel = (points: string) =>
+            `Or ${points}, or 1 positive defense token: cancel the whole Attack`
+        expect(untouchable).toEqual({
+            I: {
+                name: 'Untouchable',
+                type: 'Block',
+                slots: [[Earth], [Earth, Wind]],
+                values: { block: 1, effects: [cancel('2 Chronicle points')] }
+            },
+            II: {
+                name: 'Untouchable II',
+                type: 'Block',
+                slots: [[Earth], [Earth, Wind]],
+                values: { block: 2, effects: [cancel('2 Chronicle points')] }
+            },
+            Legendary: {
+                name: 'Legendary Untouchable',
+                type: 'Block',
+                slots: [[Earth], [Earth, Wind], [Earth, Wind]],
+                values: { block: 3, effects: [cancel('1 Chronicle point')] }
+            }
+        })
+        const drop = 'Remove 1 of your positive status tokens'
+        const chargeSlots = [[Water], [Water, Wind]]
+        expect(charge).toEqual({
+            I: {
+                name: 'Vitner Charge',
+                type: 'Skill',
+                slots: chargeSlots,
+                values: { effects: ['Gain 2 Chronicle points', drop] }
+            },
+            II: {
+                name: 'Vitner Charge II',
+                type: 'Skill',
+                slots: chargeSlots,
+                values: { effects: ['Gain 3 Chronicle points', drop] }
+            },
+            Legendary: {
+                name: 'Legendary Vitner Charge',
+                type: 'Skill',
+                slots: chargeSlots,
+                values: { effects: ['Gain 4 Chronicle points', drop] }
+            }
+        })
+        const allIn = (n: number) => `Or all your Chronicle points: ${n} damage instead`
+        const dual = [Earth, Fire]
+        expect(discharge).toEqual({
+            I: {
+                name: 'Discharge',
+                type: 'Attack',
+                slots: [dual, dual],
+                values: { damage: 2, effects: [allIn(5)] }
+            },
+            II: {
+                name: 'Discharge II',
+                type: 'Attack',
+                slots: [dual, dual],
+                values: { damage: 3, effects: [allIn(6)] }
+            },
+            Legendary: {
+                name: 'Legendary Discharge',
+                type: 'Attack',
+                slots: [dual, dual, dual],
+                values: { damage: 4, effects: [allIn(8)] }
             }
         })
     })

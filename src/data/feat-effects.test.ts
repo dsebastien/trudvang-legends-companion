@@ -21,9 +21,9 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 9 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 10 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 17 on issue #89 (and the owner's Level I
+ * the batches 1 to 14 on issue #30 and batches 15 to 18 on issue #89 (and the owner's Level I
  * photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -126,6 +126,18 @@ const SAMPLE: Record<string, string[]> = {
         '1 rune from the bag to your Miss track',
         'Each hero picks 1 positive status token of any type'
     ],
+    // Iona (batch 18 on #89): a paid alternative that cancels an Attack, a damage choice for a
+    // cost (the blue token of Vitner Charge is a positive status token, R p.7).
+    'Legendary Water Barrier': [
+        'Gain 1 positive defense token',
+        '1 Chronicle point: 1 more positive defense token'
+    ],
+    'Untouchable II': [
+        'Block 2',
+        'Or 2 Chronicle points, or 1 positive defense token: cancel the whole Attack'
+    ],
+    'Vitner Charge': ['Gain 2 Chronicle points', 'Remove 1 of your positive status tokens'],
+    'Legendary Discharge': ['4 damage', 'Or all your Chronicle points: 8 damage instead'],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
     'Defense II': ['Block 3', 'If all damage is blocked: gain 1 Chronicle point and 1 health'],

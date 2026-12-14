@@ -128,6 +128,25 @@ describe('attackPrefills', () => {
         ])
     })
 
+    it('fills the free option of Discharge, not the option paid with every Chronicle point', () => {
+        const hand = handOf(emptyProgress(), CharacterName.Iona, [['hero-3']])
+        // Discharge: 2 damage, or every Chronicle point for 5 damage. A card has 1 damage number,
+        // so "Attack" offers the 2 damage; the players type 5 when they pay.
+        expect(attackPrefills(withActive(hand, ['hero-3']), hand, statuses(0)).cards).toEqual([
+            {
+                id: 'hero-3',
+                name: 'Discharge',
+                damageText: '2 damage',
+                cost: null,
+                repeatCost: null,
+                damage: 2,
+                adjust: false,
+                hits: 1,
+                total: 2
+            }
+        ])
+    })
+
     it('fills one hit of a card that hits several times, the statuses in each hit', () => {
         const ranger = { ...emptyProgress(), ultimate: 'Multi-Shot' }
         const hand = handOf(ranger, Maelling, [['ultimate']])
