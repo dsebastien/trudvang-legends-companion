@@ -12,7 +12,7 @@ import {
     type ItemView,
     type UseBlock
 } from '../domain/items'
-import { MAX_CHRONICLE_POINTS } from '../domain/health'
+import { isDefeated, MAX_CHRONICLE_POINTS } from '../domain/health'
 import { classOf } from '../domain/progress'
 import { AppContext } from '../store/app-context'
 import type { CampaignCharacter, HeroPlanning, Item } from '../types'
@@ -407,7 +407,8 @@ export const CombatItems = ({ campaignId, character, planning, resolution }: Com
         const block = itemUseBlock(character, active.id, {
             resolution,
             drawn: planning.groups > 0,
-            used
+            used,
+            out: isDefeated(character)
         })
         const reason =
             block === null || block === 'inactive'

@@ -98,7 +98,21 @@ type Props = {
      * the players end it at the table. Above 0, the region is not free yet (R p.27).
      */
     enemiesLeft?: number | undefined
+    /**
+     * True when the hero is defeated (0 health): out of this combat, with no attack and no item
+     * use, but the hero still gains the XP of "Enemies defeated" (R p.27).
+     */
+    out?: boolean
 }
+
+/** The steps of resolution (R p.27), shown as a reminder: the app forces no order. */
+const RESOLUTION_STEPS = [
+    'The Miss track effects: applied at Start resolution.',
+    'Skills and Fast Attacks.',
+    'Enemy attacks: a defending hero, an attack card, Blocks and Skills.',
+    'The unused Attacks and Skills.',
+    'Active items.'
+]
 
 /** What the combat panel shows of the feat cards of the hero. */
 export type CombatFeats = {
@@ -368,7 +382,8 @@ const CombatPanel = ({
     onMoreFeat,
     items,
     enemies,
-    enemiesLeft
+    enemiesLeft,
+    out = false
 }: Props) => {
     const [confirming, setConfirming] = useState<CombatEnd | null>(null)
     const [chosen, setChosen] = useState<RuneSource | null>(null)
@@ -516,6 +531,12 @@ const CombatPanel = ({
                               ? 'A Dark rune goes to the Miss track by itself. A rune that fits no free slot goes on a feat with no slot data: tap it to move it to the Miss track and back.'
                               : 'A Dark rune goes to the Miss track by itself. Tap any other rune to move it to the Miss track and back.'}
             </p>
+            {out && (
+                <p className='combat-out' role='status'>
+                    <strong>Defeated: out of this combat.</strong> No more attacks or items here;
+                    the hero still gains the XP of Enemies defeated (R p.27).
+                </p>
+            )}
             {party.heroes.length > 1 && (
                 <p className='combat-party'>In this combat: {party.heroes.join(', ')}</p>
             )}
@@ -638,9 +659,14 @@ const CombatPanel = ({
                         </p>
                     )}
                     <p className='resolution-hint'>
-                        Use your feats and items, and let the enemies attack, at the table. Then end
-                        the combat.
+                        Steps of resolution (R p.27), in the order your table needs:
                     </p>
+                    <ol className='resolution-steps' aria-label='Steps of resolution'>
+                        {RESOLUTION_STEPS.map((step) => (
+                            <li key={step}>{step}</li>
+                        ))}
+                    </ol>
+                    <p className='resolution-hint'>Then end the combat.</p>
                 </section>
             )}
             <div className='combat-areas'>

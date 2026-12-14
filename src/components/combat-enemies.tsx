@@ -1,8 +1,11 @@
-import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { AttackPrefill, AttackPrefills } from '../domain/attack-prefill'
 import { abilityLine, attackDamage, enemiesOf, enemyViews, type EnemyView } from '../domain/enemies'
+import { enemyAttacksLeft } from '../domain/enemy-attacks'
+import { isDefeated } from '../domain/health'
 import { AppContext } from '../store/app-context'
 import type { Campaign, FeatCardId } from '../types'
+import EnemyAttack from './enemy-attack'
 import { EnemyTags } from './enemy-kinds-panel'
 
 /** The whole number the players typed as an attack total, or null. */
@@ -93,10 +96,22 @@ type RowProps = {
     onDefeat: () => void
     /** Gives the focus to the Enemies heading: the row of a defeated enemy has no button. */
     onFallen: () => void
+    /** True when the hero of the panel is defeated: out of the combat, with no attack (R p.27). */
+    heroOut: boolean
+    /** The enemy attack of this enemy in resolution, under the row. */
+    enemyAttack: ReactNode
 }
 
 /** One enemy: its health left, attack and defense, and "Attack" and "Defeat" while it stands. */
-const EnemyRow = ({ view, prefills, onAttack, onDefeat, onFallen }: RowProps) => {
+const EnemyRow = ({
+    view,
+    prefills,
+    onAttack,
+    onDefeat,
+    onFallen,
+    heroOut,
+    enemyAttack
+}: RowProps) => {
     const [typing, setTyping] = useState(false)
     const [value, setValue] = useState('')
     const [chosenId, setChosenId] = useState<FeatCardId | null>(null)
@@ -147,17 +162,19 @@ const EnemyRow = ({ view, prefills, onAttack, onDefeat, onFallen }: RowProps) =>
             </div>
             {!defeated && !typing && (
                 <div className='manage-row-actions'>
-                    <button
-                        ref={attackButton}
-                        type='button'
-                        className='button button-secondary button-small'
-                        aria-label={`Attack ${label}`}
-                        onClick={() => {
-                            setTyping(true)
-                        }}
-                    >
-                        Attack
-                    </button>
+                    {!heroOut && (
+                        <button
+                            ref={attackButton}
+                            type='button'
+                            className='button button-secondary button-small'
+                            aria-label={`Attack ${label}`}
+                            onClick={() => {
+                                setTyping(true)
+                            }}
+                        >
+                            Attack
+                        </button>
+                    )}
                     <button
                         type='button'
                         className='button button-quiet button-small'
@@ -239,6 +256,7 @@ const EnemyRow = ({ view, prefills, onAttack, onDefeat, onFallen }: RowProps) =>
                     </div>
                 </form>
             )}
+            {enemyAttack}
         </li>
     )
 }
@@ -248,6 +266,8 @@ const NO_PREFILLS: AttackPrefills = { statuses: 0, cards: [] }
 type Props = {
     campaign: Campaign
     combatId: string
+    /** The hero whose panel shows the combat. */
+    characterId: string
     /** The attack totals that the active Attack cards of the hero fill. None by default. */
     prefills?: AttackPrefills
 }
@@ -258,14 +278,25 @@ type Props = {
  * defense and drops the damage above the health left (R p.12, p.27). Nothing shows for a combat
  * with no enemy.
  */
-const CombatEnemies = ({ campaign, combatId, prefills = NO_PREFILLS }: Props) => {
+const CombatEnemies = ({ campaign, combatId, characterId, prefills = NO_PREFILLS }: Props) => {
     const [, dispatch] = useContext(AppContext)
     const heading = useRef<HTMLHeadingElement>(null)
     const combat = campaign.combats.find((item) => item.id === combatId)
     const views = combat ? enemyViews(enemiesOf(combat), campaign.enemyKinds) : []
-    if (views.length === 0) return null
+    if (!combat || views.length === 0) return null
     const left = views.filter((view) => !view.defeated).length
     const ids = { campaignId: campaign.id, combatId }
+    const hero = campaign.characters.find((item) => item.id === characterId)
+    const heroOut = hero !== undefined && isDefeated(hero)
+    // The enemies attack in resolution (R p.27): each hero of the combat who is not defeated may
+    // defend.
+    const resolution = combat.resolution !== undefined
+    const defenders = campaign.characters.filter(
+        (character) =>
+            combat.heroes.some((planning) => planning.characterId === character.id) &&
+            !isDefeated(character)
+    )
+    const attacks = enemyAttacksLeft(views)
     return (
         <section className='combat-enemies' aria-label='Enemies'>
             <h3 ref={heading} tabIndex={-1}>
@@ -274,6 +305,15 @@ const CombatEnemies = ({ campaign, combatId, prefills = NO_PREFILLS }: Props) =>
                     {left === 0 ? 'All defeated' : `${left} of ${views.length} left`}
                 </span>
             </h3>
+            {resolution && (
+                <p className='enemy-attacks-left'>
+                    {attacks === 0
+                        ? 'Every enemy attack is resolved.'
+                        : defenders.length === 0
+                          ? `Enemy attacks left: ${attacks}. Every hero of this combat is defeated.`
+                          : `Enemy attacks left: ${attacks}. Choose the order (R p.27).`}
+                </p>
+            )}
             <ul className='enemy-list'>
                 {views.map((view) => (
                     <EnemyRow
@@ -294,6 +334,21 @@ const CombatEnemies = ({ campaign, combatId, prefills = NO_PREFILLS }: Props) =>
                         onFallen={() => {
                             heading.current?.focus()
                         }}
+                        heroOut={heroOut}
+                        enemyAttack={
+                            resolution && (
+                                <EnemyAttack
+                                    campaign={campaign}
+                                    combatId={combatId}
+                                    view={view}
+                                    defenders={defenders}
+                                    characterId={characterId}
+                                    onSpent={() => {
+                                        heading.current?.focus()
+                                    }}
+                                />
+                            )
+                        }
                     />
                 ))}
             </ul>
