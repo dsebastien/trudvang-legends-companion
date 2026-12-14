@@ -13,6 +13,7 @@ import {
     isHeroSlot,
     levelUp,
     renameFeat,
+    takesClass,
     ultimateCard,
     ultimateCards,
     upgradeableFeats,
@@ -118,26 +119,30 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
                     <span>
                         {progress.totalXp} XP gained in the campaign · {XP_PER_LEVEL} XP per upgrade
                     </span>
-                    <div className='class-picker'>
-                        <label className='class-field'>
-                            <span>Class</span>
-                            <select
-                                className='text-input'
-                                value={heroClass ?? ''}
-                                onChange={(event) => {
-                                    save({ ...progress, heroClass: event.target.value || null })
-                                }}
-                            >
-                                <option value=''>Unknown</option>
-                                {CLASSES.map((name) => (
-                                    <option key={name} value={name}>
-                                        {name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <ClassIcon heroClass={heroClass} decorative />
-                    </div>
+                    {!takesClass(template) ? (
+                        <span className='class-field'>No class (hybrid hero)</span>
+                    ) : (
+                        <div className='class-picker'>
+                            <label className='class-field'>
+                                <span>Class</span>
+                                <select
+                                    className='text-input'
+                                    value={heroClass ?? ''}
+                                    onChange={(event) => {
+                                        save({ ...progress, heroClass: event.target.value || null })
+                                    }}
+                                >
+                                    <option value=''>Unknown</option>
+                                    {CLASSES.map((name) => (
+                                        <option key={name} value={name}>
+                                            {name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <ClassIcon heroClass={heroClass} decorative />
+                        </div>
+                    )}
                 </div>
             </div>
 

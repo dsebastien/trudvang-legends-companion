@@ -91,6 +91,47 @@ describe('New campaign', () => {
         await user.type(screen.getByLabelText('Campaign name'), '{Enter}')
         expect(partyOfTheCampaign()).toEqual(['Volgr', 'Astrid'])
     })
+
+    it('groups the roster by box and shows the class of each hero', () => {
+        renderApp('/new')
+        const boxes = screen
+            .getAllByRole('heading', { level: 3 })
+            .map((heading) => heading.textContent)
+        expect(boxes).toEqual([
+            'Core box',
+            'Lost Stories',
+            'Westmark',
+            'Wildland',
+            'Darkwoods',
+            'Muspelheim'
+        ])
+        expect(screen.getAllByRole('button', { pressed: false })).toHaveLength(37)
+        const darkwoods = screen.getByRole('list', { name: 'Darkwoods' })
+        expect(within(darkwoods).getByRole('button', { name: /Johrus/ })).toHaveTextContent(
+            'Demon Hunter'
+        )
+        const lostStories = screen.getByRole('list', { name: 'Lost Stories' })
+        expect(within(lostStories).getByRole('button', { name: /Hjalmar/ })).toHaveTextContent(
+            'Warrior'
+        )
+        const muspelheim = screen.getByRole('list', { name: 'Muspelheim' })
+        expect(within(muspelheim).getByRole('button', { name: /Morkka/ })).toHaveTextContent(
+            'No class'
+        )
+    })
+
+    it('starts an expansion hero with an empty bag and no max health', async () => {
+        const user = userEvent.setup()
+        renderApp('/new')
+        await user.type(screen.getByLabelText('Campaign name'), 'Westmark')
+        await user.click(screen.getByRole('button', { name: /Sigge/ }))
+        await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
+        const [sigge] = loadAppData().campaigns[0]?.characters ?? []
+        expect(sigge?.template).toBe('Sigge')
+        expect(sigge?.runes.every((rune) => rune.count === 0)).toBe(true)
+        expect(sigge?.maxHealth).toBeNull()
+        expect(sigge?.progress.heroClass).toBeNull()
+    })
 })
 
 describe('Manage, add characters', () => {
@@ -115,5 +156,21 @@ describe('Manage, add characters', () => {
         expect(within(party).getByDisplayValue('Astrid')).toBeInTheDocument()
         expect(within(party).getByDisplayValue('Brand')).toBeInTheDocument()
         expect(partyOfTheCampaign()).toEqual(['Volgr', 'Astrid', 'Brand'])
+    })
+
+    it('offers the expansion heroes with their class, and not the heroes in the campaign', async () => {
+        const user = userEvent.setup()
+        renderApp('/new')
+        await user.type(screen.getByLabelText('Campaign name'), 'Winter')
+        await user.click(screen.getByRole('button', { name: /Volgr/ }))
+        await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
+        await user.click(screen.getByRole('link', { name: 'Manage' }))
+
+        const add = screen.getByRole('region', { name: 'Add characters' })
+        expect(within(add).queryByRole('button', { name: /Volgr/ })).not.toBeInTheDocument()
+        const ulf = within(add).getByRole('button', { name: /Ulf/ })
+        expect(ulf).toHaveTextContent('Warlord')
+        await user.click(ulf)
+        expect(partyOfTheCampaign()).toEqual(['Volgr', 'Ulf'])
     })
 })

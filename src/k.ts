@@ -1,9 +1,22 @@
-import { CharacterName, RuneType } from './enums'
+import { Box, CharacterName, RuneType } from './enums'
+import type { HeroClass } from './data/feats'
 import type { Character } from './types'
+
+/*
+ * The roster: every hero of the core box and of the expansions, with the box and the class.
+ * The classes of the core heroes come from the CMON Kickstarter class spotlights (2019) and the
+ * hero cards. The rules pages of Westmark, Wildland and Darkwoods give the class of Sigge,
+ * Luriele, Ulf and Johrus; the other expansion classes come from a fan list of 2019 (#88).
+ * The starting runes of the core heroes come from their cards. The bags of the Lost Stories
+ * heroes come from the original Rune Draw app, with no card to confirm them, and the other
+ * expansion heroes have no bag yet: their cards are needed (#88).
+ */
 
 const lydana: Character = {
     name: CharacterName.Lydana,
     slug: CharacterName.Lydana.toLowerCase(),
+    box: Box.Core,
+    heroClass: 'Dimwalker',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 3 },
@@ -17,6 +30,8 @@ const lydana: Character = {
 const maelling: Character = {
     name: CharacterName.Maelling,
     slug: CharacterName.Maelling.toLowerCase(),
+    box: Box.Core,
+    heroClass: 'Ranger',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 2 },
@@ -30,6 +45,8 @@ const maelling: Character = {
 const kattly: Character = {
     name: CharacterName.Kattly,
     slug: CharacterName.Kattly.toLowerCase(),
+    box: Box.Core,
+    heroClass: 'Vitner Weaver',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 4 },
@@ -43,6 +60,8 @@ const kattly: Character = {
 const briya: Character = {
     name: CharacterName.Briya,
     slug: CharacterName.Briya.toLowerCase(),
+    box: Box.Core,
+    heroClass: 'Rogue',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 1 },
@@ -56,6 +75,8 @@ const briya: Character = {
 const volgr: Character = {
     name: CharacterName.Volgr,
     slug: CharacterName.Volgr.toLowerCase(),
+    box: Box.Core,
+    heroClass: 'Warrior',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 1 },
@@ -69,6 +90,8 @@ const volgr: Character = {
 const felerion: Character = {
     name: CharacterName.Felerion,
     slug: CharacterName.Felerion.toLowerCase(),
+    box: Box.Core,
+    heroClass: 'Bard',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 2 },
@@ -82,6 +105,8 @@ const felerion: Character = {
 const ketil: Character = {
     name: CharacterName.Ketil,
     slug: CharacterName.Ketil.toLowerCase(),
+    box: Box.LostStories,
+    heroClass: 'Dimwalker',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 3 },
@@ -95,6 +120,8 @@ const ketil: Character = {
 const valvoja: Character = {
     name: CharacterName.Valvoja,
     slug: CharacterName.Valvoja.toLowerCase(),
+    box: Box.LostStories,
+    heroClass: 'Dimwalker',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 3 },
@@ -108,6 +135,8 @@ const valvoja: Character = {
 const mordhan: Character = {
     name: CharacterName.Mordhan,
     slug: CharacterName.Mordhan.toLowerCase(),
+    box: Box.LostStories,
+    heroClass: 'Bard',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 2 },
@@ -121,6 +150,8 @@ const mordhan: Character = {
 const dora: Character = {
     name: CharacterName.Dora,
     slug: CharacterName.Dora.toLowerCase(),
+    box: Box.LostStories,
+    heroClass: 'Bard',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 1 },
@@ -134,6 +165,8 @@ const dora: Character = {
 const snorri: Character = {
     name: CharacterName.Snorri,
     slug: CharacterName.Snorri.toLowerCase(),
+    box: Box.LostStories,
+    heroClass: 'Rogue',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 2 },
@@ -147,6 +180,8 @@ const snorri: Character = {
 const agnarbork: Character = {
     name: CharacterName.Agnarbork,
     slug: CharacterName.Agnarbork.toLowerCase(),
+    box: Box.LostStories,
+    heroClass: 'Rogue',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 2 },
@@ -160,6 +195,8 @@ const agnarbork: Character = {
 const mell: Character = {
     name: CharacterName.Mell,
     slug: CharacterName.Mell.toLowerCase(),
+    box: Box.LostStories,
+    heroClass: 'Warrior',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 1 },
@@ -170,9 +207,11 @@ const mell: Character = {
     ]
 }
 
-const hjalamr: Character = {
-    name: CharacterName.Hjalamr,
-    slug: CharacterName.Hjalamr.toLowerCase(),
+const hjalmar: Character = {
+    name: CharacterName.Hjalmar,
+    slug: CharacterName.Hjalmar.toLowerCase(),
+    box: Box.LostStories,
+    heroClass: 'Warrior',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 1 },
@@ -186,6 +225,8 @@ const hjalamr: Character = {
 const waldkarl: Character = {
     name: CharacterName.Waldkarl,
     slug: CharacterName.Waldkarl.toLowerCase(),
+    box: Box.LostStories,
+    heroClass: 'Warrior',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 1 },
@@ -199,6 +240,8 @@ const waldkarl: Character = {
 const ivor: Character = {
     name: CharacterName.Ivor,
     slug: CharacterName.Ivor.toLowerCase(),
+    box: Box.LostStories,
+    heroClass: 'Ranger',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 1 },
@@ -212,6 +255,8 @@ const ivor: Character = {
 const yrvvi: Character = {
     name: CharacterName.Yrvvi,
     slug: CharacterName.Yrvvi.toLowerCase(),
+    box: Box.LostStories,
+    heroClass: 'Ranger',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 1 },
@@ -225,6 +270,8 @@ const yrvvi: Character = {
 const iona: Character = {
     name: CharacterName.Iona,
     slug: CharacterName.Iona.toLowerCase(),
+    box: Box.LostStories,
+    heroClass: 'Vitner Weaver',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 4 },
@@ -238,6 +285,8 @@ const iona: Character = {
 const tolgjar: Character = {
     name: CharacterName.Tolgjar,
     slug: CharacterName.Tolgjar.toLowerCase(),
+    box: Box.LostStories,
+    heroClass: 'Vitner Weaver',
     runes: [
         { type: RuneType.Dark, count: 5 },
         { type: RuneType.Water, count: 4 },
@@ -247,6 +296,46 @@ const tolgjar: Character = {
         { type: RuneType.Wild, count: 0 }
     ]
 }
+
+/** A hero whose starting runes the app does not know yet: the players fill the bag. */
+const fromBox = (name: CharacterName, box: Box, heroClass: HeroClass | null): Character => ({
+    name,
+    slug: name.toLowerCase(),
+    box,
+    heroClass,
+    runes: null
+})
+
+const westmark: Character[] = [
+    fromBox(CharacterName.Sigge, Box.Westmark, 'Warlock'),
+    fromBox(CharacterName.Luriele, Box.Westmark, 'Sentinel'),
+    fromBox(CharacterName.Lagertha, Box.Westmark, 'Ranger'),
+    fromBox(CharacterName.Didre, Box.Westmark, 'Warrior'),
+    fromBox(CharacterName.Njord, Box.Westmark, 'Dimwalker'),
+    fromBox(CharacterName.Omenspeaker, Box.Westmark, 'Bard')
+]
+
+const wildland: Character[] = [
+    fromBox(CharacterName.Ulf, Box.Wildland, 'Warlord'),
+    fromBox(CharacterName.Einar, Box.Wildland, 'Rogue'),
+    fromBox(CharacterName.Nanna, Box.Wildland, 'Rogue'),
+    fromBox(CharacterName.Hjordis, Box.Wildland, 'Ranger')
+]
+
+const darkwoods: Character[] = [
+    fromBox(CharacterName.Johrus, Box.Darkwoods, 'Demon Hunter'),
+    fromBox(CharacterName.Vorkal, Box.Darkwoods, 'Dimwalker'),
+    fromBox(CharacterName.Ymir, Box.Darkwoods, 'Vitner Weaver')
+]
+
+const muspelheim: Character[] = [
+    fromBox(CharacterName.Jharuk, Box.Muspelheim, 'Warrior'),
+    fromBox(CharacterName.Dorvid, Box.Muspelheim, 'Bard'),
+    fromBox(CharacterName.Yollannii, Box.Muspelheim, 'Vitner Weaver'),
+    fromBox(CharacterName.Alteric, Box.Muspelheim, 'Bard'),
+    // A hybrid hero: Morkka never takes a class (Kickstarter update 23).
+    fromBox(CharacterName.Morkka, Box.Muspelheim, null)
+]
 
 export const DEFAULT_CHARACTERS: Character[] = [
     lydana,
@@ -262,13 +351,20 @@ export const DEFAULT_CHARACTERS: Character[] = [
     snorri,
     agnarbork,
     mell,
-    hjalamr,
+    hjalmar,
     waldkarl,
     ivor,
     yrvvi,
     iona,
-    tolgjar
+    tolgjar,
+    ...westmark,
+    ...wildland,
+    ...darkwoods,
+    ...muspelheim
 ]
+
+/** The boxes of the roster, in the order the roster shows them. */
+export const BOXES: Box[] = Object.values(Box)
 
 export const charMap = new Map(
     DEFAULT_CHARACTERS.map((character) => [character.name, character] as const)

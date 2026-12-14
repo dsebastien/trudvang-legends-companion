@@ -60,7 +60,6 @@ export type ClassFeats = {
 }
 
 export type HeroFeats = {
-    heroClass: string | null
     /** The 4 feats of the hero. */
     feats: (FeatLevels | null)[]
 }
@@ -114,6 +113,9 @@ export const CLASSES = [
     'Sentinel',
     'Demon Hunter'
 ] as const
+
+/** A class of the class list. */
+export type HeroClass = (typeof CLASSES)[number]
 
 const threeDual = (a: RuneType, b: RuneType): RuneSlot[] => [
     [a, b],
@@ -402,13 +404,11 @@ const vitnerFocus = (n: number): readonly string[] => [
 ]
 
 /**
- * Classes confirmed by the CMON Kickstarter class spotlights (2019) for the heroes of the core box.
  * The feats of the 6 heroes of the core box come from the photographed cards. The heroes of the
  * expansions have no catalog yet, so their feats stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Briya]: {
-        heroClass: 'Rogue',
         feats: [
             feat(
                 'Energy',
@@ -467,7 +467,6 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
         ]
     },
     [CharacterName.Felerion]: {
-        heroClass: 'Bard',
         feats: [
             feat(
                 "Gods' Hymn",
@@ -543,7 +542,6 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
         ]
     },
     [CharacterName.Kattly]: {
-        heroClass: 'Vitner Weaver',
         feats: [
             feat(
                 'Vitner Focus',
@@ -608,7 +606,6 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
         ]
     },
     [CharacterName.Lydana]: {
-        heroClass: 'Dimwalker',
         feats: [
             feat(
                 "Troll's Strength",
@@ -703,7 +700,6 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
         ]
     },
     [CharacterName.Maelling]: {
-        heroClass: 'Ranger',
         feats: [
             feat(
                 'Mighty Shot',
@@ -788,7 +784,6 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
         ]
     },
     [CharacterName.Volgr]: {
-        heroClass: 'Warrior',
         feats: [
             feat(
                 'Shield Bash',

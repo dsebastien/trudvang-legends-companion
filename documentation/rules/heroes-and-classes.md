@@ -49,7 +49,7 @@ The Westmark, Wildland and Darkwoods rules add 4 classes. Each plays in any camp
 | Warlord      | Wildland  | Warrior       | Leaders, at ease with Charisma and Strength. They have 2 guards.                    | WL p.4 |
 | Demon Hunter | Darkwoods | Dimwalker     | Hunters of the beings of darkness: stronger against them, and they can banish them. | DW p.4 |
 
-The rules of the Hexes, the guards and the other expansion mechanics are in [Expansions](expansions.md). The app does not read story conditions, so it does not use the "counts as" column. The class list of the app lacks the Demon Hunter (#98). The expansion classes have no icon (#91), no starting item (#90) and no class feats (#89) in the app yet.
+The rules of the Hexes, the guards and the other expansion mechanics are in [Expansions](expansions.md). The app does not read story conditions, so it does not use the "counts as" column. The expansion classes have no icon (#91), no starting item (#90) and no class feats (#89) in the app yet.
 
 ## Confirmed classes of the heroes
 
@@ -64,49 +64,50 @@ The rules of the Hexes, the guards and the other expansion mechanics are in [Exp
 
 ## Expansion heroes
 
-The box and the class of each expansion hero. The rules pages give the class of the 4 heroes of the new classes. The other classes come from a fan list of 2019 (Fan list, secondary), which a fan picture guide of the Kickstarter art matches. The hero cards settle them. The "Roster" column says whether the app has the hero today.
+The box and the class of each expansion hero. The rules pages give the class of the 4 heroes of the new classes. The other classes come from a fan list of 2019 (Fan list, secondary), which a fan picture guide of the Kickstarter art matches. The hero cards settle them.
 
-| Hero        | Box          | Class         | Source of the class           | Roster |
-| ----------- | ------------ | ------------- | ----------------------------- | ------ |
-| Sigge       | Westmark     | Warlock       | WM p.5                        | No     |
-| Luriele     | Westmark     | Sentinel      | WM p.5                        | No     |
-| Lagertha    | Westmark     | Ranger        | Fan list (secondary)          | No     |
-| Didre       | Westmark     | Warrior       | Fan list (secondary)          | No     |
-| Njord       | Westmark     | Dimwalker     | Fan list (secondary)          | No     |
-| Omenspeaker | Westmark     | Bard          | Fan list (secondary)          | No     |
-| Ulf         | Wildland     | Warlord       | WL p.4                        | No     |
-| Einar       | Wildland     | Rogue         | Fan list (secondary)          | No     |
-| Nanna       | Wildland     | Rogue         | Fan list (secondary)          | No     |
-| Hjordis     | Wildland     | Ranger        | Fan list (secondary)          | No     |
-| Johrus      | Darkwoods    | Demon Hunter  | DW p.4                        | No     |
-| Vorkal      | Darkwoods    | Dimwalker     | Fan list (secondary)          | No     |
-| Ymir        | Darkwoods    | Vitner Weaver | Fan list (secondary)          | No     |
-| Mordhan     | Lost Stories | Bard          | Fan list (secondary)          | Yes    |
-| Dora        | Lost Stories | Bard          | Fan list (secondary)          | Yes    |
-| Ketil       | Lost Stories | Dimwalker     | Fan list (secondary)          | Yes    |
-| Valvoja     | Lost Stories | Dimwalker     | Fan list (secondary)          | Yes    |
-| Yrvvi       | Lost Stories | Ranger        | Fan list (secondary)          | Yes    |
-| Ivor        | Lost Stories | Ranger        | Fan list (secondary)          | Yes    |
-| Agnarbork   | Lost Stories | Rogue         | Fan list (secondary)          | Yes    |
-| Snorri      | Lost Stories | Rogue         | Fan list (secondary)          | Yes    |
-| Tolgjar     | Lost Stories | Vitner Weaver | Fan list (secondary)          | Yes    |
-| Iona        | Lost Stories | Vitner Weaver | Fan list (secondary)          | Yes    |
-| Hjalmar     | Lost Stories | Warrior       | Fan list (secondary)          | Yes    |
-| Waldkarl    | Lost Stories | Warrior       | Fan list (secondary)          | Yes    |
-| Mell        | Lost Stories | Warrior       | Fan list (secondary)          | Yes    |
-| Jharuk      | Muspelheim   | Warrior       | Fan list (secondary)          | No     |
-| Dorvid      | Muspelheim   | Bard          | Fan list (secondary)          | No     |
-| Yollannii   | Muspelheim   | Vitner Weaver | Fan list (secondary)          | No     |
-| Alteric     | Muspelheim   | Bard          | Fan list (secondary)          | No     |
-| Morkka      | Muspelheim   | None          | KS Muspelheim (design intent) | No     |
+| Hero        | Box          | Class         | Source of the class           |
+| ----------- | ------------ | ------------- | ----------------------------- |
+| Sigge       | Westmark     | Warlock       | WM p.5                        |
+| Luriele     | Westmark     | Sentinel      | WM p.5                        |
+| Lagertha    | Westmark     | Ranger        | Fan list (secondary)          |
+| Didre       | Westmark     | Warrior       | Fan list (secondary)          |
+| Njord       | Westmark     | Dimwalker     | Fan list (secondary)          |
+| Omenspeaker | Westmark     | Bard          | Fan list (secondary)          |
+| Ulf         | Wildland     | Warlord       | WL p.4                        |
+| Einar       | Wildland     | Rogue         | Fan list (secondary)          |
+| Nanna       | Wildland     | Rogue         | Fan list (secondary)          |
+| Hjordis     | Wildland     | Ranger        | Fan list (secondary)          |
+| Johrus      | Darkwoods    | Demon Hunter  | DW p.4                        |
+| Vorkal      | Darkwoods    | Dimwalker     | Fan list (secondary)          |
+| Ymir        | Darkwoods    | Vitner Weaver | Fan list (secondary)          |
+| Mordhan     | Lost Stories | Bard          | Fan list (secondary)          |
+| Dora        | Lost Stories | Bard          | Fan list (secondary)          |
+| Ketil       | Lost Stories | Dimwalker     | Fan list (secondary)          |
+| Valvoja     | Lost Stories | Dimwalker     | Fan list (secondary)          |
+| Yrvvi       | Lost Stories | Ranger        | Fan list (secondary)          |
+| Ivor        | Lost Stories | Ranger        | Fan list (secondary)          |
+| Agnarbork   | Lost Stories | Rogue         | Fan list (secondary)          |
+| Snorri      | Lost Stories | Rogue         | Fan list (secondary)          |
+| Tolgjar     | Lost Stories | Vitner Weaver | Fan list (secondary)          |
+| Iona        | Lost Stories | Vitner Weaver | Fan list (secondary)          |
+| Hjalmar     | Lost Stories | Warrior       | Fan list (secondary)          |
+| Waldkarl    | Lost Stories | Warrior       | Fan list (secondary)          |
+| Mell        | Lost Stories | Warrior       | Fan list (secondary)          |
+| Jharuk      | Muspelheim   | Warrior       | Fan list (secondary)          |
+| Dorvid      | Muspelheim   | Bard          | Fan list (secondary)          |
+| Yollannii   | Muspelheim   | Vitner Weaver | Fan list (secondary)          |
+| Alteric     | Muspelheim   | Bard          | Fan list (secondary)          |
+| Morkka      | Muspelheim   | None          | KS Muspelheim (design intent) |
 
 - Snorri is a Rogue in the fan list and in the fan picture guide.
-- The roster still spells "Hjalamr". Every source spells "Hjalmar", and #103 renames the hero.
+- The roster spells "Hjalmar", as every source does. A save, an export file or a share link from before the rename (#103), with "Hjalamr" as the roster hero or as the hero name, loads as "Hjalmar". A name the players typed stays as it is, unless it is exactly "Hjalamr".
 - Morkka never takes a class and uses no class place (KS Muspelheim, 2019 design intent).
 - Thorn Beast has no hero (KS Thorn Beast).
-- Every expansion hero joins the roster with a name and a class in #103.
+- The roster of the app holds every hero of this table, with the box and the class above (#103). The New campaign picker and "Add characters" group the heroes by box. The classes of Sigge, Luriele, Ulf and Johrus come from the official rules pages; the classes of the other expansion heroes come from the 2019 fan list. Morkka has no class in the app, and the players cannot choose one for him.
+- A hero of a core class gets what any hero of the class gets: the starting item, the class feats and the Ultimate feats. A hero of an expansion class gets the class only, for now (see [Expansion classes](#expansion-classes)).
 
-The app takes the max health and the starting runes of a hero only from the hero card. No source online gives them for an expansion hero, so they wait for the owner's cards (#88). Until then, the players set the max health, and the default bags of the 13 roster heroes of Lost Stories come from the original Rune Draw app, with no card to confirm them (see [Runes and the rune bag](runes-and-bag.md)).
+The app takes the max health and the starting runes of a hero only from the hero card. No source online gives them for an expansion hero, so they wait for the owner's cards (#88). Until then, the players set the max health of every expansion hero. A new hero of Westmark, Wildland, Darkwoods or Muspelheim starts with an empty bag that the players fill from the card, as a custom hero does. The default bags of the 13 heroes of Lost Stories come from the original Rune Draw app, with no card to confirm them (see [Runes and the rune bag](runes-and-bag.md)).
 
 ## Feat names
 

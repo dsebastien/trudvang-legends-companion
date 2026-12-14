@@ -1,15 +1,23 @@
-import type { CharacterName, RuneType } from './enums'
+import type { HeroClass } from './data/feats'
+import type { Box, CharacterName, RuneType } from './enums'
 
 export type Rune = {
     type: RuneType
     count: number
 }
 
-/** A character of the game roster, with its default rune bag. */
+/** A character of the game roster: its box, its class and its default rune bag. */
 export type Character = {
     name: CharacterName
     slug: string
-    runes: Rune[]
+    box: Box
+    /** The class of the hero card. Null: a hero who never takes a class (Morkka). */
+    heroClass: HeroClass | null
+    /**
+     * The starting runes of the hero card. Null: the app does not know them yet (#88), so a new
+     * hero starts with an empty bag that the players fill, as a custom hero does.
+     */
+    runes: Rune[] | null
 }
 
 export type RenderRuneProps = {

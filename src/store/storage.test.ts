@@ -331,6 +331,52 @@ describe('storage', () => {
         expect(parseImport(JSON.stringify(exportFile([hunter])), [])).toEqual([hunter])
     })
 
+    describe('the old spelling Hjalamr', () => {
+        /** A campaign saved before the rename: Hjalmar under his old name, and 3 typed names. */
+        const oldCampaign = () => {
+            const hjalmar = DEFAULT_CHARACTERS.find((item) => item.name === CharacterName.Hjalmar)
+            if (!hjalmar) throw new Error('Hjalmar is not in the roster')
+            const campaign = createCampaign('Lost Stories', [
+                characterFromTemplate(hjalmar),
+                customCharacter('Hjalamr'),
+                customCharacter('Hjalamr the Bold'),
+                customCharacter('hjalamr')
+            ])
+            const json = JSON.parse(JSON.stringify(campaign)) as {
+                characters: { name: string; template: string | null }[]
+            }
+            const [hero] = json.characters
+            if (!hero) throw new Error('No hero')
+            hero.name = 'Hjalamr'
+            hero.template = 'Hjalamr'
+            return { campaign, json }
+        }
+
+        const expectRenamed = (loaded: Campaign | undefined, campaign: Campaign) => {
+            expect(loaded?.characters.map((hero) => [hero.name, hero.template])).toEqual([
+                ['Hjalmar', CharacterName.Hjalmar],
+                ['Hjalmar', null],
+                ['Hjalamr the Bold', null],
+                ['hjalamr', null]
+            ])
+            // Nothing else changes: the bag, the starting item, the progress.
+            expect(loaded?.characters[0]).toEqual(campaign.characters[0])
+            expect(loaded?.characters.slice(2)).toEqual(campaign.characters.slice(2))
+        }
+
+        it('loads an old save that names Hjalamr as Hjalmar', () => {
+            const { campaign, json } = oldCampaign()
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [json] }))
+            expectRenamed(loadAppData().campaigns[0], campaign)
+        })
+
+        it('imports an old export file that names Hjalamr as Hjalmar', () => {
+            const { campaign, json } = oldCampaign()
+            const file = { ...exportFile([campaign]), campaigns: [json] }
+            expectRenamed(parseImport(JSON.stringify(file), [])[0], campaign)
+        })
+    })
+
     it('drops a class that the app does not know', () => {
         const campaign = sample()
         const [first, ...rest] = campaign.characters

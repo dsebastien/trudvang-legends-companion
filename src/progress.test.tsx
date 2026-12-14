@@ -5,7 +5,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { loadAppData } from './store/storage'
 
-const start = async (hero: 'Maelling' | 'Volgr' | { custom: string } = 'Maelling') => {
+const start = async (
+    hero: 'Maelling' | 'Volgr' | 'Sigge' | 'Morkka' | { custom: string } = 'Maelling'
+) => {
     const user = userEvent.setup()
     render(
         <MemoryRouter initialEntries={['/new']}>
@@ -42,6 +44,17 @@ const slotsOf = (row: HTMLElement) =>
 describe('experience and feats', () => {
     beforeEach(() => {
         localStorage.clear()
+    })
+
+    it('shows the class of an expansion hero, and no class choice for Morkka', async () => {
+        await start('Sigge')
+        const panel = () => screen.getByRole('region', { name: 'Experience and feats' })
+        expect(within(panel()).getByRole('combobox')).toHaveValue('Warlock')
+        cleanup()
+        localStorage.clear()
+        await start('Morkka')
+        expect(within(panel()).queryByRole('combobox')).not.toBeInTheDocument()
+        expect(within(panel()).getByText('No class (hybrid hero)')).toBeInTheDocument()
     })
 
     it('levels up a feat with 3 XP and undoes it', async () => {

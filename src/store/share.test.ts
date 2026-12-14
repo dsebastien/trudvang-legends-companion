@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { RuneType } from '../enums'
+import { CharacterName, RuneType } from '../enums'
 import { DEFAULT_CHARACTERS } from '../k'
 import { characterFromTemplate, createCampaign } from '../domain/campaign'
 import { emptyLuck } from '../domain/luck'
@@ -77,6 +77,25 @@ describe('share link', () => {
         }
         const [shared] = (await share(hunter)).characters
         expect(shared?.progress).toEqual(hunter.characters[0]?.progress)
+    })
+
+    it('opens an old link that names Hjalamr with Hjalmar, and nothing else lost', async () => {
+        const campaign = played()
+        const [first, ...rest] = campaign.characters
+        if (!first) throw new Error('No hero')
+        // A link made before the rename: the old spelling as the name and as the template.
+        const old = {
+            ...campaign,
+            characters: [{ ...first, name: 'Hjalamr', template: 'Hjalamr' }, ...rest]
+        } as unknown as Campaign
+        const [hero, ...others] = (await share(old)).characters
+        expect(hero).toEqual({
+            ...first,
+            name: 'Hjalmar',
+            template: CharacterName.Hjalmar,
+            log: []
+        })
+        expect(others).toEqual(rest.map((item) => ({ ...item, log: [] })))
     })
 
     it('keeps the luck stats, which live apart from the log', async () => {

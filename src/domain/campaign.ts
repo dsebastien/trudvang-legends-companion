@@ -67,8 +67,12 @@ export const startingDeck = (heroClass: string | null): Item[] => {
     return item ? [item] : []
 }
 
+/**
+ * A new hero of the roster. A hero whose starting runes the app does not know yet starts with an
+ * empty bag that the players fill, as a custom hero does.
+ */
 export const characterFromTemplate = (template: Character): CampaignCharacter => {
-    const runes = copyRunes(template.runes)
+    const runes = template.runes ? copyRunes(template.runes) : emptyRunes()
     return {
         id: newId(),
         name: template.name,
@@ -114,10 +118,11 @@ export const customCharacter = (name: string, runes: Rune[] = emptyRunes()): Cam
     }
 }
 
+/** The starting runes of the roster hero, or null for a custom hero or a hero with no known bag. */
 export const defaultRunesFor = (character: CampaignCharacter): Rune[] | null => {
     if (!character.template) return null
-    const template = charMap.get(character.template)
-    return template ? copyRunes(template.runes) : null
+    const runes = charMap.get(character.template)?.runes
+    return runes ? copyRunes(runes) : null
 }
 
 export const emptyJournal = (): Journal => ({ sessions: [], quests: [], keywords: [] })
