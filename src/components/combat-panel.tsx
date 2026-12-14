@@ -113,6 +113,8 @@ type Props = {
      * use, but the hero still gains the XP of "Enemies defeated" (R p.27).
      */
     out?: boolean
+    /** The name of the hero, in the note of a defeated hero. */
+    heroName?: string | undefined
     /** The heading of the panel, that takes the focus once a combat starts. */
     headingRef?: Ref<HTMLHeadingElement> | undefined
 }
@@ -495,6 +497,7 @@ const CombatPanel = ({
     enemies,
     enemiesLeft,
     out = false,
+    heroName,
     headingRef
 }: Props) => {
     const [confirming, setConfirming] = useState<CombatEnd | null>(null)
@@ -713,8 +716,9 @@ const CombatPanel = ({
             </p>
             {out && (
                 <p className='combat-out' role='status'>
-                    <strong>Defeated: out of this combat.</strong> This hero makes no more attacks
-                    and uses no items; the hero still gains the XP of Enemies defeated (R p.27).
+                    <strong>Defeated: out of this combat.</strong> {heroName ?? 'This hero'} makes
+                    no more attacks and uses no items, but still gains the XP of Enemies defeated (R
+                    p.27).
                 </p>
             )}
             {party.members.length > 1 && <CombatMembers party={party} />}

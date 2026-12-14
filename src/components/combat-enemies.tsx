@@ -375,11 +375,6 @@ type Props = {
     combatId: string
     /** The hero whose panel shows the combat: the first choice of attacker. */
     characterId: string
-    /**
-     * Ignored: the enemies compute the prefills of each attacker from the campaign. The board
-     * still passes the prefills of its hero; this goes once it stops.
-     */
-    prefills?: AttackPrefills
 }
 
 /**
