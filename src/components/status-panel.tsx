@@ -22,7 +22,8 @@ const PERMANENT_TRIGGER: Record<StatusSide, string> = {
 
 /**
  * The status track of the hero dashboard (R p.20): the 2 permanent statuses, with the Miss track
- * count that triggers each one, and the 3 slots of status tokens. "Add status" puts a token in the leftmost slot; each token has a remove button.
+ * count that triggers each one, and the 3 slots of status tokens. "Add status" puts a token in
+ * the leftmost slot; each token has a remove button.
  */
 const StatusPanel = ({ campaignId, character }: Props) => {
     const [, dispatch] = useContext(AppContext)
