@@ -104,8 +104,18 @@ describe('attack prefill', () => {
         await user.click(cards.getByRole('button', { name: /^Sacrifice/ }))
         expect(draugr().getByLabelText('Attack total')).toHaveValue(3)
         expect(draugr().getByText(/change the total to fit/)).toBeInTheDocument()
+        expect(cards.getByRole('button', { name: /^Sacrifice/ })).toHaveAttribute(
+            'aria-pressed',
+            'true'
+        )
+        // A typed total is the players' own: the card is no longer chosen.
         await user.clear(draugr().getByLabelText('Attack total'))
         await user.type(draugr().getByLabelText('Attack total'), '6')
+        expect(cards.getByRole('button', { name: /^Sacrifice/ })).toHaveAttribute(
+            'aria-pressed',
+            'false'
+        )
+        expect(draugr().queryByText(/change the total to fit/)).toBeNull()
         await user.click(draugr().getByRole('button', { name: 'Deal 4 damage' }))
         expect(draugr().getByText('Health 1/5')).toBeInTheDocument()
     })

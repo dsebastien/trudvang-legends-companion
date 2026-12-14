@@ -193,6 +193,8 @@ const EnemyRow = ({ view, prefills, onAttack, onDefeat, onFallen }: RowProps) =>
                             autoFocus
                             onChange={(event) => {
                                 setValue(event.target.value)
+                                // A typed total is the players' own: no card filled it.
+                                setChosenId(null)
                             }}
                         />
                     </label>
