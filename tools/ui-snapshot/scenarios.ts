@@ -889,6 +889,19 @@ export const SCENARIOS: Record<string, Scenario> = {
                 .state()
         }
     },
+    'items-add': {
+        description:
+            'Items deck out of a combat: Volgr (active) lost his starting item; the add form offers it back.',
+        build: () => {
+            const table = party()
+            const [weapons] = table.character(Volgr).items
+            if (!weapons) throw new Error('Volgr has no item.')
+            return table
+                .act(Volgr, (ids) => ({ type: 'item/remove', ...ids, itemId: weapons.id }))
+                .act(Volgr, (ids) => ({ type: 'character/select', ...ids }))
+                .state()
+        }
+    },
     'combat-enemies': {
         description:
             'Enemies: Lydana (active) and Volgr fight 2 Draugr and an Elite Draugr chief; Draugr 1 took 4 damage, Draugr 2 is defeated. A Boss kind waits unused.',
@@ -960,6 +973,16 @@ export const SCENARIOS: Record<string, Scenario> = {
                     enemyId: chief.id,
                     card: 'plus1'
                 })
+                .state()
+        }
+    },
+    'combat-enemy-draw': {
+        description:
+            'Resolution of the enemies combat in "Draw in the app", no card drawn yet. With --click "Draugr chief attacks", the form with "Draw the attack card".',
+        build: () => {
+            const table = enemiesResolution()
+            return table
+                .dispatch({ type: 'attack-deck/mode', campaignId: table.campaignId, mode: 'draw' })
                 .state()
         }
     },
