@@ -4,6 +4,7 @@ import { AppContext } from '../store/app-context'
 import { downloadJson, exportFile, exportFileName } from '../store/storage'
 import type { Campaign } from '../types'
 import AttackDeckPanel from './attack-deck-panel'
+import EnemiesOnMapPanel from './enemies-on-map-panel'
 import EnemyKindsPanel from './enemy-kinds-panel'
 import CampaignNotes from './campaign-notes'
 import CharacterBoard from './character-board'
@@ -221,6 +222,7 @@ const Play = () => {
                         party={combatParty(campaign, active.id)}
                     />
                     <AttackDeckPanel campaign={campaign} />
+                    <EnemiesOnMapPanel campaign={campaign} />
                     <EnemyKindsPanel campaign={campaign} />
                     <CampaignNotes campaign={campaign} />
                     <p className='shortcut-hint'>

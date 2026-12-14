@@ -52,6 +52,12 @@ const END_TEXT: Record<CombatEnd, { button: string; question: string }> = {
     }
 }
 
+/** What "Combat over" does with the enemies left: they stay in the region (R p.27). */
+const survivorsText = (count: number): string =>
+    count === 1
+        ? 'The enemy left stays on the map with its damage.'
+        : `The ${count} enemies left stay on the map with their damage.`
+
 /** The zone of each slot of the Miss track, as printed on the hero dashboard. */
 const SLOT_ZONES: MissZone[] = Array.from({ length: MISS_TRACK_SIZE }, (_, index) =>
     missZone(index + 1)
@@ -773,7 +779,12 @@ const CombatPanel = ({
             )}
             {confirming ? (
                 <div className='combat-end-confirm' role='group' aria-label='End the combat'>
-                    <p>{END_TEXT[confirming].question}</p>
+                    <p>
+                        {END_TEXT[confirming].question}
+                        {confirming === 'over' && enemiesLeft !== undefined && enemiesLeft > 0
+                            ? ` ${survivorsText(enemiesLeft)}`
+                            : ''}
+                    </p>
                     <div className='toolbar'>
                         <button
                             type='button'

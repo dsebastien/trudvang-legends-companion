@@ -257,7 +257,11 @@ const EnemyKindsPanel = ({ campaign }: { campaign: Campaign }) => {
                 <ul className='manage-list enemy-kind-list'>
                     {kinds.map((kind) => {
                         const nameId = `enemy-kind-${kind.id}`
-                        const inUse = isEnemyKindInUse(campaign.combats, kind.id)
+                        const inUse = isEnemyKindInUse(
+                            campaign.combats,
+                            kind.id,
+                            campaign.enemiesOnMap
+                        )
                         const abilities = abilityLine(kind)
                         return editing === kind.id ? (
                             <li key={kind.id} aria-labelledby={nameId}>
@@ -327,7 +331,7 @@ const EnemyKindsPanel = ({ campaign }: { campaign: Campaign }) => {
                                         disabled={inUse}
                                         title={
                                             inUse
-                                                ? 'An enemy of a combat is of this kind'
+                                                ? 'An enemy of a combat or on the map is of this kind'
                                                 : undefined
                                         }
                                         onClick={() => {
@@ -344,7 +348,8 @@ const EnemyKindsPanel = ({ campaign }: { campaign: Campaign }) => {
                                 </div>
                                 {inUse && (
                                     <span className='lock-note enemy-kind-note'>
-                                        In a combat: it can go once no enemy of a combat uses it.
+                                        In use: it can go once no enemy of a combat or on the map
+                                        uses it.
                                     </span>
                                 )}
                             </li>

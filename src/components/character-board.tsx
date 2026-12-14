@@ -32,7 +32,7 @@ import CombatPanel from './combat-panel'
 import TestPanel, { type TestChoice } from './test-panel'
 import CombatStart from './combat-start'
 import CombatEnemies from './combat-enemies'
-import { enemiesLeftIn, type EnemyPick } from '../domain/enemies'
+import { enemiesLeftIn, enemyViews, heroesInGame, type EnemyPick } from '../domain/enemies'
 import { attackPrefills } from '../domain/attack-prefill'
 import { isDefeated } from '../domain/health'
 import FreeDrawPanel from './free-draw-panel'
@@ -119,7 +119,8 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
     const startCombatWith = (
         characterIds: string[],
         featModes: Record<string, FeatMode>,
-        enemies: EnemyPick[]
+        enemies: EnemyPick[],
+        fromMap: string[] = []
     ) => {
         const [first, ...others] = characterIds
         setPicking(false)
@@ -137,7 +138,8 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
             others,
             featModes,
             drawnFeats,
-            enemies
+            enemies,
+            fromMap
         })
     }
 
@@ -469,6 +471,15 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                 <CombatStart
                     heroes={available}
                     enemyKinds={campaign?.enemyKinds ?? []}
+                    onMap={
+                        campaign
+                            ? enemyViews(
+                                  campaign.enemiesOnMap,
+                                  campaign.enemyKinds,
+                                  heroesInGame(campaign)
+                              )
+                            : []
+                    }
                     activeId={character.id}
                     onStart={startCombatWith}
                     onCancel={() => {
