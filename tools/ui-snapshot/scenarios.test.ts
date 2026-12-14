@@ -323,6 +323,16 @@ describe('UI snapshot scenarios', () => {
         ])
     })
 
+    it('enemies-on-map: Draugr 1 (4 damage) and the Draugr chief stay on the map', () => {
+        const campaign = onlyCampaign('enemies-on-map')
+        expect(campaign.combats).toEqual([])
+        const kind = (id: string) => campaign.enemyKinds.find((item) => item.id === id)?.name
+        expect(campaign.enemiesOnMap.map((enemy) => [kind(enemy.kindId), enemy.damage])).toEqual([
+            ['Draugr', 4],
+            ['Draugr chief', 0]
+        ])
+    })
+
     it('combat-attack-prefill: Volgr after resolution, Sacrifice and Crush active, attack +1', () => {
         const campaign = onlyCampaign('combat-attack-prefill')
         const [combat] = campaign.combats
