@@ -124,7 +124,7 @@ The role of a hero, such as Warrior or Bard. A class gives 4 feats, 2 Ultimate f
 ## Items
 
 **Item**:
-A weapon or an object card of a hero, used in a combat, most often for Chronicle points. Each hero starts with the starting item of the class and gains more from the story.
+A weapon or an object card of a hero, used in a combat, most often at a cost in Chronicle points. Each hero starts with the starting item of the class and gains more from the story.
 _Avoid_: Gear, equipment
 
 **Items deck**:
