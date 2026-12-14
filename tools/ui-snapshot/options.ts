@@ -241,3 +241,13 @@ export const findChromeIn = (
 /** The extra flags of CHROME_FLAGS, separated by spaces (no quotes). */
 export const chromeFlags = (value: string | undefined): string[] =>
     (value ?? '').split(/\s+/).filter(Boolean)
+
+/**
+ * The script that runs before the app on each load of its origin: every width starts from the same
+ * state, the campaign and no device flags (the folds keep theirs in local storage).
+ */
+export const startScript = (origin: string, storageKey: string, data: unknown): string =>
+    `if (location.origin === ${JSON.stringify(origin)}) {
+        localStorage.clear()
+        localStorage.setItem(${JSON.stringify(storageKey)}, ${JSON.stringify(JSON.stringify(data))})
+    }`
