@@ -122,6 +122,18 @@ describe('shotFileName', () => {
         expect(shotFileName(null, null, 1440)).toBe('app-page-1440.png')
     })
 
+    it('puts the route in the name, so a --route shot keeps its own name', () => {
+        expect(shotFileName(null, null, 390, [], '/new')).toBe('route-new-page-390.png')
+        expect(shotFileName('two-heroes', 'Heroes', 390, [], '/c/abc-1/manage')).toBe(
+            'two-heroes-route-c-abc-1-manage-heroes-390.png'
+        )
+        expect(shotFileName(null, null, 390, [], '/')).toBe('route-home-page-390.png')
+    })
+
+    it('keeps the scenario name when there is no --route', () => {
+        expect(shotFileName('two-heroes', null, 390, [], null)).toBe('two-heroes-page-390.png')
+    })
+
     it('keeps only letters and digits of a CSS selector', () => {
         expect(shotFileName('level-up', '.feat-list > li', 390)).toBe(
             'level-up-feat-list-li-390.png'

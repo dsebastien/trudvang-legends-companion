@@ -306,7 +306,13 @@ const captureWidth = async (
     })
     const file = join(
         options.out,
-        shotFileName(options.scenario, options.region ?? options.selector, width, options.clicks)
+        shotFileName(
+            options.scenario,
+            options.region ?? options.selector,
+            width,
+            options.clicks,
+            options.route
+        )
     )
     writeFileSync(file, Buffer.from(shot.data, 'base64'))
     return { file, width, measure: measured, small, tiny }
