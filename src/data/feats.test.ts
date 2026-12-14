@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 42 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 44 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(42)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(44)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -1424,6 +1424,114 @@ describe('feat catalog data', () => {
                 type: 'Attack',
                 slots: fireWind,
                 values: { damage: 5, effects: [discard] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Valvoja as on the owner photos (batch 27 on #89)', () => {
+        const valvoja = heroFeats(CharacterName.Valvoja)
+        expect(valvoja.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Nature Charge', 'Nature Charge II', 'Legendary Nature Charge'],
+            ['Mire', 'Mire II', 'Legendary Mire'],
+            ['Foresee', 'Foresee II', 'Legendary Foresee'],
+            ['Mold Strike', 'Mold Strike II', 'Legendary Mold Strike']
+        ])
+        const [charge, mire, foresee, mold] = valvoja
+        const bonus = (runes: number, n: number) =>
+            `With ${runes} Earth runes or more placed: +${n} Chronicle point${n === 1 ? '' : 's'}`
+        const chargeSlots = [[Earth], [Earth, Water]]
+        expect(charge).toEqual({
+            I: {
+                name: 'Nature Charge',
+                type: 'Skill',
+                slots: chargeSlots,
+                values: { effects: ['Gain 1 Chronicle point', bonus(3, 1)] }
+            },
+            II: {
+                name: 'Nature Charge II',
+                type: 'Skill',
+                slots: chargeSlots,
+                values: { effects: ['Gain 2 Chronicle points', bonus(3, 1)] }
+            },
+            Legendary: {
+                name: 'Legendary Nature Charge',
+                type: 'Skill',
+                slots: [[Earth], [Earth, Water], [Earth, Water]],
+                values: { effects: ['Gain 4 Chronicle points', bonus(4, 2)] }
+            }
+        })
+        const mireSlots = [
+            [Earth, Wind],
+            [Earth, Wind]
+        ]
+        const paid = (n: number) =>
+            `1 Chronicle point: Instant, foretell ${n} Enemy Attack card${n === 1 ? '' : 's'}`
+        expect(mire).toEqual({
+            I: {
+                name: 'Mire',
+                type: 'Block',
+                slots: mireSlots,
+                values: { block: 2, effects: [paid(1)] }
+            },
+            II: {
+                name: 'Mire II',
+                type: 'Block',
+                slots: mireSlots,
+                values: { block: 3, effects: [paid(1)] }
+            },
+            Legendary: {
+                name: 'Legendary Mire',
+                type: 'Block',
+                slots: mireSlots,
+                values: { block: 3, effects: [paid(2)] }
+            }
+        })
+        const draw = (n: number, place: string) =>
+            `Each hero can draw ${n} runes, place ${place}, discard the others`
+        const foreseeSlots = [[Water], [Earth, Water]]
+        expect(foresee).toEqual({
+            I: {
+                name: 'Foresee',
+                type: 'Skill',
+                slots: foreseeSlots,
+                values: { effects: ['Instant', draw(3, '1')] }
+            },
+            II: {
+                name: 'Foresee II',
+                type: 'Skill',
+                slots: foreseeSlots,
+                values: { effects: ['Instant', draw(4, '1')] }
+            },
+            Legendary: {
+                name: 'Legendary Foresee',
+                type: 'Skill',
+                slots: foreseeSlots,
+                values: { effects: ['Instant', draw(4, 'any of them')] }
+            }
+        })
+        const loss = 'With no Earth rune on this card: lose 1 health'
+        const moldSlots = [
+            [Earth, Wind],
+            [Earth, Water]
+        ]
+        expect(mold).toEqual({
+            I: {
+                name: 'Mold Strike',
+                type: 'Attack',
+                slots: moldSlots,
+                values: { damage: 4, effects: [loss] }
+            },
+            II: {
+                name: 'Mold Strike II',
+                type: 'Attack',
+                slots: moldSlots,
+                values: { damage: 5, effects: [loss] }
+            },
+            Legendary: {
+                name: 'Legendary Mold Strike',
+                type: 'Attack',
+                slots: [...moldSlots, [Earth, Fire]],
+                values: { damage: 6, effects: [loss] }
             }
         })
     })

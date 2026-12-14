@@ -6,10 +6,10 @@ import type { FeatLevel, StatusSide } from '../types'
  * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
- * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl and Yrvvi (2026-12-14). The catalog holds the name,
- * the type, the rune slots and the values (numbers) of a card at each level, never its text. A
- * null entry is not confirmed by a source: the app shows a placeholder, and players can type the
- * name from their card.
+ * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14). The catalog holds
+ * the name, the type, the rune slots and the values (numbers) of a card at each level, never its
+ * text. A null entry is not confirmed by a source: the app shows a placeholder, and players can
+ * type the name from their card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -713,11 +713,31 @@ const cleanseMore = (tokens: number): readonly string[] => [
     'If 2 skull tokens or fewer: discard 1 more negative status token and 1 skull token'
 ]
 
+/*
+ * Valvoja's cards: lines only, the app computes none of them (a count of Earth runes placed, a
+ * foretell, a free draw for every hero, a health loss on a missing rune).
+ */
+
+/** The Nature Charge line: a bonus of Chronicle points for enough Earth runes placed. */
+const earthBonus = (runes: number, bonus: number): string =>
+    `With ${runes} Earth runes or more placed: +${bonus} Chronicle point${bonus === 1 ? '' : 's'}`
+
+/** The paid line of Mire: the Instant keyword and a foretell of enemy attack cards. */
+const mireForetell = (cards: number): string =>
+    `1 Chronicle point: Instant, foretell ${cards} Enemy Attack card${cards === 1 ? '' : 's'}`
+
+/** The Foresee line: every hero draws runes, then places some and discards the others. */
+const foresee = (draw: number, place: string): string =>
+    `Each hero can draw ${draw} runes, place ${place}, discard the others`
+
+/** The Mold Strike line: a health loss while no Earth rune sits on the card. */
+const NO_EARTH_LOSS = 'With no Earth rune on this card: lose 1 health'
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
- * Mordhan, Agnarbork, Hjalmar, Waldkarl and Yrvvi (Lost Stories) come from the photographed cards.
- * The other heroes of the expansions have no catalog yet, so their feats stay null and players type
- * them from their cards.
+ * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) come from the
+ * photographed cards. The other heroes of the expansions have no catalog yet, so their feats stay
+ * null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Agnarbork]: {
@@ -1830,6 +1850,63 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { damage: 3, effects: [WIPE_PAID] },
                     { damage: 4, effects: [WIPE_PAID] },
                     { damage: 5, effects: [WIPE_PAID] }
+                ]
+            )
+        ]
+    },
+    [CharacterName.Valvoja]: {
+        feats: [
+            feat(
+                'Nature Charge',
+                'Skill',
+                [[Earth], [Earth, Water]],
+                [
+                    { effects: ['Gain 1 Chronicle point', earthBonus(3, 1)] },
+                    { effects: ['Gain 2 Chronicle points', earthBonus(3, 1)] },
+                    { effects: ['Gain 4 Chronicle points', earthBonus(4, 2)] }
+                ],
+                [[Earth], [Earth, Water], [Earth, Water]]
+            ),
+            feat(
+                'Mire',
+                'Block',
+                [
+                    [Earth, Wind],
+                    [Earth, Wind]
+                ],
+                [
+                    { block: 2, effects: [mireForetell(1)] },
+                    { block: 3, effects: [mireForetell(1)] },
+                    { block: 3, effects: [mireForetell(2)] }
+                ]
+            ),
+            feat(
+                'Foresee',
+                'Skill',
+                [[Water], [Earth, Water]],
+                [
+                    { effects: ['Instant', foresee(3, '1')] },
+                    { effects: ['Instant', foresee(4, '1')] },
+                    { effects: ['Instant', foresee(4, 'any of them')] }
+                ]
+            ),
+            // The prefill of "Attack" fills the base damage: the players apply the health loss.
+            feat(
+                'Mold Strike',
+                'Attack',
+                [
+                    [Earth, Wind],
+                    [Earth, Water]
+                ],
+                [
+                    { damage: 4, effects: [NO_EARTH_LOSS] },
+                    { damage: 5, effects: [NO_EARTH_LOSS] },
+                    { damage: 6, effects: [NO_EARTH_LOSS] }
+                ],
+                [
+                    [Earth, Wind],
+                    [Earth, Water],
+                    [Earth, Fire]
                 ]
             )
         ]
