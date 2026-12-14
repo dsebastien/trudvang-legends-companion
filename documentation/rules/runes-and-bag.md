@@ -34,7 +34,7 @@ At the end of an adventure, the players remove every rune that is not a starting
 
 ## In the app
 
-- The default bag of each roster hero is the set of starting runes from the original Rune Draw app. The hero cards confirm them for the 6 core heroes (see [Heroes and classes](heroes-and-classes.md)).
+- The default bag of each roster hero of the core box and of Lost Stories is the set of starting runes from the original Rune Draw app. The hero cards confirm them for the 6 core heroes (see [Heroes and classes](heroes-and-classes.md)). The 18 heroes of Westmark, Wildland, Darkwoods and Muspelheim have no default bag: their bag comes from their cards (#88), so a new one starts with an empty bag that the players fill, and has no "Reset to the default bag".
 - The app keeps three groups of runes apart: the starting runes, the gained runes and the Title runes. "End adventure" removes the gained runes and keeps the other two (decision of the combat grill, 2026-12-12).
 - "Remove rune" takes a gained rune of the type first, then a starting rune, then a Title rune. The rune comes out of the bag first, then off the table. A removed Title rune is gone from its Title.
 - "End adventure" also puts every rune on the table back in the bag. "Reset to the default bag" sets the starting runes back to the hero card and keeps the gained runes and the Title runes.
