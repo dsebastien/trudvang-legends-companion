@@ -89,7 +89,6 @@ describe('attackPrefills', () => {
                     damageText: '4 damage',
                     cost: null,
                     repeatCost: null,
-                    runeBonus: null,
                     damage: 4,
                     adjust: false,
                     hits: 1,
@@ -112,7 +111,6 @@ describe('attackPrefills', () => {
                     damageText: '3 damage per health lost, up to 3',
                     cost: null,
                     repeatCost: null,
-                    runeBonus: null,
                     damage: 3,
                     adjust: true,
                     hits: 1,
@@ -134,7 +132,6 @@ describe('attackPrefills', () => {
                 damageText: '6 damage',
                 cost: '2 Chronicle points or 3 Earth runes',
                 repeatCost: null,
-                runeBonus: null,
                 damage: 6,
                 adjust: false,
                 hits: 1,
@@ -154,7 +151,6 @@ describe('attackPrefills', () => {
                 damageText: '2 damage',
                 cost: null,
                 repeatCost: null,
-                runeBonus: null,
                 damage: 2,
                 adjust: false,
                 hits: 1,
@@ -174,7 +170,6 @@ describe('attackPrefills', () => {
             damageText: '2 damage, 3 times',
             cost: '2 Chronicle points or 3 Earth runes',
             repeatCost: null,
-            runeBonus: null,
             damage: 2,
             adjust: false,
             hits: 3,
@@ -216,7 +211,6 @@ describe('attackPrefills', () => {
                     damageText: `${damage} damage`,
                     cost: null,
                     repeatCost: '1 Chronicle point',
-                    runeBonus: null,
                     damage,
                     adjust: false,
                     hits: 1,
@@ -241,7 +235,6 @@ describe('attackPrefills', () => {
                     damageText: `${damage} damage`,
                     cost: null,
                     repeatCost: null,
-                    runeBonus: null,
                     damage,
                     adjust: false,
                     hits: 1,
@@ -266,7 +259,6 @@ describe('attackPrefills', () => {
                     damageText: `${damage} damage`,
                     cost: null,
                     repeatCost: null,
-                    runeBonus: null,
                     damage,
                     adjust: false,
                     hits: 1,
@@ -321,7 +313,7 @@ describe('attackPrefills', () => {
                     damageText: '2 damage',
                     cost: null,
                     repeatCost: null,
-                    runeBonus: { rune: Wind, runes: winds, damage: winds },
+                    bonus: { kind: 'rune', rune: Wind, runes: winds, damage: winds },
                     damage: 2,
                     adjust: false,
                     hits: 1,
@@ -341,7 +333,7 @@ describe('attackPrefills', () => {
         expect(gust).toMatchObject({
             name: 'Legendary Gust Strike',
             damage: 3,
-            runeBonus: { rune: Wind, runes: 3, damage: 6 },
+            bonus: { kind: 'rune', rune: Wind, runes: 3, damage: 6 },
             total: 9
         })
         // Gust Strike II keeps +1 per Wind rune: 3 + 2.
@@ -406,8 +398,7 @@ describe('attackPrefills', () => {
                 damageText: `${damage} damage`,
                 cost: null,
                 repeatCost: null,
-                runeBonus: null,
-                tokenBonus: { side: 'negative', atLeast: 2, tokens, damage: added },
+                bonus: { kind: 'token', side: 'negative', atLeast: 2, tokens, damage: added },
                 damage,
                 adjust: false,
                 hits: 1,
@@ -449,7 +440,7 @@ describe('attackPrefills', () => {
         }))
         const withBonus = views.flatMap((view) =>
             attackPrefills(withActive([view], ['hero-0']), [view], undefined)
-                .cards.filter((prefill) => prefill.tokenBonus !== undefined)
+                .cards.filter((prefill) => prefill.bonus?.kind === 'token')
                 .map((prefill) => prefill.name)
         )
         expect(withBonus).toEqual([
@@ -457,6 +448,18 @@ describe('attackPrefills', () => {
             'Weakness Strike II',
             'Legendary Weakness Strike'
         ])
+    })
+
+    it('has no bonus field for a card with no bonus, and one kind of bonus otherwise', () => {
+        const plain = handOf(emptyProgress(), Maelling, [['class-0']])
+        const [crush] = attackPrefills(withActive(plain, ['class-0']), plain, undefined).cards
+        expect(crush && 'bonus' in crush).toBe(false)
+        const gust = handOf(leveled('hero-3', 'I'), Mell, [['hero-3']])
+        const [rune] = attackPrefills(withActive(gust, ['hero-3']), gust, undefined).cards
+        expect(rune?.bonus?.kind).toBe('rune')
+        const weakness = handOf(leveled('hero-1', 'I'), Agnarbork, [['hero-1']])
+        const [token] = attackPrefills(withActive(weakness, ['hero-1']), weakness, undefined).cards
+        expect(token?.bonus?.kind).toBe('token')
     })
 
     it('never fills a total under 0', () => {

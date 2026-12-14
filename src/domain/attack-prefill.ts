@@ -32,12 +32,6 @@ export type AttackPrefill = {
      * otherwise.
      */
     repeatCost: string | null
-    /**
-     * The bonus of a card that deals more damage for each rune of one type on its own slots (Gust
-     * Strike): the rune type, the runes of that type on the slots, and the damage they add. A Wild
-     * rune on a slot is not a rune of that type. Null for a card with no such bonus.
-     */
-    runeBonus: { rune: RuneType; runes: number; damage: number } | null
     /** The number of the card: the base number when the damage counts or repeats. */
     damage: number
     /** True when the damage counts something ("per health lost"): the players adjust the total. */
@@ -48,26 +42,29 @@ export type AttackPrefill = {
      */
     hits: number
     /**
-     * One hit: the damage plus the rune bonus and the attack statuses, which count in each hit
+     * One hit: the damage plus the bonus and the attack statuses, which count in each hit
      * (FAQ p.1), at least 0.
      */
     total: number
     /**
-     * The bonus of a card that deals more damage while the hero has status tokens of one side on
-     * the status track (Weakness Strike): the side, the tokens needed, the tokens of that side the
-     * hero has when "Attack" fills the total, and the damage added (0 under the need). Absent for
-     * a card with no such bonus.
+     * The damage bonus of the card, when it has one. Absent for a card with no bonus. The total
+     * holds `bonus.damage`.
      */
-    tokenBonus?: TokenBonusPrefill
+    bonus?: AttackBonus
 }
 
-/** The status token bonus of a prefill: see `AttackPrefill.tokenBonus`. */
-export type TokenBonusPrefill = {
-    side: StatusSide
-    atLeast: number
-    tokens: number
-    damage: number
-}
+/**
+ * The bonus of a card, by kind:
+ * - `rune` (Gust Strike): more damage for each rune of one type on the slots of the card itself:
+ *   the rune type, the runes of that type on the slots, and the damage they add. A Wild rune on a
+ *   slot is not a rune of that type.
+ * - `token` (Weakness Strike): more damage while the hero has status tokens of one side on the
+ *   status track: the side, the tokens needed, the tokens of that side the hero has when "Attack"
+ *   fills the total, and the damage added (0 under the need).
+ */
+export type AttackBonus =
+    | { kind: 'rune'; rune: RuneType; runes: number; damage: number }
+    | { kind: 'token'; side: StatusSide; atLeast: number; tokens: number; damage: number }
 
 /** What "Attack" offers: the attack statuses in each total, and the cards. */
 export type AttackPrefills = {
@@ -83,11 +80,16 @@ export type AttackPrefills = {
 const tokenBonusOf = (
     values: FeatValues | undefined,
     tokens: readonly StatusToken[]
-): TokenBonusPrefill | undefined => {
+): AttackBonus | undefined => {
     const bonus = values?.tokenBonus
     if (!bonus) return undefined
     const count = tokens.filter((token) => token.side === bonus.side).length
-    return { ...bonus, tokens: count, damage: count >= bonus.atLeast ? bonus.damage : 0 }
+    return {
+        kind: 'token',
+        ...bonus,
+        tokens: count,
+        damage: count >= bonus.atLeast ? bonus.damage : 0
+    }
 }
 
 /**
@@ -109,13 +111,13 @@ const runeBonusOf = (
     planning: HeroPlanning,
     id: FeatCardId,
     values: FeatValues | undefined
-): AttackPrefill['runeBonus'] => {
+): AttackBonus | undefined => {
     const bonus = values?.runeBonus
-    if (!bonus) return null
+    if (!bonus) return undefined
     const runes = planning.onFeats.filter(
         (rune) => rune.on?.card === id && rune.type === bonus.rune
     ).length
-    return { rune: bonus.rune, runes, damage: runes * bonus.damage }
+    return { kind: 'rune', rune: bonus.rune, runes, damage: runes * bonus.damage }
 }
 
 /**
@@ -144,8 +146,7 @@ export const attackPrefills = (
         const damageText = damageLine(values)
         if (damage === undefined || damageText === null) return []
         if (!isActive(planning, { id: view.id, slots: card.slots })) return []
-        const runeBonus = runeBonusOf(planning, view.id, values)
-        const tokenBonus = tokenBonusOf(values, tokens)
+        const bonus = runeBonusOf(planning, view.id, values) ?? tokenBonusOf(values, tokens)
         return [
             {
                 id: view.id,
@@ -153,15 +154,11 @@ export const attackPrefills = (
                 damageText,
                 cost: choiceCost(values),
                 repeatCost: values?.repeatCost ?? null,
-                runeBonus,
                 damage,
                 adjust: values?.per !== undefined,
                 hits: values?.times ?? 1,
-                total: Math.max(
-                    0,
-                    damage + (runeBonus?.damage ?? 0) + (tokenBonus?.damage ?? 0) + attack
-                ),
-                ...(tokenBonus && { tokenBonus })
+                total: Math.max(0, damage + (bonus?.damage ?? 0) + attack),
+                ...(bonus && { bonus })
             }
         ]
     })
