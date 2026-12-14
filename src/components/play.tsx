@@ -22,7 +22,7 @@ import {
     partyTestOf,
     planningOf
 } from '../domain/combat'
-import { useSelectHero } from './select-hero'
+import { heroTabId, useSelectHero } from './select-hero'
 import { useWakeLock } from './use-wake-lock'
 import { healthOf, isDefeated, maxHealthOf } from '../domain/health'
 import type { CampaignCharacter, Combat, HeroPlanning } from '../types'
@@ -55,7 +55,10 @@ const combatStep = (
 type TabView = {
     /** "7/9", or a dash with no max health. */
     health: string
-    /** The one short state mark: "⚔ Miss 2/5", "Test", "Exhausted" or "Defeated". */
+    /**
+     * The one short state mark: "⚔ Miss 2/5" in planning, "✓ Miss 3/5" once stopped or in
+     * resolution, "Test", "Exhausted" or "Defeated".
+     */
     mark: { kind: 'defeated' | 'combat' | 'test' | 'exhausted'; text: string } | null
     /** True with a combat stopped or in resolution, for the color of the mark. */
     stopped: boolean
@@ -89,7 +92,7 @@ const tabView = (campaign: Campaign, character: CampaignCharacter): TabView => {
         parts.push(`combat ${combat.number}`)
         if (stopped) parts.push(step)
         parts.push(`Miss ${miss} of ${MISS_TRACK_SIZE}`)
-        combatMark = `⚔ Miss ${miss}/${MISS_TRACK_SIZE}`
+        combatMark = `${stopped ? '✓' : '⚔'} Miss ${miss}/${MISS_TRACK_SIZE}`
     }
     const testToDraw = partyTest !== undefined && !character.test
     if (partyTest)
@@ -144,6 +147,9 @@ const useHiddenEdges = (count: number) => {
     return [ref, edges] as const
 }
 
+/** The width of the fade at an edge of the switcher that hides tabs (32px in App.css). */
+const EDGE_FADE = 32
+
 const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
     const select = useSelectHero(campaign.id)
     const activeIndex = Math.max(
@@ -174,14 +180,15 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
         }
     })
 
-    // A row that scrolls (5 heroes or more on a phone) keeps the active tab in view.
+    // A row that scrolls (5 heroes or more on a phone) keeps the active tab in view, clear of the
+    // fade at each edge.
     useEffect(() => {
         const row = rowRef.current
         const tab = row?.children[activeIndex]
         if (!row || !(tab instanceof HTMLElement)) return
-        const left = tab.offsetLeft
-        const right = left + tab.offsetWidth
-        if (left < row.scrollLeft) row.scrollLeft = left
+        const left = tab.offsetLeft - EDGE_FADE
+        const right = tab.offsetLeft + tab.offsetWidth + EDGE_FADE
+        if (left < row.scrollLeft) row.scrollLeft = Math.max(0, left)
         else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth
     }, [activeIndex, rowRef])
 
@@ -201,6 +208,7 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
                     return (
                         <button
                             key={character.id}
+                            id={heroTabId(character.id)}
                             type='button'
                             className={`switch-chip ${state}`}
                             aria-pressed={isActive}

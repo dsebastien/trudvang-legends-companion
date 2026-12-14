@@ -102,6 +102,8 @@ describe('the hero switcher', () => {
         expect(maelling.getByText('6/10')).toBeInTheDocument()
         expect(maelling.getByText('⚔ Miss 1/5')).toBeInTheDocument()
         expect(within(tab('Volgr')).getByText('★')).toBeInTheDocument()
+        // A hero who stopped: a check mark in place of the swords.
+        expect(within(tab('Volgr')).getByText('✓ Miss 3/5')).toBeInTheDocument()
         // The board shows the bag, the level, the Chronicle points and the runes drawn.
         expect(tab('Maelling')).not.toHaveTextContent(/bag|drawn|Lv|Chronicle/)
         expect(tab('Lydana')).toHaveAttribute('title', 'Shortcut: 1')
@@ -137,6 +139,8 @@ describe('the hero switcher', () => {
         ).toEqual(['Lydana', 'Volgr', 'Maelling', 'Kattly'])
         await user.click(line().getByRole('button', { name: 'Maelling' }))
         expect(activeHero()).toBe('Maelling')
+        // The board of the hero is new: the focus goes to the tab of the hero, not to the page.
+        expect(document.activeElement).toBe(tab('Maelling'))
         expect(line().getByRole('button', { name: 'Maelling' })).toHaveAttribute(
             'aria-current',
             'true'
