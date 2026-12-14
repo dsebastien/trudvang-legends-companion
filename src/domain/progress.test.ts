@@ -222,6 +222,24 @@ describe('progress', () => {
             ])
         })
 
+        it('names the Level I feats of Iona and keeps the feats of the Vitner Weaver class', () => {
+            const progress = emptyProgress()
+            expect(names(progress, CharacterName.Iona)).toEqual([
+                'Water Barrier',
+                'Untouchable',
+                'Vitner Charge',
+                'Discharge',
+                'Vitner Blast',
+                'Vitner Blast',
+                'Mud Wall',
+                'Mud Wall'
+            ])
+            expect(ultimateCards(progress, CharacterName.Iona).map((card) => card.name)).toEqual([
+                'Ultimate Sustain',
+                'Ultimate Invigoration'
+            ])
+        })
+
         it('gives the type and the rune slots of a Level I feat, dual slots included', () => {
             const progress = emptyProgress()
             const card = (slot: string, template: CharacterName) => {

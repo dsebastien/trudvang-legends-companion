@@ -17,15 +17,16 @@ The owner's hero cards of the core heroes, photographed on 2026-12-13, give thes
 
 The front of each of these cards shows the same exhaust effect: return the last runes drawn to the bag.
 
-The owner's hero cards of the expansion heroes give these values, as they come in. The class icon of each card confirms the class of the roster. For a Lost Stories hero, the starting runes are checked against the default bag of the app (Ivor's, Snorri's and Ketil's match it); the heroes of the other expansion boxes have no default bag and start empty.
+The owner's hero cards of the expansion heroes give these values, as they come in. The class icon of each card confirms the class of the roster. For a Lost Stories hero, the starting runes are checked against the default bag of the app (Ivor's, Snorri's, Ketil's and Iona's match it); the heroes of the other expansion boxes have no default bag and start empty.
 
-| Hero   | Box          | Class     | Health | Water | Wind | Earth | Fire | Dark | Card photographed |
-| ------ | ------------ | --------- | ------ | ----- | ---- | ----- | ---- | ---- | ----------------- |
-| Ivor   | Lost Stories | Ranger    | 10     | 1     | 3    | 4     | 2    | 5    | 2026-12-14 (#88)  |
-| Snorri | Lost Stories | Rogue     | 9      | 2     | 2    | 3     | 3    | 5    | 2026-12-14 (#88)  |
-| Ketil  | Lost Stories | Dimwalker | 8      | 3     | 3    | 2     | 2    | 5    | 2026-12-14 (#88)  |
+| Hero   | Box          | Class         | Health | Water | Wind | Earth | Fire | Dark | Card photographed |
+| ------ | ------------ | ------------- | ------ | ----- | ---- | ----- | ---- | ---- | ----------------- |
+| Ivor   | Lost Stories | Ranger        | 10     | 1     | 3    | 4     | 2    | 5    | 2026-12-14 (#88)  |
+| Snorri | Lost Stories | Rogue         | 9      | 2     | 2    | 3     | 3    | 5    | 2026-12-14 (#88)  |
+| Ketil  | Lost Stories | Dimwalker     | 8      | 3     | 3    | 2     | 2    | 5    | 2026-12-14 (#88)  |
+| Iona   | Lost Stories | Vitner Weaver | 9      | 4     | 1    | 3     | 2    | 5    | 2026-12-14 (#88)  |
 
-The fronts of Ivor's, Snorri's and Ketil's cards show the same exhaust effect as the core heroes. Ketil's starting runes are the same as Lydana's; his card confirms them.
+The fronts of Ivor's, Snorri's, Ketil's and Iona's cards show the same exhaust effect as the core heroes. Ketil's starting runes are the same as Lydana's; his card confirms them.
 
 ## Draw power
 
@@ -100,7 +101,7 @@ The box and the class of each expansion hero. The rules pages give the class of 
 | Agnarbork   | Lost Stories | Rogue         | Fan list (secondary)          |
 | Snorri      | Lost Stories | Rogue         | Hero card (2026-12-14)        |
 | Tolgjar     | Lost Stories | Vitner Weaver | Fan list (secondary)          |
-| Iona        | Lost Stories | Vitner Weaver | Fan list (secondary)          |
+| Iona        | Lost Stories | Vitner Weaver | Hero card (2026-12-14)        |
 | Hjalmar     | Lost Stories | Warrior       | Fan list (secondary)          |
 | Waldkarl    | Lost Stories | Warrior       | Fan list (secondary)          |
 | Mell        | Lost Stories | Warrior       | Fan list (secondary)          |
@@ -111,18 +112,19 @@ The box and the class of each expansion hero. The rules pages give the class of 
 | Morkka      | Muspelheim   | None          | KS Muspelheim (design intent) |
 
 - Snorri is a Rogue in the fan list and in the fan picture guide, and his hero card confirms it (2026-12-14).
+- Iona is a Vitner Weaver in the fan list, and her hero card confirms it (2026-12-14).
 - The roster spells "Hjalmar", as every source does. A save, an export file or a share link from before the rename (#103), with "Hjalamr" as the roster hero or as the hero name, loads as "Hjalmar". A name the players typed stays as it is, unless it is exactly "Hjalamr".
 - Morkka never takes a class and uses no class place (KS Muspelheim, 2019 design intent).
 - Thorn Beast has no hero (KS Thorn Beast).
-- The roster of the app holds every hero of this table, with the box and the class above (#103). The New campaign picker and "Add characters" group the heroes by box. The classes of Sigge, Luriele, Ulf and Johrus come from the official rules pages; Ivor's, Snorri's and Ketil's classes come from their hero cards, and the classes of the other expansion heroes come from the 2019 fan list. Morkka has no class in the app, and the players cannot choose one for him.
+- The roster of the app holds every hero of this table, with the box and the class above (#103). The New campaign picker and "Add characters" group the heroes by box. The classes of Sigge, Luriele, Ulf and Johrus come from the official rules pages; Ivor's, Snorri's, Ketil's and Iona's classes come from their hero cards, and the classes of the other expansion heroes come from the 2019 fan list. Morkka has no class in the app, and the players cannot choose one for him.
 - A hero of a core class gets what any hero of the class gets: the starting item, the class feats and the Ultimate feats. A hero of an expansion class gets the class only, for now (see [Expansion classes](#expansion-classes)).
 - A Lost Stories hero saved before the roster had classes, with no class chosen by the players, now takes the class of the roster when it loads: its class feats show the catalog cards of the class. Its Items deck stays as it was saved, so the starting item of the class is not added by itself: the items panel offers "Add <item>" for it.
 
-The app takes the max health and the starting runes of a hero only from the hero card. No source online gives them for an expansion hero, so they wait for the owner's cards (#88). Ivor's card gives his max health (10), Snorri's card gives his (9) and Ketil's card gives his (8), so a new Ivor, Snorri or Ketil needs no setup. Until their cards come in, the players set the max health of the other expansion heroes. A new hero of Westmark, Wildland, Darkwoods or Muspelheim starts with an empty bag that the players fill from the card, as a custom hero does. The default bags of the 13 heroes of Lost Stories come from the original Rune Draw app. The cards of Ivor, Snorri and Ketil confirm theirs; no card confirms the 10 others yet (see [Runes and the rune bag](runes-and-bag.md)).
+The app takes the max health and the starting runes of a hero only from the hero card. No source online gives them for an expansion hero, so they wait for the owner's cards (#88). Ivor's card gives his max health (10), Snorri's card gives his (9), Ketil's card gives his (8) and Iona's card gives hers (9), so a new Ivor, Snorri, Ketil or Iona needs no setup. Until their cards come in, the players set the max health of the other expansion heroes. A new hero of Westmark, Wildland, Darkwoods or Muspelheim starts with an empty bag that the players fill from the card, as a custom hero does. The default bags of the 13 heroes of Lost Stories come from the original Rune Draw app. The cards of Ivor, Snorri, Ketil and Iona confirm theirs; no card confirms the 9 others yet (see [Runes and the rune bag](runes-and-bag.md)).
 
 ## Feat names
 
-The owner's feat cards, photographed on 2026-12-12 and 2026-12-13, give the final names, types, rune slots and values of the feats of the 6 heroes of the core box, and of the class feats and Ultimate feats of their 6 classes, at every level. The owner's feat cards of Ivor (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 15 on #89); as a Ranger, he takes the class feats of the Ranger. The owner's feat cards of Snorri (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 16 on #89); as a Rogue, he takes the class feats of the Rogue. The owner's feat cards of Ketil (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 17 on #89); as a Dimwalker, he takes the class feats of the Dimwalker. The class feats are 2 different cards in 2 copies each, at every level. The app keeps the name, the type, the rune slots and the numbers of each card, never its text. A dual slot takes either rune. The app shows the 2 runes of a dual slot in one order for every card: Earth, Fire, Water, Wind.
+The owner's feat cards, photographed on 2026-12-12 and 2026-12-13, give the final names, types, rune slots and values of the feats of the 6 heroes of the core box, and of the class feats and Ultimate feats of their 6 classes, at every level. The owner's feat cards of Ivor (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 15 on #89); as a Ranger, he takes the class feats of the Ranger. The owner's feat cards of Snorri (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 16 on #89); as a Rogue, he takes the class feats of the Rogue. The owner's feat cards of Ketil (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 17 on #89); as a Dimwalker, he takes the class feats of the Dimwalker. The owner's feat cards of Iona (Lost Stories), photographed on 2026-12-14, give her 4 hero feats at every level (batch 18 on #89); as a Vitner Weaver, she takes the class feats of the Vitner Weaver. The class feats are 2 different cards in 2 copies each, at every level. The app keeps the name, the type, the rune slots and the numbers of each card, never its text. A dual slot takes either rune. The app shows the 2 runes of a dual slot in one order for every card: Earth, Fire, Water, Wind.
 
 The Level II card of every feat keeps the rune slots of its Level I card. The Legendary card is named "Legendary <feat>" and the Ultimate cards "Ultimate <name>". A card may show several times in the owner's photos: that is its number of copies in the box.
 
@@ -178,8 +180,12 @@ Slots (Level I and II; Legendary where it differs):
 | Fire Strike        | Ketil         | Attack | Fire or Wind   | Fire or Wind   | 3 x Fire or Wind                        |
 | Recharge           | Ketil         | Skill  | Earth          | Earth or Wind  | same                                    |
 | Gloom              | Ketil         | Skill  | Earth          | Wind           | Earth; Wind; Earth or Wind              |
+| Water Barrier      | Iona          | Skill  | Water          | Earth or Water | same                                    |
+| Untouchable        | Iona          | Block  | Earth          | Earth or Wind  | Earth; Earth or Wind; Earth or Wind     |
+| Vitner Charge      | Iona          | Skill  | Water          | Water or Wind  | same                                    |
+| Discharge          | Iona          | Attack | Earth or Fire  | Earth or Fire  | 3 x Earth or Fire                       |
 
-24 Legendary cards have 3 slots (Sacrifice, Defense, Mighty Shot, Crippling Shot, Focus, Quick Shot, Gods' Hymn, Sweet Melody, Strike, Evasion, Assassination, Great Strike, Silence, Hand of Death, Healing Flood, Ghost Voices, True Sight, Vitner Blast, Defensive Shot, Barrier, Bloodlust, Frenzy Strike, Fire Strike and Gloom).
+26 Legendary cards have 3 slots (Sacrifice, Defense, Mighty Shot, Crippling Shot, Focus, Quick Shot, Gods' Hymn, Sweet Melody, Strike, Evasion, Assassination, Great Strike, Silence, Hand of Death, Healing Flood, Ghost Voices, True Sight, Vitner Blast, Defensive Shot, Barrier, Bloodlust, Frenzy Strike, Fire Strike, Gloom, Untouchable and Discharge).
 
 Misprint: the owner's Legendary card of Barrier is titled "Barrier II". Its 3 slots and its values are above those of Barrier II, so only the title is wrong (the 3 Muspelheim misprints are copies of the Level II card). The app names it "Legendary Barrier" (owner's decision, 2026-12-14).
 
@@ -210,7 +216,7 @@ Each card level shows every effect of the card as short lines, in our own words,
 
 The catalog keeps the fixed numbers apart (damage, block, damage to the attacker, Fast, the unit, the cap and the number of times), so later work can compute with them. A number that depends on a cost, a condition or a choice stays in its line only.
 
-The lines of every card live in the catalog, `src/data/feats.ts`, written from the owner's cards (batches 1 to 14 on issue 30, batches 15 to 17 on issue 89). A few examples:
+The lines of every card live in the catalog, `src/data/feats.ts`, written from the owner's cards (batches 1 to 14 on issue 30, batches 15 to 18 on issue 89). A few examples:
 
 - Legendary Crush: "6 damage" and "1 Chronicle point: +2 damage" (a cost).
 - Shadowstep II: "Fast · 3 damage" and "If exhausted: +3 damage" (a condition).
@@ -229,7 +235,11 @@ The lines of every card live in the catalog, `src/data/feats.ts`, written from t
 - Drive: "Gain 1 positive Chronicle token" and "Lose 2 health" (the hero pays health). Recharge: "Gain 2 Chronicle points" and "Lose 1 health".
 - Fire Strike: "3 damage" and "At 5 health or fewer: +1 damage" (a bonus while the hero is at or under a health threshold; Legendary Fire Strike raises the threshold to 6).
 - Gloom: "Instant" (the feat triggers as soon as its slots hold runes, R p.25), "1 rune from the bag to your Miss track" and "Each hero gains 1 positive health token". At Level II and Legendary, each hero picks the token: "Each hero picks 1 positive health or defense token", "Each hero picks 1 positive status token of any type".
+- Water Barrier II: "Gain 1 positive defense token" and "2 Chronicle points: 1 more positive defense token".
+- Untouchable: "Block 1" and "Or 2 Chronicle points, or 1 positive defense token: cancel the whole Attack" (a paid option in place of the block).
+- Vitner Charge: "Gain 2 Chronicle points" and "Remove 1 of your positive status tokens" (blue on the card, R p.7).
+- Discharge: "2 damage" and "Or all your Chronicle points: 5 damage instead" (a choice of damage with a cost).
 
 A status token printed half blue and half red on a card is a token of either side (Legendary Crippling Shot, Legendary Focus). Crippling Shot Level I discards a positive status token (blue on the card, R p.7), where Level II discards a negative one (red). Hand of Death keeps its fixed damage at every level: the defeat is the conditional part. Shield Bash has no fixed damage: it deals the amount blocked. The players apply the effects at the table: the app shows them and does not compute them.
 
-Every hero of the core box and every class of the core box has its cards in the catalog. The rulebook examples name 4 feats of Lydana (Soul Shatter, Lindwurm's Blood, Troll's Strength and Silence, R p.25, p.32, p.33): the owner's cards settle it. Troll's Strength, Silence and Lindwurm's Blood are hero feats of Lydana, and Soul Shatter is a class feat of the Dimwalker. The 2019 Kickstarter class spotlights show prototype hands whose names differ from the final cards, so the app does not use them. Of the expansion heroes, only Ivor, Snorri and Ketil have their hero feats in the catalog. The other expansion heroes and custom heroes have no hero feat in the catalog: players type the names from their cards. The app computes none of the effects of Ivor's cards: no prefill of the next Block, no discard from the simulated feat deck, no defense tokens added to the attack. Nor does it compute those of Snorri's cards: no doubled attack tokens, no count of the Attack cards of a round, no repeat of Frenzy Strike. The "Attack" prefill fills the damage of 1 use of Frenzy Strike, and its button shows the cost of each extra use (1 Chronicle point); the players pay for each repeat at the table and enter its damage with "Attack" again. Nor does the app compute the effects of Ketil's cards: no health lost for Drive or Recharge, no Fire Strike bonus at low health, no Instant trigger of Gloom, no rune drawn to the Miss track, no token for each hero. The "Attack" prefill fills the base damage of Fire Strike; the players add the bonus at the table.
+Every hero of the core box and every class of the core box has its cards in the catalog. The rulebook examples name 4 feats of Lydana (Soul Shatter, Lindwurm's Blood, Troll's Strength and Silence, R p.25, p.32, p.33): the owner's cards settle it. Troll's Strength, Silence and Lindwurm's Blood are hero feats of Lydana, and Soul Shatter is a class feat of the Dimwalker. The 2019 Kickstarter class spotlights show prototype hands whose names differ from the final cards, so the app does not use them. Of the expansion heroes, only Ivor, Snorri, Ketil and Iona have their hero feats in the catalog. The other expansion heroes and custom heroes have no hero feat in the catalog: players type the names from their cards. The app computes none of the effects of Ivor's cards: no prefill of the next Block, no discard from the simulated feat deck, no defense tokens added to the attack. Nor does it compute those of Snorri's cards: no doubled attack tokens, no count of the Attack cards of a round, no repeat of Frenzy Strike. The "Attack" prefill fills the damage of 1 use of Frenzy Strike, and its button shows the cost of each extra use (1 Chronicle point); the players pay for each repeat at the table and enter its damage with "Attack" again. Nor does the app compute the effects of Ketil's cards: no health lost for Drive or Recharge, no Fire Strike bonus at low health, no Instant trigger of Gloom, no rune drawn to the Miss track, no token for each hero. The "Attack" prefill fills the base damage of Fire Strike; the players add the bonus at the table. Nor does it compute those of Iona's cards: no defense tokens added, no cancel of an Attack, no status token removed, no Chronicle points spent. A card holds 1 damage number, so the "Attack" prefill fills the free option of Discharge (2, 3 or 4 damage); when the players spend all the Chronicle points of Iona for the larger damage, they change the total in "Attack".
