@@ -122,3 +122,24 @@ describe('enemies still on the map', () => {
         expect(loadAppData().campaigns[0]?.enemiesOnMap).toEqual([])
     })
 })
+
+describe('"End adventure" and the enemies still on the map', () => {
+    beforeEach(() => {
+        localStorage.clear()
+    })
+
+    it('sends every enemy on the map back to the box, and an undo brings them back', async () => {
+        const user = await survivors()
+        await user.click(screen.getByRole('button', { name: 'End adventure' }))
+        expect(
+            screen.getByText(/every enemy still on the map goes back to the box/)
+        ).toBeInTheDocument()
+        await user.click(screen.getByRole('button', { name: 'Confirm end adventure' }))
+        expect(screen.queryByRole('region', { name: 'Enemies still on the map' })).toBeNull()
+        expect(loadAppData().campaigns[0]?.enemiesOnMap).toEqual([])
+
+        await user.click(screen.getByRole('button', { name: 'Undo end adventure' }))
+        expect(onMap('Draugr 1').getByText('Health 2/5 · Attack 3 · Defense 2')).toBeInTheDocument()
+        expect(onMap('Draugr 2').getByText('Health 5/5 · Attack 3 · Defense 2')).toBeInTheDocument()
+    })
+})
