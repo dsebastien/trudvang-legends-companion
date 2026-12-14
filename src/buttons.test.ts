@@ -52,6 +52,8 @@ describe('a button with no variant class', () => {
         expect(luminance(hex(button['background']))).toBeLessThan(0.05)
     })
 
+    // The enabled state. A disabled button keeps these colors at opacity 0.38 (under 3:1), as every
+    // secondary button already does: WCAG exempts inactive controls from the contrast ratio.
     it('has text that reaches the AA contrast ratio on that background', () => {
         expect(contrast(hex(button['color']), hex(button['background']))).toBeGreaterThanOrEqual(
             4.5
