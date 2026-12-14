@@ -343,19 +343,19 @@ describe('feat catalog data', () => {
                 name: 'Frenzy Strike',
                 type: 'Attack',
                 slots: [[Wind], [Fire, Wind]],
-                values: { damage: 1, effects: [repeat] }
+                values: { damage: 1, repeatCost: '1 Chronicle point', effects: [repeat] }
             },
             II: {
                 name: 'Frenzy Strike II',
                 type: 'Attack',
                 slots: [[Wind], [Fire, Wind]],
-                values: { damage: 2, effects: [repeat] }
+                values: { damage: 2, repeatCost: '1 Chronicle point', effects: [repeat] }
             },
             Legendary: {
                 name: 'Legendary Frenzy Strike',
                 type: 'Attack',
                 slots: [[Wind], [Fire, Wind], [Fire, Wind]],
-                values: { damage: 3, effects: [repeat] }
+                values: { damage: 3, repeatCost: '1 Chronicle point', effects: [repeat] }
             }
         })
     })

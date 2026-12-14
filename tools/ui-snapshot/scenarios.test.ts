@@ -446,6 +446,25 @@ describe('UI snapshot scenarios', () => {
         ])
     })
 
+    it('combat-attack-prefill-repeat: Snorri with Bloodlust and Frenzy Strike active, attack +1', () => {
+        const campaign = onlyCampaign('combat-attack-prefill-repeat')
+        const [combat] = campaign.combats
+        const [planning] = combat?.heroes ?? []
+        const snorri = campaign.characters[0]
+        if (!combat || !planning || !snorri) throw new Error('No combat')
+        const hand = planning.featCards.map((card) =>
+            featCardView(card, snorri.progress, snorri.template)
+        )
+        expect(
+            attackPrefills(planning, hand, combat.resolution?.[0]?.statuses).cards.map(
+                (prefill) => [prefill.name, prefill.repeatCost, prefill.total]
+            )
+        ).toEqual([
+            ['Bloodlust', null, 4],
+            ['Frenzy Strike', '1 Chronicle point', 2]
+        ])
+    })
+
     it('combat-enemy-attacks: Draugr 1 attacked Volgr in resolution, the chief still attacks', () => {
         const campaign = onlyCampaign('combat-enemy-attacks')
         const [combat] = campaign.combats

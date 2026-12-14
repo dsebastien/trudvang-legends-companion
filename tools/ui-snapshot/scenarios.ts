@@ -116,7 +116,7 @@ export class Table {
     }
 }
 
-const { Briya, Kattly, Lydana, Maelling, Sigge, Ulf, Volgr, Vorkal } = CharacterName
+const { Briya, Kattly, Lydana, Maelling, Sigge, Snorri, Ulf, Volgr, Vorkal } = CharacterName
 const { Dark, Earth, Fire, Water, Wild, Wind } = RuneType
 
 const party = () => new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
@@ -459,6 +459,59 @@ const attackPrefillHits = (): Table => {
     place('class-0', 1)
     return table
         .act(Maelling, (ids) => ({ type: 'combat/stop', ...ids }))
+        .dispatch({ type: 'combat/resolve', campaignId: table.campaignId, combatId: 'region' })
+}
+
+/**
+ * Snorri alone against a Draugr (defense 2), after Start resolution. Fire and Wind fill
+ * Bloodlust, Wind and Fire fill Frenzy Strike. His positive attack token triggers: Deal +1
+ * attack. "Attack" offers Bloodlust (total 4) and Frenzy Strike (total 2) with the cost of each
+ * extra use.
+ */
+const attackPrefillRepeat = (): Table => {
+    const table = new Table('Winter of Giants', [hero(Snorri)])
+    const snorri = table.character(Snorri).id
+    addTokens(table, Snorri, [{ aspect: 'attack', side: 'positive' }])
+    table.dispatch({
+        type: 'enemy-kind/add',
+        campaignId: table.campaignId,
+        kind: {
+            name: 'Draugr',
+            health: 5,
+            attack: 3,
+            defense: 2,
+            ability1: 'Fear',
+            ability2: '',
+            boss: false,
+            elite: false
+        }
+    })
+    const [draugr] = table.campaign.enemyKinds
+    if (!draugr) throw new Error('No enemy kind.')
+    const place = (card: FeatCardId, slot: number) =>
+        table.act(Snorri, (ids) => ({
+            type: 'combat/place',
+            ...ids,
+            source: { from: 'toPlace', index: 0 },
+            to: { card, slot }
+        }))
+    table.act(Snorri, (ids) => ({
+        type: 'combat/start',
+        combatId: 'region',
+        ...ids,
+        featModes: { [snorri]: 'pick' },
+        enemies: [{ kindId: draugr.id, count: 1 }]
+    }))
+    for (const card of ['hero-1', 'hero-3'] as const)
+        table.act(Snorri, (ids) => ({ type: 'combat/pick-feat', ...ids, card }))
+    table.placeGroup(Snorri, [Fire, Wind, Dark])
+    place('hero-1', 0)
+    place('hero-1', 1)
+    table.placeGroup(Snorri, [Wind, Fire, Dark])
+    place('hero-3', 0)
+    place('hero-3', 1)
+    return table
+        .act(Snorri, (ids) => ({ type: 'combat/stop', ...ids }))
         .dispatch({ type: 'combat/resolve', campaignId: table.campaignId, combatId: 'region' })
 }
 
@@ -1038,6 +1091,11 @@ export const SCENARIOS: Record<string, Scenario> = {
         description:
             'Maelling after Start resolution against a Draugr, Quick Shot and Ultimate Multi-Shot active, attack +1: the cost of an Ultimate option and 3 hits (use --click "Attack Draugr").',
         build: () => attackPrefillHits().state()
+    },
+    'combat-attack-prefill-repeat': {
+        description:
+            'Snorri after Start resolution against a Draugr, Bloodlust and Frenzy Strike active, attack +1: the cost of each extra use of Frenzy Strike (use --click "Attack Draugr").',
+        build: () => attackPrefillRepeat().state()
     },
     'combat-enemy-attacks': {
         description:
