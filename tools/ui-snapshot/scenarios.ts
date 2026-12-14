@@ -309,6 +309,65 @@ const attackPrefillCombat = (): Table => {
 }
 
 /**
+ * Maelling alone against a Draugr (defense 2), after Start resolution, with her Ultimate
+ * Multi-Shot. 3 Earth fill Multi-Shot, Earth and Fire fill Quick Shot. Her positive attack token
+ * triggers: Deal +1 attack. "Attack" offers Quick Shot (total 4) and Multi-Shot with the cost of
+ * its damage option (3 hits of 3).
+ */
+const attackPrefillHits = (): Table => {
+    const table = new Table('Winter of Giants', [hero(Maelling)])
+    const maelling = table.character(Maelling)
+    table.act(Maelling, (ids) => ({
+        type: 'character/progress',
+        ...ids,
+        progress: { ...maelling.progress, ultimate: 'Ultimate Multi-Shot' }
+    }))
+    addTokens(table, Maelling, [{ aspect: 'attack', side: 'positive' }])
+    table.dispatch({
+        type: 'enemy-kind/add',
+        campaignId: table.campaignId,
+        kind: {
+            name: 'Draugr',
+            health: 5,
+            attack: 3,
+            defense: 2,
+            ability1: 'Fear',
+            ability2: '',
+            boss: false,
+            elite: false
+        }
+    })
+    const [draugr] = table.campaign.enemyKinds
+    if (!draugr) throw new Error('No enemy kind.')
+    const place = (card: FeatCardId, slot: number) =>
+        table.act(Maelling, (ids) => ({
+            type: 'combat/place',
+            ...ids,
+            source: { from: 'toPlace', index: 0 },
+            to: { card, slot }
+        }))
+    table.act(Maelling, (ids) => ({
+        type: 'combat/start',
+        combatId: 'region',
+        ...ids,
+        featModes: { [maelling.id]: 'pick' },
+        enemies: [{ kindId: draugr.id, count: 1 }]
+    }))
+    for (const card of ['class-0', 'ultimate'] as const)
+        table.act(Maelling, (ids) => ({ type: 'combat/pick-feat', ...ids, card }))
+    table.placeGroup(Maelling, [Earth, Earth, Earth])
+    place('ultimate', 0)
+    place('ultimate', 1)
+    place('ultimate', 2)
+    table.placeGroup(Maelling, [Earth, Fire, Dark])
+    place('class-0', 0)
+    place('class-0', 1)
+    return table
+        .act(Maelling, (ids) => ({ type: 'combat/stop', ...ids }))
+        .dispatch({ type: 'combat/resolve', campaignId: table.campaignId, combatId: 'region' })
+}
+
+/**
  * Health and Chronicle points: Volgr (max health 11) lost 2 health and has 3 Chronicle points,
  * Lydana (max health 8) is defeated, Maelling is at max health, and the custom hero Ulf has no max
  * health yet. Volgr is active.
@@ -763,6 +822,11 @@ export const SCENARIOS: Record<string, Scenario> = {
         description:
             'Volgr after Start resolution against 2 Draugr, Sacrifice and Crush active, attack +1: "Attack" offers both cards (use --click "Attack Draugr 1").',
         build: () => attackPrefillCombat().state()
+    },
+    'combat-attack-prefill-hits': {
+        description:
+            'Maelling after Start resolution against a Draugr, Quick Shot and Ultimate Multi-Shot active, attack +1: the cost of an Ultimate option and 3 hits (use --click "Attack Draugr").',
+        build: () => attackPrefillHits().state()
     },
     'share-campaign': {
         description:

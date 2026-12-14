@@ -347,6 +347,25 @@ describe('UI snapshot scenarios', () => {
         ])
     })
 
+    it('combat-attack-prefill-hits: Maelling with Quick Shot and Multi-Shot active, attack +1', () => {
+        const campaign = onlyCampaign('combat-attack-prefill-hits')
+        const [combat] = campaign.combats
+        const [planning] = combat?.heroes ?? []
+        const maelling = campaign.characters[0]
+        if (!combat || !planning || !maelling) throw new Error('No combat')
+        const hand = planning.featCards.map((card) =>
+            featCardView(card, maelling.progress, maelling.template)
+        )
+        expect(
+            attackPrefills(planning, hand, combat.resolution?.[0]?.statuses).cards.map(
+                (prefill) => [prefill.name, prefill.cost, prefill.hits, prefill.total]
+            )
+        ).toEqual([
+            ['Quick Shot', null, 1, 4],
+            ['Ultimate Multi-Shot', '2 Chronicle points or 3 Earth runes', 3, 3]
+        ])
+    })
+
     it('statuses-resolution: the status effects of both heroes, applied to the tracks', () => {
         const campaign = onlyCampaign('statuses-resolution')
         const byName = (name: string) => campaign.characters.find((item) => item.name === name)
