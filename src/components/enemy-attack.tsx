@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'rea
 import { ATTACK_CARDS, attackCardLabel, canReveal, drawAttackCard } from '../domain/attack-deck'
 import {
     attacksLeft,
+    enemyAttackBlock,
     enemyAttackLine,
     healthLoss,
     isValidDefense,
@@ -52,6 +53,8 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
     const [chosen, setChosen] = useState<string | null>(null)
     const [card, setCard] = useState<AttackCardKind | null>(null)
     const [value, setValue] = useState('0')
+    // Why "Resolve the attack" did not apply: the campaign changed while the form was open.
+    const [problem, setProblem] = useState<string | null>(null)
     const button = useRef<HTMLButtonElement>(null)
     const left = attacksLeft(view.enemy, view.kind)
     // Set when the form closes: the focus goes back to the button, or to the Enemies heading once
@@ -85,6 +88,7 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
         setChosen(null)
         setCard(null)
         setValue('0')
+        setProblem(null)
         focusBack.current = true
     }
     const onFormKey = (event: KeyboardEvent<HTMLFormElement>) => {
@@ -143,15 +147,30 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
             onSubmit={(event) => {
                 event.preventDefault()
                 if (card === null || defense === null) return
-                dispatch({
-                    type: 'enemy/attack-hero',
-                    campaignId: campaign.id,
+                const attack = {
                     combatId,
                     enemyId: view.enemy.id,
                     characterId: defender.id,
-                    card,
-                    defense
-                })
+                    card
+                }
+                const block = enemyAttackBlock(campaign, attack)
+                if (block !== null) {
+                    // The deck or the combat changed while the form was open (an undo, a card
+                    // recorded in the deck panel): the form stays open and says why.
+                    const drawn = deck.mode === 'draw'
+                    if (block === 'card' && drawn) setCard(null)
+                    setProblem(
+                        block === 'card'
+                            ? `The deck changed: no ${attackCardLabel(card)} card is left. ${
+                                  drawn ? 'Draw the card again.' : 'Tap the card you revealed.'
+                              }`
+                            : block === 'defender'
+                              ? `${defender.name} can no longer defend: choose another hero.`
+                              : `${label} can no longer attack now.`
+                    )
+                    return
+                }
+                dispatch({ type: 'enemy/attack-hero', campaignId: campaign.id, ...attack, defense })
                 close()
             }}
         >
@@ -173,6 +192,7 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
                                 autoFocus={hero.id === defender.id}
                                 onChange={() => {
                                     setChosen(hero.id)
+                                    setProblem(null)
                                 }}
                             />{' '}
                             {hero.name}
@@ -198,6 +218,7 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
                             disabled={!canReveal(deck, cardKind)}
                             onClick={() => {
                                 setCard(cardKind)
+                                setProblem(null)
                             }}
                         >
                             {cardLabel}
@@ -213,6 +234,7 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
                             onClick={() => {
                                 // The random draw stays here, outside the reducer.
                                 setCard(drawAttackCard(deck))
+                                setProblem(null)
                             }}
                         >
                             Draw the attack card
@@ -248,6 +270,11 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
             <p className='enemy-attack-note' role='status'>
                 {note}
             </p>
+            {problem && (
+                <p className='lock-note' role='alert'>
+                    {problem}
+                </p>
+            )}
             <div className='toolbar'>
                 <button
                     type='submit'
