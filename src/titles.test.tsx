@@ -47,6 +47,7 @@ describe('Titles', () => {
         expect(inBag()).toBe(15)
         await addTitle(user, 'Oathsworn')
         expect(inBag()).toBe(16)
+        expect(screen.getByText('1 of 4 active slots · 1 Title')).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'Oathsworn active' })).toHaveAttribute(
             'aria-pressed',
             'true'
@@ -98,6 +99,7 @@ describe('Titles', () => {
         const user = await start()
         for (const name of ['A', 'B', 'C', 'D', 'E']) await addTitle(user, name)
         expect(inBag()).toBe(19)
+        expect(screen.getByText('4 of 4 active slots · 5 Titles')).toBeInTheDocument()
         expect(screen.getByRole('button', { name: 'E active' })).toHaveAttribute(
             'aria-pressed',
             'false'
