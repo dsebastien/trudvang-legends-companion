@@ -49,7 +49,7 @@ The Westmark, Wildland and Darkwoods rules add 4 classes. Each plays in any camp
 | Warlord      | Wildland  | Warrior       | Leaders, at ease with Charisma and Strength. They have 2 guards.                    | WL p.4 |
 | Demon Hunter | Darkwoods | Dimwalker     | Hunters of the beings of darkness: stronger against them, and they can banish them. | DW p.4 |
 
-The rules of the Hexes, the guards and the other expansion mechanics are in [Expansions](expansions.md). The app does not read story conditions, so it does not use the "counts as" column. The expansion classes have no icon (#91), no starting item (#90) and no class feats (#89) in the app yet.
+The rules of the Hexes, the guards and the other expansion mechanics are in [Expansions](expansions.md). The app does not read story conditions, so it does not use the "counts as" column. The expansion classes have no starting item (#90) and no class feats (#89) in the app yet.
 
 ## Confirmed classes of the heroes
 
@@ -106,6 +106,7 @@ The box and the class of each expansion hero. The rules pages give the class of 
 - Thorn Beast has no hero (KS Thorn Beast).
 - The roster of the app holds every hero of this table, with the box and the class above (#103). The New campaign picker and "Add characters" group the heroes by box. The classes of Sigge, Luriele, Ulf and Johrus come from the official rules pages; the classes of the other expansion heroes come from the 2019 fan list. Morkka has no class in the app, and the players cannot choose one for him.
 - A hero of a core class gets what any hero of the class gets: the starting item, the class feats and the Ultimate feats. A hero of an expansion class gets the class only, for now (see [Expansion classes](#expansion-classes)).
+- A Lost Stories hero saved before the roster had classes, with no class chosen by the players, now takes the class of the roster when it loads: its class feats show the catalog cards of the class. Its Items deck stays as it was saved, so the starting item of the class is not added by itself: the items panel offers "Add <item>" for it.
 
 The app takes the max health and the starting runes of a hero only from the hero card. No source online gives them for an expansion hero, so they wait for the owner's cards (#88). Until then, the players set the max health of every expansion hero. A new hero of Westmark, Wildland, Darkwoods or Muspelheim starts with an empty bag that the players fill from the card, as a custom hero does. The default bags of the 13 heroes of Lost Stories come from the original Rune Draw app, with no card to confirm them (see [Runes and the rune bag](runes-and-bag.md)).
 
