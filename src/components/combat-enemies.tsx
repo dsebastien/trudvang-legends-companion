@@ -8,7 +8,7 @@ import {
     heroesInGame,
     type EnemyView
 } from '../domain/enemies'
-import { canDefend, enemyAttacksLeft } from '../domain/enemy-attacks'
+import { bossLine, canDefend, enemyAttacksLeft } from '../domain/enemy-attacks'
 import { isDefeated } from '../domain/health'
 import { AppContext } from '../store/app-context'
 import type { Campaign, FeatCardId } from '../types'
@@ -140,6 +140,7 @@ const EnemyRow = ({
     const total = totalOf(value)
     const damage = total === null ? null : attackDamage(enemy, kind, total, heroes)
     const abilities = abilityLine(kind)
+    const boss = bossLine(kind, heroes)
     const close = () => {
         setTyping(false)
         setValue('')
@@ -169,6 +170,7 @@ const EnemyRow = ({
                     <span>Defense {kind.defense}</span>
                 </span>
                 {abilities && <span className='enemy-abilities'>{abilities}</span>}
+                {boss && <span className='enemy-abilities'>{boss}</span>}
             </div>
             {!defeated && !typing && (
                 <div className='manage-row-actions'>
