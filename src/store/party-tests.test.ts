@@ -358,6 +358,18 @@ describe('saving party tests', () => {
             ]
         })
         expect(two.partyTests).toEqual([])
+        // The number of an earlier test: the lowest number that no test keeps.
+        const twice = reload(campaign, (json) => {
+            const [first] = json.partyTests as Record<string, unknown>[]
+            json.partyTests = [
+                { ...first, number: 1 },
+                { id: 'b', number: 1, heroes: [maelling.id], test: strength2, outcome: 'any' }
+            ]
+        })
+        expect(twice.partyTests.map((item) => [item.id, item.number])).toEqual([
+            ['region-1', 1],
+            ['b', 2]
+        ])
     })
 
     it('keeps a hero in a combat out of a party test', () => {
