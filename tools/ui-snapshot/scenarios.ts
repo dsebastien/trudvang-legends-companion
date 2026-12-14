@@ -664,6 +664,37 @@ const partyTest = (drawn: CharacterName[] = []): Table => {
     return table
 }
 
+/**
+ * Lydana, Volgr, Maelling and Kattly in one combat, in planning, each in another state: Lydana
+ * (active) with 2 runes on the Miss track, Volgr stopped with 3 and a level up to spend, Maelling
+ * hurt (6 of 10 health) with 1, and Kattly exhausted after an exhaust in planning.
+ */
+const fourHeroesCombat = (): Table => {
+    const table = new Table('Winter of Giants', [
+        hero(Lydana),
+        hero(Volgr),
+        hero(Maelling),
+        hero(Kattly)
+    ])
+    const others = [Volgr, Maelling, Kattly].map((name) => table.character(name).id)
+    table.act(Volgr, (ids) => ({
+        type: 'character/progress',
+        ...ids,
+        progress: changeXp(table.character(Volgr).progress, 3),
+        undoKind: 'xp'
+    }))
+    for (let i = 0; i < 4; i++)
+        table.act(Maelling, (ids) => ({ type: 'character/health', ...ids, delta: -1 }))
+    return table
+        .act(Lydana, (ids) => ({ type: 'combat/start', combatId: newId(), ...ids, others }))
+        .placeGroup(Lydana, [Dark, Dark, Earth])
+        .placeGroup(Volgr, [Dark, Dark, Dark])
+        .act(Volgr, (ids) => ({ type: 'combat/stop', ...ids }))
+        .placeGroup(Maelling, [Earth, Wind, Dark])
+        .placeGroup(Kattly, [Fire, Water, Dark])
+        .act(Kattly, (ids) => ({ type: 'combat/exhaust', ...ids }))
+}
+
 export const SCENARIOS: Record<string, Scenario> = {
     'two-heroes': {
         description: 'A new campaign with Lydana and Volgr, nothing played yet.',
@@ -1085,6 +1116,22 @@ export const SCENARIOS: Record<string, Scenario> = {
         description:
             'The same party test once every hero has drawn: Lydana and Maelling failed, Volgr succeeded, so at least 1 hero succeeds.',
         build: () => partyTest([Volgr, Maelling]).state()
+    },
+    'combat-four-heroes': {
+        description:
+            'Lydana (active), Volgr, Maelling and Kattly in one combat, each in another state: the switcher at its fullest.',
+        build: () => fourHeroesCombat().state()
+    },
+    'five-heroes': {
+        description: 'A new campaign of 5 heroes: the switcher scrolls on a phone.',
+        build: () =>
+            new Table('Winter of Giants', [
+                hero(Lydana),
+                hero(Volgr),
+                hero(Maelling),
+                hero(Kattly),
+                hero(Briya)
+            ]).state()
     },
     'share-campaign': {
         description:
