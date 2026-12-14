@@ -46,7 +46,8 @@ import HeroCard from './hero-card'
 import GuardsPanel from './guards-panel'
 import HealthPanel from './health-panel'
 import HeroSetup from './hero-setup'
-import { needsSetup, runeTotal } from '../domain/hero-setup'
+import { needsSetup, runeTotal, setupKey } from '../domain/hero-setup'
+import { heroRunes } from '../domain/bag-contents'
 import StatusPanel from './status-panel'
 import DisplayedRune from './displayed-rune'
 import OddsPanel from './odds-panel'
@@ -91,6 +92,8 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
         (item) => campaign && canJoinCombat(campaign, item)
     )
     const { bag } = character
+    // The setup card of a hero with no starting runes or no max health, above the health.
+    const setupShown = needsSetup(character)
     const ids = { campaignId, characterId: character.id }
     const { test: heroTest } = character
     // The party test of this hero: the hero draws in their own test, with its type and difficulty.
@@ -492,15 +495,16 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                 onForcedExhaust={forcedExhaust}
                 onRefresh={refresh}
             />
-            {needsSetup(character) && (
+            {setupShown && (
                 <HeroSetup
-                    key={`setup-${character.id}`}
+                    // A change of the starting runes elsewhere (Edit starting runes) reloads the form.
+                    key={`setup-${character.id}-${setupKey(character.runes)}`}
                     campaignId={campaignId}
                     character={character}
                     lockedBy={planning ? 'combat' : inTest ? 'test' : undefined}
                 />
             )}
-            <HealthPanel campaignId={campaignId} character={character} />
+            <HealthPanel campaignId={campaignId} character={character} setupShown={setupShown} />
             <GuardsPanel campaignId={campaignId} character={character} />
             <StatusPanel key={character.id} campaignId={campaignId} character={character} />
             {mode === 'combat' && (
@@ -599,7 +603,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                         <RuneList runes={bag.inBag} size={34} />
                     ) : (
                         <p className='bag-empty'>
-                            {runeTotal(character.runes) === 0
+                            {runeTotal(heroRunes(character)) === 0
                                 ? 'No starting runes yet: set them up above.'
                                 : 'The bag is empty. Put runes back to draw again.'}
                         </p>

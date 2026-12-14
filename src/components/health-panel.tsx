@@ -22,13 +22,15 @@ import Counter from './track-counter'
 type Props = {
     campaignId: string
     character: CampaignCharacter
+    /** True while the setup card shows: it asks for the max health, so this panel does not. */
+    setupShown?: boolean
 }
 
 /**
  * The health and the Chronicle points of one hero, as the Health and Chronicles track holds them,
  * and the Hum tokens of Vorkal (DW p.4).
  */
-const HealthPanel = ({ campaignId, character }: Props) => {
+const HealthPanel = ({ campaignId, character, setupShown = false }: Props) => {
     const [, dispatch] = useContext(AppContext)
     const ids = { campaignId, characterId: character.id }
     const max = maxHealthOf(character)
@@ -113,7 +115,7 @@ const HealthPanel = ({ campaignId, character }: Props) => {
                         </button>
                     </>
                 )}
-                {!editing && (
+                {!editing && !setupShown && (
                     <button
                         ref={toggle}
                         type='button'
