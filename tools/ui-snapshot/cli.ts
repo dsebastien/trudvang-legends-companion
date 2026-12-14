@@ -11,7 +11,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { createServer, runnerImport } from 'vite'
 import { launchBrowser, type Browser, type Cdp } from './browser.ts'
-import { measure, settle, type Measure } from './in-page.ts'
+import { measure, settle, smallTargets, type Measure, type SmallTarget } from './in-page.ts'
 import { HELP, parseOptions, shotFileName, type SnapshotOptions } from './options.ts'
 import type * as ScenarioModule from './scenarios.ts'
 
@@ -96,11 +96,13 @@ const evaluate = async <T>(page: Cdp, expression: string): Promise<T | undefined
 const call = async <T>(
     page: Cdp,
     objectId: string,
-    fn: (...args: never[]) => unknown
+    fn: (...args: never[]) => unknown,
+    args: unknown[] = []
 ): Promise<T> => {
     const response = await page.send<Evaluated<T>>('Runtime.callFunctionOn', {
         objectId,
         functionDeclaration: fn.toString(),
+        arguments: args.map((value) => ({ value })),
         returnByValue: true,
         awaitPromise: true
     })
@@ -231,7 +233,13 @@ const setViewport = (page: Cdp, width: number, height: number, scale: number) =>
         mobile: width < 600
     })
 
-type Shot = { file: string; width: number; measure: Measure }
+type Shot = {
+    file: string
+    width: number
+    measure: Measure
+    /** The controls under the size of --targets, or null with no such option. */
+    small: SmallTarget[] | null
+}
 
 /** The tallest viewport, in device pixels, that Chrome draws in one piece. */
 const MAX_DEVICE_HEIGHT = 16_000
@@ -262,6 +270,10 @@ const captureWidth = async (
     await evaluate(page, `(${settle.toString()})()`)
     // The overflow report comes from the real viewport of the device.
     const measured = await call<Measure>(page, objectId, measure)
+    const small =
+        options.targets === null
+            ? null
+            : await call<SmallTarget[]>(page, objectId, smallTargets, [options.targets])
     const height = Math.min(
         Math.max(measured.page.scrollHeight, viewportHeight(width)),
         Math.floor(MAX_DEVICE_HEIGHT / options.scale)
@@ -281,10 +293,13 @@ const captureWidth = async (
         shotFileName(options.scenario, options.region ?? options.selector, width, options.clicks)
     )
     writeFileSync(file, Buffer.from(shot.data, 'base64'))
-    return { file, width, measure: measured }
+    return { file, width, measure: measured, small }
 }
 
-const report = (shot: Shot, target: string | null): string => {
+/** The controls listed under the size of --targets, at most this many. */
+const SMALL_TARGETS_SHOWN = 15
+
+const report = (shot: Shot, target: string | null, floor: number | null): string => {
     const { page, element, offenders } = shot.measure
     const lines = [
         `${String(shot.width)} px  ${shot.file}`,
@@ -294,6 +309,15 @@ const report = (shot: Shot, target: string | null): string => {
         lines.push(`  ${target}: ${element.overflows ? 'OVERFLOWS' : 'no horizontal overflow'}`)
     for (const offender of offenders)
         lines.push(`    sticks out to ${String(offender.right)} px: ${offender.element}`)
+    if (shot.small !== null && floor !== null) {
+        lines.push(
+            `  controls under ${String(floor)} px: ${shot.small.length === 0 ? 'none' : String(shot.small.length)}`
+        )
+        for (const small of shot.small.slice(0, SMALL_TARGETS_SHOWN))
+            lines.push(`    ${String(small.width)} x ${String(small.height)}: ${small.element}`)
+        if (shot.small.length > SMALL_TARGETS_SHOWN)
+            lines.push(`    and ${String(shot.small.length - SMALL_TARGETS_SHOWN)} more`)
+    }
     return lines.join('\n')
 }
 
@@ -364,7 +388,7 @@ const snapshot = async (options: SnapshotOptions) => {
         )
         for (const width of options.widths) {
             const shot = await captureWidth(page, options, url, width)
-            console.log(report(shot, options.region ?? options.selector))
+            console.log(report(shot, options.region ?? options.selector, options.targets))
         }
         if (errors.length > 0) console.log(`Errors in the page:\n  ${errors.join('\n  ')}`)
     } finally {

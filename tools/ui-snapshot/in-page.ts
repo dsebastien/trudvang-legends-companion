@@ -92,3 +92,43 @@ export async function settle(): Promise<void> {
     )
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 }
+
+export type SmallTarget = { element: string; width: number; height: number }
+
+/**
+ * The controls inside `this` that are less high or less wide than `floor` CSS pixels: the tap
+ * targets that are too small. A check box or a radio button counts through its label, which the
+ * player taps; a hidden control counts for nothing.
+ */
+export function smallTargets(this: Element, floor: number): SmallTarget[] {
+    const describe = (element: Element): string => {
+        const classes = [...element.classList].slice(0, 2).map((name) => `.${name}`)
+        const name =
+            element.getAttribute('aria-label') ??
+            (element.textContent || '').trim().replace(/\s+/g, ' ')
+        const text = name.slice(0, 30)
+        return `${element.tagName.toLowerCase()}${classes.join('')}${text ? ` "${text}"` : ''}`
+    }
+    const seen = new Set<Element>()
+    const found: SmallTarget[] = []
+    const selector = 'button, a[href], input, select, textarea, summary, [role="button"]'
+    for (const control of this.querySelectorAll(selector)) {
+        if (control instanceof HTMLInputElement && control.type === 'hidden') continue
+        const choice =
+            control instanceof HTMLInputElement &&
+            (control.type === 'checkbox' || control.type === 'radio')
+        const target = choice ? (control.closest('label') ?? control) : control
+        if (seen.has(target)) continue
+        seen.add(target)
+        const box = target.getBoundingClientRect()
+        if (box.width === 0 || box.height === 0) continue
+        if (getComputedStyle(target).visibility === 'hidden') continue
+        if (box.height < floor - 0.5 || box.width < floor - 0.5)
+            found.push({
+                element: describe(target),
+                width: Math.round(box.width),
+                height: Math.round(box.height)
+            })
+    }
+    return found
+}
