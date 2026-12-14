@@ -124,7 +124,7 @@ The role of a hero, such as Warrior or Bard. A class gives 4 feats, 2 Ultimate f
 ## Items
 
 **Item**:
-A weapon or an object card of a hero, used in a combat for Chronicle points. Each hero starts with the starting item of the class and gains more from the story.
+A weapon or an object card of a hero, used in a combat, most often for Chronicle points. Each hero starts with the starting item of the class and gains more from the story.
 _Avoid_: Gear, equipment
 
 **Items deck**:
@@ -155,7 +155,7 @@ A token with a positive side and a negative side of the same thing, placed on on
 _Avoid_: Buff, debuff
 
 **Defeat**:
-What happens to a hero whose health reaches 0. The hero takes no further part in the combat and the round, and comes back at the start of the next round with 6 health. A hero defeated in a combat still gains the XP when the region is freed.
+What happens to a hero whose health reaches 0. The hero takes no further part in the combat and the round, and comes back at the start of the next round with 6 health. In the app, a hero defeated in a combat still gains the XP when the region is freed (an owner reading of the rulebook).
 _Avoid_: Death, knockout
 
 ## Enemies
