@@ -2198,7 +2198,10 @@ describe('reducer guards of the Warlord', () => {
         next = reducer(next, { type: 'character/guard-toggle', ...ids, guard: 1 })
         next = reducer(next, { type: 'character/guard-toggle', ...ids, guard: 1 })
         expect(heroOf(next, hero.id)?.guards[1]).toEqual({ health: 5, exhausted: true })
-        expect(kinds(next)).toEqual(['guard-state', 'guard-state', 'guard-state'])
+        expect(kinds(next)).toEqual(['guard-2-state', 'guard-2-state', 'guard-2-state'])
+        next = reducer(next, { type: 'character/guard-toggle', ...ids, guard: 0 })
+        expect(kinds(next)?.at(-1)).toBe('guard-1-state')
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
         next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
         expect(heroOf(next, hero.id)?.guards[1]).toEqual({ health: 5, exhausted: false })
         for (let i = 0; i < 5; i++)
@@ -2226,9 +2229,9 @@ describe('reducer guards of the Warlord', () => {
             progress: { ...hero.progress, heroClass: 'Warrior' }
         })
         expect(heroOf(next, hero.id)?.guards[0]).toEqual({ health: 4, exhausted: false })
-        // End adventure leaves the hidden guards alone.
+        // End adventure brings the hidden guards back too: no old damage on a return.
         next = reducer(next, { type: 'campaign/end-adventure', campaignId: campaign.id })
-        expect(heroOf(next, hero.id)?.guards[0]).toEqual({ health: 4, exhausted: false })
+        expect(heroOf(next, hero.id)?.guards[0]).toEqual({ health: 5, exhausted: false })
     })
 
     it('brings both guards to 5 health, refreshed, at the end of an adventure, in its undo step', () => {
@@ -2242,7 +2245,7 @@ describe('reducer guards of the Warlord', () => {
         // The guards alone make the end of an adventure.
         next = reducer(next, { type: 'campaign/end-adventure', campaignId: campaign.id })
         expect(heroOf(next, hero.id)?.guards).toEqual(hero.guards)
-        expect(kinds(next)).toEqual(['guard-1-health', 'guard-state', 'end-adventure'])
+        expect(kinds(next)).toEqual(['guard-1-health', 'guard-2-state', 'end-adventure'])
         next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
         expect(next.campaigns[0]?.characters).toEqual(played.campaigns[0]?.characters)
     })

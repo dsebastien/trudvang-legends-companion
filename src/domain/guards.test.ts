@@ -105,9 +105,10 @@ describe('guards of the Warlord', () => {
         ulf = toggleGuard(ulf, 1)
         expect(canRestoreGuards(ulf)).toBe(true)
         expect(restoreGuards(ulf).guards).toEqual(newGuards())
-        // The hidden guards of a hero who is no longer a Warlord stay as they are.
+        // The hidden guards of a hero who is no longer a Warlord come back too, so a hero who is
+        // a Warlord again shows no old damage.
         const before = { ...ulf, progress: { ...ulf.progress, heroClass: 'Warrior' } }
-        expect(restoreGuards(before)).toBe(before)
-        expect(canRestoreGuards(before)).toBe(false)
+        expect(canRestoreGuards(before)).toBe(true)
+        expect(restoreGuards(before).guards).toEqual(newGuards())
     })
 })

@@ -36,8 +36,8 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
     // The Hum tokens of Vorkal are named only for a party with him.
     const hum = campaign.characters.some(hasHumTokens) ? ' and Hum tokens' : ''
     const noHum = hum ? ', no Hum token' : ''
-    // The guards of a Warlord are named only for a party with one.
-    const guards = campaign.characters.some(hasGuards)
+    // The guards are named only for a party with a Warlord, or with hidden guards to bring back.
+    const guards = campaign.characters.some((hero) => hasGuards(hero) || canRestoreGuards(hero))
         ? ', the guards back to 5 health and refreshed'
         : ''
     const noGuard = guards ? ', no guard hurt or exhausted' : ''

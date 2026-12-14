@@ -1779,7 +1779,7 @@ describe('storage', () => {
             expect(loaded).toEqual(campaign)
             expect(loaded?.undo.map((entry) => [entry.kind, entry.guards?.[0]?.health])).toEqual([
                 ['guard-1-health', 5],
-                ['guard-state', 0]
+                ['guard-2-state', 0]
             ])
             const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
             expect(imported?.characters).toEqual(campaign.characters)
