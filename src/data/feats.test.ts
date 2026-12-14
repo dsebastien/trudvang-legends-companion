@@ -826,7 +826,7 @@ describe('feat catalog data', () => {
             [Earth, Water]
         ]
         const share =
-            'Or 1 of your status tokens to the discard: 1 token of that type to each other hero'
+            'Or 1 of your positive status tokens to the discard: 1 positive token of that type to each other hero'
         expect(influence).toEqual({
             I: {
                 name: 'Influence',

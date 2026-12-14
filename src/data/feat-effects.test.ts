@@ -170,7 +170,7 @@ const SAMPLE: Record<string, string[]> = {
     ],
     'Influence': [
         'Gain 1 Chronicle point',
-        'Or 1 of your status tokens to the discard: 1 token of that type to each other hero'
+        'Or 1 of your positive status tokens to the discard: 1 positive token of that type to each other hero'
     ],
     'Legendary Gust Strike': ['3 damage', '+2 damage per Wind rune on its slots'],
     // Warrior (batches 2 and 3).
