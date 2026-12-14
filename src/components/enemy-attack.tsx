@@ -1,7 +1,6 @@
 import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { ATTACK_CARDS, attackCardLabel, canReveal, drawAttackCard } from '../domain/attack-deck'
 import {
-    attacksLeft,
     enemyAttackBlock,
     enemyAttackLine,
     healthLoss,
@@ -9,7 +8,7 @@ import {
     MAX_HERO_DEFENSE,
     triggeredAbility
 } from '../domain/enemy-attacks'
-import { heroesInGame, type EnemyView } from '../domain/enemies'
+import { attacksLeft, type EnemyView } from '../domain/enemies'
 import { healthOf } from '../domain/health'
 import { AppContext } from '../store/app-context'
 import type { AttackCardKind, Campaign, CampaignCharacter } from '../types'
@@ -25,6 +24,8 @@ type Props = {
     campaign: Campaign
     combatId: string
     view: EnemyView
+    /** The heroes in the game: a Boss attacks once per hero (R p.17). */
+    heroes: number
     /** The heroes of the combat who can defend: in the combat and not defeated. */
     defenders: CampaignCharacter[]
     /** The hero whose panel shows the combat: the first choice of defender. */
@@ -47,7 +48,15 @@ const abilityText = (view: EnemyView, card: AttackCardKind): string | null => {
  * attack deck (tapped or drawn in the app), the ability it triggers and the defense of the hero.
  * The app removes the attack plus the modifier minus the defense, at least 0.
  */
-const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent }: Props) => {
+const EnemyAttack = ({
+    campaign,
+    combatId,
+    view,
+    heroes,
+    defenders,
+    characterId,
+    onSpent
+}: Props) => {
     const [, dispatch] = useContext(AppContext)
     const [open, setOpen] = useState(false)
     const [chosen, setChosen] = useState<string | null>(null)
@@ -58,7 +67,7 @@ const EnemyAttack = ({ campaign, combatId, view, defenders, characterId, onSpent
     const [problem, setProblem] = useState<string | null>(null)
     const button = useRef<HTMLButtonElement>(null)
     const defenseInput = useRef<HTMLInputElement>(null)
-    const left = attacksLeft(view.enemy, view.kind, heroesInGame(campaign))
+    const left = attacksLeft(view.enemy, view.kind, heroes)
     // Set when the form closes: the focus goes back to the button, or to the Enemies heading once
     // the enemy has no attack left, after the next render. Set to 'defense' after a draw: the
     // draw button goes, and the focus goes on to the defense.

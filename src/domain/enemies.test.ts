@@ -8,6 +8,7 @@ import {
     settleEnemy,
     areAllEnemiesDefeated,
     attackDamage,
+    bossLine,
     defeatEnemy,
     enemiesFor,
     enemiesLeftIn,
@@ -323,5 +324,16 @@ describe('a Boss (R p.17)', () => {
         expect(combatsAfterHeroCount(combats, [giant], 3)).toBe(combats)
         const [after] = combatsAfterHeroCount(combats, [giant], 2)
         expect(after?.enemies).toEqual([{ ...hit, damage: 20, defeated: true }])
+    })
+})
+
+describe('the line of a Boss in the combat panel', () => {
+    it('shows how its health and its attacks scale with the heroes in the game', () => {
+        expect(bossLine(giant, 3)).toBe('Boss: health 10 × 3 heroes = 30, 3 attacks (R p.17)')
+        expect(bossLine(giant, 1)).toBe('Boss: health 10 × 1 hero = 10, 1 attack (R p.17)')
+    })
+
+    it('is empty for an enemy that is not a Boss', () => {
+        expect(bossLine(draugr, 3)).toBe('')
     })
 })

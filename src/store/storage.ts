@@ -740,14 +740,14 @@ const isAttackCount = (value: unknown): value is number =>
  * The enemy kinds an enemy may have, and the heroes in the game, which set the health of a Boss
  * (R p.17). Null in an undo step, whose kinds may be gone since.
  */
-type EnemyRules = { kinds: Map<string, EnemyKind>; heroes: number } | null
+type EnemyScale = { kinds: Map<string, EnemyKind>; heroes: number } | null
 
 /**
  * Reads the enemies of a combat. An enemy of an unknown kind (when `rules` is set), or with a
  * damage that is not a whole number from 0, is dropped; a repeated id gets a new one. An enemy
  * whose damage reaches its maximum health is defeated, its damage capped at that health.
  */
-const parseEnemies = (value: unknown, rules: EnemyRules): Enemy[] => {
+const parseEnemies = (value: unknown, rules: EnemyScale): Enemy[] => {
     if (!Array.isArray(value)) return []
     const ids = new Set<string>()
     return value
@@ -786,7 +786,7 @@ const parseCombat = (
     ids: Set<string>,
     bagOf: (characterId: string) => BagState | null,
     seen: Set<string>,
-    rules: EnemyRules
+    rules: EnemyScale
 ): Combat | null => {
     if (!isRecord(value) || !Array.isArray(value.heroes)) return null
     const heroes = value.heroes.flatMap((item): HeroPlanning[] => {
@@ -816,7 +816,7 @@ const parseCombats = (
     value: Json,
     ids: Set<string>,
     bagOf: (characterId: string) => BagState | null,
-    rules: EnemyRules
+    rules: EnemyScale
 ): Combat[] | undefined => {
     const list: unknown[] | undefined = Array.isArray(value.combats)
         ? value.combats
