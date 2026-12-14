@@ -692,8 +692,9 @@ const withEnemiesOnMap = (campaign: Campaign, kind: UndoKind, enemiesOnMap: Enem
 
 /**
  * Changes one enemy of a combat, as one undo step that keeps the combats before the change. The
- * step belongs to the selected hero when that hero is in the combat, else to its first hero, in
- * a group so that an undo does not change the selection. Unchanged when the enemy is not there
+ * step belongs to the hero who acts (the attacker of a hero attack), else to the selected hero
+ * when that hero is in the combat, else to its first hero, in a group so that an undo does not
+ * change the selection and its label names no hero. Unchanged when the enemy is not there
  * or the change does nothing.
  */
 const withEnemy = (
@@ -701,7 +702,9 @@ const withEnemy = (
     kind: UndoKind,
     combatId: string,
     enemyId: string,
-    update: (enemy: Enemy, enemyKind: EnemyKind) => Enemy
+    update: (enemy: Enemy, enemyKind: EnemyKind) => Enemy,
+    /** The hero who acts, such as the attacker: the step is theirs. The active hero otherwise. */
+    actorId?: string
 ): Campaign => {
     const combat = campaign.combats.find((item) => item.id === combatId)
     const view = combat
@@ -712,9 +715,11 @@ const withEnemy = (
     if (next === view.enemy) return campaign
     const inIt = (id: string) => combat.heroes.some((item) => item.characterId === id)
     const owner =
+        campaign.characters.find((character) => character.id === actorId && inIt(character.id)) ??
         campaign.characters.find(
             (character) => character.id === campaign.activeCharacterId && inIt(character.id)
-        ) ?? campaign.characters.find((character) => inIt(character.id))
+        ) ??
+        campaign.characters.find((character) => inIt(character.id))
     const changed: Combat = {
         ...combat,
         enemies: enemiesOf(combat).map((enemy) => (enemy.id === enemyId ? next : enemy))
@@ -2061,7 +2066,8 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     'enemy-damage',
                     action.combatId,
                     action.enemyId,
-                    (enemy, kind) => hitEnemy(enemy, kind, action.total, heroesInGame(campaign))
+                    (enemy, kind) => hitEnemy(enemy, kind, action.total, heroesInGame(campaign)),
+                    hero.id
                 )
             })
         case 'enemy/defeat':
