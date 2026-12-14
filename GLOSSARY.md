@@ -81,6 +81,12 @@ The number of successes a test needs.
 **Success**:
 A drawn rune that matches the test type, or a Wild rune.
 
+**Party test**:
+A test that several heroes of one region take together. Each hero draws for the same test type and difficulty, and the outcome pair tells which outcome applies to the party.
+
+**Outcome pair**:
+The 2 outcomes of a test, one of which applies once every hero has drawn: at least 1 hero succeeds or all heroes fail; all heroes succeed or at least 1 hero fails; a single hero succeeds or fails; or each hero on their own.
+
 ## Feats and experience
 
 **Feat**:
