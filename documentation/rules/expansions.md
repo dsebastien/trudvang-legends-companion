@@ -1,0 +1,85 @@
+# Expansions
+
+This file sums up the rules pages of the expansion books that are online: Westmark (WM), Wildland (WL) and Darkwoods (DW). See [Sources](sources.md). The adventure pages of these books are not online, so this file says nothing about them.
+
+Each rule says what the app does with it: a ticket that will model it, "Not modeled" with the reason, or what the app already does.
+
+The heroes and the new classes of the expansions are in [Heroes and classes](heroes-and-classes.md).
+
+## Westmark (TRD002)
+
+The rules are on printed p.4 to 6 of the book. P.3 is the story of the campaign, with no rule.
+
+- The box adds 6 heroes, 2 classes (Warlock and Sentinel) and a campaign of 5 adventures on its own map board (WM p.4).
+- The campaign stands alone: it does not fit between the sessions of another campaign, and no progress of the heroes or of a campaign comes in from an earlier one (WM p.4). Not modeled: the app does not link campaigns; the players start a new campaign in the app.
+- The setup of the first adventure is the core one, with these changes: the Westmark board goes to the left of the core map; only 11 core Story cards stay in the game; 4 Westmark Starting Location cards are sleeved; the Westmark Events are shuffled into the core Events; the Westmark Personality tokens and Adventure sheets replace the core ones; of the core enemies, only the Forest Troll and the Draugr play; no Adventure Map and no Cleared or Blocked token (WM p.4). Not modeled: the app has no map, no Story cards and no Events, and the players type the enemies.
+- A hero of a core class takes the class feat cards of that class. Still only 1 hero of each class in a game (WM p.4). In the app, a hero of a core class gets the class feats from the catalog (see [Feats and experience](feats-and-experience.md)). Not modeled: the app does not check that the classes of a campaign differ.
+- The first adventure of the campaign is W1 (WM p.4). Not modeled: the app does not track which adventure the players play.
+- From the second adventure, the setup is the core one for an ongoing game (WM p.4). "End adventure" works as in the core box.
+- Some Westmark enemies gain generic tokens through an ability. When the count on the enemy reaches the number of the ability, the effect triggers and that many tokens leave the enemy (WM p.4). Not modeled: the app keeps no tokens on an enemy; the players count them at the table.
+- Sigge, the Warlock, and Luriele, the Sentinel, play in any campaign. Outside Westmark, a Warlock counts as a Vitner Weaver and a Sentinel as a Ranger for conditions (WM p.5). The app has both classes. Not modeled: the "counts as" rule, because the app does not read story conditions.
+- Warlock Hexes (WM p.5). Ticket #100.
+    - The Warlock keeps a Hexes card with 2 columns next to the hero dashboard, and a pool of 12 Hex tokens face down beside it.
+    - Cast X: take X random Hexes from the pool and put them face up in the first column. Any number can be cast, but the Warlock has 12 Hexes at most.
+    - A Hex lasts 2 rounds, one in each column. It works once per round, in planning or in resolution, by its kind. A used Hex flips face down.
+    - At the end of each round, the Hexes of the second column go back to the pool face down. Then the first column moves to the second, and its used Hexes flip face up again.
+    - Consume X: X Hexes go from the card back to the pool, face down.
+    - Forecast X: X face-down Hexes of the pool are revealed. A later cast can choose any Hex, the revealed ones too.
+    - Strengthen X: X chosen Hexes move from the second column back to the first.
+    - Hex kinds, from the picture on the page: +1 rune in a planning draw; +1 feat card in planning; 1 or 2 health at any time in resolution; 1 or 2 block when the Blocks resolve; 1 or 2 damage when the Attacks resolve; 1 damage when the Fast Attacks resolve.
+- Sentinel feats discard feat cards. Unless the card says otherwise, "discard another feat" takes any feat card: drawn, active or activated (WM p.5). Ticket #101.
+- A Sentinel cannot be the hired hand of a solo game, because a hired hand never discards. A Sentinel can be the solo hero (WM p.5). Not modeled: the app has no hired hand.
+- At the end of the campaign, the components go back to their boxes as in the core box, but the sleeved Location cards stay. Westmark Story cards start with "WM", core ones with "CS" (WM p.6). Not modeled: the app has no cards and no map.
+- The Westmark board can join any other campaign, before or after the Westmark campaign. It adds regions, enemies and Locations. After the Westmark campaign, its sleeved Locations stay, except 2 islands that go to the Story cards; nothing else carries over (WM p.6). Not modeled: the app has no map.
+
+## Wildland (TRD003)
+
+The rules are on printed p.4 of the book. P.3 is the story of the campaign, with no rule.
+
+- The box adds 4 heroes, 1 class (Warlord) and a campaign of 5 adventures (WL p.4).
+- The campaign stands alone, as for Westmark (WL p.4). Not modeled: the app does not link campaigns.
+- The setup of the first adventure is the core one, with these changes: only 11 core Story cards stay in the game; the Wildland Personality tokens and Adventure sheets replace the core ones; of the core enemies, only the Forest Troll and the Garm play; no Adventure Map and no Cleared or Blocked token (WL p.4). Not modeled: the app has no map and no Story cards, and the players type the enemies.
+- A hero of a core class takes the class item and the class feat cards of that class. Still only 1 hero of each class in a game (WL p.4). In the app, a hero of a core class gets the starting item and the class feats from the catalog. Not modeled: the app does not check that the classes of a campaign differ.
+- The first adventure of the campaign is N1 (WL p.4). Not modeled: the app does not track which adventure the players play.
+- From the second adventure, the setup is the core one for an ongoing game (WL p.4). "End adventure" works as in the core box.
+- Ulf, the Warlord, plays in any campaign. Outside Wildland, a Warlord counts as a Warrior for conditions (WL p.4). The app has the class. Not modeled: the "counts as" rule, because the app does not read story conditions.
+- Warlord guards (WL p.4). Ticket #102.
+    - The Warlord has 2 guard tokens. They start in the region of the heroes, travel with the Warlord and never leave him.
+    - Each guard has a health marker on the Health and Chronicles track of the Warlord's dashboard, and starts at 5 health.
+    - When the Warlord gains or loses health, the player may move part or all of it to one guard or to both.
+    - A guard is refreshed or exhausted. Some Warlord feats trigger when the player exhausts a guard; with both guards exhausted, these effects are off. Feat effects refresh guards.
+    - A guard at 0 health falls and shows its exhausted side. Only a feat that revives brings it back.
+    - To travel, the Warlord pays 1 Chronicle point for each fallen guard, when he has them.
+- At the end of the campaign, the components go back to their boxes as in the core box. Wildland Story cards start with "WN" (WL p.4). Nothing new for the app.
+
+## Darkwoods (TRD004)
+
+The rules are on printed p.4 of the book. P.3 is the story of the campaign, with no rule.
+
+- The box adds 3 heroes, 1 class (Demon Hunter) and a campaign of 5 adventures (DW p.4).
+- The campaign stands alone, as for Westmark (DW p.4). Not modeled: the app does not link campaigns.
+- The setup of the first adventure is the core one, with these changes: only 11 core Story cards stay in the game; the Darkwoods Personality tokens and Adventure sheets replace the core ones; the core Events stay; of the core enemies, only the Forest Troll, the Garm and the Draugr play; no Adventure Map and no Cleared or Blocked token (DW p.4). Not modeled: the app has no map, no Story cards and no Events, and the players type the enemies.
+- A hero of a core class takes the class feat cards of that class. Still only 1 hero of each class in a game (DW p.4). In the app, a hero of a core class gets the class feats from the catalog. Not modeled: the app does not check that the classes of a campaign differ.
+- The first adventure of the campaign is D1 (DW p.4). Not modeled: the app does not track which adventure the players play.
+- From the second adventure, the setup is the core one for an ongoing game (DW p.4). "End adventure" works as in the core box.
+- Vorkal's Hum tokens (DW p.4). Ticket #99.
+    - Only Vorkal gains and uses Hum tokens. His feat cards say when he gains one and when one goes back to the pool.
+    - He keeps them next to his hero dashboard. A token leaves only when a feat card says so.
+    - He holds 6 at most: a gain above 6 is lost.
+    - They do not carry over to the next adventure.
+- Johrus, the Demon Hunter, plays in any campaign. Outside Darkwoods, a Demon Hunter counts as a Dimwalker for conditions (DW p.4). Ticket #98: the class is missing from the app. Not modeled: the "counts as" rule, because the app does not read story conditions.
+- At the end of the campaign, the components go back to their boxes as in the core box. Darkwoods Story cards start with "DW" (DW p.4). Nothing new for the app.
+
+## Expansions with no rules online
+
+- Lost Stories: no rules online. Its rules wait for the owner's book (#93).
+- Muspelheim: no rules online. Its rules wait for the owner's book (#94).
+- Thorn Beast: no rules online. Its rules wait for the owner's book (#95).
+
+The 2019 Kickstarter updates on these 3 boxes show the design intent, not the final rules (see [Sources](sources.md)).
+
+## In the app
+
+- The class list holds the Warlock, the Warlord and the Sentinel. The Demon Hunter is missing (#98).
+- The expansion classes have no icon (#91), no starting item (#90) and no class feats (#89) in the app yet.
+- The app has no hero token, no guard and no Hex: the players track them at the table until #99, #100 and #102 are done. Its combat hand has no discard yet (#101).
