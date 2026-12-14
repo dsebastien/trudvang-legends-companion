@@ -146,7 +146,7 @@ describe('the enemy attack deck', () => {
         it('gives the expected modifier, the Miss and both abilities on a full deck', () => {
             // 3/11 = +0.27, Miss 1/12, Ability 1 3/12, Ability 2 2/12
             expect(line(fullAttackDeck(), both)).toBe(
-                'Next card: expected +0.3 · Miss 8% · Ability 1 25% · Ability 2 17%'
+                'Next card: Miss 8% · on a hit, expected +0.3 · Ability 1 25% · Ability 2 17%'
             )
         })
 
@@ -154,29 +154,29 @@ describe('the enemy attack deck', () => {
             const deck = reveal(['minus2Ability2', 'minus1Ability1', 'minus1Ability2', 'zero'])
             // 8 left: 0 0 +1 +1 +2 +3 = 7/7 = +1, Miss 1/8, Ability 1 2/8, Ability 2 0/8
             expect(line(deck, both)).toBe(
-                'Next card: expected +1.0 · Miss 13% · Ability 1 25% · Ability 2 0%'
+                'Next card: Miss 13% · on a hit, expected +1.0 · Ability 1 25% · Ability 2 0%'
             )
         })
 
         it('writes a negative expected modifier with a minus sign', () => {
             const deck = reveal(['zero', 'zero', 'zeroAbility1', 'zeroAbility1', 'plus1', 'plus1'])
             // 6 left: -2 -1 -1 +2 +3 = 1/5 = +0.2
-            expect(line(deck, both)).toMatch(/^Next card: expected \+0\.2 /)
+            expect(line(deck, both)).toMatch(/^Next card: Miss 17% · on a hit, expected \+0\.2 /)
             const low = reveal(['plus1', 'plus1', 'plus2', 'zero', 'zero'])
             // 7 left: -2 -1 -1 0 0 +3 = -1/6 = -0.2
-            expect(line(low, both)).toMatch(/^Next card: expected −0\.2 /)
+            expect(line(low, both)).toMatch(/^Next card: Miss 14% · on a hit, expected −0\.2 /)
         })
 
         it('shows only the abilities the enemy kind has', () => {
             const deck = fullAttackDeck()
             expect(line(deck, { ability1: 'Poison', ability2: '' })).toBe(
-                'Next card: expected +0.3 · Miss 8% · Ability 1 25%'
+                'Next card: Miss 8% · on a hit, expected +0.3 · Ability 1 25%'
             )
             expect(line(deck, { ability1: '', ability2: 'Howl' })).toBe(
-                'Next card: expected +0.3 · Miss 8% · Ability 2 17%'
+                'Next card: Miss 8% · on a hit, expected +0.3 · Ability 2 17%'
             )
             expect(line(deck, { ability1: '', ability2: '' })).toBe(
-                'Next card: expected +0.3 · Miss 8%'
+                'Next card: Miss 8% · on a hit, expected +0.3'
             )
         })
 

@@ -5,7 +5,9 @@ import {
     attackOdds,
     cardsLeft,
     drawAttackCard,
-    isUntouchedAttackDeck
+    isUntouchedAttackDeck,
+    percentOf,
+    signedAverage
 } from '../domain/attack-deck'
 import { AppContext } from '../store/app-context'
 import type { AttackCardKind, AttackDeckMode, Campaign } from '../types'
@@ -15,22 +17,12 @@ const MODES: { mode: AttackDeckMode; label: string }[] = [
     { mode: 'draw', label: 'Draw in the app' }
 ]
 
-const percent = (count: number, total: number): string =>
-    total === 0 ? '0%' : `${String(Math.round((count / total) * 100))}%`
-
 /** "3/12 (25%)": the cards that match, out of the cards left. */
 const chance = (count: number, total: number): string =>
-    `${String(count)}/${String(total)} (${percent(count, total)})`
+    `${String(count)}/${String(total)} (${percentOf(count, total)})`
 
 const signed = (value: number): string =>
     value >= 0 ? `+${String(value)}` : `−${String(Math.abs(value))}`
-
-/** The average modifier with one decimal, "+0.3". */
-const signedAverage = (value: number): string => {
-    const rounded = Math.round(value * 10) / 10
-    if (rounded === 0) return '0'
-    return rounded > 0 ? `+${rounded.toFixed(1)}` : `−${Math.abs(rounded).toFixed(1)}`
-}
 
 /**
  * The enemy attack deck of the campaign (R p.17): the cards left, the cards revealed since the

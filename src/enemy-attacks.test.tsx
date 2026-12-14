@@ -222,7 +222,7 @@ describe('enemy attacks', () => {
         await resolveCombat(user, 1)
         await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
         // Draugr has Ability 1 only: Ability 2 does not show.
-        const full = 'Next card: expected +0.3 · Miss 8% · Ability 1 25%'
+        const full = 'Next card: Miss 8% · on a hit, expected +0.3 · Ability 1 25%'
         expect(odds('Draugr').textContent).toBe(full)
         expect(odds('Draugr')).toBeVisible()
         // A tapped card is not in the deck yet: the odds stay.
@@ -231,7 +231,7 @@ describe('enemy attacks', () => {
         // A card recorded in the deck panel changes them: 11 left, (−2 −2 +0 +2 +3) / 10.
         await user.click(screen.getByRole('button', { name: 'Record +2' }))
         expect(odds('Draugr').textContent).toBe(
-            'Next card: expected +0.1 · Miss 9% · Ability 1 27%'
+            'Next card: Miss 9% · on a hit, expected +0.1 · Ability 1 27%'
         )
     })
 
@@ -243,7 +243,7 @@ describe('enemy attacks', () => {
         vi.spyOn(Math, 'random').mockReturnValue(0)
         await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
         expect(odds('Draugr').textContent).toBe(
-            'Next card: expected +0.3 · Miss 8% · Ability 1 25%'
+            'Next card: Miss 8% · on a hit, expected +0.3 · Ability 1 25%'
         )
         await user.click(strike('Draugr').getByRole('button', { name: 'Draw the attack card' }))
         expect(strike('Draugr').queryByText(/^Next card:/)).toBeNull()
