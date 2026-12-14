@@ -1180,11 +1180,46 @@ h2 {
 }
 
 .roster-box + .roster-box {
-    margin-top: 18px;
+    margin-top: 10px;
+}
+
+.roster-box > summary {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 10px;
+    padding: 0 2px;
+    border-bottom: 1px solid var(--color-border);
+    cursor: pointer;
+    list-style: none;
+}
+
+.roster-box > summary::-webkit-details-marker {
+    display: none;
+}
+
+.roster-box > summary::after {
+    margin-left: auto;
+    color: var(--color-gold);
+    content: 'Show ▾';
+    font-size: 0.72rem;
+}
+
+.roster-box[open] > summary {
+    margin-bottom: 10px;
+}
+
+.roster-box[open] > summary::after {
+    content: 'Hide ▴';
+}
+
+.roster-box-count {
+    color: var(--color-dim);
+    font-size: 0.72rem;
 }
 
 .roster-box-heading {
-    margin: 0 2px 8px;
+    margin: 0;
     color: var(--color-gold);
     font-family: inherit;
     font-size: 0.66rem;

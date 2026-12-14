@@ -15,12 +15,20 @@ const renderApp = (route: string) =>
     )
 
 /** A campaign with the heroes named. The first one is the active hero. */
+/** Clicks the roster card of a hero, after opening the box of the hero when it is closed. */
+const pickHero = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+    const card = screen.getByRole('button', { name: new RegExp(name) })
+    const box = card.closest('details')
+    const summary = box?.querySelector('summary')
+    if (box && !box.open && summary) await user.click(summary)
+    await user.click(card)
+}
+
 const start = async (heroes: string[] = ['Maelling']) => {
     const user = userEvent.setup()
     renderApp('/new')
     await user.type(screen.getByLabelText('Campaign name'), 'Winter')
-    for (const name of heroes)
-        await user.click(screen.getByRole('button', { name: new RegExp(name) }))
+    for (const name of heroes) await pickHero(user, name)
     await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
     return user
 }

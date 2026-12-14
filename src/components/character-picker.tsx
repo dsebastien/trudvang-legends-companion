@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react'
 import { useId, useRef, useState } from 'react'
-import type { CharacterName } from '../enums'
+import { Box, type CharacterName } from '../enums'
 import { catalogClass } from '../domain/progress'
 import { BOXES, DEFAULT_CHARACTERS } from '../k'
 import type { Character } from '../types'
@@ -59,9 +59,39 @@ const PickCard = ({
     </button>
 )
 
-/** The game roster as grids of toggle cards, one per box. A box with no hero left is hidden. */
+/** "6 heroes", "1 hero", and the picked ones: "6 heroes, 1 picked". */
+const boxCount = (heroes: number, picked: number): string =>
+    `${heroes} ${heroes === 1 ? 'hero' : 'heroes'}${picked > 0 ? `, ${picked} picked` : ''}`
+
+/**
+ * The game roster as grids of toggle cards, one disclosure per box, so a phone does not scroll
+ * past 37 cards. The Core box and each box with a picked hero start open; then the players open
+ * and close the boxes. A box with no hero left is hidden.
+ */
 export const RosterPicker = ({ selected, onToggle, unavailable = [] }: Props) => {
     const id = useId()
+    const [open, setOpen] = useState<ReadonlySet<Box>>(
+        () =>
+            new Set(
+                BOXES.filter(
+                    (box) =>
+                        box === Box.Core ||
+                        DEFAULT_CHARACTERS.some(
+                            (character) =>
+                                character.box === box && selected.includes(character.name)
+                        )
+                )
+            )
+    )
+    const toggleBox = (box: Box, isOpen: boolean) => {
+        setOpen((current) => {
+            if (current.has(box) === isOpen) return current
+            const next = new Set(current)
+            if (isOpen) next.add(box)
+            else next.delete(box)
+            return next
+        })
+    }
     return (
         <div className='roster-picker'>
             {BOXES.map((box, index) => {
@@ -69,12 +99,25 @@ export const RosterPicker = ({ selected, onToggle, unavailable = [] }: Props) =>
                     (character) => character.box === box && !unavailable.includes(character.name)
                 )
                 if (heroes.length === 0) return null
+                const picked = heroes.filter((character) => selected.includes(character.name))
                 const headingId = `${id}-box-${index}`
                 return (
-                    <section key={box} className='roster-box'>
-                        <h3 id={headingId} className='roster-box-heading'>
-                            {box}
-                        </h3>
+                    <details
+                        key={box}
+                        className='roster-box'
+                        open={open.has(box)}
+                        onToggle={(event) => {
+                            toggleBox(box, event.currentTarget.open)
+                        }}
+                    >
+                        <summary>
+                            <h3 id={headingId} className='roster-box-heading'>
+                                {box}
+                            </h3>
+                            <span className='roster-box-count'>
+                                {boxCount(heroes.length, picked.length)}
+                            </span>
+                        </summary>
                         <ul className='character-grid' aria-labelledby={headingId}>
                             {heroes.map((character) => (
                                 <li key={character.slug}>
@@ -86,7 +129,7 @@ export const RosterPicker = ({ selected, onToggle, unavailable = [] }: Props) =>
                                 </li>
                             ))}
                         </ul>
-                    </section>
+                    </details>
                 )
             })}
         </div>

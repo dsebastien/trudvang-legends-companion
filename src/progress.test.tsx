@@ -5,6 +5,15 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { loadAppData } from './store/storage'
 
+/** Clicks the roster card of a hero, after opening the box of the hero when it is closed. */
+const pickHero = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+    const card = screen.getByRole('button', { name: new RegExp(name) })
+    const box = card.closest('details')
+    const summary = box?.querySelector('summary')
+    if (box && !box.open && summary) await user.click(summary)
+    await user.click(card)
+}
+
 const start = async (
     hero: 'Maelling' | 'Volgr' | 'Sigge' | 'Morkka' | { custom: string } = 'Maelling'
 ) => {
@@ -16,7 +25,7 @@ const start = async (
     )
     await user.type(screen.getByLabelText('Campaign name'), 'Winter')
     if (typeof hero === 'string') {
-        await user.click(screen.getByRole('button', { name: new RegExp(hero) }))
+        await pickHero(user, hero)
     } else {
         await user.type(screen.getByLabelText('Custom character'), hero.custom)
         await user.click(screen.getByRole('button', { name: 'Add' }))
