@@ -56,7 +56,13 @@ import {
 import { emptyLuck } from '../domain/luck'
 import { CLASSES } from '../data/feats'
 import { classOf, emptyProgress, FEAT_SLOTS } from '../domain/progress'
-import { isPlanningOver, MISS_TRACK_SIZE, nextCombatNumber, planningOf } from '../domain/combat'
+import {
+    isPlanningOver,
+    MISS_TRACK_SIZE,
+    nextCombatNumber,
+    partyTestOf,
+    planningOf
+} from '../domain/combat'
 import { isValidTest } from '../domain/hero-test'
 import { canHoldHeroes, isOutcomePair } from '../domain/party-test'
 import { fullAttackDeck, isAttackCardKind, isValidReveal } from '../domain/attack-deck'
@@ -1226,9 +1232,26 @@ export const parseCampaign = (value: unknown): Campaign => {
     return {
         ...campaign,
         characters: characters.map((hero) =>
-            withTrueFeatDeck(campaign, withOldDrawsBack(campaign, hero))
+            withTrueFeatDeck(
+                campaign,
+                withOldDrawsBack(campaign, withPartyTestAgreed(campaign, hero))
+            )
         )
     }
+}
+
+/**
+ * The own test of a hero in a party test has the type and the difficulty of the party test. A
+ * test that does not agree goes: the hero stays in the party test, has not drawn yet, and the
+ * runes of the dropped test go back in the bag, as for any test that goes.
+ */
+const withPartyTestAgreed = (campaign: Campaign, hero: CampaignCharacter): CampaignCharacter => {
+    const party = partyTestOf(campaign, hero.id)
+    return party &&
+        hero.test &&
+        (hero.test.type !== party.test.type || hero.test.difficulty !== party.test.difficulty)
+        ? { ...hero, test: null }
+        : hero
 }
 
 /**
