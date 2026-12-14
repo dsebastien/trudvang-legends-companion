@@ -61,6 +61,8 @@ describe('party tests', () => {
     it('picks the heroes, the type, the difficulty and the outcome pair', async () => {
         const user = await start()
         await user.click(screen.getByRole('button', { name: 'Party test' }))
+        // The picker takes the focus on its first control: the first hero.
+        expect(within(picker()).getByLabelText('Lydana')).toHaveFocus()
         // The active hero is picked by default.
         expect(within(picker()).getByLabelText('Lydana')).toBeChecked()
         expect(within(picker()).getByLabelText('Volgr')).not.toBeChecked()

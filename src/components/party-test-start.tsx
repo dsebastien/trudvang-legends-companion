@@ -35,11 +35,14 @@ const PartyTestStart = ({ heroes, activeId, onStart, onCancel }: Props) => {
                 test. Each hero then draws in their own test panel.
             </p>
             <div className='combat-start-heroes' role='group' aria-label='Heroes in the test'>
-                {heroes.map((hero) => (
+                {heroes.map((hero, index) => (
                     <div key={hero.id} className='combat-start-hero'>
                         <label className='check-field'>
                             <input
                                 type='checkbox'
+                                // The picker opens for every party test: the keyboard starts on
+                                // its first control.
+                                autoFocus={index === 0}
                                 checked={picked.includes(hero.id)}
                                 onChange={(event) => {
                                     toggle(hero.id, event.target.checked)
