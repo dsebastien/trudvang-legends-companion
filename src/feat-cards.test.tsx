@@ -39,7 +39,7 @@ const start = async (heroes: string[] = ['Maelling']) => {
 }
 
 const picker = () => screen.getByRole('region', { name: 'Start combat' })
-const planning = () => screen.getByRole('region', { name: 'Combat planning' })
+const planning = () => screen.getByRole('region', { name: /^Combat (planning|resolution)$/ })
 const hand = () => within(planning()).getByRole('region', { name: 'Feat cards' })
 const handNames = () =>
     within(hand())

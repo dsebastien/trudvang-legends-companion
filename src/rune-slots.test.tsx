@@ -31,7 +31,7 @@ const start = async (rename?: { feat: string; name: string }) => {
     return user
 }
 
-const planning = () => screen.getByRole('region', { name: 'Combat planning' })
+const planning = () => screen.getByRole('region', { name: /^Combat (planning|resolution)$/ })
 const toPlace = () => within(planning()).queryByRole('group', { name: 'Runes to place' })
 const missTrack = () => within(planning()).getByRole('region', { name: 'Miss track' })
 const onFeats = () => within(planning()).getByRole('region', { name: 'On feats' })

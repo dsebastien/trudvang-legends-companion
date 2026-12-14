@@ -40,7 +40,9 @@ describe('campaign notes on the play page', () => {
         // The letters of the shortcuts (C, D, S, T, E, F, R, X, U) go to the text, not to the app.
         await user.type(campaignNotes(), 'Defeat the cruel troll at dusk, fix the axe')
         expect(campaignNotes()).toHaveValue('Defeat the cruel troll at dusk, fix the axe')
-        expect(screen.queryByRole('region', { name: 'Combat planning' })).not.toBeInTheDocument()
+        expect(
+            screen.queryByRole('region', { name: /^Combat (planning|resolution)$/ })
+        ).not.toBeInTheDocument()
         expect(screen.queryByRole('region', { name: 'Test' })).not.toBeInTheDocument()
         expect(screen.getByRole('textbox', { name: 'Notes for Lydana' })).toHaveValue('')
         expect(drawnCount()).toBe(0)

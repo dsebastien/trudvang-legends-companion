@@ -35,7 +35,7 @@ const healthTrack = (name: 'Health' | 'Chronicle points') =>
     within(screen.getByRole('region', { name: 'Health and Chronicle points' })).getByRole('group', {
         name
     })
-const planning = () => screen.getByRole('region', { name: 'Combat planning' })
+const planning = () => screen.getByRole('region', { name: /^Combat (planning|resolution)$/ })
 const resolution = () => within(planning()).getByRole('region', { name: 'Miss track effects' })
 
 describe('status tokens', () => {

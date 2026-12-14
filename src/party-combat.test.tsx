@@ -23,7 +23,7 @@ const start = async () => {
 
 const switcher = () => screen.getByRole('navigation', { name: 'Characters' })
 const chip = (name: string) => within(switcher()).getByRole('button', { name: new RegExp(name) })
-const planning = () => screen.getByRole('region', { name: 'Combat planning' })
+const planning = () => screen.getByRole('region', { name: /^Combat (planning|resolution)$/ })
 const missTrack = () => within(planning()).getByRole('region', { name: 'Miss track' })
 const resolution = () => within(planning()).queryByRole('region', { name: 'Miss track effects' })
 const picker = () => screen.getByRole('group', { name: 'Heroes in the combat' })
@@ -80,7 +80,7 @@ describe('party combat', () => {
         expect(within(picker()).getByLabelText('Kattly')).toBeChecked()
         // Cancel starts nothing.
         await user.click(screen.getByRole('button', { name: 'Cancel' }))
-        expect(screen.queryByRole('region', { name: 'Combat planning' })).toBeNull()
+        expect(screen.queryByRole('region', { name: /^Combat (planning|resolution)$/ })).toBeNull()
 
         await startCombat(user, ['Maelling'])
         expect(within(planning()).getByText('In this combat: Lydana, Maelling')).toBeInTheDocument()
@@ -94,7 +94,7 @@ describe('party combat', () => {
 
         // One undo step takes the start back for both heroes.
         await user.click(screen.getByRole('button', { name: 'Undo start of combat' }))
-        expect(screen.queryByRole('region', { name: 'Combat planning' })).toBeNull()
+        expect(screen.queryByRole('region', { name: /^Combat (planning|resolution)$/ })).toBeNull()
         expect(within(chip('Maelling')).queryByText(/Combat/)).toBeNull()
     })
 
@@ -151,7 +151,7 @@ describe('party combat', () => {
 
         // Enemies defeated: 1 XP for Lydana and Maelling, every rune back in the bag.
         await endCombat(user, 'Enemies defeated')
-        expect(screen.queryByRole('region', { name: 'Combat planning' })).toBeNull()
+        expect(screen.queryByRole('region', { name: /^Combat (planning|resolution)$/ })).toBeNull()
         expect(xpShown()).toBe('1 / 3')
         await user.click(chip('Maelling'))
         expect(xpShown()).toBe('1 / 3')

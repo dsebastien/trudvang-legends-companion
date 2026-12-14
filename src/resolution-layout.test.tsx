@@ -20,7 +20,7 @@ const start = async () => {
     return user
 }
 
-const panel = () => screen.getByRole('region', { name: 'Combat planning' })
+const panel = () => screen.getByRole('region', { name: /^Combat (planning|resolution)$/ })
 const planning = () => within(panel())
 const hand = () => planning().getByRole('region', { name: 'Feat cards' })
 const chip = () =>
@@ -94,6 +94,7 @@ describe('the layout of the combat panel in resolution', () => {
         await user.click(planning().getByRole('button', { name: 'Start resolution' }))
 
         // The heading and the hero tab say "Resolution".
+        expect(screen.getByRole('region', { name: 'Combat resolution' })).toBe(panel())
         expect(planning().getByRole('heading', { level: 2, name: 'Resolution' })).toBeVisible()
         expect(planning().queryByRole('heading', { level: 2, name: 'Planning' })).toBeNull()
         expect(planning().queryByText('Planning over')).toBeNull()
@@ -164,6 +165,7 @@ describe('the layout of the combat panel in resolution', () => {
         await user.click(planning().getByRole('button', { name: 'Start resolution' }))
         await user.click(screen.getByRole('button', { name: 'Undo Lydana: start of resolution' }))
 
+        expect(screen.getByRole('region', { name: 'Combat planning' })).toBe(panel())
         expect(planning().getByRole('heading', { level: 2, name: 'Planning' })).toBeVisible()
         expect(planning().queryByRole('region', { name: 'Miss track effects' })).toBeNull()
         expect(planning().getByRole('button', { name: 'Start resolution' })).toBeVisible()

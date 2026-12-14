@@ -14,7 +14,7 @@ const renderApp = (path = '/') =>
 
 const freeDraw = () => screen.getByRole('region', { name: 'Free draw' })
 const drawnCount = () => within(freeDraw()).queryAllByRole('img').length
-const planning = () => screen.getByRole('region', { name: 'Combat planning' })
+const planning = () => screen.getByRole('region', { name: /^Combat (planning|resolution)$/ })
 const onFeats = () =>
     within(planning()).getByRole('region', { name: 'On feats' }).querySelectorAll('img').length
 const heroCard = () => screen.getByRole('region', { name: 'Hero card' })
