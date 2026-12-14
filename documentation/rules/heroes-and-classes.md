@@ -268,7 +268,7 @@ The lines of every card live in the catalog, `src/data/feats.ts`, written from t
 - Vitner Punch: "3 damage" and "1 Chronicle point and 1 positive status token (discarded): +3 damage" (a cost of a Chronicle point and a token).
 - Diplomatic: "Instant" and "1 Dark rune discarded by you and by 1 other hero" (the Instant keyword as a line).
 - Intimidation: "Block 2" and "Or 2 Chronicle points: the only enemy in the combat is defeated, unless a Boss" (a choice in place of the block).
-- Influence: "Gain 1 Chronicle point" and "Or 1 of your status tokens to the discard: 1 token of that type to each other hero" (a choice).
+- Influence: "Gain 1 Chronicle point" and "Or 1 of your positive status tokens to the discard: 1 positive token of that type to each other hero" (a choice; both tokens are blue on the card, R p.7).
 - Gust Strike: "2 damage" and "+1 damage per Wind rune on its slots" (a bonus that the runes on the card set).
 
 A status token printed half blue and half red on a card is a token of either side (Legendary Crippling Shot, Legendary Focus). Crippling Shot Level I discards a positive status token (blue on the card, R p.7), where Level II discards a negative one (red). Vitner Punch discards a positive status token at every level (blue on the card). Hand of Death keeps its fixed damage at every level: the defeat is the conditional part. Shield Bash has no fixed damage: it deals the amount blocked. The players apply the effects at the table: the app shows them and does not compute them.

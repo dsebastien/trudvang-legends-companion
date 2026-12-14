@@ -549,10 +549,10 @@ const diplomatic = (discards: string): readonly string[] => ['Instant', discards
 /** The Intimidation line: in place of the block, a paid defeat of a lone enemy that is no Boss. */
 const LONE_DEFEAT = 'Or 2 Chronicle points: the only enemy in the combat is defeated, unless a Boss'
 
-/** The Influence lines: Chronicle points, or 1 status token shared out to the other heroes. */
+/** The Influence lines: Chronicle points, or 1 positive status token shared out to the heroes. */
 const influence = (points: string): readonly string[] => [
     `Gain ${points}`,
-    'Or 1 of your status tokens to the discard: 1 token of that type to each other hero'
+    'Or 1 of your positive status tokens to the discard: 1 positive token of that type to each other hero'
 ]
 
 /** The Gust Strike values: the damage, and a bonus per Wind rune on the slots of the card. */
