@@ -1,11 +1,79 @@
 import { describe, expect, it } from 'vitest'
+import { Box, CharacterName } from './enums'
 import { charMap, DEFAULT_CHARACTERS } from './k'
+
+/** The box and class of each hero of the roster (heroes-and-classes.md, sources on #88). */
+const ROSTER: [string, Box, string | null][] = [
+    ['Lydana', Box.Core, 'Dimwalker'],
+    ['Maelling', Box.Core, 'Ranger'],
+    ['Kattly', Box.Core, 'Vitner Weaver'],
+    ['Briya', Box.Core, 'Rogue'],
+    ['Volgr', Box.Core, 'Warrior'],
+    ['Felerion', Box.Core, 'Bard'],
+    ['Ketil', Box.LostStories, 'Dimwalker'],
+    ['Valvoja', Box.LostStories, 'Dimwalker'],
+    ['Mordhan', Box.LostStories, 'Bard'],
+    ['Dora', Box.LostStories, 'Bard'],
+    ['Snorri', Box.LostStories, 'Rogue'],
+    ['Agnarbork', Box.LostStories, 'Rogue'],
+    ['Mell', Box.LostStories, 'Warrior'],
+    ['Hjalmar', Box.LostStories, 'Warrior'],
+    ['Waldkarl', Box.LostStories, 'Warrior'],
+    ['Ivor', Box.LostStories, 'Ranger'],
+    ['Yrvvi', Box.LostStories, 'Ranger'],
+    ['Iona', Box.LostStories, 'Vitner Weaver'],
+    ['Tolgjar', Box.LostStories, 'Vitner Weaver'],
+    ['Sigge', Box.Westmark, 'Warlock'],
+    ['Luriele', Box.Westmark, 'Sentinel'],
+    ['Lagertha', Box.Westmark, 'Ranger'],
+    ['Didre', Box.Westmark, 'Warrior'],
+    ['Njord', Box.Westmark, 'Dimwalker'],
+    ['Omenspeaker', Box.Westmark, 'Bard'],
+    ['Ulf', Box.Wildland, 'Warlord'],
+    ['Einar', Box.Wildland, 'Rogue'],
+    ['Nanna', Box.Wildland, 'Rogue'],
+    ['Hjordis', Box.Wildland, 'Ranger'],
+    ['Johrus', Box.Darkwoods, 'Demon Hunter'],
+    ['Vorkal', Box.Darkwoods, 'Dimwalker'],
+    ['Ymir', Box.Darkwoods, 'Vitner Weaver'],
+    ['Jharuk', Box.Muspelheim, 'Warrior'],
+    ['Dorvid', Box.Muspelheim, 'Bard'],
+    ['Yollannii', Box.Muspelheim, 'Vitner Weaver'],
+    ['Alteric', Box.Muspelheim, 'Bard'],
+    ['Morkka', Box.Muspelheim, null]
+]
+
+/** The boxes whose heroes have no starting runes in the app yet: they wait for the cards (#88). */
+const NO_BAG_YET = [Box.Westmark, Box.Wildland, Box.Darkwoods, Box.Muspelheim]
 
 describe('character lookup', () => {
     it('indexes every default character from the canonical list', () => {
         expect(charMap.size).toBe(DEFAULT_CHARACTERS.length)
         for (const character of DEFAULT_CHARACTERS) {
             expect(charMap.get(character.name)).toBe(character)
+        }
+    })
+})
+
+describe('roster', () => {
+    it('holds every hero of the core box and the expansions, with its box and class', () => {
+        expect(DEFAULT_CHARACTERS.map((hero) => [hero.name, hero.box, hero.heroClass])).toEqual(
+            ROSTER
+        )
+        expect(DEFAULT_CHARACTERS.map((hero) => hero.name).sort()).toEqual(
+            Object.values(CharacterName).sort()
+        )
+    })
+
+    it('spells Hjalmar right', () => {
+        expect(charMap.get(CharacterName.Hjalmar)?.slug).toBe('hjalmar')
+        expect(Object.values(CharacterName)).not.toContain('Hjalamr')
+    })
+
+    it('keeps the bags of the core and Lost Stories heroes, and has none yet for the others', () => {
+        for (const hero of DEFAULT_CHARACTERS) {
+            if (NO_BAG_YET.includes(hero.box)) expect(hero.runes, hero.name).toBeNull()
+            else expect(hero.runes?.length, hero.name).toBe(6)
         }
     })
 })

@@ -75,6 +75,28 @@ describe('reducer', () => {
         expect(ulf && isBagConsistent(ulf.bag, allRunes(ulf.runes, ulf.gained))).toBe(true)
     })
 
+    it('lets the players fill the bag and set the max health of a roster hero with no known card', () => {
+        const template = DEFAULT_CHARACTERS.find((item) => item.name === CharacterName.Ulf)
+        if (!template) throw new Error('Ulf is not in the roster')
+        const ulf = characterFromTemplate(template)
+        const campaign = createCampaign('Wildland', [ulf])
+        const ids = { campaignId: campaign.id, characterId: ulf.id }
+        let next = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+        for (const rune of [RuneType.Dark, RuneType.Dark, RuneType.Fire])
+            next = reducer(next, { type: 'character/rune', ...ids, rune, delta: 1, starting: true })
+        next = reducer(next, { type: 'character/max-health', ...ids, maxHealth: 10 })
+        const after = next.campaigns[0]?.characters[0]
+        expect(countOf(after?.runes ?? [], RuneType.Dark)).toBe(2)
+        expect(countOf(after?.runes ?? [], RuneType.Fire)).toBe(1)
+        expect(after?.bag.inBag).toHaveLength(3)
+        expect(after?.maxHealth).toBe(10)
+        // No default bag to reset to: a reset changes nothing.
+        expect(
+            reducer(next, { type: 'character/reset-runes', ...ids }).campaigns[0]?.characters[0]
+                ?.runes
+        ).toEqual(after?.runes)
+    })
+
     it('resets a roster character to its starting runes and keeps the gained runes', () => {
         const { state, campaign, hero } = setup()
         const ids = { campaignId: campaign.id, characterId: hero.id }

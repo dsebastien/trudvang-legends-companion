@@ -1,8 +1,9 @@
 import type { KeyboardEvent } from 'react'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { CharacterName } from '../enums'
 import { catalogClass } from '../domain/progress'
-import { DEFAULT_CHARACTERS } from '../k'
+import { BOXES, DEFAULT_CHARACTERS } from '../k'
+import type { Character } from '../types'
 import ClassIcon from './class-icon'
 import RuneCount from './rune-count'
 
@@ -13,45 +14,84 @@ type Props = {
     unavailable?: CharacterName[]
 }
 
-/** The game roster as a grid of toggle cards. */
-export const RosterPicker = ({ selected, onToggle, unavailable = [] }: Props) => (
-    <ul className='character-grid roster-picker'>
-        {DEFAULT_CHARACTERS.filter((character) => !unavailable.includes(character.name)).map(
-            (character) => {
-                const isSelected = selected.includes(character.name)
-                return (
-                    <li key={character.slug}>
-                        <button
-                            type='button'
-                            className={`character-card pick-card ${isSelected ? 'is-selected' : ''}`}
-                            aria-pressed={isSelected}
-                            onClick={() => {
-                                onToggle(character.name)
-                            }}
-                        >
-                            <span className='character-card-heading'>
-                                <span className='hero-with-class'>
-                                    <ClassIcon heroClass={catalogClass(character.name)} />
-                                    {character.name}
-                                </span>
-                                <span className='pick-mark' aria-hidden='true'>
-                                    {isSelected ? '✓ Picked' : '+ Pick'}
-                                </span>
-                            </span>
-                            <span className='character-rune-grid' aria-hidden='true'>
-                                {character.runes.map((rune) => (
-                                    <span key={rune.type} className='character-rune'>
-                                        <RuneCount rune={rune} />
-                                    </span>
-                                ))}
-                            </span>
-                        </button>
-                    </li>
-                )
-            }
+/** The class line of a roster card: the class, or none for a hero who never takes one. */
+const classLabel = (character: Character): string => character.heroClass ?? 'No class'
+
+/** One roster card: a toggle with the name, the class and the default bag of the hero. */
+const PickCard = ({
+    character,
+    isSelected,
+    onToggle
+}: {
+    character: Character
+    isSelected: boolean
+    onToggle: (name: CharacterName) => void
+}) => (
+    <button
+        type='button'
+        className={`character-card pick-card ${isSelected ? 'is-selected' : ''}`}
+        aria-pressed={isSelected}
+        onClick={() => {
+            onToggle(character.name)
+        }}
+    >
+        <span className='character-card-heading'>
+            <span className='hero-with-class'>
+                <ClassIcon heroClass={catalogClass(character.name)} />
+                {character.name}
+            </span>
+            <span className='pick-mark' aria-hidden='true'>
+                {isSelected ? '✓ Picked' : '+ Pick'}
+            </span>
+        </span>
+        <span className='pick-class'>{classLabel(character)}</span>
+        {character.runes ? (
+            <span className='character-rune-grid' aria-hidden='true'>
+                {character.runes.map((rune) => (
+                    <span key={rune.type} className='character-rune'>
+                        <RuneCount rune={rune} />
+                    </span>
+                ))}
+            </span>
+        ) : (
+            <span className='pick-no-bag'>Bag and health from your hero card</span>
         )}
-    </ul>
+    </button>
 )
+
+/** The game roster as grids of toggle cards, one per box. A box with no hero left is hidden. */
+export const RosterPicker = ({ selected, onToggle, unavailable = [] }: Props) => {
+    const id = useId()
+    return (
+        <div className='roster-picker'>
+            {BOXES.map((box, index) => {
+                const heroes = DEFAULT_CHARACTERS.filter(
+                    (character) => character.box === box && !unavailable.includes(character.name)
+                )
+                if (heroes.length === 0) return null
+                const headingId = `${id}-box-${index}`
+                return (
+                    <section key={box} className='roster-box'>
+                        <h3 id={headingId} className='roster-box-heading'>
+                            {box}
+                        </h3>
+                        <ul className='character-grid' aria-labelledby={headingId}>
+                            {heroes.map((character) => (
+                                <li key={character.slug}>
+                                    <PickCard
+                                        character={character}
+                                        isSelected={selected.includes(character.name)}
+                                        onToggle={onToggle}
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )
+            })}
+        </div>
+    )
+}
 
 /**
  * A small field to add a character that is not in the roster. Not a `<form>`: it sits in the New

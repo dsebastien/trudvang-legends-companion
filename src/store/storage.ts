@@ -212,6 +212,20 @@ const isRuneType = (value: unknown): value is RuneType =>
 const isCharacterName = (value: unknown): value is CharacterName =>
     typeof value === 'string' && (Object.values(CharacterName) as string[]).includes(value)
 
+/**
+ * The roster names the app spelled another way before, with the name of today. A save, an export
+ * file or a share link with the old spelling loads with the new one (#103).
+ */
+const RENAMED_HEROES = new Map<string, CharacterName>([['Hjalamr', CharacterName.Hjalmar]])
+
+/** The roster hero a saved template names, with its old spelling too, or null for none. */
+const parseTemplate = (value: unknown): CharacterName | null =>
+    (typeof value === 'string' ? RENAMED_HEROES.get(value) : undefined) ??
+    (isCharacterName(value) ? value : null)
+
+/** A saved hero name. Only a name that is exactly an old roster spelling changes. */
+const heroName = (name: string): string => RENAMED_HEROES.get(name) ?? name
+
 const LOG_KINDS: LogKind[] = ['draw', 'test', 'exhaust', 'return', 'reset', 'free']
 const UNDO_KINDS: UndoKind[] = [
     ...LOG_KINDS,
@@ -1143,12 +1157,12 @@ const parseStatuses = (value: unknown): StatusToken[] =>
 
 const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
     if (!isRecord(value)) throw new Error(`Character ${index + 1} is not valid.`)
-    const name = requireText(value.name, `The name of character ${index + 1}`)
+    const name = heroName(requireText(value.name, `The name of character ${index + 1}`))
     const runes = parseRunes(value.runes, name)
     const gained = parseGained(value.gained, `${name} (gained)`)
     const titles = parseTitles(value.titles, allRunes(runes, gained))
     const progress = parseProgress(value.progress)
-    const template = isCharacterName(value.template) ? value.template : null
+    const template = parseTemplate(value.template)
     return {
         id: text(value.id) || newId(),
         name,

@@ -1,5 +1,6 @@
 import type { CharacterName } from '../enums'
 import { CLASS_FEATS, HERO_FEATS, type FeatCard, type FeatLevels } from '../data/feats'
+import { charMap } from '../k'
 import type { Feat, FeatLevel, FeatSlot, LevelUp, Progress } from '../types'
 
 /** XP tokens a hero spends to upgrade one feat. */
@@ -35,13 +36,23 @@ const slotIndex = (slot: FeatSlot): number => Number(slot.slice(-1))
 
 export const isHeroSlot = (slot: FeatSlot): boolean => slot.startsWith('hero-')
 
-/** The class the catalog gives a hero of the roster, if any. */
+/**
+ * The class the roster gives a hero of the roster (src/k.ts), if any. It needs no feat card: a
+ * class with no catalog (Warlock, Demon Hunter) is a class all the same.
+ */
 export const catalogClass = (template: CharacterName | null): string | null =>
-    template ? (HERO_FEATS[template]?.heroClass ?? null) : null
+    template ? (charMap.get(template)?.heroClass ?? null) : null
 
-/** The class of a hero: the one the players chose, else the one of the catalog. */
+/**
+ * False for a roster hero who never takes a class (Morkka, a hybrid hero). Every other hero,
+ * custom heroes included, has a class.
+ */
+export const takesClass = (template: CharacterName | null): boolean =>
+    template === null || charMap.get(template)?.heroClass !== null
+
+/** The class of a hero: the one the players chose, else the one of the roster. */
 export const classOf = (progress: Progress, template: CharacterName | null): string | null =>
-    progress.heroClass ?? catalogClass(template)
+    takesClass(template) ? (progress.heroClass ?? catalogClass(template)) : null
 
 /** The feats (3 levels each) the catalog has for the hero (hero slots) or for its class (class slots). */
 const catalogFeats = (

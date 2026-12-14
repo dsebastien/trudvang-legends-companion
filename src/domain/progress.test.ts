@@ -13,6 +13,7 @@ import {
     heroLevel,
     levelUp,
     renameFeat,
+    takesClass,
     ultimateCard,
     ultimateCards,
     upgradeableFeats,
@@ -107,6 +108,32 @@ describe('progress', () => {
         expect(classOf(progress, CharacterName.Maelling)).toBe('Ranger')
         expect(classOf({ ...progress, heroClass: 'Rogue' }, CharacterName.Maelling)).toBe('Rogue')
         expect(classOf(progress, null)).toBeNull()
+    })
+
+    it('takes the class of an expansion hero from the roster, with no feat card in the catalog', () => {
+        const progress = emptyProgress()
+        expect(classOf(progress, CharacterName.Johrus)).toBe('Demon Hunter')
+        expect(classOf(progress, CharacterName.Sigge)).toBe('Warlock')
+        expect(classOf(progress, CharacterName.Mordhan)).toBe('Bard')
+        expect(classOf(progress, CharacterName.Hjalmar)).toBe('Warrior')
+    })
+
+    it('gives Morkka no class, even one the players chose', () => {
+        const progress = emptyProgress()
+        expect(takesClass(CharacterName.Morkka)).toBe(false)
+        expect(takesClass(CharacterName.Sigge)).toBe(true)
+        expect(takesClass(null)).toBe(true)
+        expect(classOf(progress, CharacterName.Morkka)).toBeNull()
+        expect(classOf({ ...progress, heroClass: 'Bard' }, CharacterName.Morkka)).toBeNull()
+    })
+
+    it('gives a Lost Stories hero of a core class the class feats of the catalog', () => {
+        const progress = emptyProgress()
+        const [, , , , classFeat] = progress.feats
+        if (!classFeat) throw new Error('No class feat')
+        expect(featName(classFeat, progress, CharacterName.Mordhan)).toBe('Strike')
+        expect(featName(classFeat, progress, CharacterName.Sigge)).toBe('Class feat 1')
+        expect(ultimateCards(progress, CharacterName.Mordhan).length).toBe(2)
     })
 
     describe('feat catalog', () => {

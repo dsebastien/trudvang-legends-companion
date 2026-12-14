@@ -1179,6 +1179,36 @@ h2 {
     min-width: 0;
 }
 
+.roster-box + .roster-box {
+    margin-top: 18px;
+}
+
+.roster-box-heading {
+    margin: 0 2px 8px;
+    color: var(--color-gold);
+    font-family: inherit;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.19em;
+    text-transform: uppercase;
+}
+
+.pick-class {
+    display: block;
+    margin-top: 2px;
+    color: var(--color-dim);
+    font-size: 0.75rem;
+}
+
+.pick-no-bag {
+    display: block;
+    margin-top: 8px;
+    padding-top: 9px;
+    border-top: 1px solid rgb(255 255 255 / 5%);
+    color: var(--color-dim);
+    font-size: 0.72rem;
+}
+
 .pick-card {
     display: block;
     width: 100%;
