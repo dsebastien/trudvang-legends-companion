@@ -379,6 +379,7 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
 export default ItemsPanel
 
 const BLOCK_TEXT: Record<Exclude<UseBlock, 'inactive' | 'points'>, string> = {
+    'out': 'Defeated: out of this combat (R p.27).',
     'instant-only': 'Not Instant: use it after Start resolution (R p.25).',
     'instant-late': 'Instant items: before the first rune draw (R p.25).',
     'used': 'Used in this combat: once per combat (R p.14).'

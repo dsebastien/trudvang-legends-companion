@@ -125,18 +125,24 @@ export const removeItem = (items: Item[], id: string): Item[] =>
  * Where the combat is: resolution or not, whether the hero has drawn runes in it, and the items
  * the hero has used in it.
  */
-export type ItemUseContext = { resolution: boolean; drawn: boolean; used: readonly string[] }
+export type ItemUseContext = {
+    resolution: boolean
+    drawn: boolean
+    used: readonly string[]
+    /** True when the hero is defeated: out of the combat, with no item use (R p.27). */
+    out?: boolean
+}
 
 /**
- * Why the item cannot be used now: not the active item (the top of the deck, R p.14), not an
- * Instant item before resolution (R p.25), an Instant item after the first rune draw of the hero
+ * Why the item cannot be used now: not the active item (the top of the deck, R p.14), a
+ * defeated hero out of the combat (R p.27), not an Instant item before resolution (R p.25), an Instant item after the first rune draw of the hero
  * in planning, already used in this combat (R p.14), or not enough Chronicle points (R p.12).
  *
  * R p.25 puts Instant items at step 1 of planning, before the 4 feat cards. In "Draw in the app"
  * mode the feat cards come with the start of the combat, so the app allows them until the first
  * rune draw of the hero.
  */
-export type UseBlock = 'inactive' | 'instant-only' | 'instant-late' | 'used' | 'points'
+export type UseBlock = 'inactive' | 'out' | 'instant-only' | 'instant-late' | 'used' | 'points'
 
 /** Why the item cannot be used now, or null when it can. */
 export const itemUseBlock = (
@@ -146,6 +152,7 @@ export const itemUseBlock = (
 ): UseBlock | null => {
     const top = hero.items[0]
     if (top?.id !== id) return 'inactive'
+    if (context.out) return 'out'
     const view = itemView(top)
     if (!context.resolution && !view.instant) return 'instant-only'
     if (!context.resolution && context.drawn) return 'instant-late'

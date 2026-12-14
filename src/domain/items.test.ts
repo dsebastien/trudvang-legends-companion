@@ -174,6 +174,11 @@ describe('using the active item', () => {
         expect(itemUseBlock(hero([rope], 0), 'r', resolution)).toBeNull()
     })
 
+    it('uses no item for a defeated hero, out of the combat (R p.27)', () => {
+        expect(itemUseBlock(hero([weapons]), 'w', { ...resolution, out: true })).toBe('out')
+        expect(itemUseBlock(hero([tools]), 't', { ...planning, out: true })).toBe('out')
+    })
+
     it('uses an item once per combat (R p.14)', () => {
         expect(itemUseBlock(hero([weapons]), 'w', { ...resolution, used: ['w'] })).toBe('used')
     })
