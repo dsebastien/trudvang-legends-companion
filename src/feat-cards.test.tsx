@@ -152,14 +152,14 @@ describe('feat cards of a combat', () => {
     })
 
     it('shows the name only of a card with no catalog data, and a typed name first', async () => {
-        const user = await start(['Ketil'])
+        const user = await start(['Sigge'])
         await user.click(within(progress()).getByRole('button', { name: 'Edit names' }))
         await user.type(
             within(progress()).getByRole('textbox', { name: 'Name of hero feat 1' }),
             'Soul Shatter'
         )
         await user.click(within(progress()).getByRole('button', { name: 'Done' }))
-        await startCombat(user, { Ketil: 'draw' })
+        await startCombat(user, { Sigge: 'draw' })
         expect(handNames()).toEqual(['Soul Shatter', 'Hero feat 2', 'Hero feat 3', 'Hero feat 4'])
         expect(within(hand()).queryAllByRole('img')).toHaveLength(0)
     })
