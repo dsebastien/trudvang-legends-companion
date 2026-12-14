@@ -1989,6 +1989,12 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     : campaign.attackDeck
                 // A step that changed the enemies on the map restores them, settled with the heroes
                 // now, as the combats.
+                const mapBefore = entries.find(
+                    (item) => item.enemiesOnMap !== undefined
+                )?.enemiesOnMap
+                const enemiesOnMap = mapBefore
+                    ? mapAfterHeroCount(mapBefore, enemyKinds, heroesInGame({ characters }))
+                    : campaign.enemiesOnMap
                 // A step that changed the party tests restores them, with the heroes now.
                 const testsBefore = entries.find(
                     (item) => item.partyTests !== undefined
@@ -1996,12 +2002,6 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const partyTests = testsBefore
                     ? keepKnownTestHeroes(testsBefore, characters)
                     : campaign.partyTests
-                const mapBefore = entries.find(
-                    (item) => item.enemiesOnMap !== undefined
-                )?.enemiesOnMap
-                const enemiesOnMap = mapBefore
-                    ? mapAfterHeroCount(mapBefore, enemyKinds, heroesInGame({ characters }))
-                    : campaign.enemiesOnMap
                 return {
                     ...campaign,
                     characters: synced,
