@@ -1731,10 +1731,20 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     const entry = entries.find((item) => item.characterId === character.id)
                     return entry ? restore(character, entry) : character
                 })
-                // A step that changed the combats restores them; any other step leaves them as they are.
+                // A step that changed the enemy kinds restores them.
+                const enemyKinds =
+                    entries.find((item) => item.enemyKinds !== undefined)?.enemyKinds ??
+                    campaign.enemyKinds
+                // A step that changed the combats restores them; any other step leaves them as they
+                // are. The heroes of the campaign may have changed since the step: a Boss whose
+                // damage reaches its health now is defeated (R p.12, p.17).
                 const withCombats = entries.find((item) => item.combats !== undefined)
                 const combats = withCombats?.combats
-                    ? keepKnownHeroes(withCombats.combats, characters)
+                    ? combatsAfterHeroCount(
+                          keepKnownHeroes(withCombats.combats, characters),
+                          enemyKinds,
+                          heroesInGame({ characters })
+                      )
                     : campaign.combats
                 // A step saved before feat decks can leave cards out: the restored decks get them.
                 const restored = { ...campaign, combats }
@@ -1752,10 +1762,6 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const attackDeck = before
                     ? { ...before, mode: campaign.attackDeck.mode }
                     : campaign.attackDeck
-                // A step that changed the enemy kinds restores them.
-                const enemyKinds =
-                    entries.find((item) => item.enemyKinds !== undefined)?.enemyKinds ??
-                    campaign.enemyKinds
                 return {
                     ...campaign,
                     characters: synced,
