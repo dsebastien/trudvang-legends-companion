@@ -396,6 +396,29 @@ describe('UI snapshot scenarios', () => {
         ])
     })
 
+    it('combat-boss: the Frost giant scales with 3 heroes, 20 damage and 1 attack made', () => {
+        const campaign = onlyCampaign('combat-boss')
+        expect(campaign.characters).toHaveLength(3)
+        expect(campaign.combats[0]?.resolution).toHaveLength(2)
+        expect(
+            campaign.combats[0]?.enemies?.map((enemy) => [
+                enemy.damage,
+                enemy.defeated,
+                enemy.attacks
+            ])
+        ).toEqual([
+            [20, false, 1],
+            [0, false, undefined]
+        ])
+        expect(campaign.attackDeck.revealed).toEqual(['zero'])
+        const volgr = campaign.characters.find((item) => item.name === 'Volgr')
+        // Max health 11; attack 5 + 0 against defense 2.
+        expect(volgr && healthOf(volgr)).toBe(8)
+        expect(
+            campaign.characters.find((item) => item.id === campaign.activeCharacterId)?.name
+        ).toBe('Lydana')
+    })
+
     it('combat-hero-defeated: Lydana, active, is at 0 health in resolution', () => {
         const campaign = onlyCampaign('combat-hero-defeated')
         const active = campaign.characters.find((item) => item.id === campaign.activeCharacterId)

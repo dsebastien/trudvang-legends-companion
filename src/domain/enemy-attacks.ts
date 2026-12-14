@@ -7,7 +7,7 @@ import type {
     EnemyKind
 } from '../types'
 import { ATTACK_CARDS, canReveal } from './attack-deck'
-import { enemiesOf, enemyViews, heroesInGame, type EnemyView } from './enemies'
+import { enemiesOf, enemyMaxHealth, enemyViews, heroesInGame, type EnemyView } from './enemies'
 import { isDefeated, type HeroTracks } from './health'
 
 /**
@@ -37,6 +37,17 @@ export const isValidDefense = (value: number): boolean =>
  */
 export const enemyAttackCount = (kind: EnemyKind, heroes: number): number =>
     kind.boss ? Math.max(1, heroes) : 1
+
+/**
+ * "Boss: health 10 × 3 heroes = 30, 3 attacks (R p.17)": how a Boss scales with the heroes in the
+ * game. Empty for an enemy that is not a Boss.
+ */
+export const bossLine = (kind: EnemyKind, heroes: number): string => {
+    if (!kind.boss) return ''
+    const count = Math.max(1, heroes)
+    const attacks = enemyAttackCount(kind, heroes)
+    return `Boss: health ${kind.health} × ${count} ${count === 1 ? 'hero' : 'heroes'} = ${enemyMaxHealth(kind, heroes)}, ${attacks} ${attacks === 1 ? 'attack' : 'attacks'} (R p.17)`
+}
 
 /** The attacks an enemy still makes in this combat. A defeated enemy left the board (R p.27). */
 export const attacksLeft = (enemy: Enemy, kind: EnemyKind, heroes: number): number =>

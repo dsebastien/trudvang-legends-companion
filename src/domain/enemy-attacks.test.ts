@@ -4,6 +4,7 @@ import { newPlanning } from './combat'
 import type { Combat, Enemy, EnemyKind } from '../types'
 import {
     attacksLeft,
+    bossLine,
     canAttack,
     canDefend,
     enemyAttackBlock,
@@ -104,6 +105,17 @@ describe('the attacks of a Boss (R p.17)', () => {
         expect(enemyAttackBlock(campaign, attack)).toBeNull()
         // With 1 hero in the game, the Boss has made its only attack.
         expect(enemyAttackBlock({ ...campaign, characters: [hero] }, attack)).toBe('no-attack')
+    })
+})
+
+describe('the line of a Boss in the combat panel', () => {
+    it('shows how its health and its attacks scale with the heroes in the game', () => {
+        expect(bossLine(giant, 3)).toBe('Boss: health 10 × 3 heroes = 30, 3 attacks (R p.17)')
+        expect(bossLine(giant, 1)).toBe('Boss: health 10 × 1 hero = 10, 1 attack (R p.17)')
+    })
+
+    it('is empty for an enemy that is not a Boss', () => {
+        expect(bossLine(draugr, 3)).toBe('')
     })
 })
 

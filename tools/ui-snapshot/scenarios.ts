@@ -295,6 +295,62 @@ const enemyAttack = (
 }
 
 /**
+ * Lydana and Volgr fight a Frost giant (Boss: health 12, attack 5, defense 3) and a Draugr, with
+ * Maelling a third hero of the campaign in no combat: 3 heroes in the game, so the giant has 36
+ * health and 3 attacks (R p.17). Lydana dealt it 20 damage (total 23); in resolution it attacked
+ * Volgr once (+0 card, defense 2: 3 health lost).
+ */
+const bossCombat = (): Table => {
+    const table = new Table('Winter of Giants', [hero(Lydana), hero(Volgr), hero(Maelling)])
+    const kind = (name: string, health: number, attack: number, defense: number, boss: boolean) =>
+        table.dispatch({
+            type: 'enemy-kind/add',
+            campaignId: table.campaignId,
+            kind: {
+                name,
+                health,
+                attack,
+                defense,
+                ability1: boss ? '' : 'Fear',
+                ability2: boss ? 'Stomp' : '',
+                boss,
+                elite: false
+            }
+        })
+    kind('Frost giant', 12, 5, 3, true)
+    kind('Draugr', 5, 3, 2, false)
+    const [giant, draugr] = table.campaign.enemyKinds
+    if (!giant || !draugr) throw new Error('No enemy kinds.')
+    const volgr = table.character(Volgr).id
+    table.act(Lydana, (ids) => ({
+        type: 'combat/start',
+        combatId: newId(),
+        ...ids,
+        others: [volgr],
+        enemies: [
+            { kindId: giant.id, count: 1 },
+            { kindId: draugr.id, count: 1 }
+        ]
+    }))
+    const [boss] = enemiesOfCombat(table)
+    if (!boss) throw new Error('The combat has no Boss.')
+    table.act(Lydana, (ids) => ({
+        type: 'enemy/attack',
+        ...ids,
+        combatId: combatIdOf(table),
+        enemyId: boss.id,
+        total: 23
+    }))
+    for (const name of [Lydana, Volgr]) table.act(name, (ids) => ({ type: 'combat/stop', ...ids }))
+    table.dispatch({
+        type: 'combat/resolve',
+        campaignId: table.campaignId,
+        combatId: combatIdOf(table)
+    })
+    return enemyAttack(table, 0, Volgr, 'zero', 2)
+}
+
+/**
  * Volgr alone against 2 Draugr (health 5, defense 2), after Start resolution. He picked Sacrifice,
  * Crush and Shield Bash: Water and Earth fill Sacrifice, 2 Fire fill Crush, Shield Bash stays
  * empty. His positive attack token triggers: Deal +1 attack. "Attack" on a Draugr offers
@@ -891,6 +947,11 @@ export const SCENARIOS: Record<string, Scenario> = {
                 })
                 .state()
         }
+    },
+    'combat-boss': {
+        description:
+            'A Boss with 3 heroes in the campaign: the Frost giant (health 12 x 3 = 36) took 20 damage and made 1 of its 3 attacks in resolution. Lydana is active. With --click "Frost giant attacks", the open form.',
+        build: () => bossCombat().state()
     },
     'combat-hero-defeated': {
         description:
