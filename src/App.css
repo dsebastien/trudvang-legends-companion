@@ -4110,3 +4110,19 @@ kbd {
     font-size: 0.85rem;
     line-height: 1.5;
 }
+
+/* New campaign: the steps still missing under the disabled Start button (#120). */
+.new-campaign-form .form-footer {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.missing-steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-muted);
+    font-size: 0.78rem;
+    text-align: center;
+}
