@@ -470,3 +470,106 @@ describe('a card drawn in the app for an enemy attack', () => {
         ])
     })
 })
+
+describe('a Boss in the reducer (R p.17)', () => {
+    beforeEach(() => {
+        localStorage.clear()
+    })
+
+    const giant: EnemyKindInput = {
+        ...draugr,
+        name: 'Frost giant',
+        health: 10,
+        attack: 4,
+        boss: true
+    }
+
+    /**
+     * Lydana (max health 8) and Ulf fight a Boss of health 10; Ari is a third hero of the
+     * campaign, in no combat: 3 heroes in the game, so the Boss has 30 health and 3 attacks.
+     */
+    const bossCombat = () => {
+        const [first] = DEFAULT_CHARACTERS
+        if (!first) throw new Error('The roster is empty')
+        const hero = characterFromTemplate(first)
+        const other = customCharacter('Ulf')
+        const third = customCharacter('Ari')
+        const campaign = createCampaign('Winter', [hero, other, third])
+        const id = campaign.id
+        let state: AppData = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+        state = reducer(state, { type: 'enemy-kind/add', campaignId: id, kind: giant })
+        const kindId = campaignOf(state).enemyKinds[0]?.id ?? ''
+        state = reducer(state, {
+            type: 'combat/start',
+            campaignId: id,
+            combatId: 'c1',
+            characterId: hero.id,
+            others: [other.id],
+            enemies: [{ kindId, count: 1 }]
+        })
+        return { state, id, hero, other, third }
+    }
+
+    const heroAttack = (state: AppData, id: string, characterId: string, total: number) =>
+        reducer(state, {
+            type: 'enemy/attack',
+            campaignId: id,
+            combatId: 'c1',
+            enemyId: enemyId(state),
+            characterId,
+            total
+        })
+
+    const resolve = (state: AppData, id: string, heroIds: string[]) => {
+        let next = state
+        for (const characterId of heroIds)
+            next = reducer(next, { type: 'combat/stop', campaignId: id, characterId })
+        return reducer(next, { type: 'combat/resolve', campaignId: id, combatId: 'c1' })
+    }
+
+    it('takes damage up to its health times the heroes of the campaign', () => {
+        const { state, id, hero } = bossCombat()
+        // Attack total 14 against defense 2: 12 damage, more than the health 10 of its kind.
+        const hit = heroAttack(state, id, hero.id, 14)
+        expect(enemiesOf(hit)[0]).toMatchObject({ damage: 12, defeated: false })
+        // 30 more: 18 count, the rest is lost, and the Boss falls at 30.
+        const fallen = heroAttack(hit, id, hero.id, 32)
+        expect(enemiesOf(fallen)[0]).toMatchObject({ damage: 30, defeated: true })
+    })
+
+    it('attacks once per hero of the campaign, each attack with its own card, one undo step each', () => {
+        const { state: start, id, hero, other } = bossCombat()
+        const state = resolve(start, id, [hero.id, other.id])
+        const first = enemyAttack(state, id, hero.id, 'zero', 0)
+        const second = enemyAttack(first, id, other.id, 'plus1', 0)
+        const third = enemyAttack(second, id, hero.id, 'minus1Ability1', 0)
+        expect(enemiesOf(third)[0]?.attacks).toBe(3)
+        expect(campaignOf(third).attackDeck.revealed).toEqual(['zero', 'plus1', 'minus1Ability1'])
+        // Attack 4 with +0, then 4 − 1: Lydana loses 4 and 3 of her 8 health.
+        expect(healthOf(heroOf(third, hero.id))).toBe(1)
+        expect(campaignOf(third).undo).toHaveLength(campaignOf(state).undo.length + 3)
+        // A fourth attack: the Boss has made its 3.
+        expect(enemyAttack(third, id, other.id, 'plus2', 0)).toBe(third)
+        expect(enemiesOf(undo(third, id))[0]?.attacks).toBe(2)
+    })
+
+    it('is defeated when a hero leaves the campaign and its new health is at its damage', () => {
+        const { state, id, hero, third } = bossCombat()
+        // 24 damage of 30; with 2 heroes left, its health is 20: defeated at 20.
+        const hit = heroAttack(heroAttack(state, id, hero.id, 14), id, hero.id, 14)
+        expect(enemiesOf(hit)[0]).toMatchObject({ damage: 24, defeated: false })
+        const after = reducer(hit, {
+            type: 'character/remove',
+            campaignId: id,
+            characterId: third.id
+        })
+        expect(enemiesOf(after)[0]).toMatchObject({ damage: 20, defeated: true })
+    })
+
+    it('keeps its damage above the health of its kind through a save and a load', () => {
+        const { state, id, hero } = bossCombat()
+        const hit = heroAttack(state, id, hero.id, 14)
+        saveAppData(hit)
+        expect(enemiesOf(loadAppData())[0]).toMatchObject({ damage: 12, defeated: false })
+    })
+})
