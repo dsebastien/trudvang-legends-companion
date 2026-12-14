@@ -2,6 +2,14 @@
 
 Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0 is the last release of [Trudvang Legends Rune Draw](https://github.com/paoloiulita/trudvang-legends-rune-draw) by Paolo Iulita, which this project forks.
 
+## [3.3.0] - 2026-12-14
+
+### Features
+
+- Hero cards of the Lost Stories heroes Tolgjar, Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja: each gets the max health of the card, a starting bag checked against the card, and the 4 hero feats at Level I, Level II and Legendary, with their rune slots and every effect in numbers and keywords. The app shows these effects and does not apply them, apart from the two attack bonuses below. The class feats and Ultimate feats of their class still show. With them, all 13 Lost Stories heroes follow their hero card and none asks for the setup card. The setup card stays for the heroes of Westmark, Wildland, Darkwoods and Muspelheim and for custom heroes.
+- "Attack" fills in two card bonuses in the hero attack form: Gust Strike (Mell) adds its bonus per Wind rune on the rune slots of the card itself, and Weakness Strike (Agnarbork) adds its bonus when the hero has 2 or more negative status tokens. The button says how much the bonus adds and why, or what is missing.
+- Cards with a misprinted title (one of Waldkarl's, two of Yrvvi's) are listed by their printed values, under the right level, with a note.
+
 ## [3.2.0] - 2026-12-14
 
 ### Features
