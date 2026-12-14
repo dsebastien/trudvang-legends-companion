@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { Enemy, EnemyKind } from '../types'
+import { customCharacter } from './campaign'
+import { newPlanning } from './combat'
+import type { Combat, Enemy, EnemyKind } from '../types'
 import {
     attacksLeft,
+    canAttack,
+    canDefend,
     enemyAttackLine,
     enemyAttacksLeft,
     healthLoss,
@@ -91,6 +95,25 @@ describe('enemy attack line', () => {
         expect(enemyAttackLine(draugr, 'minus2Ability2')).toBe('Attack 3 − 2 = 1')
         expect(enemyAttackLine(draugr, 'zero')).toBe('Attack 3 + 0 = 3')
         expect(enemyAttackLine(draugr, 'miss')).toBe('Miss: the attack misses')
+    })
+})
+
+describe('heroes who fight on', () => {
+    const hero = { ...customCharacter('Ulf'), maxHealth: 9 }
+    const combat: Combat = { id: 'c1', number: 1, heroes: [newPlanning(hero.id)] }
+
+    it('lets a hero of the combat who is not defeated defend and attack', () => {
+        expect(canDefend(combat, hero)).toBe(true)
+        expect(canAttack(combat, hero)).toBe(true)
+    })
+
+    it('keeps out a hero at 0 health (R p.27) and a hero of another combat', () => {
+        const defeated = { ...hero, health: 0 }
+        expect(canDefend(combat, defeated)).toBe(false)
+        expect(canAttack(combat, defeated)).toBe(false)
+        const other = { ...combat, heroes: [] }
+        expect(canDefend(other, hero)).toBe(false)
+        expect(canAttack(other, hero)).toBe(false)
     })
 })
 

@@ -35,7 +35,13 @@ import {
     revealAttackCard,
     shuffleAttackDeck
 } from '../domain/attack-deck'
-import { attacksLeft, healthLoss, isValidDefense, recordEnemyAttack } from '../domain/enemy-attacks'
+import {
+    attacksLeft,
+    canDefend,
+    healthLoss,
+    isValidDefense,
+    recordEnemyAttack
+} from '../domain/enemy-attacks'
 import {
     combatsAfterKindEdit,
     defeatEnemy,
@@ -607,9 +613,8 @@ const withEnemyAttack = (
         (item) => item.enemy.id === action.enemyId
     )
     if (!view || attacksLeft(view.enemy, view.kind) === 0) return campaign
-    if (!combat.heroes.some((item) => item.characterId === action.characterId)) return campaign
     const defender = campaign.characters.find((item) => item.id === action.characterId)
-    if (!defender || isDefeated(defender)) return campaign
+    if (!defender || !canDefend(combat, defender)) return campaign
     if (!canReveal(campaign.attackDeck, action.card)) return campaign
     const hero = loseHealth(defender, healthLoss(view.kind, action.card, action.defense))
     const changed: Combat = {
