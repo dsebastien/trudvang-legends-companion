@@ -2664,6 +2664,11 @@ kbd {
     line-height: 1.5;
 }
 
+/* In resolution the status line is empty unless a rune may still go back to the bag. */
+.combat-status:empty {
+    display: none;
+}
+
 .combat-party,
 .combat-waiting {
     margin: 8px 0 0;
@@ -3129,6 +3134,41 @@ kbd {
     margin: 8px 0 0;
     color: var(--color-muted);
     font-size: 0.78rem;
+    line-height: 1.5;
+}
+
+/* The 5 steps of resolution (R p.27): one line that opens on a tap. */
+.resolution-steps-fold {
+    margin-top: 8px;
+}
+
+.resolution-steps-fold > summary {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    color: var(--color-gold);
+    cursor: pointer;
+    font-size: 0.8rem;
+    list-style: none;
+}
+
+.resolution-steps-fold > summary::-webkit-details-marker {
+    display: none;
+}
+
+.resolution-steps-fold > summary::after {
+    margin-left: 8px;
+    content: '▾';
+}
+
+.resolution-steps-fold[open] > summary::after {
+    content: '▴';
+}
+
+.resolution-steps {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.8rem;
     line-height: 1.5;
 }
 

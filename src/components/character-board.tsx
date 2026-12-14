@@ -592,11 +592,14 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     )}
                 </section>
             </div>
-            <OddsPanel
-                key={`${character.id}-${mode}`}
-                inBag={bag.inBag}
-                defaultDraws={{ combat: DRAW_SIZE, test: TEST_SIZE, free: freeSize }[mode]}
-            />
+            {/* Resolution draws no rune: the odds and "What do you need?" are for planning. */}
+            {party?.phase !== 'resolution' && (
+                <OddsPanel
+                    key={`${character.id}-${mode}`}
+                    inBag={bag.inBag}
+                    defaultDraws={{ combat: DRAW_SIZE, test: TEST_SIZE, free: freeSize }[mode]}
+                />
+            )}
             <LuckPanel
                 luck={character.luck}
                 kicker='Fate so far'
