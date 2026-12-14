@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { everyFeatureCampaign } from '../test/every-feature-campaign'
-import { packCampaign, SHARE_KEYS, unpackCampaign, type Json } from './share-format-2'
+import {
+    MAX_ID_TOKENS,
+    packCampaign,
+    SHARE_KEYS,
+    TOO_MANY_IDS,
+    unpackCampaign,
+    type Json
+} from './share-format-2'
 
 const keysOf = (value: unknown): string[] => {
     if (Array.isArray(value)) return value.flatMap(keysOf)
@@ -15,6 +22,134 @@ const textsOf = (value: unknown): string[] => {
     return Object.values(value).flatMap(textsOf)
 }
 
+/**
+ * The key table of the first release of format 2, written out: a short key is the place of its
+ * key in the table, so links already made break if a key moves, changes or leaves. Only keys
+ * appended after these pass.
+ */
+const FIRST_SHARE_KEYS = [
+    'type',
+    'count',
+    'slot',
+    'customName',
+    'level',
+    'id',
+    'health',
+    'exhausted',
+    'drawn',
+    'Wild',
+    'Earth',
+    'Fire',
+    'Water',
+    'Wind',
+    'Dark',
+    'heroClass',
+    'notes',
+    'featMode',
+    'group',
+    'name',
+    'mode',
+    'statuses',
+    'runes',
+    'test',
+    'template',
+    'gained',
+    'titles',
+    'items',
+    'bag',
+    'inBag',
+    'log',
+    'luck',
+    'expected',
+    'progress',
+    'xp',
+    'totalXp',
+    'feats',
+    'ultimate',
+    'levelUps',
+    'featDeck',
+    'deck',
+    'discard',
+    'maxHealth',
+    'chroniclePoints',
+    'humTokens',
+    'guards',
+    'kind',
+    'characterId',
+    'onFeats',
+    'toPlace',
+    'missTrack',
+    'groups',
+    'leftovers',
+    'stopped',
+    'featCards',
+    'extraFeats',
+    'title',
+    'done',
+    'createdAt',
+    'updatedAt',
+    'activeCharacterId',
+    'characters',
+    'journal',
+    'sessions',
+    'quests',
+    'keywords',
+    'undo',
+    'combats',
+    'attackDeck',
+    'revealed',
+    'reshuffledBy',
+    'enemyKinds',
+    'enemiesOnMap',
+    'partyTests',
+    'number',
+    'heroes',
+    'date',
+    'attack',
+    'defense',
+    'chronicle',
+    'kindId',
+    'damage',
+    'defeated',
+    'ability1',
+    'ability2',
+    'boss',
+    'elite',
+    'on',
+    'card',
+    'zone',
+    'heroCardMiss',
+    'moved',
+    'aspect',
+    'side',
+    'resolution',
+    'featLevels',
+    'enemies',
+    'hero-0',
+    'hero-1',
+    'hero-2',
+    'hero-3',
+    'class-0',
+    'class-1',
+    'class-2',
+    'class-3',
+    'difficulty',
+    'active',
+    'mandatory',
+    'attacks',
+    'outcome',
+    'at',
+    'to',
+    'cost',
+    'instant',
+    'effects',
+    'usedItems',
+    'pending',
+    'stays',
+    'discarded',
+    'fromMap'
+]
+
 const json = (value: unknown): Json => JSON.parse(JSON.stringify(value)) as Json
 
 describe('share link format 2', () => {
@@ -22,6 +157,32 @@ describe('share link format 2', () => {
         const missing = new Set(keysOf(everyFeatureCampaign()))
         for (const key of SHARE_KEYS) missing.delete(key)
         expect([...missing]).toEqual([])
+    })
+
+    it('keeps the key table of the links already made: new keys only go at the end', () => {
+        expect(SHARE_KEYS.slice(0, FIRST_SHARE_KEYS.length)).toEqual(FIRST_SHARE_KEYS)
+    })
+
+    it('refuses a link with more id tokens than the cap, far above a real campaign', () => {
+        const packed = JSON.stringify(packCampaign(json(everyFeatureCampaign())))
+        const tokens = packed.match(/"~[^~"]/g) ?? []
+        expect(tokens.length).toBeGreaterThan(20)
+        expect(MAX_ID_TOKENS).toBeGreaterThanOrEqual(tokens.length * 500)
+        let made = 0
+        const idOf = () => `id-${String(made++)}`
+        expect(unpackCampaign(Array<Json>(MAX_ID_TOKENS).fill('~0'), idOf)).toHaveLength(
+            MAX_ID_TOKENS
+        )
+        made = 0
+        expect(() => unpackCampaign(Array<Json>(MAX_ID_TOKENS + 1).fill('~0'), idOf)).toThrow(
+            TOO_MANY_IDS
+        )
+        // Refused at the first token past the cap: no id is made after it.
+        expect(made).toBe(MAX_ID_TOKENS)
+        // A text that starts with the escape sign is not a token.
+        expect(unpackCampaign(Array<Json>(MAX_ID_TOKENS + 1).fill('~~0'), idOf)).toHaveLength(
+            MAX_ID_TOKENS + 1
+        )
     })
 
     it('lists each key once', () => {

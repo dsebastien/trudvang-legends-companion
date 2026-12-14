@@ -33,6 +33,8 @@ const MAX_PAYLOAD_LENGTH = 20_000
 const MAX_JSON_BYTES = 2 * 1024 * 1024
 
 export const DAMAGED_LINK = 'This link is damaged or incomplete.'
+/** A payload with a format version this app does not know: a later version of the app made it. */
+export const NEWER_LINK = 'This link needs a newer version of the app.'
 const ONE_CAMPAIGN = 'A share link holds one campaign.'
 
 /**
@@ -172,12 +174,14 @@ export const encodeShare = async (campaign: Campaign): Promise<string> => {
 
 /**
  * The JSON a payload holds, in the shape of format 1. A payload of format 2 gets a fresh id for
- * each of its id tokens. A payload that is not a whole share link throws DAMAGED_LINK. Both
- * formats have the same caps: the payload length, and the size of the JSON once unpacked.
+ * each of its id tokens. A payload with an unknown format version throws NEWER_LINK, and a
+ * payload that is not a whole share link throws DAMAGED_LINK. Both formats have the same caps:
+ * the payload length, and the size of the JSON once unpacked.
  */
 export const decodeShare = async (payload: string): Promise<string> => {
+    const format = [FORMAT_1, FORMAT_2].find((prefix) => payload.startsWith(prefix))
+    if (format === undefined && /^\d+\./.test(payload)) throw new Error(NEWER_LINK)
     try {
-        const format = [FORMAT_1, FORMAT_2].find((prefix) => payload.startsWith(prefix))
         if (format === undefined || payload.length > MAX_PAYLOAD_LENGTH)
             throw new Error('Not a share payload.')
         const bytes = fromBase64Url(payload.slice(format.length))
