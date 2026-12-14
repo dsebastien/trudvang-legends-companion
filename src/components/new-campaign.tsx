@@ -7,6 +7,9 @@ import { characterFromTemplate, createCampaign, customCharacter } from '../domai
 import { AppContext } from '../store/app-context'
 import { CustomCharacterForm, RosterPicker } from './character-picker'
 
+/** The list of the steps still missing before the campaign can start. */
+const MISSING_STEPS_ID = 'new-campaign-missing-steps'
+
 const NewCampaign = () => {
     const [, dispatch] = useContext(AppContext)
     const navigate = useNavigate()
@@ -15,7 +18,11 @@ const NewCampaign = () => {
     const [customNames, setCustomNames] = useState<string[]>([])
 
     const total = picked.length + customNames.length
-    const canCreate = name.trim() !== '' && total > 0
+    const missingSteps = [
+        ...(name.trim() === '' ? ['Name the campaign'] : []),
+        ...(total === 0 ? ['Pick at least 1 hero'] : [])
+    ]
+    const canCreate = missingSteps.length === 0
 
     const toggle = (character: CharacterName) => {
         setPicked((current) =>
@@ -61,7 +68,7 @@ const NewCampaign = () => {
                         className='text-input'
                         value={name}
                         maxLength={60}
-                        placeholder='The Winter of the Giants'
+                        placeholder='For example: The Winter of the Giants'
                         required
                         onChange={(event) => {
                             setName(event.target.value)
@@ -105,9 +112,25 @@ const NewCampaign = () => {
                     </p>
                 </div>
                 <div className='form-footer'>
-                    <button type='submit' className='button button-primary' disabled={!canCreate}>
+                    <button
+                        type='submit'
+                        className='button button-primary'
+                        disabled={!canCreate}
+                        aria-describedby={canCreate ? undefined : MISSING_STEPS_ID}
+                    >
                         Start the campaign <span aria-hidden='true'>→</span>
                     </button>
+                    {!canCreate && (
+                        <ul
+                            id={MISSING_STEPS_ID}
+                            className='missing-steps'
+                            aria-label='Missing steps'
+                        >
+                            {missingSteps.map((step) => (
+                                <li key={step}>{step}</li>
+                            ))}
+                        </ul>
+                    )}
                 </div>
             </form>
         </main>

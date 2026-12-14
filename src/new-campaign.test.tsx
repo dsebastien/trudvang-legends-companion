@@ -175,6 +175,73 @@ describe('New campaign', () => {
     })
 })
 
+describe('New campaign, why Start is off', () => {
+    beforeEach(() => {
+        localStorage.clear()
+    })
+
+    const startButton = () => screen.getByRole('button', { name: /Start the campaign/ })
+    const missingSteps = () =>
+        screen.queryByRole('list', { name: 'Missing steps' })
+            ? within(screen.getByRole('list', { name: 'Missing steps' }))
+                  .getAllByRole('listitem')
+                  .map((item) => item.textContent)
+            : []
+
+    it('says both steps on an empty page, linked to the button', () => {
+        renderApp('/new')
+        expect(startButton()).toBeDisabled()
+        expect(missingSteps()).toEqual(['Name the campaign', 'Pick at least 1 hero'])
+        expect(startButton()).toHaveAccessibleDescription('Name the campaign Pick at least 1 hero')
+    })
+
+    it('says only the name when a hero is picked', async () => {
+        const user = userEvent.setup()
+        renderApp('/new')
+        await user.click(screen.getByRole('button', { name: /Volgr/ }))
+        expect(startButton()).toBeDisabled()
+        expect(missingSteps()).toEqual(['Name the campaign'])
+        expect(startButton()).toHaveAccessibleDescription('Name the campaign')
+    })
+
+    it('says only the hero when the campaign has a name', async () => {
+        const user = userEvent.setup()
+        renderApp('/new')
+        await user.type(screen.getByLabelText('Campaign name'), '   ')
+        expect(missingSteps()).toEqual(['Name the campaign', 'Pick at least 1 hero'])
+        await user.type(screen.getByLabelText('Campaign name'), 'Winter')
+        expect(startButton()).toBeDisabled()
+        expect(missingSteps()).toEqual(['Pick at least 1 hero'])
+        expect(startButton()).toHaveAccessibleDescription('Pick at least 1 hero')
+    })
+
+    it('says nothing and turns the button on when nothing is missing', async () => {
+        const user = userEvent.setup()
+        renderApp('/new')
+        await user.type(screen.getByLabelText('Campaign name'), 'Winter')
+        await user.click(screen.getByRole('button', { name: /Volgr/ }))
+        expect(startButton()).toBeEnabled()
+        expect(missingSteps()).toEqual([])
+        expect(startButton()).not.toHaveAttribute('aria-describedby')
+    })
+
+    it('counts a custom character as a hero', async () => {
+        const user = userEvent.setup()
+        renderApp('/new')
+        await user.type(screen.getByLabelText('Campaign name'), 'Winter')
+        await user.type(customField(), 'Astrid{Enter}')
+        expect(startButton()).toBeEnabled()
+        expect(missingSteps()).toEqual([])
+    })
+
+    it('shows an example name as a placeholder, not as a value', () => {
+        renderApp('/new')
+        const field = screen.getByLabelText('Campaign name')
+        expect(field).toHaveValue('')
+        expect(field).toHaveAttribute('placeholder', 'For example: The Winter of the Giants')
+    })
+})
+
 describe('Manage, add characters', () => {
     beforeEach(() => {
         localStorage.clear()
