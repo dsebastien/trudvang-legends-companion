@@ -97,6 +97,11 @@ describe('guards of the Warlord', () => {
         expect(within(guard(1)).getByText('Refreshed')).toBeInTheDocument()
         await user.click(button(2, 'Refresh guard 2'))
         expect(within(guard(2)).getByText('Refreshed')).toBeInTheDocument()
+        // The undo step names its guard.
+        await user.click(
+            screen.getByRole('button', { name: 'Undo Ulf: guard 2 refreshed or exhausted' })
+        )
+        expect(within(guard(2)).getByText('Exhausted')).toBeInTheDocument()
     })
 
     it('undoes a row of taps on a guard at once', async () => {
@@ -132,5 +137,15 @@ describe('guards of the Warlord', () => {
         expect(loadAppData().campaigns[0]?.characters[0]?.guards[0]?.health).toBe(4)
         await user.selectOptions(classPicker(), 'Warlord')
         expect(within(guard(1)).getByText('4 / 5')).toBeInTheDocument()
+    })
+
+    it('brings back the hidden guards too at the end of the adventure', async () => {
+        const user = await start()
+        await user.click(button(1, 'Lose 1 health of guard 1'))
+        await user.selectOptions(classPicker(), 'Warrior')
+        await user.click(screen.getByRole('button', { name: 'End adventure' }))
+        await user.click(screen.getByRole('button', { name: 'Confirm end adventure' }))
+        await user.selectOptions(classPicker(), 'Warlord')
+        expect(within(guard(1)).getByText('5 / 5')).toBeInTheDocument()
     })
 })

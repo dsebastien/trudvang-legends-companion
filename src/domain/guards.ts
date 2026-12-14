@@ -73,14 +73,15 @@ export const toggleGuard = <T extends GuardHero>(hero: T, index: GuardIndex): T 
     )
 
 /**
- * "End adventure" brings the guards of a Warlord back to 5 health, refreshed. The rules do not
- * say: this is the reading of the owner. The hidden guards of another hero stay as they are.
+ * "End adventure" brings the guards back to 5 health, refreshed. The rules do not say: this is the
+ * reading of the owner. The hidden guards of a hero of another class come back too, so a hero who
+ * is a Warlord again shows no old damage.
  */
-export const restoreGuards = <T extends GuardHero>(hero: T): T =>
-    !hasGuards(hero) ||
+export const restoreGuards = <T extends Pick<CampaignCharacter, 'guards'>>(hero: T): T =>
     hero.guards.every((guard) => guard.health === GUARD_HEALTH && !guard.exhausted)
         ? hero
         : { ...hero, guards: newGuards() }
 
-/** True when "End adventure" has work on the guards of a Warlord: a guard hurt or exhausted. */
-export const canRestoreGuards = (hero: GuardHero): boolean => restoreGuards(hero) !== hero
+/** True when "End adventure" has work on the guards: a guard hurt or exhausted. */
+export const canRestoreGuards = (hero: Pick<CampaignCharacter, 'guards'>): boolean =>
+    restoreGuards(hero) !== hero

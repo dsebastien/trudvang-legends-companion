@@ -467,6 +467,9 @@ const SERIES_KINDS: UndoKind[] = [
 /** The undo step of the health of each guard: the taps in a row on one guard share one step. */
 const GUARD_HEALTH_KINDS = ['guard-1-health', 'guard-2-health'] as const satisfies UndoKind[]
 
+/** The undo step of a flip of each guard: one step per flip. */
+const GUARD_STATE_KINDS = ['guard-1-state', 'guard-2-state'] as const satisfies UndoKind[]
+
 /** The deck with a new item, or the same deck when the item is refused. */
 const addNewItem = (character: CampaignCharacter, input: NewItem, at: ItemPlace) => {
     const item = newItem(newId(), input)
@@ -1268,7 +1271,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 state,
                 action.campaignId,
                 action.characterId,
-                'guard-state',
+                GUARD_STATE_KINDS[action.guard],
                 (character) => toggleGuard(character, action.guard)
             )
         case 'character/max-health':
@@ -1320,8 +1323,8 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     // Every feat card goes back in the deck pile too (R p.10), health goes back to
                     // the max, Chronicle points to 0 (R p.9, p.33), every status token goes back
                     // to the box (R p.33), the Hum tokens leave (DW p.4), and the guards of a Warlord
-                    // come back to 5 health, refreshed (the reading of the owner: WL p.4 does not
-                    // say).
+                    // come back to 5 health, refreshed, hidden or not (the reading of the owner:
+                    // WL p.4 does not say).
                     const next = restoreGuards(
                         clearHumTokens(
                             clearStatuses(resetTracks(withFullDeck(endAdventure(character))))

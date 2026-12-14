@@ -47,13 +47,13 @@ The rules are on printed p.4 of the book. P.3 is the story of the campaign, with
 - The first adventure of the campaign is N1 (WL p.4). Not modeled: the app does not track which adventure the players play.
 - From the second adventure, the setup is the core one for an ongoing game (WL p.4). "End adventure" works as in the core box.
 - Ulf, the Warlord, plays in any campaign. Outside Wildland, a Warlord counts as a Warrior for conditions (WL p.4). The app has the class. Not modeled: the "counts as" rule, because the app does not read story conditions.
-- Warlord guards (WL p.4). Ticket #102.
+- Warlord guards (WL p.4). The app has a Guards panel for any hero of the Warlord class: 2 guards with health from 0 to 5 and a refreshed or exhausted side, "Fallen" at 0, and 5 health, refreshed, after "End adventure" (see [Health, Chronicle points and statuses](health-and-statuses.md)).
     - The Warlord has 2 guard tokens. They start in the region of the heroes, travel with the Warlord and never leave him.
     - Each guard has a health marker on the Health and Chronicles track of the Warlord's dashboard, and starts at 5 health.
-    - When the Warlord gains or loses health, the player may move part or all of it to one guard or to both.
+    - When the Warlord gains or loses health, the player may move part or all of it to one guard or to both. The app has no split: a loss or a gain goes to the Warlord, and the players move it to a guard with the buttons of the guard and of the health.
     - A guard is refreshed or exhausted. Some Warlord feats trigger when the player exhausts a guard; with both guards exhausted, these effects are off. Feat effects refresh guards.
     - A guard at 0 health falls and shows its exhausted side. Only a feat that revives brings it back.
-    - To travel, the Warlord pays 1 Chronicle point for each fallen guard, when he has them.
+    - To travel, the Warlord pays 1 Chronicle point for each fallen guard, when he has them. The app shows this cost when a guard has fallen and charges nothing: it has no map.
 - At the end of the campaign, the components go back to their boxes as in the core box. Wildland Story cards start with "WN" (WL p.4). Nothing new for the app.
 
 ## Darkwoods (TRD004)
@@ -86,4 +86,4 @@ The 2019 Kickstarter updates on these 3 boxes show the design intent, not the fi
 
 - The class list holds the Warlock, the Warlord, the Sentinel and the Demon Hunter.
 - The expansion classes show their official icon (WM p.5, WL p.4, DW p.4). They have no starting item (#90) and no class feats (#89) in the app yet.
-- The app has no guard and no Hex: the players track them at the table until #100 and #102 are done.
+- The app has no Hex: the players track Hexes at the table until #100 is done.
