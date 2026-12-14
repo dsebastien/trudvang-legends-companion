@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeValues } from './feat-values'
+import { damageLine, describeValues } from './feat-values'
 
 describe('describeValues', () => {
     it('gives no line for a card without values', () => {
@@ -29,5 +29,20 @@ describe('describeValues', () => {
         expect(
             describeValues({ damage: 6, fast: true, inChoice: true, effects: ['a', 'Or b'] })
         ).toEqual(['a', 'Or b'])
+    })
+})
+
+describe('damageLine', () => {
+    it('gives the damage of a card with its unit, its cap and its repeat', () => {
+        expect(damageLine({ damage: 4, fast: true })).toBe('4 damage')
+        expect(damageLine({ damage: 3, per: 'health lost', max: 3 })).toBe(
+            '3 damage per health lost, up to 3'
+        )
+        expect(damageLine({ damage: 2, times: 3, inChoice: true })).toBe('2 damage, 3 times')
+    })
+
+    it('gives nothing for a card with no damage', () => {
+        expect(damageLine(undefined)).toBeNull()
+        expect(damageLine({ block: 2 })).toBeNull()
     })
 })
