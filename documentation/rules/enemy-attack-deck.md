@@ -56,5 +56,6 @@ Each adventure starts with the basic setup, so the deck is full at the start of 
 - The JSON export and the share link keep the deck. A file or a link made before the deck loads with a full deck.
 
 - In resolution, "Enemy attack" on an enemy of a combat takes its card from this deck, in the mode of the campaign, with the defending hero and the health loss, as one undo step. See [Enemies](enemies.md). A card tapped or drawn in this panel is not tied to an enemy.
+- In "Draw in the app", the card drawn for an enemy attack leaves the deck at the draw, and a +3 or a Miss reshuffles the deck then, not at the resolution. The rulebook reveals the card, applies it, then reshuffles (R p.17); in the app the drawn card is final and already belongs to the enemy, so the reshuffle at the draw changes no outcome, and the deck panel shows at once the cards left for the next draw.
 
 Not modeled: effects that look at the top cards of the deck.
