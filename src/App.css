@@ -2770,6 +2770,10 @@ kbd {
     margin-top: 2px;
 }
 
+.feat-discard-wait {
+    margin: 8px 0 0;
+}
+
 .feat-discarded {
     display: flex;
     flex-wrap: wrap;
@@ -2808,6 +2812,10 @@ kbd {
 .feat-choice:disabled {
     cursor: not-allowed;
     opacity: 0.45;
+}
+
+.feat-choice.is-discarded {
+    text-decoration: line-through;
 }
 
 .feat-choice:focus-visible {

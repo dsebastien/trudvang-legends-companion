@@ -261,10 +261,6 @@ export type PlacedRune = {
     stays?: boolean
 }
 
-/**
- * The planning of one hero in a combat. A rune is on a rune slot of a feat card in hand, "on a
- * feat" with no known slot, on the Miss track, or waits to be placed.
- */
 /** A feat card discarded from the hand in a combat, before its end. */
 export type DiscardedFeat = {
     card: FeatCardId
@@ -274,6 +270,10 @@ export type DiscardedFeat = {
     level?: FeatLevel
 }
 
+/**
+ * The planning of one hero in a combat. A rune is on a rune slot of a feat card in hand, "on a
+ * feat" with no known slot, on the Miss track, or waits to be placed.
+ */
 export type HeroPlanning = {
     characterId: string
     onFeats: PlacedRune[]

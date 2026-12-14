@@ -446,6 +446,8 @@ describe('feat deck', () => {
             expect(togglePickedFeat(planning, 'class-2', progress)).toBe(planning)
             const more = { ...planning, extraFeats: 1 }
             expect(togglePickedFeat(more, 'class-2', progress).featCards).toHaveLength(4)
+            // The discarded card is in the discard pile: it is not picked again in this combat.
+            expect(togglePickedFeat(more, 'class-1', progress)).toBe(more)
         })
     })
 })

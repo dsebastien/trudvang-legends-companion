@@ -197,7 +197,8 @@ export const canPickMore = (planning: HeroPlanning, progress: Progress): boolean
 
 /**
  * A tap on a feat card when the players pick their physical cards: it picks the card, or unpicks
- * a picked one. A card beyond the limit, or a card the hero does not have, is not picked. A card
+ * a picked one. A card beyond the limit, a card discarded in this combat, or a card the hero does
+ * not have, is not picked. A card
  * that holds a rune, or any card while runes wait to be placed, is not unpicked.
  */
 export const togglePickedFeat = (
@@ -215,7 +216,13 @@ export const togglePickedFeat = (
         const { [card as FeatSlot]: _dropped, ...featLevels } = planning.featLevels
         return { ...kept, featLevels }
     }
-    if (!heroFeatCards(progress).includes(card) || cardsTaken(planning) >= pickLimit(planning))
+    // A discarded card is in the discard pile: it is not picked again in this combat.
+    const discarded = planning.discarded?.some((item) => item.card === card) ?? false
+    if (
+        discarded ||
+        !heroFeatCards(progress).includes(card) ||
+        cardsTaken(planning) >= pickLimit(planning)
+    )
         return planning
     return withHandLevels({ ...planning, featCards: [...planning.featCards, card] }, progress, [
         card
