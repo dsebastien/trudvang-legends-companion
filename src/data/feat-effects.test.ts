@@ -21,9 +21,9 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 7 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 8 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batch 15 on issue #89 (and the owner's Level I photos for
+ * the batches 1 to 14 on issue #30 and batches 15 and 16 on issue #89 (and the owner's Level I photos for
  * Crippling Shot), written
  * here by hand, not copied from the catalog.
  */
@@ -94,6 +94,17 @@ const SAMPLE: Record<string, string[]> = {
     ],
     'Legendary Barrier': ['Gain 2 Chronicle points', 'Next Block +3 block'],
     'Defensive Stance': ['Block 2', '1 Chronicle point: if all damage is blocked, gain 2 health'],
+    // Snorri (batch 16 on #89): tokens that count double, the 2nd Attack of a round, a paid repeat.
+    'Manipulate II': [
+        'This round, double the effect of your positive attack tokens',
+        '2 Chronicle points: gain 1 positive attack token'
+    ],
+    'Legendary Bloodlust': [
+        '5 damage',
+        'If it is your 2nd Attack card of the round: gain 2 Chronicle points'
+    ],
+    'Advantage II': ['Gain 2 Chronicle points', 'Or 1 positive attack token'],
+    'Frenzy Strike': ['1 damage', '1 Chronicle point: use again, with no limit'],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
     'Defense II': ['Block 3', 'If all damage is blocked: gain 1 Chronicle point and 1 health'],

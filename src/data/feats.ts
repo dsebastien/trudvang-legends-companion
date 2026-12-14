@@ -4,7 +4,7 @@ import type { FeatLevel } from '../types'
 /**
  * Feat catalog of Trudvang Legends. Sources: the official rulebook and FAQ, the CMON Kickstarter
  * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and Kattly,
- * and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes (photographed on 2026-12-12 and 2026-12-13), and of Ivor (2026-12-14). The catalog holds the name, the type, the
+ * and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes (photographed on 2026-12-12 and 2026-12-13), and of Ivor and Snorri (2026-12-14). The catalog holds the name, the type, the
  * rune slots and the values (numbers) of a card at each level, never its text. A null entry is not
  * confirmed by a source: the app shows a placeholder, and players can type the name from their card.
  */
@@ -418,9 +418,25 @@ const DEFENSE_AS_ATTACK =
 const stanceHeal = (n: number): string =>
     `1 Chronicle point: if all damage is blocked, gain ${n} health`
 
+/** The Manipulate line, the same at every level: a bonus for the round, not for 1 Attack. */
+const DOUBLE_ATTACK_TOKENS = 'This round, double the effect of your positive attack tokens'
+
+/** The Bloodlust line: Chronicle points for the 2nd Attack card the hero uses in a round. */
+const secondAttack = (gain: string): string =>
+    `If it is your 2nd Attack card of the round: gain ${gain}`
+
+/** The Advantage lines: Chronicle points, or a positive attack token. */
+const advantage = (points: string): readonly string[] => [
+    `Gain ${points}`,
+    'Or 1 positive attack token'
+]
+
+/** The Frenzy Strike line: each extra use costs 1 Chronicle point, as many times as paid. */
+const PAID_REPEAT = '1 Chronicle point: use again, with no limit'
+
 /**
- * The feats of the 6 heroes of the core box and of Ivor (Lost Stories) come from the photographed
- * cards. The other heroes of the expansions have no catalog yet, so their feats stay null and
+ * The feats of the 6 heroes of the core box and of Ivor and Snorri (Lost Stories) come from the
+ * photographed cards. The other heroes of the expansions have no catalog yet, so their feats stay null and
  * players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
@@ -858,6 +874,70 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     }
                 ],
                 [[Water], [Earth], [Earth, Water]]
+            )
+        ]
+    },
+    [CharacterName.Snorri]: {
+        feats: [
+            feat(
+                'Manipulate',
+                'Skill',
+                [
+                    [Earth, Water],
+                    [Earth, Water]
+                ],
+                [
+                    { effects: [DOUBLE_ATTACK_TOKENS] },
+                    {
+                        effects: [
+                            DOUBLE_ATTACK_TOKENS,
+                            '2 Chronicle points: gain 1 positive attack token'
+                        ]
+                    },
+                    {
+                        effects: [
+                            DOUBLE_ATTACK_TOKENS,
+                            '1 Chronicle point: gain 1 positive attack token'
+                        ]
+                    }
+                ]
+            ),
+            feat(
+                'Bloodlust',
+                'Attack',
+                [
+                    [Fire, Wind],
+                    [Fire, Wind]
+                ],
+                [
+                    { damage: 3, effects: [secondAttack('1 Chronicle point')] },
+                    { damage: 4, effects: [secondAttack('1 Chronicle point')] },
+                    { damage: 5, effects: [secondAttack('2 Chronicle points')] }
+                ],
+                threeDual(Fire, Wind)
+            ),
+            feat(
+                'Advantage',
+                'Skill',
+                [[Water], [Water, Wind]],
+                [
+                    { effects: advantage('1 Chronicle point') },
+                    { effects: advantage('2 Chronicle points') },
+                    { effects: advantage('3 Chronicle points') }
+                ]
+            ),
+            // The prefill of "Attack" fills the damage of 1 use: the players pay for each repeat
+            // at the table and enter its damage again.
+            feat(
+                'Frenzy Strike',
+                'Attack',
+                [[Wind], [Fire, Wind]],
+                [
+                    { damage: 1, effects: [PAID_REPEAT] },
+                    { damage: 2, effects: [PAID_REPEAT] },
+                    { damage: 3, effects: [PAID_REPEAT] }
+                ],
+                [[Wind], [Fire, Wind], [Fire, Wind]]
             )
         ]
     },
