@@ -21,9 +21,9 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 14 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 15 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 22 on issue #89 (and the owner's Level
+ * the batches 1 to 14 on issue #30 and batches 15 to 23 on issue #89 (and the owner's Level
  * I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -184,6 +184,22 @@ const SAMPLE: Record<string, string[]> = {
     'Legendary Bounce': [
         'Block 4',
         '1 Chronicle point: any 2 heroes each discard their rightmost status token'
+    ],
+    // Agnarbork (batch 23 on #89): negative status tokens gained, and effects that need 2 or more
+    // of them (red on the card, R p.7).
+    'Selection II': [
+        'Gain 1 negative status token of a type you lack',
+        'Next Attack: Fast, +1 damage'
+    ],
+    'Legendary Weakness Strike': ['5 damage', 'With 2 or more negative status tokens: +3 damage'],
+    'Legendary Resting Mind': [
+        'With 2 or more negative status tokens: gain 3 health',
+        '1 Chronicle point: +2 health'
+    ],
+    'Chamber Dream': [
+        'No Blocks this round',
+        'Gain 2 Chronicle points per Block in your hand',
+        '4 Chronicle points: defeat 1 non-Boss enemy'
     ],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],

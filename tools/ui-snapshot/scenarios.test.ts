@@ -452,6 +452,25 @@ describe('UI snapshot scenarios', () => {
         ])
     })
 
+    it('combat-attack-prefill-tokens: Agnarbork with Weakness Strike and 2 negative tokens', () => {
+        const campaign = onlyCampaign('combat-attack-prefill-tokens')
+        const [combat] = campaign.combats
+        const [planning] = combat?.heroes ?? []
+        const agnarbork = campaign.characters[0]
+        if (!combat || !planning || !agnarbork) throw new Error('No combat')
+        const hand = planning.featCards.map((card) =>
+            featCardView(card, agnarbork.progress, agnarbork.template)
+        )
+        expect(
+            attackPrefills(
+                planning,
+                hand,
+                combat.resolution?.[0]?.statuses,
+                agnarbork.statuses
+            ).cards.map((prefill) => [prefill.name, prefill.tokenBonus?.damage, prefill.total])
+        ).toEqual([['Weakness Strike', 2, 6]])
+    })
+
     it('combat-attack-prefill-repeat: Snorri with Bloodlust and Frenzy Strike active, attack +1', () => {
         const campaign = onlyCampaign('combat-attack-prefill-repeat')
         const [combat] = campaign.combats

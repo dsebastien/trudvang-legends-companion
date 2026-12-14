@@ -10,6 +10,7 @@ import type {
     FeatSlot,
     HeroPlanning,
     Progress,
+    StatusToken,
     StatusTotals
 } from '../types'
 import { attackPrefills, heroAttackPrefills } from './attack-prefill'
@@ -18,7 +19,7 @@ import { newPlanning } from './combat'
 import { featCardView, type FeatCardView } from './feat-deck'
 import { emptyProgress } from './progress'
 
-const { Dora, Maelling, Mell, Snorri, Tolgjar, Volgr } = CharacterName
+const { Agnarbork, Dora, Maelling, Mell, Snorri, Tolgjar, Volgr } = CharacterName
 const { Fire, Wild, Wind } = RuneType
 
 const statuses = (attack: number): StatusTotals => ({
@@ -387,6 +388,77 @@ describe('attackPrefills', () => {
         ])
     })
 
+    it('adds the Weakness Strike bonus with 2 or more negative status tokens, at each level', () => {
+        const levels: [FeatLevel, string, number, number][] = [
+            ['I', 'Weakness Strike', 3, 2],
+            ['II', 'Weakness Strike II', 4, 2],
+            ['Legendary', 'Legendary Weakness Strike', 5, 3]
+        ]
+        const healthDown: StatusToken = { aspect: 'health', side: 'negative' }
+        const defenseDown: StatusToken = { aspect: 'defense', side: 'negative' }
+        const attackUp: StatusToken = { aspect: 'attack', side: 'positive' }
+        for (const [level, name, damage, bonus] of levels) {
+            const hand = handOf(leveled('hero-1', level), Agnarbork, [['hero-1']])
+            const planning = withActive(hand, ['hero-1'])
+            const prefill = (tokens: number, added: number) => ({
+                id: 'hero-1',
+                name,
+                damageText: `${damage} damage`,
+                cost: null,
+                repeatCost: null,
+                runeBonus: null,
+                tokenBonus: { side: 'negative', atLeast: 2, tokens, damage: added },
+                damage,
+                adjust: false,
+                hits: 1,
+                // Deal +1 attack triggered.
+                total: damage + added + 1
+            })
+            // 1 negative token: no bonus. The positive token does not count.
+            expect(
+                attackPrefills(planning, hand, statuses(1), [healthDown, attackUp]).cards
+            ).toEqual([prefill(1, 0)])
+            // 2 negative tokens: the bonus of the card.
+            expect(
+                attackPrefills(planning, hand, statuses(1), [healthDown, defenseDown]).cards
+            ).toEqual([prefill(2, bonus)])
+            // 3, a full track: the same bonus.
+            expect(
+                attackPrefills(planning, hand, statuses(1), [healthDown, defenseDown, healthDown])
+                    .cards
+            ).toEqual([prefill(3, bonus)])
+        }
+    })
+
+    it('gives a status token bonus to no other card of the catalog', () => {
+        const cards: FeatCard[] = [
+            ...Object.values(HERO_FEATS).flatMap((hero) => hero.feats),
+            ...Object.values(CLASS_FEATS).flatMap((cls) => cls?.feats ?? [])
+        ]
+            .flatMap((feat) => (feat ? [feat.I, feat.II, feat.Legendary] : []))
+            .concat(
+                Object.values(CLASS_FEATS).flatMap((cls) =>
+                    (cls?.ultimates ?? []).filter((card): card is FeatCard => card !== null)
+                )
+            )
+        const views: FeatCardView[] = cards.map((card) => ({
+            id: 'hero-0',
+            name: card.name,
+            level: 'I',
+            card
+        }))
+        const withBonus = views.flatMap((view) =>
+            attackPrefills(withActive([view], ['hero-0']), [view], undefined)
+                .cards.filter((prefill) => prefill.tokenBonus !== undefined)
+                .map((prefill) => prefill.name)
+        )
+        expect(withBonus).toEqual([
+            'Weakness Strike',
+            'Weakness Strike II',
+            'Legendary Weakness Strike'
+        ])
+    })
+
     it('never fills a total under 0', () => {
         const hand = handOf(emptyProgress(), Maelling, [['class-0']])
         // Quick Shot deals 3; attack statuses of -4 leave 0.
@@ -412,8 +484,12 @@ describe('attackPrefills', () => {
 })
 
 describe('heroAttackPrefills', () => {
-    const hero = (id: string, template: CharacterName, progress: Progress) =>
-        ({ id, template, progress }) as CampaignCharacter
+    const hero = (
+        id: string,
+        template: CharacterName,
+        progress: Progress,
+        statusTokens: StatusToken[] = []
+    ) => ({ id, template, progress, statuses: statusTokens }) as CampaignCharacter
 
     it('offers the active Attack cards of the hero asked, at hand level, with that hero statuses', () => {
         // Volgr has Crush active and attack statuses +1; Maelling has Quick Shot II active and -1.
@@ -459,6 +535,31 @@ describe('heroAttackPrefills', () => {
         // Before Start resolution, no status counts.
         const { resolution: _resolution, ...planning } = combat
         expect(heroAttackPrefills(planning, maelling).statuses).toBe(0)
+    })
+
+    it('counts the negative status tokens on the dashboard of the hero for Weakness Strike', () => {
+        const hand = handOf(emptyProgress(), Agnarbork, [['hero-1']])
+        const combat: Combat = {
+            id: 'region',
+            number: 1,
+            heroes: [{ ...withActive(hand, ['hero-1']), characterId: 'agnarbork' }]
+        }
+        const negative: StatusToken[] = [
+            { aspect: 'attack', side: 'negative' },
+            { aspect: 'health', side: 'negative' }
+        ]
+        // Before Start resolution: no attack status, but the tokens on the track count. The
+        // negative attack token has not triggered: only the bonus moves the total.
+        expect(
+            heroAttackPrefills(combat, hero('agnarbork', Agnarbork, emptyProgress(), negative))
+                .cards[0]?.total
+        ).toBe(5)
+        expect(
+            heroAttackPrefills(
+                combat,
+                hero('agnarbork', Agnarbork, emptyProgress(), negative.slice(1))
+            ).cards[0]?.total
+        ).toBe(3)
     })
 
     it('offers nothing for a hero who is not in the combat', () => {

@@ -8,7 +8,7 @@ import { CharacterName, RuneType } from './enums'
 import { charMap } from './k'
 import { reducer, type Action } from './store/reducer'
 import { loadAppData, STORAGE_KEY } from './store/storage'
-import type { AppData, FeatCardId } from './types'
+import type { AppData, FeatCardId, StatusToken } from './types'
 import { stepperNumber, typeNumber } from './test/steppers'
 
 const { Dark, Earth, Fire, Water, Wind } = RuneType
@@ -219,6 +219,53 @@ const seedMell = (runes: [RuneType, RuneType]): string => {
             ...ids,
             source: { from: 'toPlace', index: 0 },
             to: { card: 'hero-3', slot }
+        })
+    act({ type: 'combat/stop', ...ids })
+    act({ type: 'combat/resolve', campaignId, combatId: 'region' })
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    return campaignId
+}
+
+/**
+ * Agnarbork against a Draugr (defense 2) after Start resolution, with Weakness Strike active and
+ * the status tokens given on his track. The Miss track holds 1 rune: no negative token triggers.
+ */
+const seedAgnarbork = (tokens: StatusToken[]): string => {
+    const template = charMap.get(CharacterName.Agnarbork)
+    if (!template) throw new Error('No Agnarbork')
+    const campaign = createCampaign('Winter', [characterFromTemplate(template)])
+    const campaignId = campaign.id
+    const characterId = campaign.characters[0]?.id ?? ''
+    const ids = { campaignId, characterId }
+    let data: AppData = { campaigns: [campaign] }
+    const act = (action: Action) => {
+        const next = reducer(data, action)
+        if (next === data) throw new Error(`${action.type} changed nothing`)
+        data = next
+    }
+    for (const token of tokens) act({ type: 'character/status-add', ...ids, token })
+    const kind = { ability1: '', ability2: '', boss: false, elite: false }
+    act({
+        type: 'enemy-kind/add',
+        campaignId,
+        kind: { name: 'Draugr', health: 5, attack: 3, defense: 2, ...kind }
+    })
+    const kindId = data.campaigns[0]?.enemyKinds[0]?.id ?? ''
+    act({
+        type: 'combat/start',
+        ...ids,
+        combatId: 'region',
+        featModes: { [characterId]: 'pick' },
+        enemies: [{ kindId, count: 1 }]
+    })
+    act({ type: 'combat/pick-feat', ...ids, card: 'hero-1' })
+    act({ type: 'combat/draw', ...ids, runes: [Earth, Fire, Dark] })
+    for (const slot of [0, 1])
+        act({
+            type: 'combat/place',
+            ...ids,
+            source: { from: 'toPlace', index: 0 },
+            to: { card: 'hero-1', slot }
         })
     act({ type: 'combat/stop', ...ids })
     act({ type: 'combat/resolve', campaignId, combatId: 'region' })
@@ -440,6 +487,36 @@ describe('attack prefill', () => {
             if (!gust) throw new Error('No Gust Strike')
             expect(gust).toHaveAccessibleName(`Gust Strike 2 damage ${bonus}`)
             await user.click(gust)
+            expect(stepperNumber(draugr(), 'Attack total')).toHaveTextContent(total)
+        }
+    )
+
+    it.each([
+        [1, '+0, 1 negative status token, needs 2', '3'],
+        [2, '+2 for 2 negative status tokens', '5']
+    ])(
+        'adds the bonus of Weakness Strike only from 2 negative status tokens (%i on the track)',
+        async (count, bonus, total) => {
+            const user = userEvent.setup()
+            const tokens: StatusToken[] = [
+                { aspect: 'health', side: 'negative' },
+                { aspect: 'defense', side: 'negative' }
+            ].slice(0, count) as StatusToken[]
+            // A positive token never counts.
+            tokens.push({ aspect: 'chronicle', side: 'positive' })
+            render(
+                <MemoryRouter initialEntries={[`/c/${seedAgnarbork(tokens)}`]}>
+                    <App />
+                </MemoryRouter>
+            )
+            await user.click(draugr().getByRole('button', { name: 'Attack Draugr' }))
+            const cards = within(
+                draugr().getByRole('group', { name: 'From an active Attack card' })
+            )
+            const [weakness] = cards.getAllByRole('button')
+            if (!weakness) throw new Error('No Weakness Strike')
+            expect(weakness).toHaveAccessibleName(`Weakness Strike 3 damage ${bonus}`)
+            await user.click(weakness)
             expect(stepperNumber(draugr(), 'Attack total')).toHaveTextContent(total)
         }
     )
