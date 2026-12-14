@@ -191,4 +191,10 @@ describe('max health catalog', () => {
         expect(of(CharacterName.Ketil)).toBeNull()
         expect(maxHealthOf(hero())).toBeNull()
     })
+
+    it('knows the max health of Ivor, the first Lost Stories hero confirmed by his card', () => {
+        expect(maxHealthOf(hero({ template: CharacterName.Ivor }))).toBe(10)
+        // A value the players set still wins over the catalog.
+        expect(maxHealthOf(hero({ template: CharacterName.Ivor, maxHealth: 8 }))).toBe(8)
+    })
 })

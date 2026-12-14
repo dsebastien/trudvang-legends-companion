@@ -8,8 +8,9 @@ import type { Character } from './types'
  * hero cards. The rules pages of Westmark, Wildland and Darkwoods give the class of Sigge,
  * Luriele, Ulf and Johrus; the other expansion classes come from a fan list of 2019 (#88).
  * The starting runes of the core heroes come from their cards. The bags of the Lost Stories
- * heroes come from the original Rune Draw app, with no card to confirm them, and the other
- * expansion heroes have no bag yet: their cards are needed (#88).
+ * heroes come from the original Rune Draw app; the hero card of Ivor (photographed on 2026-12-14)
+ * confirms his, and no card confirms the others yet. The other expansion heroes have no bag yet:
+ * their cards are needed (#88).
  */
 
 const lydana: Character = {
@@ -237,6 +238,7 @@ const waldkarl: Character = {
     ]
 }
 
+/** The starting runes match his hero card (#88). */
 const ivor: Character = {
     name: CharacterName.Ivor,
     slug: CharacterName.Ivor.toLowerCase(),

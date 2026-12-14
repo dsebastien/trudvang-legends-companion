@@ -15,7 +15,7 @@ const pickHero = async (user: ReturnType<typeof userEvent.setup>, name: string) 
 }
 
 const start = async (
-    hero: 'Maelling' | 'Volgr' | 'Sigge' | 'Morkka' | { custom: string } = 'Maelling'
+    hero: 'Maelling' | 'Volgr' | 'Ivor' | 'Sigge' | 'Morkka' | { custom: string } = 'Maelling'
 ) => {
     const user = userEvent.setup()
     render(
@@ -132,6 +132,29 @@ describe('experience and feats', () => {
         expect(slotsOf(dodge)).toEqual(['Earth', 'Earth or Wind'])
         expect(slotsOf(rowOf('Tracking'))).toEqual(['Fire or Water', 'Fire or Water'])
         expect(slotsOf(rowOf('Crippling Shot'))).toEqual(['Wind', 'Earth or Wind'])
+    })
+
+    it('shows the hero feats of Ivor and the class feats of the Ranger', async () => {
+        await start('Ivor')
+        expect(
+            featRows().map(
+                (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+            )
+        ).toEqual([
+            'Quiver Deflect',
+            'Defensive Shot',
+            'Barrier',
+            'Defensive Stance',
+            'Quick Shot',
+            'Quick Shot',
+            'Dodge',
+            'Dodge'
+        ])
+        const stance = rowOf('Defensive Stance')
+        expect(within(stance).getByText('Hero · Block')).toBeInTheDocument()
+        expect(slotsOf(stance)).toEqual(['Earth', 'Earth or Wind'])
+        expect(slotsOf(rowOf('Barrier'))).toEqual(['Earth or Wind', 'Earth or Wind'])
+        expect(within(rowOf('Quick Shot')).getByText('Ranger · Attack')).toBeInTheDocument()
     })
 
     it('shows the feats of Volgr and of the Warrior class', async () => {

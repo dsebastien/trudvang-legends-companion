@@ -17,6 +17,14 @@ The owner's hero cards of the core heroes, photographed on 2026-12-13, give thes
 
 The front of each of these cards shows the same exhaust effect: return the last runes drawn to the bag.
 
+The owner's hero cards of the expansion heroes give these values, as they come in. The class icon of each card confirms the class of the roster, and the starting runes match the default bag of the app.
+
+| Hero | Box          | Class  | Health | Water | Wind | Earth | Fire | Dark | Card photographed |
+| ---- | ------------ | ------ | ------ | ----- | ---- | ----- | ---- | ---- | ----------------- |
+| Ivor | Lost Stories | Ranger | 10     | 1     | 3    | 4     | 2    | 5    | 2026-12-14 (#88)  |
+
+The front of Ivor's card shows the same exhaust effect as the core heroes.
+
 ## Draw power
 
 The draw power is printed on the hero dashboard, not on the hero card (R p.7). It is the standard number of feat cards and runes that a hero draws: in a combat, 4 feat cards once and 3 runes at a time; in a test, 7 runes once (R p.7, p.21, p.25). The dashboard prints these numbers as a general rule, not as a value of each hero, so the draw power is the same for every hero (R p.7).
@@ -86,7 +94,7 @@ The box and the class of each expansion hero. The rules pages give the class of 
 | Ketil       | Lost Stories | Dimwalker     | Fan list (secondary)          |
 | Valvoja     | Lost Stories | Dimwalker     | Fan list (secondary)          |
 | Yrvvi       | Lost Stories | Ranger        | Fan list (secondary)          |
-| Ivor        | Lost Stories | Ranger        | Fan list (secondary)          |
+| Ivor        | Lost Stories | Ranger        | Hero card (2026-12-14)        |
 | Agnarbork   | Lost Stories | Rogue         | Fan list (secondary)          |
 | Snorri      | Lost Stories | Rogue         | Fan list (secondary)          |
 | Tolgjar     | Lost Stories | Vitner Weaver | Fan list (secondary)          |
@@ -108,11 +116,11 @@ The box and the class of each expansion hero. The rules pages give the class of 
 - A hero of a core class gets what any hero of the class gets: the starting item, the class feats and the Ultimate feats. A hero of an expansion class gets the class only, for now (see [Expansion classes](#expansion-classes)).
 - A Lost Stories hero saved before the roster had classes, with no class chosen by the players, now takes the class of the roster when it loads: its class feats show the catalog cards of the class. Its Items deck stays as it was saved, so the starting item of the class is not added by itself: the items panel offers "Add <item>" for it.
 
-The app takes the max health and the starting runes of a hero only from the hero card. No source online gives them for an expansion hero, so they wait for the owner's cards (#88). Until then, the players set the max health of every expansion hero. A new hero of Westmark, Wildland, Darkwoods or Muspelheim starts with an empty bag that the players fill from the card, as a custom hero does. The default bags of the 13 heroes of Lost Stories come from the original Rune Draw app, with no card to confirm them (see [Runes and the rune bag](runes-and-bag.md)).
+The app takes the max health and the starting runes of a hero only from the hero card. No source online gives them for an expansion hero, so they wait for the owner's cards (#88). Ivor's card gives his max health (10), so a new Ivor needs no setup. Until their cards come in, the players set the max health of the other expansion heroes. A new hero of Westmark, Wildland, Darkwoods or Muspelheim starts with an empty bag that the players fill from the card, as a custom hero does. The default bags of the 13 heroes of Lost Stories come from the original Rune Draw app. Ivor's card confirms his; no card confirms the 12 others yet (see [Runes and the rune bag](runes-and-bag.md)).
 
 ## Feat names
 
-The owner's feat cards, photographed on 2026-12-12 and 2026-12-13, give the final names, types, rune slots and values of the feats of the 6 heroes of the core box, and of the class feats and Ultimate feats of their 6 classes, at every level. The class feats are 2 different cards in 2 copies each, at every level. The app keeps the name, the type, the rune slots and the numbers of each card, never its text. A dual slot takes either rune. The app shows the 2 runes of a dual slot in one order for every card: Earth, Fire, Water, Wind.
+The owner's feat cards, photographed on 2026-12-12 and 2026-12-13, give the final names, types, rune slots and values of the feats of the 6 heroes of the core box, and of the class feats and Ultimate feats of their 6 classes, at every level. The owner's feat cards of Ivor (Lost Stories), photographed on 2026-12-14, give his 4 hero feats at every level (batch 15 on #89); as a Ranger, he takes the class feats of the Ranger. The class feats are 2 different cards in 2 copies each, at every level. The app keeps the name, the type, the rune slots and the numbers of each card, never its text. A dual slot takes either rune. The app shows the 2 runes of a dual slot in one order for every card: Earth, Fire, Water, Wind.
 
 The Level II card of every feat keeps the rune slots of its Level I card. The Legendary card is named "Legendary <feat>" and the Ultimate cards "Ultimate <name>". A card may show several times in the owner's photos: that is its number of copies in the box.
 
@@ -156,8 +164,16 @@ Slots (Level I and II; Legendary where it differs):
 | Dark Tendrils      | Kattly        | Attack | Fire          | Water          | same                                    |
 | Vitner Blast (x2)  | Vitner Weaver | Attack | Water         | Fire or Water  | Water; Fire or Water; Fire or Water     |
 | Mud Wall (x2)      | Vitner Weaver | Block  | Earth         | Earth or Water | same                                    |
+| Quiver Deflect     | Ivor          | Skill  | Water         | Fire or Water  | same                                    |
+| Defensive Shot     | Ivor          | Attack | Fire          | Fire or Wind   | Fire; Fire or Wind; Fire or Wind        |
+| Barrier            | Ivor          | Skill  | Earth or Wind | Earth or Wind  | 3 x Earth or Wind                       |
+| Defensive Stance   | Ivor          | Block  | Earth         | Earth or Wind  | same                                    |
 
-18 Legendary cards have 3 slots (Sacrifice, Defense, Mighty Shot, Crippling Shot, Focus, Quick Shot, Gods' Hymn, Sweet Melody, Strike, Evasion, Assassination, Great Strike, Silence, Hand of Death, Healing Flood, Ghost Voices, True Sight and Vitner Blast). Every Ultimate card has 3 dual slots:
+20 Legendary cards have 3 slots (Sacrifice, Defense, Mighty Shot, Crippling Shot, Focus, Quick Shot, Gods' Hymn, Sweet Melody, Strike, Evasion, Assassination, Great Strike, Silence, Hand of Death, Healing Flood, Ghost Voices, True Sight, Vitner Blast, Defensive Shot and Barrier).
+
+Misprint: the owner's Legendary card of Barrier is titled "Barrier II". Its 3 slots and its values are above those of Barrier II, so only the title is wrong (the 3 Muspelheim misprints are copies of the Level II card). The app names it "Legendary Barrier" (owner's decision, 2026-12-14).
+
+Every Ultimate card has 3 dual slots:
 
 | Ultimate card           | Class         | Type   | Slots              |
 | ----------------------- | ------------- | ------ | ------------------ |
@@ -184,7 +200,7 @@ Each card level shows every effect of the card as short lines, in our own words,
 
 The catalog keeps the fixed numbers apart (damage, block, damage to the attacker, Fast, the unit, the cap and the number of times), so later work can compute with them. A number that depends on a cost, a condition or a choice stays in its line only.
 
-The lines of every card live in the catalog, `src/data/feats.ts`, written from the owner's cards (batches 1 to 14 on issue 30). A few examples:
+The lines of every card live in the catalog, `src/data/feats.ts`, written from the owner's cards (batches 1 to 14 on issue 30, batch 15 on issue 89). A few examples:
 
 - Legendary Crush: "6 damage" and "1 Chronicle point: +2 damage" (a cost).
 - Shadowstep II: "Fast · 3 damage" and "If exhausted: +3 damage" (a condition).
@@ -192,7 +208,11 @@ The lines of every card live in the catalog, `src/data/feats.ts`, written from t
 - Sacrifice: "2 damage per health lost, up to 3" (a unit and a cap). Dark Tendrils: "1 damage, 2 times" (a number of times) and "2 Chronicle points: 1 more damage".
 - Healing Flood II, a Skill: "Any 1 hero gains 3 health".
 - Ultimate Uppercut: "1 Chronicle point per Fire rune" and "Or 2 Chronicle points, or 3 Fire runes: exhaust, defeat 1 non-Boss enemy".
+- Barrier: "Gain 1 Chronicle point" and "Next Block +1 block" (a block bonus that waits for a later Block card of the hero).
+- Quiver Deflect: "Discard the top card of your feat deck: if it is a Block, gain 1 positive defense token" (the card reads the feat deck).
+- Defensive Shot: "3 damage" and "Your positive defense tokens count as positive attack tokens for this Attack".
+- Defensive Stance: "Block 2" and "1 Chronicle point: if all damage is blocked, gain 2 health" (a cost and a condition).
 
 A status token printed half blue and half red on a card is a token of either side (Legendary Crippling Shot, Legendary Focus). Crippling Shot Level I discards a positive status token (blue on the card, R p.7), where Level II discards a negative one (red). Hand of Death keeps its fixed damage at every level: the defeat is the conditional part. Shield Bash has no fixed damage: it deals the amount blocked. The players apply the effects at the table: the app shows them and does not compute them.
 
-Every hero of the core box and every class of the core box has its cards in the catalog. The rulebook examples name 4 feats of Lydana (Soul Shatter, Lindwurm's Blood, Troll's Strength and Silence, R p.25, p.32, p.33): the owner's cards settle it. Troll's Strength, Silence and Lindwurm's Blood are hero feats of Lydana, and Soul Shatter is a class feat of the Dimwalker. The 2019 Kickstarter class spotlights show prototype hands whose names differ from the final cards, so the app does not use them. Heroes of the expansions and custom heroes have no card in the catalog: players type the names from their cards.
+Every hero of the core box and every class of the core box has its cards in the catalog. The rulebook examples name 4 feats of Lydana (Soul Shatter, Lindwurm's Blood, Troll's Strength and Silence, R p.25, p.32, p.33): the owner's cards settle it. Troll's Strength, Silence and Lindwurm's Blood are hero feats of Lydana, and Soul Shatter is a class feat of the Dimwalker. The 2019 Kickstarter class spotlights show prototype hands whose names differ from the final cards, so the app does not use them. Of the expansion heroes, only Ivor has his hero feats in the catalog. The other expansion heroes and custom heroes have no hero feat in the catalog: players type the names from their cards. The app computes none of the effects of Ivor's cards: no prefill of the next Block, no discard from the simulated feat deck, no defense tokens added to the attack.
