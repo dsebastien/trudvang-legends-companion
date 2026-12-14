@@ -377,3 +377,16 @@ export const mapAfterKindEdit = (onMap: Enemy[], edited: EnemyKind, heroes: numb
     )
     return next.length === onMap.length ? onMap : next
 }
+
+/**
+ * The enemies on the map once the number of heroes in the game changed: a Boss whose damage
+ * reaches its new health is defeated and leaves the map (R p.12, p.17). The same list when nobody
+ * falls.
+ */
+export const mapAfterHeroCount = (onMap: Enemy[], kinds: EnemyKind[], heroes: number): Enemy[] => {
+    const next = onMap.filter((enemy) => {
+        const kind = kinds.find((item) => item.id === enemy.kindId)
+        return !kind || !settleEnemy(enemy, kind, heroes).defeated
+    })
+    return next.length === onMap.length ? onMap : next
+}
