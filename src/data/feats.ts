@@ -5,10 +5,10 @@ import type { FeatLevel } from '../types'
  * Feat catalog of Trudvang Legends. Sources: the official rulebook and FAQ, the CMON Kickstarter
  * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
- * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar
- * and Mell (2026-12-14). The catalog holds the name, the type, the rune slots and the values
- * (numbers) of a card at each level, never its text. A null entry is not confirmed by a source: the
- * app shows a placeholder, and players can type the name from their card.
+ * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
+ * Mell and Mordhan (2026-12-14). The catalog holds the name, the type, the rune slots and the
+ * values (numbers) of a card at each level, never its text. A null entry is not confirmed by a
+ * source: the app shows a placeholder, and players can type the name from their card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -563,9 +563,30 @@ const gustStrike = (damage: number, perWind: number): FeatValues => ({
 })
 
 /**
- * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar and
- * Mell (Lost Stories) come from the photographed cards. The other heroes of the expansions have no
- * catalog yet, so their feats stay null and players type them from their cards.
+ * The Command line: Chronicle points for any 1 hero, who may then put their status tokens in a
+ * new order (the half blue, half red token on the card: tokens of either side).
+ */
+const command = (points: string): string =>
+    `Any 1 hero gains ${points} and may reorder their status tokens`
+
+/** The Brave Song line: a damage bonus to every Attack of 1 hero the players choose. */
+const braveSong = (n: number): string => `Each Attack of any 1 hero: +${n} damage`
+
+/** The Shuffle line: health, and 1 feat card of the discard pile back on top of the feat deck. */
+const shuffle = (heroes: string, health: number): string =>
+    `${heroes} ${health} health and may put 1 discarded feat card on top of their feat deck`
+
+/**
+ * The Bounce lines: for 1 Chronicle point, the rightmost token of the status track goes, whatever
+ * its side (half blue, half red on the card), for 1 hero, or for 2 on the Legendary card.
+ */
+const BOUNCE = '1 Chronicle point: any 1 hero discards their rightmost status token'
+const BOUNCE_TWO = '1 Chronicle point: any 2 heroes each discard their rightmost status token'
+
+/**
+ * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell
+ * and Mordhan (Lost Stories) come from the photographed cards. The other heroes of the expansions
+ * have no catalog yet, so their feats stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Briya]: {
@@ -1199,6 +1220,55 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                 ],
                 [gustStrike(2, 1), gustStrike(3, 1), gustStrike(3, 2)],
                 threeDual(Fire, Wind)
+            )
+        ]
+    },
+    [CharacterName.Mordhan]: {
+        feats: [
+            feat(
+                'Command',
+                'Skill',
+                [[Earth], [Wind]],
+                [
+                    { effects: [command('1 Chronicle point')] },
+                    { effects: [command('2 Chronicle points')] },
+                    { effects: [command('3 Chronicle points')] }
+                ],
+                [[Earth], [Wind], [Earth, Wind]]
+            ),
+            feat(
+                'Brave Song',
+                'Skill',
+                [[Wind], [Water, Wind]],
+                [
+                    { effects: [braveSong(1)] },
+                    { effects: [braveSong(2)] },
+                    { effects: [braveSong(3)] }
+                ]
+            ),
+            feat(
+                'Shuffle',
+                'Skill',
+                [
+                    [Water, Wind],
+                    [Water, Wind]
+                ],
+                [
+                    { effects: [shuffle('Any 1 hero gains', 1)] },
+                    { effects: [shuffle('Any 1 hero gains', 2)] },
+                    { effects: [shuffle('Any 2 heroes each gain', 3)] }
+                ],
+                threeDual(Water, Wind)
+            ),
+            feat(
+                'Bounce',
+                'Block',
+                [[Earth], [Earth, Water]],
+                [
+                    { block: 2, effects: [BOUNCE] },
+                    { block: 3, effects: [BOUNCE] },
+                    { block: 4, effects: [BOUNCE_TWO] }
+                ]
             )
         ]
     },
