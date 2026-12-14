@@ -295,6 +295,14 @@ describe('UI snapshot scenarios', () => {
         expect(briya?.chroniclePoints).toBe(1)
     })
 
+    it('items-add: Volgr (active), out of a combat, with no item left', () => {
+        const campaign = onlyCampaign('items-add')
+        const volgr = campaign.characters.find((item) => item.name === 'Volgr')
+        expect(campaign.activeCharacterId).toBe(volgr?.id)
+        expect(volgr?.items).toEqual([])
+        expect(campaign.combats).toEqual([])
+    })
+
     it('combat-enemies: 3 enemies, one hit for 4, one defeated, and an unused Boss kind', () => {
         const campaign = onlyCampaign('combat-enemies')
         expect(campaign.enemyKinds.map((kind) => [kind.name, kind.boss, kind.elite])).toEqual([
@@ -404,6 +412,13 @@ describe('UI snapshot scenarios', () => {
             undefined,
             'plus1'
         ])
+    })
+
+    it('combat-enemy-draw: "Draw in the app" with no card drawn for the Draugr chief', () => {
+        const campaign = onlyCampaign('combat-enemy-draw')
+        expect(campaign.attackDeck.mode).toBe('draw')
+        expect(campaign.combats[0]?.resolution).toBeDefined()
+        expect(campaign.combats[0]?.enemies?.[2]?.pending).toBeUndefined()
     })
 
     it('combat-boss: the Frost giant scales with 3 heroes, 20 damage and 1 attack made', () => {
