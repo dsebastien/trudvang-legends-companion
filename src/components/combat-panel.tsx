@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { Fragment, useId, useState, type ReactNode } from 'react'
 import { DRAW_SIZE } from '../domain/bag'
 import {
     canDrawGroup,
@@ -27,6 +27,7 @@ import type { BagState, FeatCardId, FeatMode, HeroPlanning, PlacedRune, SlotRef 
 import DisplayedRune from './displayed-rune'
 import { FeatLine, RuneSlotIcon } from './feat-line'
 import { movedAnyTrack, statusEffectLines } from './status-text'
+import { useSelectHero } from './select-hero'
 
 const ZONE_TEXT: Record<MissZone, string> = {
     positive: 'Positive statuses trigger',
@@ -441,6 +442,32 @@ const PlanningSlots = ({
     )
 }
 
+/** "In this combat: Volgr · Lydana": each name selects that hero; the hero shown is marked. */
+const CombatMembers = ({ party }: { party: CombatParty }) => {
+    const select = useSelectHero(party.campaignId)
+    const labelId = useId()
+    return (
+        <p className='combat-party' role='group' aria-labelledby={labelId}>
+            <span id={labelId}>In this combat</span>:{' '}
+            {party.members.map((member, index) => (
+                <Fragment key={member.id}>
+                    {index > 0 && <span aria-hidden='true'> · </span>}
+                    <button
+                        type='button'
+                        className='combat-party-hero'
+                        aria-current={member.id === party.characterId ? 'true' : undefined}
+                        onClick={() => {
+                            select(member.id)
+                        }}
+                    >
+                        {member.name}
+                    </button>
+                </Fragment>
+            ))}
+        </p>
+    )
+}
+
 /**
  * The combat of one hero. In planning: draws of 3, the feats and the Miss track. In resolution: the
  * Miss track effects, the enemies, the feat cards folded, the items, then the end of the combat.
@@ -685,9 +712,7 @@ const CombatPanel = ({
                     and uses no items; the hero still gains the XP of Enemies defeated (R p.27).
                 </p>
             )}
-            {party.heroes.length > 1 && (
-                <p className='combat-party'>In this combat: {party.heroes.join(', ')}</p>
-            )}
+            {party.members.length > 1 && <CombatMembers party={party} />}
             {phase === 'waiting' && (
                 <p className='combat-waiting'>
                     Resolution can start when every hero in this combat has stopped or has a full

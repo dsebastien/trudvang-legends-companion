@@ -82,7 +82,7 @@ describe('the layout of the combat panel in resolution', () => {
         expect(within(hand()).getAllByRole('button', { name: /^Discard / })).toHaveLength(4)
         expect(screen.getByRole('region', { name: 'Odds' })).toBeVisible()
         expect(screen.getByText('What do you need?')).toBeVisible()
-        expect(within(chip()).getByText('Combat 1 · Stopped · Miss 0/5')).toBeVisible()
+        expect(chip()).toHaveAccessibleName(/, combat 1, stopped, Miss 0 of 5/)
     })
 
     it('hides the planning controls in resolution and keeps the order of the table', async () => {
@@ -97,7 +97,7 @@ describe('the layout of the combat panel in resolution', () => {
         expect(planning().getByRole('heading', { level: 2, name: 'Resolution' })).toBeVisible()
         expect(planning().queryByRole('heading', { level: 2, name: 'Planning' })).toBeNull()
         expect(planning().queryByText('Planning over')).toBeNull()
-        expect(within(chip()).getByText('Combat 1 · Resolution · Miss 0/5')).toBeVisible()
+        expect(chip()).toHaveAccessibleName(/, combat 1, resolution, Miss 0 of 5/)
 
         // The planning-only controls are gone.
         for (const name of [
@@ -173,6 +173,6 @@ describe('the layout of the combat panel in resolution', () => {
         expect(within(hand()).getAllByRole('button', { name: /^Discard / })).toHaveLength(4)
         expect(hand().querySelectorAll('.rune-slots').length).toBeGreaterThan(0)
         expect(screen.getByRole('region', { name: 'Odds' })).toBeVisible()
-        expect(within(chip()).getByText('Combat 1 · Stopped · Miss 0/5')).toBeVisible()
+        expect(chip()).toHaveAccessibleName(/, combat 1, stopped, Miss 0 of 5/)
     })
 })

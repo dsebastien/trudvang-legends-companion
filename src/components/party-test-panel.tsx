@@ -10,6 +10,7 @@ import {
     type PartyOutcome
 } from '../domain/party-test'
 import type { Campaign, PartyTest } from '../types'
+import { useSelectHero } from './select-hero'
 import { successesText } from './utils'
 
 type Props = {
@@ -23,9 +24,11 @@ const OUTCOME_KINDS: PartyOutcome[] = ['success', 'failure']
 
 /**
  * A party test (R p.21): who has drawn and who succeeded, the chance of each hero and of each
- * outcome of the party, then the outcome that applies once every hero has drawn.
+ * outcome of the party, then the outcome that applies once every hero has drawn. Each hero row
+ * selects that hero.
  */
 const PartyTestPanel = ({ campaign, partyTest, onEnd }: Props) => {
+    const select = useSelectHero(campaign.id)
     const { test, outcome: pair } = partyTest
     const heroes = partyTest.heroes.flatMap((id) => {
         const hero = campaign.characters.find((character) => character.id === id)
@@ -78,19 +81,32 @@ const PartyTestPanel = ({ campaign, partyTest, onEnd }: Props) => {
                                   : 'is-failure'
                         }
                     >
-                        <span className='party-test-name'>{hero.name}</span>
-                        <span className='party-test-state'>
-                            {hero.result === null ? (
-                                <>
-                                    To draw · chance <strong>{formatPercent(hero.chance)}</strong>
-                                </>
-                            ) : (
-                                <>
-                                    {successesText(hero.successes)}:{' '}
-                                    <strong>{hero.result ? 'Success' : 'Failure'}</strong>
-                                </>
-                            )}
-                        </span>
+                        <button
+                            type='button'
+                            className='party-test-hero'
+                            aria-current={
+                                hero.id === campaign.activeCharacterId ? 'true' : undefined
+                            }
+                            title={`Show ${hero.name}`}
+                            onClick={() => {
+                                select(hero.id)
+                            }}
+                        >
+                            <span className='party-test-name'>{hero.name}</span>
+                            <span className='party-test-state'>
+                                {hero.result === null ? (
+                                    <>
+                                        To draw · chance{' '}
+                                        <strong>{formatPercent(hero.chance)}</strong>
+                                    </>
+                                ) : (
+                                    <>
+                                        {successesText(hero.successes)}:{' '}
+                                        <strong>{hero.result ? 'Success' : 'Failure'}</strong>
+                                    </>
+                                )}
+                            </span>
+                        </button>
                     </li>
                 ))}
             </ul>

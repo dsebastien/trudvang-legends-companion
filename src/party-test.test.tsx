@@ -144,12 +144,20 @@ describe('party tests', () => {
         expect(outcomeChance('At least 1 hero succeeds')).toBe('66%')
         expect(outcomeChance('All heroes fail')).toBe('34%')
         expect(within(party()).getByRole('status')).toHaveTextContent('1 to draw')
-        expect(within(chip('Lydana')).getByText(/Party test 1/)).toHaveTextContent('Drawn')
-        expect(within(chip('Volgr')).getByText(/Party test 1/)).toHaveTextContent('To draw')
+        expect(chip('Lydana')).toHaveAccessibleName(/, party test 1, drawn$/)
+        expect(within(chip('Lydana')).queryByText('Test')).toBeNull()
+        expect(chip('Volgr')).toHaveAccessibleName(/, party test 1, to draw$/)
+        expect(within(chip('Volgr')).getByText('Test')).toBeVisible()
 
-        // Volgr draws: 3 Earth and 4 Fire, 4 successes.
+        // Volgr draws: 3 Earth and 4 Fire, 4 successes. His row in the test selects him.
         random.mockReturnValue(0)
-        await user.click(chip('Volgr'))
+        const heroes = within(within(party()).getByRole('list', { name: 'Heroes in the test' }))
+        expect(heroes.getByRole('button', { name: /^Lydana/ })).toHaveAttribute(
+            'aria-current',
+            'true'
+        )
+        await user.click(heroes.getByRole('button', { name: /^Volgr/ }))
+        expect(screen.getByRole('heading', { level: 1, name: 'Volgr' })).toBeInTheDocument()
         await user.click(within(heroTest()).getByRole('button', { name: 'Draw 7' }))
         expect(heroRow('Volgr')).toHaveTextContent('4 successes: Success')
         expect(within(party()).getByRole('status')).toHaveTextContent(
