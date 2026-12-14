@@ -1,6 +1,6 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useNavigate, type NavigateFunction } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { DEFAULT_CHARACTERS } from './k'
@@ -111,6 +111,34 @@ describe('Share a campaign', () => {
             expect(root.style.overflow).toBe('')
             expect(panel.closest('[inert]')).toBeNull()
         }
+    })
+
+    it('frees the page when the app leaves the Share page with the code full screen', async () => {
+        const user = userEvent.setup()
+        const campaign = played()
+        saveAppData({ campaigns: [campaign] })
+        let navigate: NavigateFunction | null = null
+        const Navigator = () => {
+            navigate = useNavigate()
+            return null
+        }
+        render(
+            <MemoryRouter initialEntries={[`/c/${campaign.id}/share`]}>
+                <App />
+                <Navigator />
+            </MemoryRouter>
+        )
+        await user.click(await screen.findByRole('button', { name: 'Full-screen code' }))
+        expect(screen.getByRole('dialog', { name: 'Full-screen QR code' })).toBeInTheDocument()
+
+        // As the Back button of the browser does: the route changes under the overlay.
+        await act(async () => {
+            await navigate?.('/')
+        })
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+        expect(document.body.querySelector('[inert]')).toBeNull()
+        expect(document.documentElement.style.overflow).toBe('')
     })
 
     it('previews a shared campaign, then imports it without the draw logs', async () => {
