@@ -29,6 +29,16 @@ Every enemy has 3 stats and up to 2 abilities, from its Enemy card or from a Poi
 - A combat ends at once when no enemy is left in the region. Then each hero involved in the combat gains 1 XP (R p.27).
 - Enemies that survive stay in the region and fight again in the next Engage phase (R p.27).
 
+## Enemies on the map
+
+The app does not model these rules yet (see the last line of "In the app").
+
+- A regular enemy whose Enemy card shows the Event symbol can be moved by Event cards. A moving enemy never crosses a sea border (R p.16, p.21).
+- Several enemies of one type placed on the map at the same time form an enemy group (R p.17).
+- Threat tokens make an enemy or an enemy group stronger: each "!" adds 1 to its forces, and the token moves with it. With 1 or 2 players, a token comes only when the game says so; with 3 or 4 players, also each time a non-Boss enemy or group is placed on the map. The token shows "!" with 1 to 3 players and "!!" with 4 (R p.17).
+- In the Travel phase, a hero who leaves a region with enemies not tied to a Point of Interest loses 1 health per enemy, and each "!" of a Threat token counts as 1 more enemy. A hero in a region with enemies tied to a Point of Interest cannot travel (R p.24).
+- A status token for attack or defense can be placed on an Enemy card or a Point of Interest. It changes the stats of those enemies while it stays in play (R p.20).
+
 ## In the app
 
 - Each campaign keeps the enemy kinds that the players type, in the "Enemy kinds" panel of the play page: a name of up to 60 characters, a health from 1 to 99, an attack and a defense from 0 to 99, a few words (up to 40 characters) for Ability 1 and Ability 2, and the Boss and Elite flags. A campaign keeps 50 kinds at most. The app has no catalog of enemies and no card text: the Enemy cards are story cards that the campaign reveals and replaces (R p.12, p.16), and the stats of Elite and NPC enemies are on Points of Interest that the Book of Sagas reveals during an adventure (R p.16, p.23).
@@ -49,4 +59,4 @@ Every enemy has 3 stats and up to 2 abilities, from its Enemy card or from a Poi
 - A hero at 0 health is defeated: out of the combat (R p.27). The combat panel of that hero says "Defeated: out of this combat", offers no "Attack" on an enemy and no "Use" of an item, and the hero defends no more enemy attacks. The hero still gains the XP of "Enemies defeated" with the other heroes of the combat. The rulebook gives the XP to each hero involved in the combat and also says that a defeated hero no longer takes part in it (R p.27); the app reads "involved" as every hero of the combat, defeated or not. This reading is an owner decision (issue #68). "Back in the game" during a combat brings the hero back into it; by the rules the players tap it at the start of the next round (R p.33).
 - Each new, edited or removed kind, each attack, each defeat and each removal from the map is one undo step; the end and the start of a combat take the enemies on the map back with them. The JSON export and the share link keep the kinds, the enemies of each running combat and the enemies on the map. Old saves, old export files and share links of format 1 load with no kind, no enemy and an empty map. On load and import, an enemy on the map that is defeated, or whose damage reaches its maximum health, leaves the map, and the map keeps its 100 newest enemies. On load and import, a damage above the maximum health of the enemy (for a Boss, with the heroes of the campaign) becomes that health, and an enemy whose damage reaches that health is defeated. Each enemy keeps the count of its attacks in the combat and the card drawn for its next attack; an enemy saved before enemy attacks has made none and has no card drawn. On load and import, a drawn card that is not a card of the deck, or that sits on a defeated enemy, is dropped.
 
-Not modeled yet: status tokens on enemies (R p.20), the health loss for travel (R p.24), Threat tokens (R p.17), and the map and its regions: the app keeps one list of the enemies still on the map, and the players pick those of the region.
+Not modeled yet: status tokens on enemies (R p.20), the health loss for travel (R p.24), Threat tokens and enemy groups (R p.17), enemy moves with Events (R p.16, p.21), and the map and its regions: the app keeps one list of the enemies still on the map, and the players pick those of the region.
