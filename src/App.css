@@ -2432,6 +2432,33 @@ kbd {
     text-transform: uppercase;
 }
 
+/* The 2 guards of a Warlord (WL p.4): one row per guard, under a title. */
+.hero-guards {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.hero-guards-title {
+    margin: 0;
+}
+
+.guard-state {
+    min-width: 5.5rem;
+    color: var(--color-gold-bright);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.guard-state.is-exhausted {
+    color: var(--color-muted);
+}
+
+.guard-hint {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.78rem;
+}
+
 /* The status track of the hero dashboard: 2 permanent statuses and 3 slots (R p.20). */
 .hero-statuses {
     display: grid;

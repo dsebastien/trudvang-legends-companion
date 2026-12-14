@@ -43,6 +43,7 @@ import { attackPrefills } from '../domain/attack-prefill'
 import { isDefeated } from '../domain/health'
 import FreeDrawPanel from './free-draw-panel'
 import HeroCard from './hero-card'
+import GuardsPanel from './guards-panel'
 import HealthPanel from './health-panel'
 import StatusPanel from './status-panel'
 import DisplayedRune from './displayed-rune'
@@ -490,6 +491,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                 onRefresh={refresh}
             />
             <HealthPanel campaignId={campaignId} character={character} />
+            <GuardsPanel campaignId={campaignId} character={character} />
             <StatusPanel key={character.id} campaignId={campaignId} character={character} />
             {mode === 'combat' && (
                 <div className='test-lock'>
