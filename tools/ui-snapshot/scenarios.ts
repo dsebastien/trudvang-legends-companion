@@ -873,6 +873,25 @@ export const SCENARIOS: Record<string, Scenario> = {
             'Resolution of the enemies combat: Draugr 1 attacked Volgr (+1 card, defense 1: 3 health lost); the Draugr chief still attacks. Lydana is active. With --click "Draugr chief attacks", the open form.',
         build: () => enemyAttack(enemiesResolution(), 0, Volgr, 'plus1', 1).state()
     },
+    'combat-enemy-card-drawn': {
+        description:
+            'Resolution of the enemies combat in "Draw in the app": the app drew +1 for the Draugr chief, not resolved yet. With --click "Draugr chief attacks", the form with the drawn card.',
+        build: () => {
+            const table = enemiesResolution()
+            table.dispatch({ type: 'attack-deck/mode', campaignId: table.campaignId, mode: 'draw' })
+            const chief = enemiesOfCombat(table)[2]
+            if (!chief) throw new Error('No Draugr chief.')
+            return table
+                .dispatch({
+                    type: 'enemy/draw-card',
+                    campaignId: table.campaignId,
+                    combatId: combatIdOf(table),
+                    enemyId: chief.id,
+                    card: 'plus1'
+                })
+                .state()
+        }
+    },
     'combat-hero-defeated': {
         description:
             'Resolution of the enemies combat: Draugr 1 (+2) and the Draugr chief (+3) took Lydana (active) to 0 health: out of the combat.',
