@@ -673,11 +673,14 @@ const withoutHeroSteps = (
             return
         }
         // The parts of the whole campaign that the step keeps: the attack deck and the enemy kinds.
-        // A kind step also keeps the combats when its edit defeated enemies.
+        // A kind step also keeps the combats when its edit defeated enemies, and an enemy attack
+        // keeps them with the deck: the card and the attack of the enemy go back together.
         const parts: Pick<UndoEntry, 'attackDeck' | 'enemyKinds' | 'combats'> = {
             ...(entry.attackDeck ? { attackDeck: entry.attackDeck } : {}),
             ...(entry.enemyKinds ? { enemyKinds: entry.enemyKinds } : {}),
-            ...(entry.enemyKinds && entry.combats ? { combats: entry.combats } : {})
+            ...((entry.enemyKinds ?? entry.attackDeck) && entry.combats
+                ? { combats: entry.combats }
+                : {})
         }
         if ((!parts.attackDeck && !parts.enemyKinds) || !owner) return
         const sibling =
