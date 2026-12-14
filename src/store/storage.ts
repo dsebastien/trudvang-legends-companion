@@ -59,6 +59,7 @@ import { isPlanningOver, MISS_TRACK_SIZE, nextCombatNumber, planningOf } from '.
 import { isValidTest } from '../domain/hero-test'
 import { fullAttackDeck, isAttackCardKind, isValidReveal } from '../domain/attack-deck'
 import {
+    enemiesOf,
     enemyKindFrom,
     heroesInGame,
     MAX_ENEMIES_IN_COMBAT,
@@ -752,9 +753,14 @@ type EnemyScale = { kinds: Map<string, EnemyKind>; heroes: number } | null
  * damage that is not a whole number from 0, is dropped; a repeated id gets a new one. An enemy
  * whose damage reaches its maximum health is defeated, its damage capped at that health.
  */
-const parseEnemies = (value: unknown, scale: EnemyScale, max = MAX_ENEMIES_IN_COMBAT): Enemy[] => {
+const parseEnemies = (
+    value: unknown,
+    scale: EnemyScale,
+    max = MAX_ENEMIES_IN_COMBAT,
+    /** The ids already in use: an enemy with one of them gets a new id. */
+    ids = new Set<string>()
+): Enemy[] => {
     if (!Array.isArray(value)) return []
-    const ids = new Set<string>()
     return value
         .flatMap((item): Enemy[] => {
             if (!isRecord(item) || typeof item.kindId !== 'string') return []
@@ -787,10 +793,13 @@ const parseEnemies = (value: unknown, scale: EnemyScale, max = MAX_ENEMIES_IN_CO
 /**
  * Reads the enemies still on the map: a save from before them has none. Each is read as an enemy
  * of a combat, then a defeated enemy leaves the map, and an enemy keeps no attack count and no
- * drawn card: those belong to a combat.
+ * drawn card: those belong to a combat. An enemy whose id an enemy of a combat uses (`combats`)
+ * gets a new id.
  */
-const parseEnemiesOnMap = (value: unknown, scale: EnemyScale): Enemy[] =>
-    survivorsOf(parseEnemies(value, scale, MAX_ENEMIES_ON_MAP))
+const parseEnemiesOnMap = (value: unknown, scale: EnemyScale, combats: Combat[] = []): Enemy[] => {
+    const ids = new Set(combats.flatMap((combat) => enemiesOf(combat).map((enemy) => enemy.id)))
+    return survivorsOf(parseEnemies(value, scale, MAX_ENEMIES_ON_MAP, ids))
+}
 
 /**
  * Reads a combat. A hero whose planning is not valid, or who is already in another combat
@@ -1117,6 +1126,15 @@ export const parseCampaign = (value: unknown): Campaign => {
         kinds: new Map(enemyKinds.map((kind) => [kind.id, kind])),
         heroes: heroesInGame({ characters })
     }
+    const combats = withKnownUsedItems(
+        parseCombats(
+            value,
+            ids,
+            (id) => characters.find((character) => character.id === id)?.bag ?? null,
+            scale
+        ) ?? [],
+        (id) => characters.find((character) => character.id === id)?.items ?? []
+    )
     const campaign: Campaign = {
         id: text(value.id) || newId(),
         name,
@@ -1127,19 +1145,11 @@ export const parseCampaign = (value: unknown): Campaign => {
         characters,
         journal: parseJournal(value.journal),
         undo: parseUndo(value.undo, characters),
-        combats: withKnownUsedItems(
-            parseCombats(
-                value,
-                ids,
-                (id) => characters.find((character) => character.id === id)?.bag ?? null,
-                scale
-            ) ?? [],
-            (id) => characters.find((character) => character.id === id)?.items ?? []
-        ),
+        combats,
         attackDeck: parseAttackDeck(value.attackDeck),
         enemyKinds,
         // A save from before the map has no enemy on it.
-        enemiesOnMap: parseEnemiesOnMap(value.enemiesOnMap, scale)
+        enemiesOnMap: parseEnemiesOnMap(value.enemiesOnMap, scale, combats)
     }
     return {
         ...campaign,

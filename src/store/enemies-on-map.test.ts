@@ -325,6 +325,35 @@ describe('enemies still on the map in the reducer', () => {
 
 const kindsAfter = (state: AppData) => campaignOf(state).enemyKinds.map((kind) => kind.name)
 
+describe('enemies still on the map on load', () => {
+    it('gives a map enemy a new id when an enemy of a combat already uses its id', () => {
+        const campaign = withMap([standing('a', 2), standing('b', 1)])
+        const [hero] = campaign.characters
+        if (!hero) throw new Error('No hero')
+        const started = reducer(
+            { campaigns: [campaign] },
+            {
+                type: 'combat/start',
+                campaignId: campaign.id,
+                combatId: 'c1',
+                characterId: hero.id,
+                enemies: [{ kindId: draugr.id, count: 1 }]
+            }
+        )
+        const saved = campaignOf(started)
+        const [fighting] = saved.combats[0]?.enemies ?? []
+        if (!fighting) throw new Error('No enemy in the combat')
+        const imported = importOne({
+            ...saved,
+            enemiesOnMap: [standing(fighting.id, 2), standing('b', 1)]
+        })
+        expect(imported.combats[0]?.enemies?.[0]?.id).toBe(fighting.id)
+        expect(imported.enemiesOnMap.map((enemy) => enemy.damage)).toEqual([2, 1])
+        expect(imported.enemiesOnMap[0]?.id).not.toBe(fighting.id)
+        expect(imported.enemiesOnMap[1]?.id).toBe('b')
+    })
+})
+
 describe('a card drawn for an enemy that survives', () => {
     it('stays revealed after "Combat over": 11 cards left, and the enemy on the map has none', () => {
         const campaign = withMap([])
