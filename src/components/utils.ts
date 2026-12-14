@@ -26,3 +26,6 @@ export const formatTime = (iso: string): string => {
     if (Number.isNaN(date.getTime())) return ''
     return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
 }
+
+/** "1 success", "4 successes". */
+export const successesText = (count: number) => `${count} ${count === 1 ? 'success' : 'successes'}`

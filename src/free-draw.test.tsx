@@ -40,11 +40,13 @@ describe('free draw', () => {
         for (const name of [/Test 7/, /Exhaust 3/]) {
             expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
         }
-        // The actions of a turn are the 2 flows; the free draw has its own panel.
+        // The actions of a turn are the flows: a combat, a test, a party test. The free draw has
+        // its own panel.
         const actions = screen.getByRole('region', { name: 'Rune actions' })
         expect(within(actions).getAllByRole('button')).toEqual([
             within(actions).getByRole('button', { name: 'Start combat' }),
-            within(actions).getByRole('button', { name: 'Test' })
+            within(actions).getByRole('button', { name: 'Test' }),
+            within(actions).getByRole('button', { name: 'Party test' })
         ])
         expect(freeButton('Draw 1')).toBeEnabled()
     })

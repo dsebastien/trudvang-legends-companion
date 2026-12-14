@@ -3146,6 +3146,96 @@ kbd {
     font-size: 0.78rem;
 }
 
+/* Party test: the picker, and the panel with each hero and the outcome of the party. */
+.party-test-start .test-difficulty {
+    margin-bottom: 4px;
+}
+
+.party-test-pairs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 0 14px;
+    min-width: 0;
+    margin: 12px 0;
+    padding: 0;
+    border: none;
+}
+
+.party-test-pairs legend {
+    padding: 0;
+    color: var(--color-text);
+    font-size: 0.85rem;
+}
+
+.party-test-pairs .check-field {
+    min-height: 44px;
+    margin-top: 0;
+}
+
+.party-test-panel {
+    margin-bottom: 14px;
+}
+
+.party-test-pair {
+    margin: 10px 0 0;
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+.party-test-heroes,
+.party-test-chances {
+    display: grid;
+    gap: 6px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.party-test-heroes li,
+.party-test-chances li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: rgb(0 0 0 / 13%);
+    font-size: 0.9rem;
+}
+
+.party-test-heroes li.is-success {
+    border-color: rgb(215 183 123 / 55%);
+}
+
+.party-test-heroes li.is-failure {
+    border-color: var(--color-miss-negative-border);
+}
+
+.party-test-name {
+    color: var(--color-text);
+    font-weight: 600;
+}
+
+.party-test-state {
+    color: var(--color-muted);
+    font-size: 0.85rem;
+}
+
+.party-test-heroes li.is-success .party-test-state strong,
+.party-test-chances strong {
+    color: var(--color-gold-bright);
+}
+
+.party-test-heroes li.is-failure .party-test-state strong {
+    color: var(--color-miss-negative);
+}
+
+.party-test-chances li {
+    border-style: dashed;
+}
+
 /* Share: the link and its QR code, and the preview of a shared campaign. */
 .share-privacy {
     margin: 0 0 6px;

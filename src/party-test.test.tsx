@@ -1,0 +1,170 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
+import App from './App'
+
+type User = ReturnType<typeof userEvent.setup>
+
+/** A campaign with Lydana, Volgr and Maelling. Lydana is the active hero. */
+const start = async () => {
+    const user = userEvent.setup()
+    render(
+        <MemoryRouter initialEntries={['/new']}>
+            <App />
+        </MemoryRouter>
+    )
+    await user.type(screen.getByLabelText('Campaign name'), 'Winter')
+    for (const name of ['Lydana', 'Volgr', 'Maelling'])
+        await user.click(screen.getByRole('button', { name: new RegExp(name) }))
+    await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
+    return user
+}
+
+const switcher = () => screen.getByRole('navigation', { name: 'Characters' })
+const chip = (name: string) => within(switcher()).getByRole('button', { name: new RegExp(name) })
+const picker = () => screen.getByRole('region', { name: 'Start party test' })
+const party = () => screen.getByRole('region', { name: 'Party test' })
+const heroTest = () => screen.getByRole('region', { name: 'Test' })
+const heroRow = (name: string) =>
+    within(within(party()).getByRole('list', { name: 'Heroes in the test' }))
+        .getByText(name)
+        .closest('li')
+const outcomeChance = (name: string) =>
+    within(within(party()).getByRole('list', { name: 'Chance of each outcome' }))
+        .getByText(name)
+        .closest('li')
+        ?.querySelector('strong')?.textContent
+const inBag = () =>
+    within(screen.getByRole('region', { name: 'In the bag' })).queryAllByRole('img').length
+
+/** Opens the picker, picks Volgr too, Strength 2 and the outcome pair given, and starts. */
+const startPartyTest = async (user: User, pair: string) => {
+    await user.click(screen.getByRole('button', { name: 'Party test' }))
+    await user.click(within(picker()).getByLabelText('Volgr'))
+    await user.click(within(picker()).getByRole('button', { name: 'Strength' }))
+    await user.click(within(picker()).getByRole('button', { name: 'Raise the difficulty' }))
+    await user.click(within(picker()).getByLabelText(pair))
+    await user.click(within(picker()).getByRole('button', { name: 'Start the test' }))
+}
+
+describe('party tests', () => {
+    // Each bag, in the order of the bag, starts with Earth runes and ends with 5 Dark runes.
+    // A random source of 0 draws the first rune of the bag each time, 0.99 the last one.
+    let random: MockInstance<() => number>
+
+    beforeEach(() => {
+        localStorage.clear()
+        random = vi.spyOn(Math, 'random').mockReturnValue(0)
+    })
+
+    it('picks the heroes, the type, the difficulty and the outcome pair', async () => {
+        const user = await start()
+        await user.click(screen.getByRole('button', { name: 'Party test' }))
+        // The active hero is picked by default.
+        expect(within(picker()).getByLabelText('Lydana')).toBeChecked()
+        expect(within(picker()).getByLabelText('Volgr')).not.toBeChecked()
+        expect(within(picker()).getByLabelText('At least 1 succeeds / all fail')).toBeChecked()
+        const go = within(picker()).getByRole('button', { name: 'Start the test' })
+        // No test type yet.
+        expect(go).toBeDisabled()
+        await user.click(within(picker()).getByRole('button', { name: 'Strength' }))
+        expect(go).toBeEnabled()
+        // A single hero: exactly 1 hero.
+        await user.click(within(picker()).getByRole('button', { name: 'Whole party' }))
+        await user.click(within(picker()).getByLabelText('A single hero: succeeds / fails'))
+        expect(go).toBeDisabled()
+        expect(within(picker()).getByText('A single hero: pick exactly 1 hero.')).toBeVisible()
+        await user.click(within(picker()).getByRole('button', { name: 'Cancel' }))
+        expect(screen.queryByRole('region', { name: 'Start party test' })).toBeNull()
+    })
+
+    it('runs a full party test: chances, draws, the outcome, and the end as one undo step', async () => {
+        const user = await start()
+        await startPartyTest(user, 'At least 1 succeeds / all fail')
+        expect(within(party()).getByRole('heading', { name: 'Strength 2' })).toBeVisible()
+        expect(within(party()).getByText('0/2 drawn')).toBeVisible()
+        // Lydana: 2 Fire of 15, both in the 7 drawn: C(13,5) / C(15,7) = 1287 / 6435 = 20%.
+        expect(heroRow('Lydana')).toHaveTextContent('To draw · chance 20%')
+        // Volgr: 4 Fire of 15, at least 2: 1 - (330 + 1848) / 6435 = 66%.
+        expect(heroRow('Volgr')).toHaveTextContent('To draw · chance 66%')
+        expect(
+            within(within(party()).getByRole('list', { name: 'Heroes in the test' })).queryByText(
+                'Maelling'
+            )
+        ).toBeNull()
+        // At least 1 succeeds: 1 - 0.8 x (2178 / 6435) = 73%; all fail: 27%.
+        expect(outcomeChance('At least 1 hero succeeds')).toBe('73%')
+        expect(outcomeChance('All heroes fail')).toBe('27%')
+
+        // Lydana draws in her own test: the type and difficulty of the party test, no Cancel.
+        expect(within(heroTest()).getByRole('heading', { name: 'Strength 2' })).toBeVisible()
+        expect(within(heroTest()).queryByRole('button', { name: 'Strength' })).toBeNull()
+        expect(within(heroTest()).queryByRole('button', { name: 'Cancel' })).toBeNull()
+        // The last 7 runes of her bag: 5 Dark and 2 Wind, no Fire. She fails.
+        random.mockReturnValue(0.99)
+        await user.click(within(heroTest()).getByRole('button', { name: 'Draw 7' }))
+        expect(heroRow('Lydana')).toHaveTextContent('0 successes: Failure')
+        // Her own test does not end alone.
+        expect(within(heroTest()).queryByRole('button', { name: 'End test' })).toBeNull()
+        // The chances follow the draws: only Volgr can succeed now.
+        expect(outcomeChance('At least 1 hero succeeds')).toBe('66%')
+        expect(outcomeChance('All heroes fail')).toBe('34%')
+        expect(within(party()).getByRole('status')).toHaveTextContent('1 to draw')
+        expect(within(chip('Lydana')).getByText(/Party test 1/)).toHaveTextContent('Drawn')
+        expect(within(chip('Volgr')).getByText(/Party test 1/)).toHaveTextContent('To draw')
+
+        // Volgr draws: 3 Earth and 4 Fire, 4 successes.
+        random.mockReturnValue(0)
+        await user.click(chip('Volgr'))
+        await user.click(within(heroTest()).getByRole('button', { name: 'Draw 7' }))
+        expect(heroRow('Volgr')).toHaveTextContent('4 successes: Success')
+        expect(within(party()).getByRole('status')).toHaveTextContent(
+            'Outcome: At least 1 hero succeeds'
+        )
+
+        // End test: every rune of the party goes back, as one undo step.
+        await user.click(within(party()).getByRole('button', { name: 'End test' }))
+        expect(screen.queryByRole('region', { name: 'Party test' })).toBeNull()
+        expect(inBag()).toBe(15)
+        await user.click(chip('Lydana'))
+        expect(inBag()).toBe(15)
+        expect(screen.getByRole('button', { name: 'Party test' })).toBeVisible()
+        await user.click(screen.getByRole('button', { name: 'Undo end of party test' }))
+        expect(within(party()).getByRole('status')).toHaveTextContent(
+            'Outcome: At least 1 hero succeeds'
+        )
+        expect(inBag()).toBe(8)
+    })
+
+    it('shows each result for "each hero on their own", and keeps the heroes out of a combat', async () => {
+        const user = await start()
+        await startPartyTest(user, 'Each hero on their own')
+        expect(within(party()).queryByRole('list', { name: 'Chance of each outcome' })).toBeNull()
+        // No combat for a hero in a test: the board shows the test.
+        expect(screen.queryByRole('button', { name: 'Start combat' })).toBeNull()
+        // Maelling is free: her combat picker leaves Lydana and Volgr out.
+        await user.click(chip('Maelling'))
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        const heroes = screen.getByRole('group', { name: 'Heroes in the combat' })
+        expect(within(heroes).queryByLabelText('Lydana')).toBeNull()
+        expect(within(heroes).queryByLabelText('Volgr')).toBeNull()
+        await user.click(screen.getByRole('button', { name: 'Cancel' }))
+        // Her party test picker leaves them out too.
+        await user.click(screen.getByRole('button', { name: 'Party test' }))
+        expect(within(picker()).queryByLabelText('Lydana')).toBeNull()
+        expect(within(picker()).getByLabelText('Maelling')).toBeChecked()
+        await user.keyboard('{Escape}')
+        expect(screen.queryByRole('region', { name: 'Start party test' })).toBeNull()
+
+        await user.click(chip('Lydana'))
+        await user.click(within(heroTest()).getByRole('button', { name: 'Draw 7' }))
+        await user.click(chip('Volgr'))
+        await user.click(within(heroTest()).getByRole('button', { name: 'Draw 7' }))
+        expect(within(party()).getByRole('status')).toHaveTextContent(
+            'Every hero has drawn: each hero follows their own result.'
+        )
+        expect(heroRow('Lydana')).toHaveTextContent('2 successes: Success')
+        expect(heroRow('Volgr')).toHaveTextContent('4 successes: Success')
+    })
+})
