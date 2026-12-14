@@ -31,24 +31,17 @@ const optionText = (prefill: AttackPrefill): string =>
     prefill.cost ? `${prefill.cost}: ${prefill.damageText}` : prefill.damageText
 
 /**
- * The damage that the runes on the slots of a card add (Gust Strike): "+2 for 2 Wind runes",
- * "+0, no Wind rune". The total holds it. Null for a card with no rune bonus.
+ * Why the total holds the bonus of a card, or why not. Rune bonus (Gust Strike): "+2 for 2 Wind
+ * runes", "+0, no Wind rune". Status token bonus (Weakness Strike): "+2 for 2 negative status
+ * tokens", "+0, 1 negative status token, needs 2". Null for a card with no bonus.
  */
-const runeText = (prefill: AttackPrefill): string | null => {
-    const bonus = prefill.runeBonus
+const bonusText = (prefill: AttackPrefill): string | null => {
+    const bonus = prefill.bonus
     if (!bonus) return null
-    if (bonus.runes === 0) return `+0, no ${bonus.rune} rune`
-    return `+${bonus.damage} for ${bonus.runes} ${bonus.rune} rune${bonus.runes > 1 ? 's' : ''}`
-}
-
-/**
- * Why the total holds the status token bonus of a card (Weakness Strike), or why not: "+2 for 2
- * negative status tokens", "+0, 1 negative status token, needs 2". Null for a card with no such
- * bonus.
- */
-const tokenText = (prefill: AttackPrefill): string | null => {
-    const bonus = prefill.tokenBonus
-    if (!bonus) return null
+    if (bonus.kind === 'rune') {
+        if (bonus.runes === 0) return `+0, no ${bonus.rune} rune`
+        return `+${bonus.damage} for ${bonus.runes} ${bonus.rune} rune${bonus.runes > 1 ? 's' : ''}`
+    }
     const tokens = `${bonus.tokens === 0 ? 'no' : bonus.tokens} ${bonus.side} status token${
         bonus.tokens === 1 ? '' : 's'
     }`
@@ -56,9 +49,6 @@ const tokenText = (prefill: AttackPrefill): string | null => {
         ? `+${bonus.damage} for ${tokens}`
         : `+0, ${tokens}, needs ${bonus.atLeast}`
 }
-
-/** The text of the bonus of a card, whatever its kind. Null for a card with no bonus. */
-const bonusText = (prefill: AttackPrefill): string | null => runeText(prefill) ?? tokenText(prefill)
 
 /**
  * The accessible name of a prefill button when its text is not enough: the cost of each extra use

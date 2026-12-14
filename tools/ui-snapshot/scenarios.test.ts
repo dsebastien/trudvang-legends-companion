@@ -467,7 +467,7 @@ describe('UI snapshot scenarios', () => {
                 hand,
                 combat.resolution?.[0]?.statuses,
                 agnarbork.statuses
-            ).cards.map((prefill) => [prefill.name, prefill.tokenBonus?.damage, prefill.total])
+            ).cards.map((prefill) => [prefill.name, prefill.bonus?.damage, prefill.total])
         ).toEqual([['Weakness Strike', 2, 6]])
     })
 
@@ -501,7 +501,7 @@ describe('UI snapshot scenarios', () => {
         )
         expect(
             attackPrefills(planning, hand, combat.resolution?.[0]?.statuses).cards.map(
-                (prefill) => [prefill.name, prefill.runeBonus?.damage ?? null, prefill.total]
+                (prefill) => [prefill.name, prefill.bonus?.damage ?? null, prefill.total]
             )
         ).toEqual([
             ['Gust Strike', 2, 5],
