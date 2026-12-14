@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CharacterName, RuneType } from '../enums'
-import { DEFAULT_CHARACTERS } from '../k'
+import { charMap, DEFAULT_CHARACTERS } from '../k'
 import { characterFromTemplate, createCampaign } from '../domain/campaign'
 import { emptyLuck } from '../domain/luck'
 import type { Campaign } from '../types'
@@ -96,6 +96,20 @@ describe('share link', () => {
             log: []
         })
         expect(others).toEqual(rest.map((item) => ({ ...item, log: [] })))
+    })
+
+    it('keeps the Hum tokens of Vorkal, and opens an old link with 0', async () => {
+        const vorkal = charMap.get(CharacterName.Vorkal)
+        if (!vorkal) throw new Error('Not in the roster')
+        const campaign = createCampaign('Darkwoods', [characterFromTemplate(vorkal)])
+        const [hero] = campaign.characters
+        if (!hero) throw new Error('No hero')
+        const withTokens = { ...campaign, characters: [{ ...hero, humTokens: 4 }] }
+        expect((await share(withTokens)).characters[0]?.humTokens).toBe(4)
+        // A link made before Hum tokens: no Hum token field on the hero.
+        const { humTokens: _hum, ...before } = hero
+        const old = { ...campaign, characters: [before] } as unknown as Campaign
+        expect((await share(old)).characters[0]).toEqual({ ...hero, humTokens: 0 })
     })
 
     it('keeps the luck stats, which live apart from the log', async () => {

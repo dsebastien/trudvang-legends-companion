@@ -282,6 +282,14 @@ describe('UI snapshot scenarios', () => {
         expect(maxHealthOf(hero('Ulf'))).toBeNull()
     })
 
+    it('hum-tokens: Vorkal active with 4 Hum tokens and 2 Chronicle points, Maelling with none', () => {
+        const campaign = onlyCampaign('hum-tokens')
+        const [vorkal, maelling] = campaign.characters
+        expect(campaign.activeCharacterId).toBe(vorkal?.id)
+        expect(vorkal).toMatchObject({ name: 'Vorkal', humTokens: 4, chroniclePoints: 2 })
+        expect(maelling).toMatchObject({ name: 'Maelling', humTokens: 0 })
+    })
+
     it('statuses: Volgr with a full track and active, Lydana with 1 token, Maelling with none', () => {
         const campaign = onlyCampaign('statuses')
         const byName = (name: string) => campaign.characters.find((item) => item.name === name)

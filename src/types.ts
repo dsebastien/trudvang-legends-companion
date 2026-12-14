@@ -121,6 +121,8 @@ export type CampaignCharacter = {
     health: number | null
     /** The Chronicle points of the hero, from 0 to 12 (R p.12). */
     chroniclePoints: number
+    /** The Hum tokens of the hero, from 0 to 6: only Vorkal has them (DW p.4). 0 for the others. */
+    humTokens: number
     /** The status tokens on the status track, from the leftmost slot: 3 at most (R p.20). */
     statuses: StatusToken[]
 }
@@ -450,6 +452,7 @@ export type UndoKind =
     | 'feat-deck-reset'
     | 'health'
     | 'chronicle'
+    | 'hum-tokens'
     | 'max-health'
     | 'back-in-game'
     | 'status-add'
@@ -503,6 +506,8 @@ export type UndoEntry = {
     chroniclePoints?: number
     /** The status tokens before the action. Absent in a step saved before them: kept as they are. */
     statuses?: StatusToken[]
+    /** The Hum tokens before the action. Absent in a step saved before them: kept as they are. */
+    humTokens?: number
     /** The combats of the campaign before the action. Absent: the action changed no combat. */
     combats?: Combat[]
     /** The enemy attack deck of the campaign before the action. Absent: the action left it alone. */
