@@ -681,8 +681,8 @@ const CombatPanel = ({
             </p>
             {out && (
                 <p className='combat-out' role='status'>
-                    <strong>Defeated: out of this combat.</strong> No more attacks or items here;
-                    the hero still gains the XP of Enemies defeated (R p.27).
+                    <strong>Defeated: out of this combat.</strong> This hero makes no more attacks
+                    and uses no items; the hero still gains the XP of Enemies defeated (R p.27).
                 </p>
             )}
             {party.heroes.length > 1 && (

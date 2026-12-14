@@ -124,8 +124,8 @@ type RowProps = {
 
 /**
  * One enemy: its health left, attack and defense, and "Attack" while it stands. The attack form
- * offers the choice of the attacker when several heroes may attack, the hero of the panel first,
- * and the prefills of the chosen hero. "Defeat" and "Remove" wait in the "More" menu, away from
+ * offers the choice of the attacker when several heroes may attack, the hero of the panel first
+ * and then the last hero chosen on this enemy, and the prefills of the chosen hero. "Defeat" and "Remove" wait in the "More" menu, away from
  * "Attack": each acts at once, undo takes it back.
  */
 const EnemyRow = ({
@@ -144,7 +144,9 @@ const EnemyRow = ({
     const [total, setTotal] = useState(0)
     const [more, setMore] = useState(false)
     const [chosenId, setChosenId] = useState<FeatCardId | null>(null)
-    // The attacker the players chose in the open form: null for the hero of the panel.
+    // The last attacker the players chose on this enemy: the form opens on that hero again, for
+    // a card with several hits (one attack per hit). Null, or a hero who can no longer attack
+    // (defeated, out of the combat), gives the hero of the panel.
     const [chosenAttacker, setChosenAttacker] = useState<string | null>(null)
     const { enemy, kind, label, defeated } = view
     const attackButton = useRef<HTMLButtonElement>(null)
@@ -172,7 +174,6 @@ const EnemyRow = ({
         setTyping(false)
         setTotal(0)
         setChosenId(null)
-        setChosenAttacker(null)
         focusBack.current = true
     }
     const onFormKey = (event: KeyboardEvent<HTMLFormElement>) => {
