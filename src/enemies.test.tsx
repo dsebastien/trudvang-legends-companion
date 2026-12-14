@@ -188,7 +188,7 @@ describe('enemies', () => {
         const total = within(enemy('Draugr').getByRole('group', { name: 'Attack total' }))
         expect(stepperNumber(total, 'Attack total')).toHaveTextContent('0')
         expect(total.getByRole('button', { name: 'One less attack point' })).toBeDisabled()
-        expect(enemy('Draugr').getByText(/Set the attack total of the hero/)).toBeVisible()
+        expect(enemy('Draugr').getByText(/Set the attack total of Lydana/)).toBeVisible()
         for (let step = 0; step < 4; step++)
             await user.click(total.getByRole('button', { name: 'One more attack point' }))
         expect(stepperNumber(total, 'Attack total')).toHaveTextContent('4')

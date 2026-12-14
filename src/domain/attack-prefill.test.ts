@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { CharacterName } from '../enums'
 import type {
+    CampaignCharacter,
+    Combat,
     EnemyKind,
     FeatCardId,
     FeatLevel,
@@ -9,7 +11,7 @@ import type {
     Progress,
     StatusTotals
 } from '../types'
-import { attackPrefills } from './attack-prefill'
+import { attackPrefills, heroAttackPrefills } from './attack-prefill'
 import { attackDamage } from './enemies'
 import { newPlanning } from './combat'
 import { featCardView, type FeatCardView } from './feat-deck'
@@ -178,5 +180,64 @@ describe('attackPrefills', () => {
         expect(hand[1]?.card).toBeNull()
         const planning = withActive(hand, ['hero-0', 'hero-2'])
         expect(attackPrefills(planning, hand, statuses(2))).toEqual({ statuses: 2, cards: [] })
+    })
+})
+
+describe('heroAttackPrefills', () => {
+    const hero = (id: string, template: CharacterName, progress: Progress) =>
+        ({ id, template, progress }) as CampaignCharacter
+
+    it('offers the active Attack cards of the hero asked, at hand level, with that hero statuses', () => {
+        // Volgr has Crush active and attack statuses +1; Maelling has Quick Shot II active and -1.
+        const volgrHand = handOf(emptyProgress(), Volgr, [['class-0']])
+        const maellingHand = handOf(leveled('class-0', 'Legendary'), Maelling, [['class-0', 'II']])
+        const combat: Combat = {
+            id: 'region',
+            number: 1,
+            heroes: [
+                { ...withActive(volgrHand, ['class-0']), characterId: 'volgr' },
+                {
+                    ...withActive(maellingHand, ['class-0']),
+                    characterId: 'maelling',
+                    featLevels: { 'class-0': 'II' }
+                }
+            ],
+            resolution: [
+                {
+                    characterId: 'volgr',
+                    zone: 'positive',
+                    heroCardMiss: false,
+                    statuses: statuses(1)
+                },
+                {
+                    characterId: 'maelling',
+                    zone: 'negative',
+                    heroCardMiss: false,
+                    statuses: statuses(-1)
+                }
+            ]
+        }
+        const volgr = hero('volgr', Volgr, emptyProgress())
+        const maelling = hero('maelling', Maelling, leveled('class-0', 'Legendary'))
+        expect(heroAttackPrefills(combat, volgr)).toEqual(
+            attackPrefills(combat.heroes[0] ?? withActive([], []), volgrHand, statuses(1))
+        )
+        expect(heroAttackPrefills(combat, volgr).cards.map((card) => card.name)).toEqual(['Crush'])
+        // Quick Shot II deals 4, minus 1: 3.
+        expect(heroAttackPrefills(combat, maelling)).toEqual({
+            statuses: -1,
+            cards: [expect.objectContaining({ name: 'Quick Shot II', total: 3 })]
+        })
+        // Before Start resolution, no status counts.
+        const { resolution: _resolution, ...planning } = combat
+        expect(heroAttackPrefills(planning, maelling).statuses).toBe(0)
+    })
+
+    it('offers nothing for a hero who is not in the combat', () => {
+        const combat: Combat = { id: 'region', number: 1, heroes: [] }
+        expect(heroAttackPrefills(combat, hero('ulf', Volgr, emptyProgress()))).toEqual({
+            statuses: 0,
+            cards: []
+        })
     })
 })

@@ -1,6 +1,13 @@
 import type { FeatValues } from '../data/feats'
-import type { FeatCardId, HeroPlanning, StatusTotals } from '../types'
-import type { FeatCardView } from './feat-deck'
+import type {
+    CampaignCharacter,
+    Combat,
+    FeatCardId,
+    FeatSlot,
+    HeroPlanning,
+    StatusTotals
+} from '../types'
+import { featCardView, type FeatCardView } from './feat-deck'
 import { damageLine } from './feat-values'
 import { isActive } from './rune-slots'
 
@@ -83,4 +90,22 @@ export const attackPrefills = (
         ]
     })
     return { statuses: attack, cards }
+}
+
+/**
+ * The prefills of one hero of a combat: the hand of the hero, each card at the level it had when
+ * it joined the hand, and the attack statuses of that hero at "Start resolution". Any hero of the
+ * combat may attack, not only the active one. None for a hero who is not in the combat.
+ */
+export const heroAttackPrefills = (
+    combat: Combat,
+    hero: Pick<CampaignCharacter, 'id' | 'progress' | 'template'>
+): AttackPrefills => {
+    const planning = combat.heroes.find((item) => item.characterId === hero.id)
+    if (!planning) return { statuses: 0, cards: [] }
+    const hand = planning.featCards.map((card) =>
+        featCardView(card, hero.progress, hero.template, planning.featLevels?.[card as FeatSlot])
+    )
+    const effect = combat.resolution?.find((item) => item.characterId === hero.id)
+    return attackPrefills(planning, hand, effect?.statuses)
 }

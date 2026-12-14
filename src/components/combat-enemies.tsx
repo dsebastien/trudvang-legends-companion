@@ -1,5 +1,9 @@
 import { useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import type { AttackPrefill, AttackPrefills } from '../domain/attack-prefill'
+import {
+    heroAttackPrefills,
+    type AttackPrefill,
+    type AttackPrefills
+} from '../domain/attack-prefill'
 import {
     abilityLine,
     attackDamage,
@@ -8,10 +12,10 @@ import {
     heroesInGame,
     type EnemyView
 } from '../domain/enemies'
-import { canDefend, enemyAttacksLeft } from '../domain/enemy-attacks'
-import { isDefeated } from '../domain/health'
+import { canAttack, canDefend, enemyAttacksLeft } from '../domain/enemy-attacks'
 import { AppContext } from '../store/app-context'
 import type { Campaign, FeatCardId } from '../types'
+import ChoiceChips from './choice-chips'
 import EnemyAttack from './enemy-attack'
 import { EnemyTags } from './enemy-kinds-panel'
 import Stepper from './stepper'
@@ -92,44 +96,56 @@ const AttackCards = ({ prefills, chosenId, onChoose }: PrefillProps) => {
     )
 }
 
+/** A hero who may attack: in the combat and not defeated (R p.27), with the prefills of that hero. */
+type Attacker = {
+    id: string
+    name: string
+    /** The attack totals that the active Attack cards of this hero fill. */
+    prefills: AttackPrefills
+}
+
 type RowProps = {
     view: EnemyView
     /** The heroes in the game: a Boss scales with them (R p.17). */
     heroes: number
-    /** The attack totals that the active Attack cards of the hero fill. */
-    prefills: AttackPrefills
-    onAttack: (total: number) => void
+    /** The heroes who may attack, in the order of the campaign. "Attack" waits while there is none. */
+    attackers: Attacker[]
+    /** The hero whose panel shows the combat: the attacker when the form opens, if able. */
+    characterId: string
+    onAttack: (attackerId: string, total: number) => void
     onDefeat: () => void
     /** The enemy is not in this combat after all: it leaves the combat, not defeated. */
     onRemove: () => void
     /** Gives the focus to the Enemies heading: the row of a defeated enemy has no button. */
     onFallen: () => void
-    /** True when the hero of the panel is defeated: out of the combat, with no attack (R p.27). */
-    heroOut: boolean
     /** The enemy attack of this enemy in resolution, under the row. */
     enemyAttack: ReactNode
 }
 
 /**
- * One enemy: its health left, attack and defense, and "Attack" while it stands. "Defeat" and
- * "Remove" wait in the "More" menu, away from "Attack": each acts at once, undo takes it back.
+ * One enemy: its health left, attack and defense, and "Attack" while it stands. The attack form
+ * offers the choice of the attacker when several heroes may attack, the hero of the panel first,
+ * and the prefills of the chosen hero. "Defeat" and "Remove" wait in the "More" menu, away from
+ * "Attack": each acts at once, undo takes it back.
  */
 const EnemyRow = ({
     view,
     heroes,
-    prefills,
+    attackers,
+    characterId,
     onAttack,
     onDefeat,
     onRemove,
     onFallen,
-    heroOut,
     enemyAttack
 }: RowProps) => {
     const [typing, setTyping] = useState(false)
-    // The attack total of the hero: 0 until the players set it.
+    // The attack total of the attacker: 0 until the players set it.
     const [total, setTotal] = useState(0)
     const [more, setMore] = useState(false)
     const [chosenId, setChosenId] = useState<FeatCardId | null>(null)
+    // The attacker the players chose in the open form: null for the hero of the panel.
+    const [chosenAttacker, setChosenAttacker] = useState<string | null>(null)
     const { enemy, kind, label, defeated } = view
     const attackButton = useRef<HTMLButtonElement>(null)
     const moreButton = useRef<HTMLButtonElement>(null)
@@ -144,6 +160,11 @@ const EnemyRow = ({
     })
     const nameId = `enemy-${enemy.id}`
     const moreId = `enemy-more-${enemy.id}`
+    const attackerId = `attacker-${enemy.id}`
+    const attacker =
+        attackers.find((hero) => hero.id === chosenAttacker) ??
+        attackers.find((hero) => hero.id === characterId) ??
+        attackers[0]
     const damage = total === 0 ? null : attackDamage(enemy, kind, total, heroes)
     const abilities = abilityLine(kind)
     const boss = bossLine(kind, heroes)
@@ -151,6 +172,7 @@ const EnemyRow = ({
         setTyping(false)
         setTotal(0)
         setChosenId(null)
+        setChosenAttacker(null)
         focusBack.current = true
     }
     const onFormKey = (event: KeyboardEvent<HTMLFormElement>) => {
@@ -186,7 +208,7 @@ const EnemyRow = ({
             </div>
             {!defeated && !typing && (
                 <div className='manage-row-actions'>
-                    {!heroOut && (
+                    {attacker && (
                         <button
                             ref={attackButton}
                             type='button'
@@ -253,7 +275,7 @@ const EnemyRow = ({
                     </span>
                 </div>
             )}
-            {!defeated && typing && (
+            {!defeated && typing && attacker && (
                 <form
                     className='enemy-attack-form'
                     aria-label={`Attack on ${label}`}
@@ -261,13 +283,35 @@ const EnemyRow = ({
                     onSubmit={(event) => {
                         event.preventDefault()
                         if (damage === null || damage === 0) return
-                        onAttack(total)
+                        onAttack(attacker.id, total)
                         close()
                     }}
                 >
-                    {prefills.cards.length > 0 && (
+                    {attackers.length > 1 && (
+                        <>
+                            <span className='enemy-strike-label' id={attackerId}>
+                                Attacker
+                            </span>
+                            <ChoiceChips
+                                labelledBy={attackerId}
+                                name={attackerId}
+                                options={attackers.map((hero) => ({
+                                    value: hero.id,
+                                    label: hero.name
+                                }))}
+                                value={attacker.id}
+                                onChange={(id) => {
+                                    setChosenAttacker(id)
+                                    // A total that a card of the other hero filled goes with it.
+                                    if (chosenId !== null) setTotal(0)
+                                    setChosenId(null)
+                                }}
+                            />
+                        </>
+                    )}
+                    {attacker.prefills.cards.length > 0 && (
                         <AttackCards
-                            prefills={prefills}
+                            prefills={attacker.prefills}
                             chosenId={chosenId}
                             onChoose={(prefill) => {
                                 setChosenId(prefill.id)
@@ -293,7 +337,7 @@ const EnemyRow = ({
                     </div>
                     <p className='enemy-attack-note' role='status'>
                         {damage === null
-                            ? `Set the attack total of the hero. Defense ${kind.defense} comes off.`
+                            ? `Set the attack total of ${attacker.name}. Defense ${kind.defense} comes off.`
                             : damage === 0
                               ? `No damage: the total does not pass defense ${kind.defense}.`
                               : `${total} minus defense ${kind.defense}: ${damage} damage${
@@ -325,24 +369,25 @@ const EnemyRow = ({
     )
 }
 
-const NO_PREFILLS: AttackPrefills = { statuses: 0, cards: [] }
-
 type Props = {
     campaign: Campaign
     combatId: string
-    /** The hero whose panel shows the combat. */
+    /** The hero whose panel shows the combat: the first choice of attacker. */
     characterId: string
-    /** The attack totals that the active Attack cards of the hero fill. None by default. */
+    /**
+     * Ignored: the enemies compute the prefills of each attacker from the campaign. The board
+     * still passes the prefills of its hero; this goes once it stops.
+     */
     prefills?: AttackPrefills
 }
 
 /**
  * The enemies of a combat (R p.24): every hero of the combat fights each one. A hero attack takes
- * the attack total, typed or filled from an active Attack card of the hero; the app subtracts the
- * defense and drops the damage above the health left (R p.12, p.27). Nothing shows for a combat
- * with no enemy.
+ * the attacker, any hero of the combat who is not defeated, and the attack total, typed or filled
+ * from an active Attack card of that hero; the app subtracts the defense and drops the damage
+ * above the health left (R p.12, p.27). Nothing shows for a combat with no enemy.
  */
-const CombatEnemies = ({ campaign, combatId, characterId, prefills = NO_PREFILLS }: Props) => {
+const CombatEnemies = ({ campaign, combatId, characterId }: Props) => {
     const [, dispatch] = useContext(AppContext)
     const heading = useRef<HTMLHeadingElement>(null)
     const focusHeading = useRef(false)
@@ -357,8 +402,14 @@ const CombatEnemies = ({ campaign, combatId, characterId, prefills = NO_PREFILLS
     if (!combat || views.length === 0) return null
     const left = views.filter((view) => !view.defeated).length
     const ids = { campaignId: campaign.id, combatId }
-    const hero = campaign.characters.find((item) => item.id === characterId)
-    const heroOut = hero !== undefined && isDefeated(hero)
+    // A hero of the combat who is not defeated attacks (R p.27), with the prefills of that hero.
+    const attackers: Attacker[] = campaign.characters
+        .filter((character) => canAttack(combat, character))
+        .map((character) => ({
+            id: character.id,
+            name: character.name,
+            prefills: heroAttackPrefills(combat, character)
+        }))
     // The enemies attack in resolution (R p.27): each hero of the combat who is not defeated may
     // defend.
     const resolution = combat.resolution !== undefined
@@ -387,13 +438,14 @@ const CombatEnemies = ({ campaign, combatId, characterId, prefills = NO_PREFILLS
                         key={view.enemy.id}
                         view={view}
                         heroes={heroes}
-                        prefills={prefills}
-                        onAttack={(total) => {
+                        attackers={attackers}
+                        characterId={characterId}
+                        onAttack={(attackerId, total) => {
                             dispatch({
                                 type: 'enemy/attack',
                                 ...ids,
                                 enemyId: view.enemy.id,
-                                characterId,
+                                characterId: attackerId,
                                 total
                             })
                         }}
@@ -408,7 +460,6 @@ const CombatEnemies = ({ campaign, combatId, characterId, prefills = NO_PREFILLS
                         onFallen={() => {
                             heading.current?.focus()
                         }}
-                        heroOut={heroOut}
                         enemyAttack={
                             resolution && (
                                 <EnemyAttack

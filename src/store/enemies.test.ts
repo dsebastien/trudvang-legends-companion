@@ -190,6 +190,30 @@ describe('enemies in a combat', () => {
         expect(enemiesOf(undo(hit, id))[0]?.damage).toBe(0)
     })
 
+    it('keeps the step of a hero attack under the attacker, not the active hero', () => {
+        const { state, id, hero, other } = inCombat()
+        expect(campaignOf(state).activeCharacterId).toBe(hero.id)
+        // Ulf attacks while the first hero is active. The step only changes the enemy, in a group:
+        // its label, "Undo attack on an enemy", names no hero.
+        const hit = reducer(state, {
+            type: 'enemy/attack',
+            campaignId: id,
+            combatId: 'c1',
+            enemyId: enemyId(state),
+            characterId: other.id,
+            total: 6
+        })
+        expect(enemiesOf(hit)[0]?.damage).toBe(4)
+        expect(campaignOf(hit).undo.at(-1)).toMatchObject({
+            kind: 'enemy-damage',
+            characterId: other.id
+        })
+        expect(campaignOf(hit).undo.at(-1)?.group).toBeDefined()
+        expect(enemiesOf(undo(hit, id))[0]?.damage).toBe(0)
+        // "Defeat" has no attacker: its step stays under the active hero.
+        expect(campaignOf(defeat(state, id)).undo.at(-1)?.characterId).toBe(hero.id)
+    })
+
     it('drops the damage above the health left', () => {
         const { state, id } = inCombat()
         const twice = attack(attack(state, id, 6), id, 9)
