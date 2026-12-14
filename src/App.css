@@ -2421,6 +2421,81 @@ kbd {
     width: 4.5em;
 }
 
+/* The setup card of a hero with no starting runes or no max health, above the health. */
+.hero-setup {
+    margin-bottom: 14px;
+    border-color: var(--color-border-strong);
+}
+
+.hero-setup .edit-hint {
+    margin: 10px 0 0;
+}
+
+.hero-setup-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+    padding-top: 12px;
+}
+
+.hero-setup-stepper {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid rgb(255 255 255 / 6%);
+    border-radius: 13px;
+    background: rgb(0 0 0 / 12%);
+}
+
+.hero-setup-stepper.is-wide {
+    grid-column: 1 / -1;
+    max-width: 320px;
+}
+
+.hero-setup-value {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-gold-bright);
+    font-size: 1.05rem;
+}
+
+.hero-setup-label {
+    color: var(--color-muted);
+    white-space: nowrap;
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+/* At least 44 px high, at every width: the card is used with one hand. */
+.hero-setup .hero-setup-control {
+    min-height: 44px;
+}
+
+.hero-setup .rune-adjust-button.hero-setup-control {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+}
+
+.hero-setup-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.hero-setup-total {
+    color: var(--color-gold-bright);
+    font-weight: 500;
+}
+
 .defeated-mark {
     padding: 1px 6px;
     border: 1px solid var(--color-miss-negative-border);

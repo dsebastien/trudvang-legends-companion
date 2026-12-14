@@ -271,6 +271,7 @@ const UNDO_KINDS: UndoKind[] = [
     'guard-1-state',
     'guard-2-state',
     'max-health',
+    'hero-setup',
     'back-in-game',
     'status-add',
     'status-remove',

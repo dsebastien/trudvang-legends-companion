@@ -1,0 +1,146 @@
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import App from './App'
+import { loadAppData } from './store/storage'
+
+type User = ReturnType<typeof userEvent.setup>
+
+/** Clicks the roster card of a hero, after opening the box of the hero when it is closed. */
+const pickHero = async (user: User, name: string) => {
+    const card = screen.getByRole('button', { name: new RegExp(name) })
+    const box = card.closest('details')
+    const summary = box?.querySelector('summary')
+    if (box && !box.open && summary) await user.click(summary)
+    await user.click(card)
+}
+
+const start = async (hero: string | { custom: string }) => {
+    const user = userEvent.setup()
+    render(
+        <MemoryRouter initialEntries={['/new']}>
+            <App />
+        </MemoryRouter>
+    )
+    await user.type(screen.getByLabelText('Campaign name'), 'Winter')
+    if (typeof hero === 'string') {
+        await pickHero(user, hero)
+    } else {
+        await user.type(screen.getByLabelText('Custom character'), hero.custom)
+        await user.click(screen.getByRole('button', { name: 'Add' }))
+    }
+    await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
+    return user
+}
+
+const card = () => screen.queryByRole('region', { name: 'Hero setup' })
+const inCard = () => {
+    const region = card()
+    if (!region) throw new Error('No setup card')
+    return within(region)
+}
+const bagRegion = () => within(screen.getByRole('region', { name: 'In the bag' }))
+const inBag = () => bagRegion().queryAllByRole('img').length
+const tap = async (user: User, name: string, times = 1) => {
+    for (let index = 0; index < times; index++)
+        await user.click(inCard().getByRole('button', { name }))
+}
+
+/** Fills the card as the hero card of the test reads: 13 runes, max health 9. */
+const fillCard = async (user: User) => {
+    await tap(user, 'One more Fire rune', 3)
+    await tap(user, 'One more Water rune', 2)
+    await tap(user, 'One more Earth rune', 2)
+    await tap(user, 'One more Wind rune')
+    // The max health starts at 10.
+    await tap(user, 'One less max health')
+}
+
+describe('hero setup card', () => {
+    beforeEach(() => {
+        localStorage.clear()
+        vi.spyOn(Math, 'random').mockReturnValue(0)
+    })
+
+    afterEach(() => {
+        cleanup()
+        vi.restoreAllMocks()
+    })
+
+    it('sets up a new Sigge in one undo step that End adventure keeps', async () => {
+        const user = await start('Sigge')
+        expect(card()).toBeInTheDocument()
+        expect(bagRegion().getByText('No starting runes yet: set them up above.')).toBeVisible()
+        // Dark preset to 5.
+        expect(inCard().getByRole('group', { name: 'Starting Dark runes' })).toHaveTextContent('5')
+        expect(inCard().getByText('5 runes')).toBeInTheDocument()
+
+        await fillCard(user)
+        expect(inCard().getByText('13 runes')).toBeInTheDocument()
+        expect(inCard().getByRole('group', { name: 'Max health' })).toHaveTextContent('9')
+        await user.click(inCard().getByRole('button', { name: 'Save' }))
+
+        expect(card()).not.toBeInTheDocument()
+        expect(inBag()).toBe(13)
+        const sigge = loadAppData().campaigns[0]?.characters[0]
+        expect(sigge?.runes.reduce((sum, rune) => sum + rune.count, 0)).toBe(13)
+        expect(sigge?.gained.every((rune) => rune.count === 0)).toBe(true)
+        expect(sigge?.maxHealth).toBe(9)
+        expect(
+            within(screen.getByRole('group', { name: 'Health' })).getByText('9 / 9')
+        ).toBeInTheDocument()
+
+        // A free draw, then the end of the adventure: the starting runes stay.
+        await user.keyboard('f')
+        expect(inBag()).toBe(12)
+        await user.click(screen.getByRole('button', { name: 'End adventure' }))
+        await user.click(screen.getByRole('button', { name: 'Confirm end adventure' }))
+        expect(inBag()).toBe(13)
+        expect(card()).not.toBeInTheDocument()
+
+        // Undo the end of the adventure and the free draw, then the setup: the card is back.
+        await user.click(screen.getByRole('button', { name: 'Undo end adventure' }))
+        await user.click(screen.getByRole('button', { name: 'Undo Sigge: free draw' }))
+        await user.click(screen.getByRole('button', { name: 'Undo Sigge: hero setup' }))
+        expect(card()).toBeInTheDocument()
+        expect(inBag()).toBe(0)
+        expect(loadAppData().campaigns[0]?.characters[0]?.maxHealth).toBeNull()
+    })
+
+    it('shows for a new custom hero, and tells a drawn-out bag apart', async () => {
+        const user = await start({ custom: 'Ulf' })
+        expect(card()).toBeInTheDocument()
+        await user.click(inCard().getByRole('button', { name: 'Save' }))
+        expect(card()).not.toBeInTheDocument()
+        expect(inBag()).toBe(5)
+
+        // Draw every rune: the bag is empty after draws, not for want of starting runes.
+        await user.click(screen.getByRole('button', { name: 'More runes' }))
+        await user.click(screen.getByRole('button', { name: 'More runes' }))
+        await user.click(screen.getByRole('button', { name: 'More runes' }))
+        await user.click(screen.getByRole('button', { name: 'More runes' }))
+        await user.keyboard('f')
+        expect(inBag()).toBe(0)
+        expect(
+            bagRegion().getByText('The bag is empty. Put runes back to draw again.')
+        ).toBeVisible()
+    })
+
+    it('never shows for a hero with starting runes and a max health', async () => {
+        await start('Lydana')
+        expect(card()).not.toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Gain Dark rune' })).toBeInTheDocument()
+    })
+
+    it('stops the steppers at their limits, with controls at least 44 px high', async () => {
+        const user = await start({ custom: 'Ulf' })
+        await tap(user, 'One less Dark rune', 5)
+        expect(inCard().getByRole('button', { name: 'One less Dark rune' })).toBeDisabled()
+        expect(inCard().getByText('0 runes')).toBeInTheDocument()
+        // No rune: nothing to save.
+        expect(inCard().getByRole('button', { name: 'Save' })).toBeDisabled()
+        for (const button of inCard().getAllByRole('button'))
+            expect(button).toHaveClass('hero-setup-control')
+    })
+})

@@ -8,6 +8,7 @@ import {
     ultimateCards
 } from '../../src/domain/progress'
 import { healthOf, isDefeated, maxHealthOf } from '../../src/domain/health'
+import { needsSetup } from '../../src/domain/hero-setup'
 import { itemView } from '../../src/domain/items'
 import { attackPrefills } from '../../src/domain/attack-prefill'
 import { featCardView } from '../../src/domain/feat-deck'
@@ -55,6 +56,15 @@ describe('UI snapshot scenarios', () => {
         expect(campaign.characters.map((character) => character.name)).toEqual(['Lydana', 'Volgr'])
         expect(campaign.combats).toEqual([])
         expect(campaign.characters.every((character) => character.log.length === 0)).toBe(true)
+    })
+
+    it('hero-setup: a new Sigge with no starting runes and no max health', () => {
+        const campaign = onlyCampaign('hero-setup')
+        const [sigge, ...others] = campaign.characters
+        expect(others).toEqual([])
+        expect(sigge?.name).toBe('Sigge')
+        expect(sigge && needsSetup(sigge)).toBe(true)
+        expect(sigge?.bag.inBag).toEqual([])
     })
 
     it('free-draw: Lydana has 9 runes of a free draw on the table, out of a combat and a test', () => {
