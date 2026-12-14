@@ -25,7 +25,7 @@ The owner's hero cards of the expansion heroes give these values, as they come i
 | Snorri | Lost Stories | Rogue     | 9      | 2     | 2    | 3     | 3    | 5    | 2026-12-14 (#88)  |
 | Ketil  | Lost Stories | Dimwalker | 8      | 3     | 3    | 2     | 2    | 5    | 2026-12-14 (#88)  |
 
-The fronts of Ivor's, Snorri's and Ketil's cards show the same exhaust effect as the core heroes. Ketil's starting runes are the same as Lydana's: the research of 2026-12-14 took them for a placeholder copy, and his card shows that they are right.
+The fronts of Ivor's, Snorri's and Ketil's cards show the same exhaust effect as the core heroes. Ketil's starting runes are the same as Lydana's; his card confirms them.
 
 ## Draw power
 
