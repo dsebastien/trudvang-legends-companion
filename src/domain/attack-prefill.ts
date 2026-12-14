@@ -14,10 +14,15 @@ export type AttackPrefill = {
     damage: number
     /** True when the damage counts something or repeats: the players adjust the total. */
     adjust: boolean
-    /** The attack statuses that triggered at "Start resolution": 0 before it. */
-    statuses: number
     /** The damage plus the attack statuses, at least 0. */
     total: number
+}
+
+/** What "Attack" offers: the attack statuses in each total, and the cards. */
+export type AttackPrefills = {
+    /** The attack statuses that triggered at "Start resolution": 0 before it. */
+    statuses: number
+    cards: AttackPrefill[]
 }
 
 /**
@@ -30,9 +35,9 @@ export const attackPrefills = (
     planning: HeroPlanning,
     hand: readonly FeatCardView[],
     statuses: StatusTotals | undefined
-): AttackPrefill[] => {
+): AttackPrefills => {
     const attack = statuses?.attack ?? 0
-    return hand.flatMap((view): AttackPrefill[] => {
+    const cards = hand.flatMap((view): AttackPrefill[] => {
         const card = view.card
         if (card?.type !== 'Attack') return []
         const values = card.values
@@ -47,9 +52,9 @@ export const attackPrefills = (
                 damageText,
                 damage,
                 adjust: values?.per !== undefined || values?.times !== undefined,
-                statuses: attack,
                 total: Math.max(0, damage + attack)
             }
         ]
     })
+    return { statuses: attack, cards }
 }

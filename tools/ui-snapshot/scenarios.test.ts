@@ -334,10 +334,9 @@ describe('UI snapshot scenarios', () => {
             featCardView(card, volgr.progress, volgr.template)
         )
         expect(
-            attackPrefills(planning, hand, combat.resolution?.[0]?.statuses).map((prefill) => [
-                prefill.name,
-                prefill.total
-            ])
+            attackPrefills(planning, hand, combat.resolution?.[0]?.statuses).cards.map(
+                (prefill) => [prefill.name, prefill.total]
+            )
         ).toEqual([
             ['Sacrifice', 3],
             ['Crush', 5]
