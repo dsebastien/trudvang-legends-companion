@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CharacterName, RuneType } from '../enums'
 import { charMap } from '../k'
 import { characterFromTemplate, createCampaign, newId } from '../domain/campaign'
+import { heroChance, outcomeChances } from '../domain/party-test'
 import type { AppData, CampaignCharacter, HeroTest, OutcomePair } from '../types'
 import { reducer, type Action } from './reducer'
 import { decodeShare, encodeShare, parseShared } from './share'
@@ -120,6 +121,50 @@ describe('party tests', () => {
         })
         expect(character(drawn, lydana.id)?.test).toEqual(strength2)
         expect(character(drawn, lydana.id)?.bag.drawn).toEqual(lydanaDraw)
+    })
+
+    it('exhausts and draws again in a party test, and undoes one draw of one hero', () => {
+        const { state, campaignId, lydana, volgr, start, act, of, character, undo } = setup()
+        const ids = { campaignId, characterId: lydana.id }
+        const started = start(state, [lydana.id, volgr.id], 'any')
+        /** The chance that at least 1 hero succeeds, from the heroes as they are in `from`. */
+        const anyChance = (from: AppData) =>
+            outcomeChances(
+                'any',
+                [lydana.id, volgr.id].map((id) => {
+                    const hero = character(from, id)
+                    if (!hero) throw new Error('No hero')
+                    return heroChance(hero, strength2)
+                })
+            )?.success
+        // Before any draw: Lydana 1287 / 6435 = 0.2, Volgr 4257 / 6435; at least 1 succeeds:
+        // 1 - 0.8 x 2178 / 6435 = 0.7292.
+        expect(anyChance(started)).toBeCloseTo(1 - 0.8 * (2178 / 6435), 4)
+        // Lydana draws 2 Fire: 2 successes, Strength 2 succeeds, so at least 1 hero succeeds.
+        const drawn = act(started, {
+            type: 'test/draw',
+            ...ids,
+            test: strength2,
+            runes: lydanaDraw
+        })
+        expect(anyChance(drawn)).toBe(1)
+        // Exhaust and draw again: 5 Dark, Wind and Water, 0 successes. Only Volgr can succeed now.
+        const again = act(drawn, {
+            type: 'test/redraw',
+            ...ids,
+            runes: [Dark, Dark, Dark, Dark, Dark, Wind, Water]
+        })
+        expect(character(again, lydana.id)?.exhausted).toBe(true)
+        expect(character(again, lydana.id)?.bag.inBag).toHaveLength(8)
+        expect(anyChance(again)).toBeCloseTo(4257 / 6435, 4)
+        expect(of(again).partyTests).toEqual(of(started).partyTests)
+        // Undo takes back the redraw only, then the draw only: the party test stays.
+        expect(of(undo(again)).characters).toEqual(of(drawn).characters)
+        const undone = undo(undo(again))
+        expect(character(undone, lydana.id)?.test).toBeNull()
+        expect(character(undone, lydana.id)?.bag).toEqual(lydana.bag)
+        expect(of(undone).partyTests).toEqual(of(started).partyTests)
+        expect(anyChance(undone)).toBeCloseTo(1 - 0.8 * (2178 / 6435), 4)
     })
 
     it('locks the hero of a party test who has not drawn yet out of a free draw', () => {
