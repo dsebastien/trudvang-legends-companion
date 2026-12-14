@@ -929,6 +929,21 @@ export const SCENARIOS: Record<string, Scenario> = {
             'Resolution of the enemies combat: Draugr 1 attacked Volgr (+1 card, defense 1: 3 health lost); the Draugr chief still attacks. Lydana is active. With --click "Draugr chief attacks", the open form.',
         build: () => enemyAttack(enemiesResolution(), 0, Volgr, 'plus1', 1).state()
     },
+    'enemies-on-map': {
+        description:
+            'The enemies combat ended with "Combat over": Draugr 1 (4 damage) and the Draugr chief stay on the map. With --click "Start combat", the picker offers them.',
+        build: () => {
+            const table = enemiesCombat()
+            return table
+                .dispatch({
+                    type: 'combat/end',
+                    campaignId: table.campaignId,
+                    combatId: combatIdOf(table),
+                    end: 'over'
+                })
+                .state()
+        }
+    },
     'combat-enemy-card-drawn': {
         description:
             'Resolution of the enemies combat in "Draw in the app": the app drew +1 for the Draugr chief, not resolved yet. With --click "Draugr chief attacks", the form with the drawn card.',
