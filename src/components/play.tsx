@@ -8,7 +8,7 @@ import EnemiesOnMapPanel from './enemies-on-map-panel'
 import EnemyKindsPanel from './enemy-kinds-panel'
 import CampaignNotes from './campaign-notes'
 import CharacterBoard from './character-board'
-import { isTyping } from './keyboard'
+import { isRadio, isTyping } from './keyboard'
 import UndoButton from './undo-button'
 import EndAdventure from './end-adventure'
 import { canLevelUp } from '../domain/progress'
@@ -162,6 +162,8 @@ const CharacterSwitcher = ({ campaign }: { campaign: Campaign }) => {
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
             if (event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return
+            // The arrow keys of a radio group move its choice.
+            if (event.key.startsWith('Arrow') && isRadio(event.target)) return
             const count = campaign.characters.length
             if (count === 0) return
             let target: number | null = null
