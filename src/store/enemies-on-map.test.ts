@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_CHARACTERS } from '../k'
 import { characterFromTemplate, createCampaign, customCharacter } from '../domain/campaign'
 import type { AppData, AttackCardKind, Campaign, Enemy, EnemyKind } from '../types'
+import { cardsLeft } from '../domain/attack-deck'
 import { reducer } from './reducer'
 import { decodeShare, encodeShare, parseShared } from './share'
 import { exportFile, loadAppData, parseImport, saveAppData, STORAGE_KEY } from './storage'
@@ -323,3 +324,43 @@ describe('enemies still on the map in the reducer', () => {
 })
 
 const kindsAfter = (state: AppData) => campaignOf(state).enemyKinds.map((kind) => kind.name)
+
+describe('a card drawn for an enemy that survives', () => {
+    it('stays revealed after "Combat over": 11 cards left, and the enemy on the map has none', () => {
+        const campaign = withMap([])
+        const id = campaign.id
+        const [hero] = campaign.characters
+        if (!hero) throw new Error('No hero')
+        let state: AppData = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+        state = reducer(state, {
+            type: 'combat/start',
+            campaignId: id,
+            combatId: 'c1',
+            characterId: hero.id,
+            enemies: [{ kindId: draugr.id, count: 1 }]
+        })
+        const [enemy] = campaignOf(state).combats[0]?.enemies ?? []
+        if (!enemy) throw new Error('No enemy')
+        state = reducer(state, { type: 'combat/stop', campaignId: id, characterId: hero.id })
+        state = reducer(state, { type: 'combat/resolve', campaignId: id, combatId: 'c1' })
+        state = reducer(state, { type: 'attack-deck/mode', campaignId: id, mode: 'draw' })
+        state = reducer(state, {
+            type: 'enemy/draw-card',
+            campaignId: id,
+            combatId: 'c1',
+            enemyId: enemy.id,
+            card: 'plus2'
+        })
+        const over = reducer(state, {
+            type: 'combat/end',
+            campaignId: id,
+            combatId: 'c1',
+            end: 'over'
+        })
+        const deck = campaignOf(over).attackDeck
+        // 12 cards, 1 drawn: the card left the deck at the draw and stays out until a shuffle.
+        expect(Object.values(cardsLeft(deck)).reduce((sum, count) => sum + count, 0)).toBe(11)
+        expect(deck.revealed).toEqual(['plus2'])
+        expect(campaignOf(over).enemiesOnMap).toEqual([standing(enemy.id, 0)])
+    })
+})
