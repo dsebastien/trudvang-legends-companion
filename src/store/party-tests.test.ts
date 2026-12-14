@@ -4,6 +4,8 @@ import { charMap } from '../k'
 import { characterFromTemplate, createCampaign, newId } from '../domain/campaign'
 import type { AppData, CampaignCharacter, HeroTest, OutcomePair } from '../types'
 import { reducer, type Action } from './reducer'
+import { decodeShare, encodeShare, parseShared } from './share'
+import { exportFile, loadAppData, parseAppData, parseImport, saveAppData } from './storage'
 
 const { Dark, Earth, Fire, Water, Wind } = RuneType
 
@@ -204,5 +206,135 @@ describe('party tests', () => {
         const ended = act(next, { type: 'campaign/end-adventure', campaignId })
         expect(of(ended).partyTests).toEqual([])
         expect(of(undo(ended)).partyTests).toEqual(of(next).partyTests)
+    })
+})
+
+describe('saving party tests', () => {
+    /** Lydana and Volgr in a party test, Lydana has drawn. */
+    const played = () => {
+        const { state, campaignId, lydana, volgr, maelling, start, act, of } = setup()
+        let next = start(state, [lydana.id, volgr.id], 'all', strength2, 'region-1')
+        next = act(next, {
+            type: 'test/draw',
+            campaignId,
+            characterId: lydana.id,
+            test: strength2,
+            runes: lydanaDraw
+        })
+        return { data: next, campaign: of(next), lydana, volgr, maelling }
+    }
+
+    /** The campaign as JSON, changed by `edit`, read back. */
+    const reload = (campaign: object, edit: (json: { partyTests?: unknown }) => void) => {
+        const json = JSON.parse(JSON.stringify(campaign)) as { partyTests?: unknown }
+        edit(json)
+        const [loaded] = parseAppData({ campaigns: [json] }).campaigns
+        if (!loaded) throw new Error('No campaign')
+        return loaded
+    }
+
+    it('keeps a party test through a save and a load, with its undo steps', () => {
+        localStorage.clear()
+        const { data } = played()
+        saveAppData(data)
+        expect(loadAppData()).toEqual(data)
+        localStorage.clear()
+    })
+
+    it('keeps a party test through an export file and a share link', async () => {
+        const { campaign } = played()
+        const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
+        expect(imported?.partyTests).toEqual(campaign.partyTests)
+        const shared = parseShared(await decodeShare(await encodeShare(campaign)), [])
+        expect(shared.partyTests).toEqual(campaign.partyTests)
+    })
+
+    it('reads a save, a file or a link from before party tests with no party test', () => {
+        const { campaign } = played()
+        const loaded = reload(campaign, (json) => {
+            delete json.partyTests
+        })
+        expect(loaded.partyTests).toEqual([])
+        // The test of a hero loads as before.
+        expect(loaded.characters[0]?.test).toEqual(strength2)
+        expect(loaded.characters[0]?.bag.drawn).toEqual(lydanaDraw)
+    })
+
+    it('drops a party test that is not valid, and a hero that cannot be in it', () => {
+        const { campaign, lydana, volgr, maelling } = played()
+        const test = { id: 'region-2', number: 2, test: strength2, outcome: 'any' }
+        const loaded = reload(campaign, (json) => {
+            json.partyTests = [
+                ...(json.partyTests as unknown[]),
+                // Unknown hero and Volgr, already in test 1: only Maelling stays.
+                { ...test, heroes: ['nobody', volgr.id, maelling.id] },
+                { ...test, id: 'bad-type', heroes: [maelling.id], test: { type: 'Luck' } },
+                { ...test, id: 'bad-pair', heroes: [maelling.id], outcome: 'mandatory' },
+                { ...test, id: 'no-hero', heroes: [lydana.id] },
+                'not a test'
+            ]
+        })
+        expect(loaded.partyTests.map((item) => [item.id, item.heroes])).toEqual([
+            ['region-1', [lydana.id, volgr.id]],
+            ['region-2', [maelling.id]]
+        ])
+    })
+
+    it('drops a single hero test with 2 heroes, and numbers a test with no number', () => {
+        const { campaign, maelling } = played()
+        const loaded = reload(campaign, (json) => {
+            const [first] = json.partyTests as Record<string, unknown>[]
+            json.partyTests = [
+                { ...first, number: 'one' },
+                {
+                    id: 'single',
+                    number: 3,
+                    heroes: [maelling.id, 'x'],
+                    test: strength2,
+                    outcome: 'single'
+                }
+            ]
+        })
+        expect(loaded.partyTests.map((item) => [item.number, item.heroes.length])).toEqual([
+            [1, 2],
+            [3, 1]
+        ])
+        const two = reload(campaign, (json) => {
+            json.partyTests = [
+                {
+                    id: 'single',
+                    number: 1,
+                    heroes: [maelling.id, campaign.characters[0]?.id],
+                    test: strength2,
+                    outcome: 'single'
+                }
+            ]
+        })
+        expect(two.partyTests).toEqual([])
+    })
+
+    it('keeps a hero in a combat out of a party test', () => {
+        const { data, campaign, maelling } = played()
+        const inCombat = reducer(data, {
+            type: 'combat/start',
+            campaignId: campaign.id,
+            combatId: newId(),
+            characterId: maelling.id
+        })
+        const [fighting] = inCombat.campaigns
+        if (!fighting) throw new Error('No campaign')
+        const loaded = reload(fighting, (json) => {
+            json.partyTests = [
+                {
+                    id: 'region-2',
+                    number: 2,
+                    heroes: [maelling.id],
+                    test: strength2,
+                    outcome: 'each'
+                }
+            ]
+        })
+        expect(loaded.partyTests).toEqual([])
+        expect(loaded.combats).toHaveLength(1)
     })
 })

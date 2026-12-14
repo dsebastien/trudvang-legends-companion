@@ -28,6 +28,7 @@ import type {
     MissZone,
     PlacedRune,
     SlotRef,
+    PartyTest,
     Progress,
     Quest,
     AttackCardKind,
@@ -57,6 +58,7 @@ import { CLASSES } from '../data/feats'
 import { classOf, emptyProgress, FEAT_SLOTS } from '../domain/progress'
 import { isPlanningOver, MISS_TRACK_SIZE, nextCombatNumber, planningOf } from '../domain/combat'
 import { isValidTest } from '../domain/hero-test'
+import { canHoldHeroes, isOutcomePair, nextPartyTestNumber } from '../domain/party-test'
 import { fullAttackDeck, isAttackCardKind, isValidReveal } from '../domain/attack-deck'
 import {
     enemiesOf,
@@ -189,6 +191,8 @@ type FieldName =
     | 'defeated'
     | 'attacks'
     | 'pending'
+    | 'partyTests'
+    | 'outcome'
 
 /** An object read from JSON, with the fields this file knows about, each of unknown type. */
 type Json = Partial<Record<FieldName, unknown>>
@@ -875,6 +879,58 @@ const parseCombats = (
     return combats
 }
 
+/**
+ * Reads the party tests of a campaign or of an undo step. A save from before party tests has
+ * none. A hero who is not in the campaign, who is in a combat (`busy`) or in an earlier party test
+ * stays out; a party test that is not valid, or that no longer fits its outcome pair, goes.
+ */
+const parsePartyTests = (
+    value: unknown,
+    ids: Set<string>,
+    busy: Set<string> = new Set()
+): PartyTest[] => {
+    if (!Array.isArray(value)) return []
+    const taken = new Set(busy)
+    const testIds = new Set<string>()
+    const tests = value.flatMap((item): PartyTest[] => {
+        if (
+            !isRecord(item) ||
+            !isValidTest(item.test) ||
+            !isOutcomePair(item.outcome) ||
+            !Array.isArray(item.heroes)
+        )
+            return []
+        const heroes = item.heroes.filter(
+            (id): id is string => typeof id === 'string' && ids.has(id) && !taken.has(id)
+        )
+        if (!canHoldHeroes(item.outcome, heroes.length)) return []
+        for (const id of heroes) taken.add(id)
+        let id = text(item.id) || newId()
+        if (testIds.has(id)) id = newId()
+        testIds.add(id)
+        return [
+            {
+                id,
+                number: count(item.number),
+                heroes,
+                test: { type: item.test.type, difficulty: item.test.difficulty },
+                outcome: item.outcome
+            }
+        ]
+    })
+    // A test with no number, or with the number of an earlier test, gets the lowest free number.
+    const kept = tests.filter(
+        (test, index) =>
+            test.number > 0 && !tests.slice(0, index).some((other) => other.number === test.number)
+    )
+    const numbered: PartyTest[] = []
+    for (const test of tests) {
+        if (!kept.includes(test)) test.number = nextPartyTestNumber([...kept, ...numbered])
+        numbered.push(test)
+    }
+    return tests
+}
+
 const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[] => {
     if (!Array.isArray(value)) return []
     const ids = new Set(characters.map((character) => character.id))
@@ -960,6 +1016,10 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                     // A step that changed the enemies on the map keeps them before the action.
                     ...(Array.isArray(item.enemiesOnMap)
                         ? { enemiesOnMap: parseEnemiesOnMap(item.enemiesOnMap, null) }
+                        : {}),
+                    // A step that changed the party tests keeps them before the action.
+                    ...(Array.isArray(item.partyTests)
+                        ? { partyTests: parsePartyTests(item.partyTests, ids) }
                         : {}),
                     ...combats
                 }
@@ -1153,7 +1213,12 @@ export const parseCampaign = (value: unknown): Campaign => {
         enemyKinds,
         // A save from before the map has no enemy on it.
         enemiesOnMap: parseEnemiesOnMap(value.enemiesOnMap, scale, combats),
-        partyTests: []
+        // A save from before party tests has none. A hero is never in a test and a combat.
+        partyTests: parsePartyTests(
+            value.partyTests,
+            ids,
+            new Set(combats.flatMap((combat) => combat.heroes.map((hero) => hero.characterId)))
+        )
     }
     return {
         ...campaign,
