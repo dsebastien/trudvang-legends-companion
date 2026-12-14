@@ -1,6 +1,6 @@
 # Trudvang Legends Companion
 
-The companion follows the rules of the Trudvang Legends board game. These terms come from the official rulebook and FAQ, and the app uses them with the same meaning.
+The companion follows the rules of the Trudvang Legends board game. These terms come from the official rulebook, the FAQ and the rules pages of the expansions, and the app uses them with the same meaning.
 
 ## Runes
 
@@ -223,7 +223,7 @@ What a +3 or a Miss does to the enemy attack deck: every discarded card, and the
 ## Expansions
 
 **Expansion**:
-A box that adds heroes, classes and a campaign to the core box. Westmark, Wildland and Darkwoods each hold a campaign of 5 adventures that stands alone.
+A box that adds some of these to the core box: heroes, classes, a campaign. Westmark, Wildland and Darkwoods each hold a campaign of 5 adventures that stands alone.
 
 **Expansion class**:
 A class that an expansion adds: the Warlock, the Sentinel, the Warlord or the Demon Hunter. It plays in any campaign, and outside its own box it counts as a core class for conditions: a Vitner Weaver, a Ranger, a Warrior or a Dimwalker.
@@ -233,7 +233,7 @@ A token of the Warlock. A cast puts Hexes from a pool of 12 on the 2 columns of 
 _Avoid_: Curse, spell token
 
 **Guard**:
-One of the 2 followers of the Warlord, with its own health from 0 to 5 and a refreshed or exhausted side. A guard at 0 health has fallen.
+One of the 2 followers of the Warlord, that starts with 5 health and has a refreshed or exhausted side. A guard at 0 health has fallen.
 _Avoid_: Minion, companion
 
 **Hum token**:
