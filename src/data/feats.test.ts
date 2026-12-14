@@ -147,7 +147,7 @@ describe('feat catalog data', () => {
             ['Defensive Stance', 'Defensive Stance II', 'Legendary Defensive Stance']
         ])
         const [quiver, shot, barrier, stance] = ivor
-        const discard = 'Discard the top card of your feat deck: if it is a Block, gain'
+        const discard = 'Top card of the feat deck to the discard pile: if a Block, gain'
         expect(quiver).toEqual({
             I: {
                 name: 'Quiver Deflect',
@@ -181,7 +181,7 @@ describe('feat catalog data', () => {
             }
         })
         const tokens =
-            'Your positive defense tokens count as positive attack tokens for this Attack'
+            'In this Attack, each positive defense token also works as a positive attack token'
         expect(shot).toEqual({
             I: {
                 name: 'Defensive Shot',

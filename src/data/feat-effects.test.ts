@@ -86,11 +86,11 @@ const SAMPLE: Record<string, string[]> = {
     // Ivor (batch 15 on #89): the effects that wait for a later Block or read the feat deck.
     'Quiver Deflect II': [
         'Next Block +1 block',
-        'Discard the top card of your feat deck: if it is a Block, gain 1 positive defense token and 1 Chronicle point'
+        'Top card of the feat deck to the discard pile: if a Block, gain 1 positive defense token and 1 Chronicle point'
     ],
     'Legendary Defensive Shot': [
         '6 damage',
-        'Your positive defense tokens count as positive attack tokens for this Attack'
+        'In this Attack, each positive defense token also works as a positive attack token'
     ],
     'Legendary Barrier': ['Gain 2 Chronicle points', 'Next Block +3 block'],
     'Defensive Stance': ['Block 2', '1 Chronicle point: if all damage is blocked, gain 2 health'],

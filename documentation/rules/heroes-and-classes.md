@@ -17,7 +17,7 @@ The owner's hero cards of the core heroes, photographed on 2026-12-13, give thes
 
 The front of each of these cards shows the same exhaust effect: return the last runes drawn to the bag.
 
-The owner's hero cards of the expansion heroes give these values, as they come in. The class icon of each card confirms the class of the roster, and the starting runes match the default bag of the app.
+The owner's hero cards of the expansion heroes give these values, as they come in. The class icon of each card confirms the class of the roster. For a Lost Stories hero, the starting runes are checked against the default bag of the app (Ivor's match it); the heroes of the other expansion boxes have no default bag and start empty.
 
 | Hero | Box          | Class  | Health | Water | Wind | Earth | Fire | Dark | Card photographed |
 | ---- | ------------ | ------ | ------ | ----- | ---- | ----- | ---- | ---- | ----------------- |
@@ -112,7 +112,7 @@ The box and the class of each expansion hero. The rules pages give the class of 
 - The roster spells "Hjalmar", as every source does. A save, an export file or a share link from before the rename (#103), with "Hjalamr" as the roster hero or as the hero name, loads as "Hjalmar". A name the players typed stays as it is, unless it is exactly "Hjalamr".
 - Morkka never takes a class and uses no class place (KS Muspelheim, 2019 design intent).
 - Thorn Beast has no hero (KS Thorn Beast).
-- The roster of the app holds every hero of this table, with the box and the class above (#103). The New campaign picker and "Add characters" group the heroes by box. The classes of Sigge, Luriele, Ulf and Johrus come from the official rules pages; the classes of the other expansion heroes come from the 2019 fan list. Morkka has no class in the app, and the players cannot choose one for him.
+- The roster of the app holds every hero of this table, with the box and the class above (#103). The New campaign picker and "Add characters" group the heroes by box. The classes of Sigge, Luriele, Ulf and Johrus come from the official rules pages; Ivor's class comes from his hero card, and the classes of the other expansion heroes come from the 2019 fan list. Morkka has no class in the app, and the players cannot choose one for him.
 - A hero of a core class gets what any hero of the class gets: the starting item, the class feats and the Ultimate feats. A hero of an expansion class gets the class only, for now (see [Expansion classes](#expansion-classes)).
 - A Lost Stories hero saved before the roster had classes, with no class chosen by the players, now takes the class of the roster when it loads: its class feats show the catalog cards of the class. Its Items deck stays as it was saved, so the starting item of the class is not added by itself: the items panel offers "Add <item>" for it.
 
@@ -209,8 +209,8 @@ The lines of every card live in the catalog, `src/data/feats.ts`, written from t
 - Healing Flood II, a Skill: "Any 1 hero gains 3 health".
 - Ultimate Uppercut: "1 Chronicle point per Fire rune" and "Or 2 Chronicle points, or 3 Fire runes: exhaust, defeat 1 non-Boss enemy".
 - Barrier: "Gain 1 Chronicle point" and "Next Block +1 block" (a block bonus that waits for a later Block card of the hero).
-- Quiver Deflect: "Discard the top card of your feat deck: if it is a Block, gain 1 positive defense token" (the card reads the feat deck).
-- Defensive Shot: "3 damage" and "Your positive defense tokens count as positive attack tokens for this Attack".
+- Quiver Deflect: "Top card of the feat deck to the discard pile: if a Block, gain 1 positive defense token" (the card reads the feat deck).
+- Defensive Shot: "3 damage" and "In this Attack, each positive defense token also works as a positive attack token".
 - Defensive Stance: "Block 2" and "1 Chronicle point: if all damage is blocked, gain 2 health" (a cost and a condition).
 
 A status token printed half blue and half red on a card is a token of either side (Legendary Crippling Shot, Legendary Focus). Crippling Shot Level I discards a positive status token (blue on the card, R p.7), where Level II discards a negative one (red). Hand of Death keeps its fixed damage at every level: the defeat is the conditional part. Shield Bash has no fixed damage: it deals the amount blocked. The players apply the effects at the table: the app shows them and does not compute them.
