@@ -18,7 +18,7 @@ import { newPlanning } from './combat'
 import { featCardView, type FeatCardView } from './feat-deck'
 import { emptyProgress } from './progress'
 
-const { Dora, Maelling, Snorri, Volgr } = CharacterName
+const { Dora, Maelling, Snorri, Tolgjar, Volgr } = CharacterName
 
 const statuses = (attack: number): StatusTotals => ({
     health: 0,
@@ -227,6 +227,30 @@ describe('attackPrefills', () => {
                     adjust: false,
                     hits: 1,
                     total: damage
+                }
+            ])
+        }
+    })
+
+    it('fills the damage of Hysterical Attack with no cost: its paid option is not offered', () => {
+        const levels: [FeatLevel, string, number][] = [
+            ['I', 'Hysterical Attack', 3],
+            ['II', 'Hysterical Attack II', 4],
+            ['Legendary', 'Legendary Hysterical Attack', 6]
+        ]
+        for (const [level, name, damage] of levels) {
+            const hand = handOf(leveled('hero-1', level), Tolgjar, [['hero-1']])
+            expect(attackPrefills(withActive(hand, ['hero-1']), hand, statuses(-1)).cards).toEqual([
+                {
+                    id: 'hero-1',
+                    name,
+                    damageText: `${damage} damage`,
+                    cost: null,
+                    repeatCost: null,
+                    damage,
+                    adjust: false,
+                    hits: 1,
+                    total: damage - 1
                 }
             ])
         }
