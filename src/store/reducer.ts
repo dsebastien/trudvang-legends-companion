@@ -29,16 +29,10 @@ import {
     trimUndo
 } from '../domain/campaign'
 import { freeDraw, returnAll, returnRune } from '../domain/bag'
+import { isUntouchedAttackDeck, revealAttackCard, shuffleAttackDeck } from '../domain/attack-deck'
 import {
-    canReveal,
-    isUntouchedAttackDeck,
-    revealAttackCard,
-    shuffleAttackDeck
-} from '../domain/attack-deck'
-import {
-    attacksLeft,
     canAttack,
-    canDefend,
+    enemyAttackBlock,
     healthLoss,
     isValidDefense,
     recordEnemyAttack
@@ -610,15 +604,15 @@ const withEnemyAttack = (
     campaign: Campaign,
     action: Extract<Action, { type: 'enemy/attack-hero' }>
 ): Campaign => {
+    if (enemyAttackBlock(campaign, action) !== null) return campaign
     const combat = campaign.combats.find((item) => item.id === action.combatId)
-    if (!combat?.resolution) return campaign
-    const view = enemyViews(enemiesOf(combat), campaign.enemyKinds).find(
-        (item) => item.enemy.id === action.enemyId
-    )
-    if (!view || attacksLeft(view.enemy, view.kind) === 0) return campaign
+    const view =
+        combat &&
+        enemyViews(enemiesOf(combat), campaign.enemyKinds).find(
+            (item) => item.enemy.id === action.enemyId
+        )
     const defender = campaign.characters.find((item) => item.id === action.characterId)
-    if (!defender || !canDefend(combat, defender)) return campaign
-    if (!canReveal(campaign.attackDeck, action.card)) return campaign
+    if (!combat || !view || !defender) return campaign
     const hero = loseHealth(defender, healthLoss(view.kind, action.card, action.defense))
     const changed: Combat = {
         ...combat,
