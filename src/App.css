@@ -3572,6 +3572,29 @@ kbd {
     min-width: 0;
 }
 
+/* The enemies still on the map in the combat picker: a check box for each (R p.27). */
+.combat-start-map {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 18px;
+    margin-top: 8px;
+}
+
+.combat-start-map .check-field {
+    margin-top: 0;
+}
+
+.combat-start-label {
+    flex-basis: 100%;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+}
+
+.enemy-map-confirm {
+    flex-basis: 100%;
+}
+
 .enemy-count {
     width: 4.5rem;
     min-height: 40px;

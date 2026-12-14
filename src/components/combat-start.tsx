@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MAX_ENEMIES_IN_COMBAT, type EnemyPick } from '../domain/enemies'
+import { MAX_ENEMIES_IN_COMBAT, type EnemyPick, type EnemyView } from '../domain/enemies'
 import type { CampaignCharacter, EnemyKind, FeatMode } from '../types'
 import { EnemyTags } from './enemy-kinds-panel'
 
@@ -10,14 +10,17 @@ type Props = {
     activeId: string
     /** The enemy kinds of the campaign, to pick the enemies of the region. */
     enemyKinds: EnemyKind[]
+    /** The enemies still on the map, with their damage, to pick for this combat (R p.27). */
+    onMap?: EnemyView[] | undefined
     /**
      * Starts a combat for the heroes picked, in party order, with the feat mode of each, against
-     * the enemies picked.
+     * the enemies picked: the ids of the enemies taken from the map, and the new ones.
      */
     onStart: (
         characterIds: string[],
         featModes: Record<string, FeatMode>,
-        enemies: EnemyPick[]
+        enemies: EnemyPick[],
+        fromMap: string[]
     ) => void
     onCancel: () => void
 }
@@ -32,7 +35,7 @@ const FEAT_MODE_LABELS: Record<FeatMode, string> = {
  * cards: the players draw their physical cards and pick them, or the app draws them. The heroes
  * of another region fight in their own combat: start it from one of them.
  */
-const CombatStart = ({ heroes, activeId, enemyKinds, onStart, onCancel }: Props) => {
+const CombatStart = ({ heroes, activeId, enemyKinds, onMap = [], onStart, onCancel }: Props) => {
     const [picked, setPicked] = useState<string[]>([activeId])
     // The last mode of each hero comes first.
     const [modes, setModes] = useState<Record<string, FeatMode>>(() =>
@@ -45,7 +48,9 @@ const CombatStart = ({ heroes, activeId, enemyKinds, onStart, onCancel }: Props)
         const count = /^\d+$/.test(typed) ? Number(typed) : 0
         return count > 0 ? [{ kindId: kind.id, count }] : []
     })
-    const enemyCount = picks.reduce((sum, pick) => sum + pick.count, 0)
+    // The enemies still on the map that fight in this combat, by id.
+    const [fromMap, setFromMap] = useState<string[]>([])
+    const enemyCount = picks.reduce((sum, pick) => sum + pick.count, fromMap.length)
     const tooMany = enemyCount > MAX_ENEMIES_IN_COMBAT
     const toggle = (id: string, on: boolean) => {
         setPicked((current) => (on ? [...current, id] : current.filter((item) => item !== id)))
@@ -104,6 +109,38 @@ const CombatStart = ({ heroes, activeId, enemyKinds, onStart, onCancel }: Props)
                     Which enemies are in the region? Every hero of the combat fights every one of
                     them.
                 </p>
+                {onMap.length > 0 && (
+                    <div
+                        className='combat-start-map'
+                        role='group'
+                        aria-label='Enemies still on the map'
+                    >
+                        <span className='combat-start-label'>
+                            Still on the map, with their damage:
+                        </span>
+                        {onMap.map((view) => (
+                            <label key={view.enemy.id} className='check-field combat-start-kind'>
+                                <input
+                                    type='checkbox'
+                                    checked={fromMap.includes(view.enemy.id)}
+                                    onChange={(event) => {
+                                        const { checked } = event.target
+                                        setFromMap((current) =>
+                                            checked
+                                                ? [...current, view.enemy.id]
+                                                : current.filter((id) => id !== view.enemy.id)
+                                        )
+                                    }}
+                                />
+                                <span className='enemy-name'>{view.label}</span>
+                                <span className='enemy-stats'>
+                                    Health {view.healthLeft}/{view.maxHealth}
+                                </span>
+                                <EnemyTags kind={view.kind} />
+                            </label>
+                        ))}
+                    </div>
+                )}
                 {enemyKinds.length === 0 ? (
                     <p className='edit-hint'>
                         No enemy kind yet: add them in Enemy kinds to pick them here. With none,
@@ -152,7 +189,8 @@ const CombatStart = ({ heroes, activeId, enemyKinds, onStart, onCancel }: Props)
                                 .filter((hero) => picked.includes(hero.id))
                                 .map((hero) => hero.id),
                             modes,
-                            picks
+                            picks,
+                            fromMap
                         )
                     }}
                 >
