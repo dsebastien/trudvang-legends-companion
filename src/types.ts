@@ -354,6 +354,11 @@ export type Enemy = {
      * a combat saved before enemy attacks).
      */
     attacks?: number
+    /**
+     * The enemy attack card drawn in the app for the next attack of this enemy, not resolved yet:
+     * it left the deck at the draw and stays until the attack is resolved. Absent: no card drawn.
+     */
+    pending?: AttackCardKind
 }
 
 /** The 9 kinds of card of the enemy attack deck (R p.17). */
