@@ -55,6 +55,25 @@ describe('status tokens', () => {
         expect(slots()).toEqual(['Empty', 'Empty', 'Empty'])
     })
 
+    it('says in words when each permanent status triggers, with no hover title needed', async () => {
+        await start('Maelling')
+        expect(
+            within(panel()).getByText('Always on the dashboard, at Start resolution:')
+        ).toBeInTheDocument()
+        const permanent = within(panel()).getByRole('list', { name: 'Permanent statuses' })
+        // The trigger of each one is visible text, from the Miss track (R p.20).
+        expect(
+            within(permanent)
+                .getAllByRole('listitem')
+                .map((item) => item.textContent)
+        ).toEqual([
+            'Gain 1 Chronicle point at 3 runes or fewer on the Miss track',
+            'Lose 2 health at 5 runes on the Miss track'
+        ])
+        // A style of their own: not the pill of a status token.
+        expect(permanent.querySelector('.status-token')).toBeNull()
+    })
+
     it('pushes the tokens right, discards the one out of the third slot, and removes one', async () => {
         const user = await start('Maelling')
         await addStatus(user, 'Lose 1 defense')

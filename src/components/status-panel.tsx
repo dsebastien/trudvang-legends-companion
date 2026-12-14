@@ -14,9 +14,15 @@ const SIDE_TEXT: Record<StatusSide, string> = {
     negative: 'Negative, at 5 runes'
 }
 
+/** When the permanent status of each side triggers: the Miss track at Start resolution (R p.20). */
+const PERMANENT_TRIGGER: Record<StatusSide, string> = {
+    positive: 'at 3 runes or fewer on the Miss track',
+    negative: 'at 5 runes on the Miss track'
+}
+
 /**
- * The status track of the hero dashboard (R p.20): the 2 permanent statuses and the 3 slots of
- * status tokens. "Add status" puts a token in the leftmost slot; each token has a remove button.
+ * The status track of the hero dashboard (R p.20): the 2 permanent statuses, with the Miss track
+ * count that triggers each one, and the 3 slots of status tokens. "Add status" puts a token in the leftmost slot; each token has a remove button.
  */
 const StatusPanel = ({ campaignId, character }: Props) => {
     const [, dispatch] = useContext(AppContext)
@@ -78,16 +84,22 @@ const StatusPanel = ({ campaignId, character }: Props) => {
 
     return (
         <section className='hero-statuses' aria-label='Statuses'>
-            <div className='status-row'>
-                <span className='section-kicker'>Statuses</span>
-                <ul className='status-permanent' aria-label='Permanent statuses'>
+            <span className='section-kicker'>Statuses</span>
+            <div className='status-permanent'>
+                <p className='status-permanent-label'>
+                    Always on the dashboard, at Start resolution:
+                </p>
+                <ul className='status-permanent-list' aria-label='Permanent statuses'>
                     {(['positive', 'negative'] as const).map((side) => (
                         <li
                             key={side}
-                            className={`status-token is-${side} is-permanent`}
+                            className={`status-permanent-item is-${side}`}
                             title='Permanent status of the hero dashboard'
                         >
-                            {statusText(PERMANENT_STATUSES[side])}
+                            <span className='status-permanent-effect'>
+                                {statusText(PERMANENT_STATUSES[side])}
+                            </span>{' '}
+                            <span className='status-permanent-when'>{PERMANENT_TRIGGER[side]}</span>
                         </li>
                     ))}
                 </ul>
