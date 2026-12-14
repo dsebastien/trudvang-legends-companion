@@ -2,6 +2,21 @@
 
 Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0 is the last release of [Trudvang Legends Rune Draw](https://github.com/paoloiulita/trudvang-legends-rune-draw) by Paolo Iulita, which this project forks.
 
+## [3.1.0] - 2026-12-14
+
+### Features
+
+- Expansion heroes: the roster holds the 37 heroes of the core box, Lost Stories, Westmark, Wildland, Darkwoods and Muspelheim, each with its box and class. The hero picker of New campaign and Add characters groups them by box; each box opens and closes, and the core box and every box with a picked hero start open. The heroes of Westmark, Wildland, Darkwoods and Muspelheim start with an empty bag and no max health, which the players set from the hero card. Morkka has no class. A Lost Stories hero of a core class gets the starting item of the class; a saved Lost Stories hero takes the class of the roster, and the Items deck offers its starting item. "Hjalamr" is now "Hjalmar", and old saves, files and share links follow.
+- Demon Hunter class (Darkwoods), next to the Warlock, Warlord and Sentinel.
+- Official icons of the Warlock, Sentinel, Warlord and Demon Hunter, wherever a class icon shows.
+- Hum tokens: Vorkal's hero board has a Hum tokens row from 0 to 6, usable at any time. A row of taps is one undo step, "End adventure" sets it to 0, and old saves, files and share links load with 0.
+- Warlord guards: a hero of the Warlord class has a Guards panel with 2 guards, each with health from 0 to 5 and a refreshed or exhausted side. A guard at 0 has fallen and stays exhausted until the players refresh it. When a guard has fallen, the panel shows the travel cost in Chronicle points (nothing is charged). "End adventure" sets every guard back to 5 and refreshed. Each change is one undo step, and old saves, files and share links load with 2 guards at 5.
+- Discard a feat card: each card in the combat hand of every hero has "Discard", in planning and in resolution. In "Draw in the app" mode the card goes to the discard pile; in "Pick my cards" mode it leaves the hand and cannot be picked again in that combat. Its runes stay out of the bag until the combat ends. "Discard" waits until every rune of the draw is placed, and says so. Each discard is one undo step.
+
+### Documentation
+
+- The rules of Westmark, Wildland and Darkwoods, summarized from their official rules pages, with what the app models and what it leaves to the players.
+
 ## [3.0.0] - 2026-12-14
 
 ### Features
