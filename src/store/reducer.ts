@@ -49,6 +49,7 @@ import {
     heroesInGame,
     hitEnemy,
     isEnemyKindInUse,
+    mapAfterHeroCount,
     mapAfterKindEdit,
     MAX_ENEMY_KINDS,
     survivorsOf,
@@ -987,7 +988,12 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     campaign.enemyKinds,
                     heroesInGame({ characters })
                 )
-                return { ...campaign, characters, activeCharacterId, undo, combats }
+                const enemiesOnMap = mapAfterHeroCount(
+                    campaign.enemiesOnMap,
+                    campaign.enemyKinds,
+                    heroesInGame({ characters })
+                )
+                return { ...campaign, characters, activeCharacterId, undo, combats, enemiesOnMap }
             })
         case 'character/move':
             return updateCampaign(state, action.campaignId, (campaign) => {
@@ -1829,10 +1835,14 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const attackDeck = before
                     ? { ...before, mode: campaign.attackDeck.mode }
                     : campaign.attackDeck
-                // A step that changed the enemies on the map restores them.
-                const enemiesOnMap =
-                    entries.find((item) => item.enemiesOnMap !== undefined)?.enemiesOnMap ??
-                    campaign.enemiesOnMap
+                // A step that changed the enemies on the map restores them, settled with the heroes
+                // now, as the combats.
+                const mapBefore = entries.find(
+                    (item) => item.enemiesOnMap !== undefined
+                )?.enemiesOnMap
+                const enemiesOnMap = mapBefore
+                    ? mapAfterHeroCount(mapBefore, enemyKinds, heroesInGame({ characters }))
+                    : campaign.enemiesOnMap
                 return {
                     ...campaign,
                     characters: synced,

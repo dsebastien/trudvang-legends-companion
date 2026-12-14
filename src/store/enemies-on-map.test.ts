@@ -404,3 +404,30 @@ describe('a card drawn for an enemy that survives', () => {
         expect(campaignOf(over).enemiesOnMap).toEqual([standing(enemy.id, 0)])
     })
 })
+
+describe('a Boss still on the map', () => {
+    it('leaves the map when a hero leaves and its damage reaches its new health (R p.17)', () => {
+        const giant: EnemyKind = {
+            ...draugr,
+            id: 'giant',
+            name: 'Frost giant',
+            health: 10,
+            boss: true
+        }
+        // 2 heroes: health 20. 12 damage stands; with 1 hero (health 10), it is defeated.
+        const campaign = {
+            ...withMap([standing('g', 12, giant.id), standing('d', 1)]),
+            enemyKinds: [draugr, giant]
+        }
+        const [, ulf] = campaign.characters
+        if (!ulf) throw new Error('No second hero')
+        const state = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+        expect(importOne(campaign).enemiesOnMap.map((enemy) => enemy.id)).toEqual(['g', 'd'])
+        const left = reducer(state, {
+            type: 'character/remove',
+            campaignId: campaign.id,
+            characterId: ulf.id
+        })
+        expect(mapOf(left)).toEqual([standing('d', 1)])
+    })
+})

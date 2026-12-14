@@ -23,6 +23,7 @@ import {
     MAX_ENEMIES_IN_COMBAT,
     MAX_ENEMIES_ON_MAP,
     MAX_ENEMY_STAT,
+    mapAfterHeroCount,
     mapAfterKindEdit,
     survivorsOf,
     takeFromMap,
@@ -445,6 +446,14 @@ describe('enemies still on the map (R p.27)', () => {
             mapAfterKindEdit(onMap, { ...draugr, health: 4 }, 1).map((enemy) => enemy.id)
         ).toEqual(['b', 'c'])
         expect(mapAfterKindEdit(onMap, { ...draugr, health: 9 }, 1)).toBe(onMap)
+    })
+
+    it('drops off the map a Boss that one hero less defeats (R p.12, p.17)', () => {
+        const boss = { ...fresh('giant', 'g'), damage: 20 }
+        const onMap = [boss, { ...fresh('draugr', 'd'), damage: 4 }]
+        // Health 10 with 2 heroes is 20: 20 damage defeats it. With 3 heroes it is 30.
+        expect(mapAfterHeroCount(onMap, [draugr, giant], 2).map((enemy) => enemy.id)).toEqual(['d'])
+        expect(mapAfterHeroCount(onMap, [draugr, giant], 3)).toBe(onMap)
     })
 
     it('checks a Boss on the map against its health for the heroes in the game (R p.17)', () => {
