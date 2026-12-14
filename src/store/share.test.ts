@@ -86,9 +86,9 @@ describe('share link', () => {
         const payload = await encodeShare(campaign)
         expect(payload).toMatch(/^2\./)
         const imported = parseShared(await decodeShare(payload), [])
-        // Equal to the import of the format 1 link of the same campaign, apart from ids. (The
-        // import, of both formats, also turns the empty bag of a hero in a party test from
-        // mode "test" to no mode: this campaign is not equal to its share as it is.)
+        // Equal to the app state as it is (the empty bag of a hero in a party test included),
+        // apart from ids, the draw logs and the undo steps, and equal to the format 1 import.
+        expectEqualApartFromIds(imported, sharedPart(campaign))
         expectEqualApartFromIds(imported, await shareOld(campaign))
     })
 
