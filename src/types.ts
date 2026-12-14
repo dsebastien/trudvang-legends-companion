@@ -436,6 +436,7 @@ export type UndoKind =
     | 'enemy-damage'
     | 'enemy-defeat'
     | 'enemy-attack'
+    | 'enemy-card'
 
 /** The state of one character before an action, so the action can be undone. */
 export type UndoEntry = {

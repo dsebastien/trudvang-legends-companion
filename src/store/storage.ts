@@ -182,6 +182,7 @@ type FieldName =
     | 'damage'
     | 'defeated'
     | 'attacks'
+    | 'pending'
 
 /** An object read from JSON, with the fields this file knows about, each of unknown type. */
 type Json = Partial<Record<FieldName, unknown>>
@@ -242,7 +243,8 @@ const UNDO_KINDS: UndoKind[] = [
     'enemy-kind-remove',
     'enemy-damage',
     'enemy-defeat',
-    'enemy-attack'
+    'enemy-attack',
+    'enemy-card'
 ]
 
 const text = (value: unknown, fallback = ''): string =>
@@ -751,13 +753,17 @@ const parseEnemies = (value: unknown, kinds: Map<string, EnemyKind> | null): Ene
             if (damage < 0 || damage > MAX_ENEMY_DAMAGE) return []
             const id = uniqueId(item.id, ids)
             // A save from before enemy attacks has no count: no attack made yet.
-            const { attacks } = item
+            const { attacks, pending } = item
+            const defeated = item.defeated === true
+            // A card drawn for the next attack: a card of the deck, on an enemy still standing.
+            // A save from before drawn cards has none.
             const enemy: Enemy = {
                 id,
                 kindId: item.kindId,
                 damage,
-                defeated: item.defeated === true,
-                ...(isAttackCount(attacks) ? { attacks } : {})
+                defeated,
+                ...(isAttackCount(attacks) ? { attacks } : {}),
+                ...(!defeated && isAttackCardKind(pending) ? { pending } : {})
             }
             return [kind ? settleEnemy(enemy, kind) : enemy]
         })
