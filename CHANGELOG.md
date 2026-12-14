@@ -6,30 +6,26 @@ Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0
 
 ### Features
 
-- Hero cards of the Lost Stories heroes Ivor, Snorri, Ketil, Iona and Dora: each gets the max health of the card, a starting bag checked against the card, and the 4 hero feats at Level I, Level II and Legendary, with their rune slots and every effect in numbers and keywords. The class feats and Ultimate feats of their class still show.
-- Setup card: a hero with no starting runes or no max health (an expansion hero from Westmark, Wildland, Darkwoods or Muspelheim, or a custom hero) shows a setup card with a stepper per rune type and a max health stepper. Save sets the starting runes and the max health in one undo step, so "End adventure" keeps them.
+- Hero cards of the Lost Stories heroes Ivor, Snorri, Ketil, Iona and Dora: each gets the max health of the card, a starting bag checked against the card, and the 4 hero feats at Level I, Level II and Legendary, with their rune slots and every effect in numbers and keywords. The app shows these effects and does not apply them: "Attack" fills the base damage of the card. The class feats and Ultimate feats of their class still show.
+- Setup card: a hero with no starting runes or no max health (an expansion hero from Westmark, Wildland, Darkwoods or Muspelheim, a Lost Stories hero whose card the app does not have yet, such as Valvoja, or a custom hero) shows a setup card with a stepper per rune type and a max health stepper. Save sets the starting runes and the max health in one undo step, so "End adventure" keeps them.
 - Resolution has its own layout: after "Start resolution" the combat panel says "Resolution", hides the planning controls and the odds, folds the feat cards to their name and effects, and shows the Miss track effects, the enemies, the feat cards and the items in that order. Undo brings planning back.
-- One-hand controls: every button, stepper and chip of the combat, test and hero board panels is 44 px high at least. The enemy count, the attack total and the defense are steppers, the defending hero and the outcome pair of a party test are chips, and Defeat and Remove move into a More menu on the enemy row.
-- Compact hero switcher: each tab shows the class icon, the name, the health and one short state (Defeated, the Miss track in a combat, Test, or Exhausted), so 4 heroes fit on a phone. The hero rows of a party test and the names in the "In this combat" line open that hero.
+- One-hand controls: every button, stepper and chip of the combat, test and hero board panels is 44 px high at least. The enemy count, the attack total and the defense are steppers, the defending hero and the outcome pair of a party test are chips. Defeat moves into a More menu on the enemy row, next to a new Remove: the enemy leaves the combat without being defeated, and an enemy taken from the map goes back to the map with its damage. Each is one undo step.
+- Compact hero switcher: each tab shows the class icon, the name, the health and one short state (Defeated, the Miss track in a combat, Test, or Exhausted), so 4 heroes fit on a phone. The Chronicle points now show only on the hero card. The hero rows of a party test and the names in the "In this combat" line open that hero.
 - Undo sits at the right end of the sticky hero switcher.
 - Shorter play page: "Experience and feats" is folded to one summary line with "Level up" (the fold is a setting of the device), the Items deck opens its add form on "Add item", and in a combat the combat panel comes right under the hero card.
 - Attacker choice in the hero attack form, with the active hero by default; the form keeps the last attacker of each enemy.
-- The enemy attack form shows the odds of the next attack card of that enemy: Miss, the expected modifier on a hit, and its abilities.
+- The enemy attack form shows the odds of the next attack card of that enemy: Miss, the expected modifier on a hit, and the chance of each ability of the enemy.
 - New campaign says which steps are missing before "Start the campaign" turns on.
 - Permanent statuses look apart from the status tokens, with a visible label and their trigger.
 - Clearer words, no text under 11 px, and one wording for the next draw of 3 runes in the combat odds ("Next Draw 3").
 - The QR code of the Share page opens full screen.
-- Free draw: chips to pick the number of runes in one tap, and the sum of the drawn runes.
+- Free draw: chips to pick the number of runes in one tap, and a count of the drawn runes by type.
 - The attack prefill of Frenzy Strike shows the cost of each extra use.
 - Shorter share links (format 2): about 40% shorter, with a smaller QR code. Old links keep opening, and a link from a newer version of the app says so.
 
 ### Fixes
 
-- The keyboard shortcuts work again after a tap on a chip or a check box.
-
-### Development
-
-- Snapshot tool: `--targets` lists the controls under a tap target size, `--text` lists the text under a font size, `--click` opens a details element on its summary, the route goes in the file name, and new scenarios cover the hero setup card, 4 and 5 heroes, the share page and the attack prefills.
+- The keyboard shortcuts now work after a tap on a check box or a chip. Before, they did nothing while the check box had the focus.
 
 ## [3.1.0] - 2026-12-14
 
