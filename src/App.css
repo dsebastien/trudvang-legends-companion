@@ -3614,6 +3614,13 @@ kbd {
     margin-top: 0;
 }
 
+.enemy-strike-label {
+    color: var(--color-muted);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
 .enemy-strike-card {
     margin: 0;
     overflow-wrap: anywhere;

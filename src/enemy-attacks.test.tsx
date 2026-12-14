@@ -124,6 +124,7 @@ describe('enemy attacks', () => {
         expect(loadAppData().campaigns[0]?.attackDeck.revealed).toEqual(['plus1'])
         expect(enemies().getByText('Every enemy attack is resolved.')).toBeVisible()
         expect(enemy('Draugr').queryByRole('button', { name: 'Draugr attacks' })).toBeNull()
+        expect(enemy('Draugr').getByText('No attack left')).toBeVisible()
         expect(enemies().getByRole('heading', { name: /Enemies/ })).toHaveFocus()
 
         await user.click(screen.getByRole('button', { name: 'Undo enemy attack' }))
