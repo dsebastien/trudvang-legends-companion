@@ -2,6 +2,18 @@
 
 Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0 is the last release of [Trudvang Legends Rune Draw](https://github.com/paoloiulita/trudvang-legends-rune-draw) by Paolo Iulita, which this project forks.
 
+## [3.5.0] - 2026-12-15
+
+### Features
+
+- Hero cards of the Westmark heroes Didre, Lagertha, Njord, Omenspeaker and Luriele, and of the Wildland hero Einar: each gets the max health of the card, the starting bag of the card, and the 4 hero feats at Level I, Level II and Legendary, with their rune slots and each effect as a short line. The app shows these effects and does not apply them. With them, these heroes no longer ask for the setup card. The setup card stays for Sigge (Warlock) and Ulf (Warlord) of Westmark, for Nanna and Hjordis of Wildland, and for custom heroes.
+- Sentinel class: the class feats Thrust and Steadiness at Level I, Level II and Legendary, the Ultimate cards Ultimate Skillset and Ultimate Whirlwind, and the starting item Sentinel's Spear, which costs 2 Chronicle points to use. Luriele or any hero of the class gets them as a hero of a core class does, Morkka included when the players choose the Sentinel class for him. Some Sentinel cards, and Luriele's Ease and Lead Up, have a "Discard bonus:" line: the effect of the card when it is discarded.
+- Companions: each hero keeps a list of the Companions the players name, each one ready or used. "Use" and "Ready again" work at any time, on the hero board and in the combat panel. "End adventure" makes every Companion ready again. A hero holds 20 Companions at most. Each action is one undo step. The Companions are kept in saves, export files and share links.
+- Warlock Hexes: a hero of the Warlock class (Sigge, or a hero set to Warlock) has a Hexes panel with the pool of 12 Hex tokens and the 2 columns of the Hexes card. It has Cast (a random Hex from the pool, or a revealed Hex by choice), Forecast, Consume, Strengthen, Use and End round, and it shows the odds of each kind of Hex for the next cast. A used rune Hex adds 1 rune to the next planning draw, and the draw button, the cap and the odds follow. A used feat Hex points to "Draw 1 more feat". Health, block and damage Hexes show their effect only. Use needs a combat: rune and feat Hexes work while the players still draw runes in combat planning, and health, block and damage Hexes after Start resolution. "End adventure" puts every Hex back in the pool face down. Each action is one undo step. The Hexes are kept in saves, export files and share links.
+- Thorn Beast: a campaign setting "Thorn Beast in play", off by default, in the enemy attack deck panel under the deck mode choices. With it on, each hero board has a Thornroot tokens row from 0 to 12, with minus and plus. A row of taps is one undo step. The party holds 12 tokens at most: plus turns off when the party has 12, and the row says how many more the party can take. "End adventure" sets every count to 0. Turning the setting off hides the rows and keeps the counts. The setting and the counts are kept in saves, export files and share links, and old saves, files and share links load with 0 tokens and the setting off.
+- The rune slot buttons of combat planning are 44 px high, for taps on a phone. They were 40 px.
+- Cards with a misprinted title are listed under the right name and level. Lagertha's "Companionship I", which has Level II values, is Companionship II. Luriele's "Legedary Iteration" is Legendary Iteration. Einar's second "Legendary Opportunity Hit" is Legendary Reflection.
+
 ## [3.4.0] - 2026-12-15
 
 ### Features
