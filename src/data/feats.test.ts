@@ -46,9 +46,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 69 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 71 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(69)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(71)
         for (const feat of feats) {
             // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
             if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
@@ -2756,6 +2756,111 @@ describe('feat catalog data', () => {
                 type: 'Skill',
                 slots: sensesSlots,
                 values: { effects: [empty, 'No status token: +3 Chronicle points'] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Einar as on the owner photos (batch 42 on #89)', () => {
+        const einar = heroFeats(CharacterName.Einar)
+        expect(einar.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Opportunity Hit', 'Opportunity Hit II', 'Legendary Opportunity Hit'],
+            ['Weak Spot', 'Weak Spot II', 'Legendary Weak Spot'],
+            ['Reflection', 'Reflection II', 'Legendary Reflection'],
+            ['Strategic Block', 'Strategic Block II', 'Legendary Strategic Block']
+        ])
+        const [hit, weak, reflection, block] = einar
+        const trigger = (damage: number) => `Enemy ability used: that enemy takes ${damage} damage`
+        const hitSlots = [[Water], [Earth, Water]]
+        expect(hit).toEqual({
+            I: {
+                name: 'Opportunity Hit',
+                type: 'Skill',
+                slots: hitSlots,
+                values: { effects: ['Gain 1 Chronicle point', trigger(2)] }
+            },
+            // Level II keeps the damage of Level I: only the Chronicle points grow.
+            II: {
+                name: 'Opportunity Hit II',
+                type: 'Skill',
+                slots: hitSlots,
+                values: { effects: ['Gain 2 Chronicle points', trigger(2)] }
+            },
+            Legendary: {
+                name: 'Legendary Opportunity Hit',
+                type: 'Skill',
+                slots: [[Water], [Earth, Water], [Earth, Water]],
+                values: { effects: ['Gain 2 Chronicle points', trigger(3)] }
+            }
+        })
+        const defeat =
+            'Or pay 2 Chronicle points to defeat an enemy that is not a Boss and has lost any health'
+        const weakSlots = [
+            [Earth, Fire],
+            [Earth, Fire]
+        ]
+        expect(weak).toEqual({
+            I: {
+                name: 'Weak Spot',
+                type: 'Attack',
+                slots: weakSlots,
+                values: { damage: 3, effects: [defeat] }
+            },
+            II: {
+                name: 'Weak Spot II',
+                type: 'Attack',
+                slots: weakSlots,
+                values: { damage: 4, effects: [defeat] }
+            },
+            Legendary: {
+                name: 'Legendary Weak Spot',
+                type: 'Attack',
+                slots: weakSlots,
+                values: { damage: 5, effects: [defeat] }
+            }
+        })
+        const back = (who: string, damage: number) =>
+            `Each attack on ${who} hurts the attacker for ${damage}`
+        const reflSlots = [[Water], [Water, Wind]]
+        expect(reflection).toEqual({
+            I: {
+                name: 'Reflection',
+                type: 'Skill',
+                slots: reflSlots,
+                values: { effects: [back('this hero', 1)] }
+            },
+            II: {
+                name: 'Reflection II',
+                type: 'Skill',
+                slots: reflSlots,
+                values: { effects: [back('this hero', 2)] }
+            },
+            // The photo titled "Legendary Opportunity Hit" with these values is this card.
+            Legendary: {
+                name: 'Legendary Reflection',
+                type: 'Skill',
+                slots: [[Water], [Water, Wind], [Water, Wind]],
+                values: { effects: [back('any hero', 2)] }
+            }
+        })
+        const paid = 'Spend 1 Chronicle point for 1 positive attack token'
+        expect(block).toEqual({
+            I: {
+                name: 'Strategic Block',
+                type: 'Block',
+                slots: [[Earth], [Wind]],
+                values: { block: 2, effects: [paid] }
+            },
+            II: {
+                name: 'Strategic Block II',
+                type: 'Block',
+                slots: [[Earth], [Wind]],
+                values: { block: 3, effects: [paid] }
+            },
+            Legendary: {
+                name: 'Legendary Strategic Block',
+                type: 'Block',
+                slots: [[Earth], [Wind]],
+                values: { block: 4, effects: [paid] }
             }
         })
     })

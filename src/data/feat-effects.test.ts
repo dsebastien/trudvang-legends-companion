@@ -28,9 +28,9 @@ const linesOf = (key: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 32 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 33 heroes and of each of
  * the 8 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 41 on issue #89 (and the owner's
+ * the batches 1 to 14 on issue #30 and batches 15 to 41 and 42 on issue #89 (and the owner's
  * Level I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -461,6 +461,19 @@ const SAMPLE: Record<string, string[]> = {
     // Bard (batch 5).
     'Battle Chant': ['Block 2', '2 Chronicle points: cancel an enemy ability'],
     'Strike II': ['4 damage', 'Any hero discards 1 negative status token'],
+    // Einar (batch 42 on #89): a paid defeat as the other option of an Attack, damage dealt back
+    // to attackers, a paid token.
+    'Opportunity Hit II': [
+        'Gain 2 Chronicle points',
+        'Enemy ability used: that enemy takes 2 damage'
+    ],
+    'Legendary Weak Spot': [
+        '5 damage',
+        'Or pay 2 Chronicle points to defeat an enemy that is not a Boss and has lost any health'
+    ],
+    'Reflection': ['Each attack on this hero hurts the attacker for 1'],
+    'Legendary Reflection': ['Each attack on any hero hurts the attacker for 2'],
+    'Strategic Block II': ['Block 3', 'Spend 1 Chronicle point for 1 positive attack token'],
     // Rogue (batches 9 and 10).
     'Great Strike II': ['5 damage', '1 Chronicle point, or free if exhausted: +2 damage'],
     'Legendary Jump': ['Block 4', 'If all damage is blocked: next Attack +4 damage'],
