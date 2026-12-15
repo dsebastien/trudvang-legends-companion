@@ -284,6 +284,17 @@ describe('progress', () => {
             expect(names0).toHaveLength(8)
         })
 
+        it('names the Level I feats of Nanna and keeps the feats of the Rogue class', () => {
+            const names0 = names(emptyProgress(), CharacterName.Nanna)
+            expect(names0.slice(0, 4)).toEqual([
+                'Burden',
+                'Thirst Strike',
+                'Teeming',
+                'Close Strike'
+            ])
+            expect(names0).toHaveLength(8)
+        })
+
         it('names the Level I feats of Lagertha and keeps the feats of the Ranger class', () => {
             const names0 = names(emptyProgress(), CharacterName.Lagertha)
             expect(names0.slice(0, 4)).toEqual([
