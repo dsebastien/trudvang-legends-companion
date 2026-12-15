@@ -286,7 +286,7 @@ const SAMPLE: Record<string, string[]> = {
     'Legendary Hold': ['Block 4', '1 Chronicle point: the enemy attack does nothing instead'],
     // Jharuk (batch 31 on #89): an enemy attack that waits, a token swap and a token gift.
     'Slowdown II': [
-        'The attack of any 1 enemy is resolved after the heroes combat resolution',
+        'The attack of any 1 enemy waits until the heroes have resolved their combat',
         'That enemy deals 1 less damage'
     ],
     'Legendary Preemptive Hit': [

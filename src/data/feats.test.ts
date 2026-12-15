@@ -1438,7 +1438,7 @@ describe('feat catalog data', () => {
             ['Frozen Block', 'Frozen Block II', 'Legendary Frozen Block']
         ])
         const [slowdown, stance, hit, block] = jharuk
-        const later = 'The attack of any 1 enemy is resolved after the heroes combat resolution'
+        const later = 'The attack of any 1 enemy waits until the heroes have resolved their combat'
         const slowdownSlots = [[Water], [Fire]]
         expect(slowdown).toEqual({
             I: {
@@ -1459,7 +1459,7 @@ describe('feat catalog data', () => {
                 slots: [[Water], [Fire], [Fire, Water]],
                 values: {
                     effects: [
-                        'The attacks of any 2 enemies are resolved after the heroes combat resolution',
+                        'The attacks of any 2 enemies wait until the heroes have resolved their combat',
                         'Those enemies deal 1 less damage each'
                     ]
                 }

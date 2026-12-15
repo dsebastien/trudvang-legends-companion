@@ -798,8 +798,8 @@ const holdCancel = (cost: number): string =>
  * reduction, the token swap, the bonus per different positive token, the defense token).
  */
 
-/** The Slowdown lines of Levels I and II: one enemy attacks after the heroes' resolution. */
-const SLOWDOWN_LATE = 'The attack of any 1 enemy is resolved after the heroes combat resolution'
+/** The Slowdown line of Level I: the attack of 1 enemy waits for the end of the heroes' combat. */
+const SLOWDOWN_LATE = 'The attack of any 1 enemy waits until the heroes have resolved their combat'
 
 /** The Switch Stance line: swap a positive token for another, or gain Chronicle points. */
 const switchStance = (points: number): string =>
@@ -831,7 +831,7 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { effects: [SLOWDOWN_LATE, 'That enemy deals 1 less damage'] },
                     {
                         effects: [
-                            'The attacks of any 2 enemies are resolved after the heroes combat resolution',
+                            'The attacks of any 2 enemies wait until the heroes have resolved their combat',
                             'Those enemies deal 1 less damage each'
                         ]
                     }
