@@ -307,6 +307,16 @@ describe('progress', () => {
             expect(names0).toHaveLength(8)
         })
 
+        it('names the Level I feats of Johrus and keeps the feats of the Demon Hunter class', () => {
+            const names0 = names(emptyProgress(), CharacterName.Johrus)
+            expect(names0.slice(0, 4)).toEqual([
+                'Demonic Flare',
+                'Demonic Dance',
+                'Punitive Flame',
+                'Wrath'
+            ])
+        })
+
         it('names the Level I feats of Dorvid and keeps the feats of the Bard class', () => {
             const names0 = names(emptyProgress(), CharacterName.Dorvid)
             expect(names0.slice(0, 4)).toEqual([

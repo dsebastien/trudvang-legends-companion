@@ -57,6 +57,19 @@ describe('UI snapshot scenarios', () => {
         expect(campaign.combats).toEqual([])
     })
 
+    it('johrus-flare: Johrus in planning, with Demonic Flare and Wrath active', () => {
+        const campaign = onlyCampaign('johrus-flare')
+        const [combat] = campaign.combats
+        const [planning] = combat?.heroes ?? []
+        expect(campaign.characters.map((character) => character.name)).toEqual(['Johrus'])
+        expect(planning?.featCards).toEqual(['hero-0', 'hero-3'])
+        expect(planning?.onFeats).toHaveLength(4)
+        const johrus = campaign.characters[0]
+        if (!planning || !johrus) throw new Error('No combat')
+        const flare = featCardView('hero-0', johrus.progress, johrus.template).card
+        expect(flare && [flare.type, flare.alsoType]).toEqual(['Attack', 'Block'])
+    })
+
     it('hjalmar-feats: a new Hjalmar, with nothing played yet', () => {
         const campaign = onlyCampaign('hjalmar-feats')
         expect(campaign.characters.map((character) => character.name)).toEqual(['Hjalmar'])

@@ -51,6 +51,7 @@ const BAG_FROM_CARD = [
     CharacterName.Alteric,
     CharacterName.Dorvid,
     CharacterName.Jharuk,
+    CharacterName.Johrus,
     CharacterName.Morkka,
     CharacterName.Vorkal,
     CharacterName.Yollannii,
@@ -178,6 +179,13 @@ describe('roster', () => {
             (charMap.get(CharacterName.Alteric)?.runes ?? []).map((rune) => [rune.type, rune.count])
         )
         expect(counts).toEqual({ Water: 2, Wind: 3, Earth: 3, Fire: 2, Dark: 5, Wild: 0 })
+    })
+
+    it('gives Johrus the starting runes of his hero card (#88)', () => {
+        const counts = Object.fromEntries(
+            (charMap.get(CharacterName.Johrus)?.runes ?? []).map((rune) => [rune.type, rune.count])
+        )
+        expect(counts).toEqual({ Water: 1, Wind: 3, Earth: 3, Fire: 3, Dark: 5, Wild: 0 })
     })
 
     it('gives Dorvid the starting runes of his hero card (#88)', () => {

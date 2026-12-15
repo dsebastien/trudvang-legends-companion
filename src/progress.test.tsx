@@ -39,6 +39,7 @@ const start = async (
         | 'Yollannii'
         | 'Vorkal'
         | 'Ymir'
+        | 'Johrus'
         | 'Sigge'
         | 'Morkka'
         | { custom: string } = 'Maelling',
@@ -365,6 +366,25 @@ describe('experience and feats', () => {
         expect(within(song).getByText('Hero · Attack')).toBeInTheDocument()
         expect(slotsOf(song)).toEqual(['Earth or Fire', 'Earth or Fire'])
         expect(slotsOf(rowOf('Knowledge'))).toEqual(['Water', 'Wind'])
+    })
+
+    it('shows the hero feats of Johrus, with both types of Demonic Flare', async () => {
+        await start('Johrus')
+        const names = featRows().map(
+            (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+        )
+        expect(names.slice(0, 4)).toEqual([
+            'Demonic Flare',
+            'Demonic Dance',
+            'Punitive Flame',
+            'Wrath'
+        ])
+        const flare = rowOf('Demonic Flare')
+        expect(within(flare).getByText('Hero · Attack and Block')).toBeInTheDocument()
+        expect(within(flare).getByText('2 damage or Block 2')).toBeInTheDocument()
+        expect(slotsOf(flare)).toEqual(['Earth or Fire', 'Earth or Fire'])
+        expect(within(rowOf('Wrath')).getByText('Hero · Skill')).toBeInTheDocument()
+        expect(within(rowOf('Demonic Dance')).getByText('Hero · Attack')).toBeInTheDocument()
     })
 
     it('shows the hero feats of Dorvid and keeps the class feats of the Bard', async () => {
