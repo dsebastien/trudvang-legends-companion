@@ -478,12 +478,7 @@ const ulf: Character = {
     ]
 }
 
-const wildland: Character[] = [
-    ulf,
-    einar,
-    nanna,
-    hjordis
-]
+const wildland: Character[] = [ulf, einar, nanna, hjordis]
 
 /** The class and the starting runes match his hero card (#88). */
 const vorkal: Character = {
