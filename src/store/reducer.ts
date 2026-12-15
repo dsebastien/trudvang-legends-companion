@@ -70,6 +70,7 @@ import {
 } from '../domain/health'
 import { changeHumTokens, clearHumTokens } from '../domain/hum-tokens'
 import { changeSheikStance, resetSheikStance } from '../domain/sheik-stance'
+import { changeRotTokens, clearRotTokens } from '../domain/rot-tokens'
 import { changeGuardHealth, restoreGuards, toggleGuard, type GuardIndex } from '../domain/guards'
 import { exhaustHeroCard, refreshHeroCard } from '../domain/hero-card'
 import { setUpHero } from '../domain/hero-setup'
@@ -227,6 +228,8 @@ export type Action =
           characterId: string
           stance: SheikStance
       }
+    /** A tap on the Rot tokens of Yrvvi: 1 gains 1 token, -1 discards 1 (LS p.3). */
+    | { type: 'character/rot-tokens'; campaignId: string; characterId: string; delta: 1 | -1 }
     /** A tap on the health of a guard of a Warlord: 1 gains 1 health, -1 loses 1 (WL p.4). */
     | {
           type: 'character/guard-health'
@@ -484,6 +487,7 @@ const SERIES_KINDS: UndoKind[] = [
     'health',
     'chronicle',
     'hum-tokens',
+    'rot-tokens',
     'guard-1-health',
     'guard-2-health'
 ]
@@ -578,6 +582,7 @@ const snapshot = (character: CampaignCharacter, kind: UndoKind, group?: string):
     statuses: character.statuses,
     humTokens: character.humTokens,
     sheikStance: character.sheikStance,
+    rotTokens: character.rotTokens,
     guards: character.guards
 })
 
@@ -606,6 +611,8 @@ const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacte
     humTokens: entry.humTokens ?? current.humTokens,
     // A step saved before the Sheik stance keeps the stance the character has now.
     sheikStance: entry.sheikStance ?? current.sheikStance,
+    // A step saved before Rot tokens keeps the tokens the character has now.
+    rotTokens: entry.rotTokens ?? current.rotTokens,
     // A step saved before guards keeps the guards the character has now.
     guards: entry.guards ?? current.guards,
     // Names and the class are not undo steps: keep the ones typed since the snapshot.
@@ -1332,6 +1339,14 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 'sheik-stance',
                 (character) => changeSheikStance(character, action.stance)
             )
+        case 'character/rot-tokens':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'rot-tokens',
+                (character) => changeRotTokens(character, action.delta)
+            )
         case 'character/guard-health':
             return updateCharacterWithUndo(
                 state,
@@ -1409,14 +1424,18 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 const characters = campaign.characters.map((character) => {
                     // Every feat card goes back in the deck pile too (R p.10), health goes back to
                     // the max, Chronicle points to 0 (R p.9, p.33), every status token goes back
-                    // to the box (R p.33), the Hum tokens leave (DW p.4), and the guards of a Warlord
-                    // come back to 5 health, refreshed, hidden or not (the reading of the owner:
-                    // WL p.4 does not say).
+                    // to the box (R p.33), the Hum tokens leave (DW p.4), the Rot tokens go back
+                    // to the pool (LS p.3), and the guards of a Warlord come back to 5 health,
+                    // refreshed, hidden or not (the reading of the owner: WL p.4 does not say).
                     // Sheik goes back to Vulnerable (LS p.3).
                     const next = resetSheikStance(
                         restoreGuards(
-                            clearHumTokens(
-                                clearStatuses(resetTracks(withFullDeck(endAdventure(character))))
+                            clearRotTokens(
+                                clearHumTokens(
+                                    clearStatuses(
+                                        resetTracks(withFullDeck(endAdventure(character)))
+                                    )
+                                )
                             )
                         )
                     )

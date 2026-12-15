@@ -51,12 +51,20 @@ const copyRunes = (runes: Rune[]): Rune[] =>
 
 /**
  * The tracks of a new hero: no max health of its own (the catalog gives it, or the players set
- * it), at max health once it is known, 0 Chronicle points (R p.9), no status token, no Hum token, Sheik on Vulnerable,
- * and 2 guards at 5 health, refreshed (WL p.4), shown only for a Warlord.
+ * it), at max health once it is known, 0 Chronicle points (R p.9), no status token, no Hum token,
+ * no Rot token, Sheik on Vulnerable, and 2 guards at 5 health, refreshed (WL p.4), shown only
+ * for a Warlord.
  */
 const newTracks = (): Pick<
     CampaignCharacter,
-    'maxHealth' | 'health' | 'chroniclePoints' | 'statuses' | 'humTokens' | 'sheikStance' | 'guards'
+    | 'maxHealth'
+    | 'health'
+    | 'chroniclePoints'
+    | 'statuses'
+    | 'humTokens'
+    | 'rotTokens'
+    | 'sheikStance'
+    | 'guards'
 > => ({
     maxHealth: null,
     health: null,
@@ -64,6 +72,7 @@ const newTracks = (): Pick<
     statuses: [],
     humTokens: 0,
     sheikStance: DEFAULT_SHEIK_STANCE,
+    rotTokens: 0,
     guards: newGuards()
 })
 

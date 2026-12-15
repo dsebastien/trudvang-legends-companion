@@ -74,10 +74,15 @@ The rules are on printed p.4 of the book. P.3 is the story of the campaign, with
 - Johrus, the Demon Hunter, plays in any campaign. Outside Darkwoods, a Demon Hunter counts as a Dimwalker for conditions (DW p.4). The Demon Hunter is in the class list of the app (#98). Not modeled: the "counts as" rule, because the app does not read story conditions.
 - At the end of the campaign, the components go back to their boxes as in the core box. Darkwoods Story cards start with "DW" (DW p.4). Nothing new for the app.
 
-## Lost Stories (LS): Sheik, the companion of Dora
+## Lost Stories (LS)
 
-The stance rules are on printed p.3 of the book (the owner's photo, 2026-12-15, ticket #153). The rest of the page is in the comment of #93.
+The owner's photo of the rules page (printed "Rules 3", 2026-12-15, #93, #153) gives the rules of the box that the app models. The rest of the book is still to come (#93).
 
+- Yrvvi's Rot tokens (LS p.3). The app has a Rot tokens row for Yrvvi, from 0 to 4, that "End adventure" empties (see [Health, Chronicle points and statuses](health-and-statuses.md)).
+    - The box has 4 Rot tokens. At setup, all 4 sit in a pool next to the hero dashboard.
+    - A feat card of Yrvvi that says to gain a Rot token moves 1 token from the pool to her hero card. A card that says to discard one moves 1 token from her hero card back to the pool.
+    - The tokens are limited: if a card gains one and the pool is empty, nothing happens.
+    - The cards that name the Rot token are Rotting Gains, Cleanse, Corruptive Strike and Wipe Strike. The app applies no card effect: the players tap the row.
 - Sheik stance (LS p.3). The app has a "Sheik stance" row on the hero board of Dora, with 3 chips (see [Health, Chronicle points and statuses](health-and-statuses.md)).
     - Sheik has 3 stance tokens: Vulnerable, Aggressive and Defensive.
     - At setup, the 3 tokens are stacked next to the hero dashboard, with Vulnerable on top. Each adventure setup does the same.
@@ -86,7 +91,6 @@ The stance rules are on printed p.3 of the book (the owner's photo, 2026-12-15, 
 
 ## Expansions with no rules online
 
-- Lost Stories: no rules online. Its rules wait for the owner's book (#93).
 - Muspelheim: no rules online. Its rules wait for the owner's book (#94).
 - Thorn Beast: no rules online. Its rules wait for the owner's book (#95).
 

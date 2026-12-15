@@ -6,6 +6,7 @@ import { canResetTracks } from '../domain/health'
 import { canRestoreGuards, hasGuards } from '../domain/guards'
 import { hasHumTokens } from '../domain/hum-tokens'
 import { DEFAULT_SHEIK_STANCE, hasSheikStance } from '../domain/sheik-stance'
+import { hasRotTokens } from '../domain/rot-tokens'
 import { AppContext } from '../store/app-context'
 import type { Campaign } from '../types'
 
@@ -31,6 +32,7 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
                 hero.statuses.length > 0 ||
                 hero.humTokens > 0 ||
                 hero.sheikStance !== DEFAULT_SHEIK_STANCE ||
+                hero.rotTokens > 0 ||
                 canRestoreGuards(hero)
         ) ||
         !isUntouchedAttackDeck(campaign.attackDeck) ||
@@ -40,6 +42,10 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
     const noHum = hum ? ', no Hum token' : ''
     // The Sheik stance of Dora is named only for a party with her.
     const sheik = campaign.characters.some(hasSheikStance) ? ', Sheik back on Vulnerable' : ''
+    // The Rot tokens of Yrvvi are named only for a party with her.
+    const rot = campaign.characters.some(hasRotTokens) ? ' and Rot tokens' : ''
+    const noRot = rot ? ', no Rot token' : ''
+    const tokens = `${hum}${rot}`
     // The guards are named only for a party with a Warlord, or with hidden guards to bring back.
     const guards = campaign.characters.some((hero) => hasGuards(hero) || canRestoreGuards(hero))
         ? ', the guards back to 5 health and refreshed'
@@ -62,8 +68,8 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
                         inCombat
                             ? lock
                             : hasWork
-                              ? `Remove every gained rune, put every rune back in the bag and every feat card back in the deck, health back to the max, Chronicle points${hum} to 0${sheik}${guards}, every status token away, the enemy attack deck shuffled and every enemy still on the map back in the box`
-                              : `No gained rune, no rune on the table, no feat card out of the deck, no health lost, no Chronicle point${noHum}${noSheik}${noGuard}, no status token, no enemy attack card revealed and no enemy on the map`
+                              ? `Remove every gained rune, put every rune back in the bag and every feat card back in the deck, health back to the max, Chronicle points${tokens} to 0${sheik}${guards}, every status token away, the enemy attack deck shuffled and every enemy still on the map back in the box`
+                              : `No gained rune, no rune on the table, no feat card out of the deck, no health lost, no Chronicle point${noHum}${noRot}${noSheik}${noGuard}, no status token, no enemy attack card revealed and no enemy on the map`
                     }
                     onClick={() => {
                         setConfirming(true)
@@ -84,7 +90,7 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
             <p>
                 End the adventure? Every gained rune leaves the bags of the party, every rune goes
                 back in the bag, every feat card goes back in the feat deck, health goes back to the
-                max, Chronicle points{hum} to 0{sheik}
+                max, Chronicle points{tokens} to 0{sheik}
                 {guards}, every status token leaves the track, the enemy attack deck is shuffled,
                 and every enemy still on the map goes back to the box.
             </p>

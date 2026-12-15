@@ -2542,3 +2542,63 @@ describe('reducer status tokens', () => {
         expect(next.campaigns[0]?.characters).toEqual(tokened.campaigns[0]?.characters)
     })
 })
+
+describe('reducer Rot tokens', () => {
+    /** Yrvvi (Lost Stories) and Maelling of the roster. */
+    const yrvviParty = () => {
+        const yrvvi = charMap.get(CharacterName.Yrvvi)
+        const maelling = charMap.get(CharacterName.Maelling)
+        if (!yrvvi || !maelling) throw new Error('Not in the roster')
+        const campaign = createCampaign('Lost Stories', [
+            characterFromTemplate(yrvvi),
+            characterFromTemplate(maelling)
+        ])
+        const [hero, other] = campaign.characters
+        if (!hero || !other) throw new Error('No hero')
+        const state: AppData = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+        return { state, campaign, hero, other }
+    }
+    const heroOf = (state: AppData, id: string) =>
+        state.campaigns[0]?.characters.find((character) => character.id === id)
+
+    it('makes one undo step of the taps in a row, from 0 to 4', () => {
+        const { state, campaign, hero } = yrvviParty()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        expect(reducer(state, { type: 'character/rot-tokens', ...ids, delta: -1 })).toBe(state)
+        let next = state
+        for (let tap = 0; tap < 4; tap++)
+            next = reducer(next, { type: 'character/rot-tokens', ...ids, delta: 1 })
+        expect(heroOf(next, hero.id)?.rotTokens).toBe(4)
+        // No token left in the pool (LS p.3): the tap changes nothing.
+        expect(reducer(next, { type: 'character/rot-tokens', ...ids, delta: 1 })).toBe(next)
+        next = reducer(next, { type: 'character/rot-tokens', ...ids, delta: -1 })
+        expect(heroOf(next, hero.id)?.rotTokens).toBe(3)
+        expect(next.campaigns[0]?.undo.map((entry) => entry.kind)).toEqual(['rot-tokens'])
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)?.rotTokens).toBe(0)
+        expect(next.campaigns[0]?.undo).toEqual([])
+    })
+
+    it('gives no Rot token to another hero', () => {
+        const { state, campaign, other } = yrvviParty()
+        const ids = { campaignId: campaign.id, characterId: other.id }
+        expect(reducer(state, { type: 'character/rot-tokens', ...ids, delta: 1 })).toBe(state)
+    })
+
+    it('puts Rot tokens to 0 at the end of an adventure, in its undo step', () => {
+        const { state, campaign, hero } = yrvviParty()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        let next = reducer(state, { type: 'character/rot-tokens', ...ids, delta: 1 })
+        next = reducer(next, { type: 'character/rot-tokens', ...ids, delta: 1 })
+        const played = next
+        // The Rot tokens alone make the end of an adventure.
+        next = reducer(next, { type: 'campaign/end-adventure', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)?.rotTokens).toBe(0)
+        expect(next.campaigns[0]?.undo.map((entry) => entry.kind)).toEqual([
+            'rot-tokens',
+            'end-adventure'
+        ])
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(next.campaigns[0]?.characters).toEqual(played.campaigns[0]?.characters)
+    })
+})

@@ -236,16 +236,16 @@ const SAMPLE: Record<string, string[]> = {
         '2 Chronicle points: 2 damage to each other enemy of the combat'
     ],
     'Legendary Multi Block': ['Block 3', 'At 7 health or fewer after the Block: use again'],
-    // Yrvvi (batch 26 on #89): the skull token is named in neutral words, never tracked.
+    // Yrvvi (batch 26 on #89): the Rot token is named in the Lost Stories rules (LS p.3).
     'Rotting Gains II': [
-        'Gain 3 Chronicle points and 1 skull token',
-        'If not active at resolution: lose 1 health per skull token'
+        'Gain 3 Chronicle points and 1 Rot token',
+        'If not active at resolution: lose 1 health per Rot token'
     ],
     'Legendary Corruptive Strike': [
         '4 damage',
-        'If 3 skull tokens or fewer, 1 Chronicle point: +5 damage and gain 1 skull token'
+        'If 3 Rot tokens or fewer, 1 Chronicle point: +5 damage and gain 1 Rot token'
     ],
-    'Wipe Strike': ['3 damage', '1 Chronicle point: discard 1 skull token'],
+    'Wipe Strike': ['3 damage', '1 Chronicle point: discard 1 Rot token'],
     // Valvoja (batch 27 on #89): foretell, a draw for every hero and a health loss, in lines only.
     'Legendary Mire': ['Block 3', '1 Chronicle point: Instant, foretell 2 Enemy Attack cards'],
     'Legendary Foresee': [

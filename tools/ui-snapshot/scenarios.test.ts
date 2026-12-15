@@ -310,6 +310,14 @@ describe('UI snapshot scenarios', () => {
         expect(maxHealthOf(hero('Ulf'))).toBeNull()
     })
 
+    it('rot-tokens: Yrvvi active with 3 Rot tokens and 2 Chronicle points, Maelling with none', () => {
+        const campaign = onlyCampaign('rot-tokens')
+        const [yrvvi, maelling] = campaign.characters
+        expect(campaign.activeCharacterId).toBe(yrvvi?.id)
+        expect(yrvvi).toMatchObject({ name: 'Yrvvi', rotTokens: 3, chroniclePoints: 2 })
+        expect(maelling).toMatchObject({ name: 'Maelling', rotTokens: 0 })
+    })
+
     it('hum-tokens: Vorkal active with 4 Hum tokens and 2 Chronicle points, Maelling with none', () => {
         const campaign = onlyCampaign('hum-tokens')
         const [vorkal, maelling] = campaign.characters

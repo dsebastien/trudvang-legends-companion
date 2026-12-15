@@ -1330,9 +1330,9 @@ describe('feat catalog data', () => {
         ])
         const [rotting, cleanse, corruptive, wipe] = yrvvi
         const waterEarth = [[Water], [Earth, Water]]
-        const unused = 'If not active at resolution: lose 1 health per skull token'
+        const unused = 'If not active at resolution: lose 1 health per Rot token'
         const gains = (points: number) => [
-            `Gain ${points} Chronicle points and 1 skull token`,
+            `Gain ${points} Chronicle points and 1 Rot token`,
             unused
         ]
         expect(rotting).toEqual({
@@ -1357,14 +1357,14 @@ describe('feat catalog data', () => {
         })
         const more = (tokens: string) => [
             `Discard ${tokens}`,
-            'If 2 skull tokens or fewer: discard 1 more negative status token and 1 skull token'
+            'If 2 Rot tokens or fewer: discard 1 more negative status token and 1 Rot token'
         ]
         expect(cleanse).toEqual({
             I: {
                 name: 'Cleanse',
                 type: 'Skill',
                 slots: waterEarth,
-                values: { effects: ['Discard 1 negative status token and 1 skull token'] }
+                values: { effects: ['Discard 1 negative status token and 1 Rot token'] }
             },
             II: {
                 name: 'Cleanse II',
@@ -1380,7 +1380,7 @@ describe('feat catalog data', () => {
             }
         })
         const paid = (n: number) =>
-            `If 3 skull tokens or fewer, 1 Chronicle point: +${n} damage and gain 1 skull token`
+            `If 3 Rot tokens or fewer, 1 Chronicle point: +${n} damage and gain 1 Rot token`
         const fireEarthFire = [[Fire], [Earth, Fire]]
         expect(corruptive).toEqual({
             I: {
@@ -1406,7 +1406,7 @@ describe('feat catalog data', () => {
             [Fire, Wind],
             [Fire, Wind]
         ]
-        const discard = '1 Chronicle point: discard 1 skull token'
+        const discard = '1 Chronicle point: discard 1 Rot token'
         expect(wipe).toEqual({
             I: {
                 name: 'Wipe Strike',

@@ -690,28 +690,27 @@ const multiBlock = (health: number): string =>
     `At ${health} health or fewer after the Block: use again`
 
 /*
- * Yrvvi's cards give and take skull tokens, a round hero token. The app does not track it (its
- * name is in the Lost Stories rules, #93): the lines name it in neutral words, and the players
- * keep the count at the table.
+ * Yrvvi's cards give and take Rot tokens (LS p.3). The hero board has a Rot tokens row, and the
+ * players tap it: the app applies no card effect.
  */
 
-/** The Rotting Gains lines: Chronicle points and a skull token, and a health loss when unused. */
+/** The Rotting Gains lines: Chronicle points and a Rot token, and a health loss when unused. */
 const rottingGains = (points: number): readonly string[] => [
-    `Gain ${points} Chronicle points and 1 skull token`,
-    'If not active at resolution: lose 1 health per skull token'
+    `Gain ${points} Chronicle points and 1 Rot token`,
+    'If not active at resolution: lose 1 health per Rot token'
 ]
 
-/** The Corruptive Strike line: a paid bonus, open while the hero has few skull tokens. */
+/** The Corruptive Strike line: a paid bonus, open while the hero has few Rot tokens. */
 const corruptivePaid = (bonus: number): string =>
-    `If 3 skull tokens or fewer, 1 Chronicle point: +${bonus} damage and gain 1 skull token`
+    `If 3 Rot tokens or fewer, 1 Chronicle point: +${bonus} damage and gain 1 Rot token`
 
-/** The Wipe Strike line: a paid discard of 1 skull token. */
-const WIPE_PAID = '1 Chronicle point: discard 1 skull token'
+/** The Wipe Strike line: a paid discard of 1 Rot token. */
+const WIPE_PAID = '1 Chronicle point: discard 1 Rot token'
 
-/** The Cleanse lines from Level II: a second discard, open while the hero has few skull tokens. */
+/** The Cleanse lines from Level II: a second discard, open while the hero has few Rot tokens. */
 const cleanseMore = (tokens: number): readonly string[] => [
     `Discard ${tokens} negative status ${tokens === 1 ? 'token' : 'tokens'}`,
-    'If 2 skull tokens or fewer: discard 1 more negative status token and 1 skull token'
+    'If 2 Rot tokens or fewer: discard 1 more negative status token and 1 Rot token'
 ]
 
 /*
@@ -1823,7 +1822,7 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                 'Skill',
                 [[Water], [Earth, Water]],
                 [
-                    { effects: ['Discard 1 negative status token and 1 skull token'] },
+                    { effects: ['Discard 1 negative status token and 1 Rot token'] },
                     { effects: cleanseMore(1) },
                     { effects: cleanseMore(2) }
                 ]

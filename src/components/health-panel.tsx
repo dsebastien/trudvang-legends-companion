@@ -16,6 +16,7 @@ import {
 } from '../domain/health'
 import { hasHumTokens, MAX_HUM_TOKENS } from '../domain/hum-tokens'
 import { SHEIK_STANCES, hasSheikStance } from '../domain/sheik-stance'
+import { hasRotTokens, MAX_ROT_TOKENS, rotPool } from '../domain/rot-tokens'
 import { AppContext } from '../store/app-context'
 import type { CampaignCharacter } from '../types'
 import ChoiceChips from './choice-chips'
@@ -200,6 +201,20 @@ const HealthPanel = ({ campaignId, character, setupShown = false }: Props) => {
                             dispatch({ type: 'character/sheik-stance', ...ids, stance })
                         }}
                     />
+                </div>
+            )}
+            {hasRotTokens(character) && (
+                <div className='hero-track' role='group' aria-label='Rot tokens'>
+                    <span className='section-kicker'>Rot tokens</span>
+                    <Counter
+                        value={character.rotTokens}
+                        top={MAX_ROT_TOKENS}
+                        unit='Rot token'
+                        onChange={(delta) => {
+                            dispatch({ type: 'character/rot-tokens', ...ids, delta })
+                        }}
+                    />
+                    <span className='track-pool'>Pool: {rotPool(character.rotTokens)}</span>
                 </div>
             )}
         </section>
