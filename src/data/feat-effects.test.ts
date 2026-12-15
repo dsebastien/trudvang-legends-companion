@@ -557,11 +557,11 @@ const SAMPLE: Record<string, string[]> = {
     'Safeguard II': ['Block 2', 'A guard soaks up the damage the block leaves'],
     'Ultimate Combo': [
         'Gain 1 positive attack token',
-        'All its runes of one type: a guard is refreshed',
-        'An exhausted guard gives 3 damage; both give it twice'
+        'One rune type throughout the attack: refresh a guard',
+        'One exhausted guard: 3 damage; both exhausted: 3 damage two times instead'
     ],
     'Ultimate Preparation': [
-        'Both guards are refreshed',
+        'Both guards return to refreshed',
         'An exhausted guard gives 2 Chronicle points or 2 health; both give both'
     ]
 }
