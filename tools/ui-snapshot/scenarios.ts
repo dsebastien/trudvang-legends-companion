@@ -5,11 +5,12 @@
  */
 import { CharacterName, RuneType } from '../../src/enums'
 import { charMap } from '../../src/k'
-import type { Rng } from '../../src/domain/bag'
+import { freshBag, type Rng } from '../../src/domain/bag'
 import {
     characterFromTemplate,
     createCampaign,
     customCharacter,
+    emptyRunes,
     newId,
     nowIso
 } from '../../src/domain/campaign'
@@ -768,6 +769,41 @@ const warlordGuards = (): Table => {
 }
 
 /**
+ * Sigge, a Warlock, active, in a combat with a first group drawn, and Hexes in every place: 3 in
+ * the first column (1 used), 4 in the second (the rune Hex used, so the next draw takes 4 runes)
+ * and 1 revealed in the pool. Volgr is not a Warlock.
+ */
+const warlockHexes = (): Table => {
+    const base = hero(Sigge)
+    // Sigge has no starting runes in the catalog: this Warlock gets a bag to draw from.
+    const counts: Partial<Record<RuneType, number>> = {
+        Fire: 3,
+        Earth: 3,
+        Water: 2,
+        Wind: 2,
+        Dark: 1
+    }
+    const runes = emptyRunes().map((rune) => ({ ...rune, count: counts[rune.type] ?? 0 }))
+    const table = new Table('The Weaver Road', [
+        { ...base, runes, bag: freshBag(runes) },
+        hero(Volgr)
+    ])
+    table.act(Sigge, (ids) => ({ type: 'combat/start', combatId: 'region', ...ids }))
+    table.placeGroup(Sigge, [Fire, Water, Dark])
+    const hexes = (type: 'cast' | 'consume' | 'forecast', tokens: number[]) =>
+        table.act(Sigge, (ids) => ({ type: `hexes/${type}`, ...ids, tokens }))
+    // Tokens: 0 rune, 1 feat, 2 Fast damage 1, 3 damage 1, 5 damage 2, 6 health 1, 8 health 2, 9 block 1.
+    hexes('cast', [0, 3, 6, 9])
+    table.act(Sigge, (ids) => ({ type: 'hexes/end-round', ...ids }))
+    hexes('cast', [1, 5, 8])
+    table.act(Sigge, (ids) => ({ type: 'hexes/use', ...ids, token: 5 }))
+    // The rune Hex is in the second column, face up: it adds its rune to the next draw.
+    table.act(Sigge, (ids) => ({ type: 'hexes/use', ...ids, token: 0 }))
+    hexes('forecast', [2])
+    return table
+}
+
+/**
  * A campaign of 4 heroes after 3 combats won together, with their XP, then a 4th combat in its
  * planning and a journal: the size of a real campaign, for the share link and its QR code.
  */
@@ -1200,6 +1236,11 @@ export const SCENARIOS: Record<string, Scenario> = {
         description:
             'Guards of the Warlord: Ulf, active, with a fallen guard and an exhausted guard at 3; Volgr.',
         build: () => warlordGuards().state()
+    },
+    'warlock-hexes': {
+        description:
+            'Hexes of the Warlock: Sigge, active, in a combat, 3 Hexes in the first column (1 used), 4 in the second (the rune Hex used: the next draw takes 4 runes), 1 revealed; Volgr.',
+        build: () => warlockHexes().state()
     },
     'statuses': {
         description:

@@ -163,8 +163,25 @@ describe('share link format 2', () => {
         expect(SHARE_KEYS.slice(0, FIRST_SHARE_KEYS.length)).toEqual(FIRST_SHARE_KEYS)
     })
 
-    it('appends the Sheik stance, Rot tokens and Companion keys at the end of the table', () => {
-        expect(SHARE_KEYS.slice(-4)).toEqual(['sheikStance', 'rotTokens', 'companions', 'used'])
+    it('appends the Sheik stance, Rot tokens and Companion keys after the first keys', () => {
+        const at = SHARE_KEYS.indexOf('sheikStance')
+        expect(SHARE_KEYS.slice(at, at + 4)).toEqual([
+            'sheikStance',
+            'rotTokens',
+            'companions',
+            'used'
+        ])
+    })
+
+    it('appends the Hexes keys after the Companion keys, reusing the used key', () => {
+        const at = SHARE_KEYS.indexOf('used')
+        expect(SHARE_KEYS.slice(at + 1)).toEqual([
+            'hexes',
+            'first',
+            'second',
+            'token',
+            'bonusRunes'
+        ])
     })
 
     it('refuses a link with more id tokens than the cap, far above a real campaign', () => {

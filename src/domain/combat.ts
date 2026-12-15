@@ -309,7 +309,8 @@ export const exhaustInPlanning = <T extends HeroCard & { bag: BagState }>(
 }
 
 /**
- * Places a group of runes drawn from the bag, with the feat cards in hand:
+ * Places a group of runes drawn from the bag (3, or more when Hexes add runes), with the feat cards
+ * in hand:
  * - A Dark rune goes to the Miss track by itself (R p.19).
  * - A rune that fits a free slot of a card with slot data waits for the player to place it
  *   (R p.25). When several runes want the last slots, the earlier runes of the draw win them.
@@ -323,10 +324,11 @@ export const placeGroup = (
     bag: BagState,
     planning: HeroPlanning,
     group: RuneType[],
-    feats: readonly HandFeat[] = []
+    feats: readonly HandFeat[] = [],
+    size: number = DRAW_SIZE
 ): { bag: BagState; planning: HeroPlanning } => {
     const inBag = takeOut(bag.inBag, group)
-    if (!isOpen(planning) || group.length === 0 || group.length > DRAW_SIZE || !inBag)
+    if (!isOpen(planning) || group.length === 0 || group.length > size || !inBag)
         return { bag, planning }
     const number = planning.groups + 1
     const kind = handKind(feats)
@@ -521,20 +523,21 @@ export type CombatOdds = {
 export const combatOdds = (
     inBag: RuneType[],
     planning: HeroPlanning,
-    feats: readonly HandFeat[] = []
+    feats: readonly HandFeat[] = [],
+    size: number = DRAW_SIZE
 ): CombatOdds => {
     const total = inBag.length
     const dark = inBag.filter((rune) => rune === RuneType.Dark).length
     const free = MISS_TRACK_SIZE - missCount(planning)
     const slots = freeSlots(planning, feats).map((slot) => slot.accepts)
     return {
-        dark: atLeastChance(total, dark, DRAW_SIZE, 1),
+        dark: atLeastChance(total, dark, size, 1),
         fillsMissTrack:
             free <= 0
                 ? 0
                 : handKind(feats) === 'known'
-                  ? missChance(inBag, slots, DRAW_SIZE, free)
-                  : atLeastChance(total, dark, DRAW_SIZE, free)
+                  ? missChance(inBag, slots, size, free)
+                  : atLeastChance(total, dark, size, free)
     }
 }
 
@@ -546,8 +549,9 @@ export const combatOdds = (
 export const featFillChance = (
     inBag: RuneType[],
     planning: HeroPlanning,
-    feat: HandFeat
-): number | null => fillChance(inBag, emptySlots(planning, feat), DRAW_SIZE)
+    feat: HandFeat,
+    size: number = DRAW_SIZE
+): number | null => fillChance(inBag, emptySlots(planning, feat), size)
 
 /**
  * True when a rune on the feats can go back to the bag: the Miss track is full and the rune came

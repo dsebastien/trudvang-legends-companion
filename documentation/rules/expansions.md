@@ -18,7 +18,7 @@ The rules are on printed p.4 to 6 of the book. P.3 is the story of the campaign,
 - From the second adventure, the setup is the core one for an ongoing game (WM p.4). "End adventure" works as in the core box.
 - Some Westmark enemies gain generic tokens through an ability. When the count on the enemy reaches the number of the ability, the effect triggers and that many tokens leave the enemy (WM p.4). Not modeled: the app keeps no tokens on an enemy; the players count them at the table.
 - Sigge, the Warlock, and Luriele, the Sentinel, play in any campaign. Outside Westmark, a Warlock counts as a Vitner Weaver and a Sentinel as a Ranger for conditions (WM p.5). The app has both classes, and the Sentinel has its class feats, Ultimate cards and starting item. Not modeled: the "counts as" rule, because the app does not read story conditions.
-- Warlock Hexes (WM p.5). Ticket #100.
+- Warlock Hexes (WM p.5). The app has a Hexes panel for any hero of the Warlock class (what it models is listed below).
     - The Warlock keeps a Hexes card with 2 columns next to the hero dashboard, and a pool of 12 Hex tokens face down beside it.
     - Cast X: take X random Hexes from the pool and put them face up in the first column. Any number can be cast, but the Warlock has 12 Hexes at most.
     - A Hex lasts 2 rounds, one in each column. It works once per round, in planning or in resolution, by its kind. A used Hex flips face down.
@@ -27,6 +27,15 @@ The rules are on printed p.4 to 6 of the book. P.3 is the story of the campaign,
     - Forecast X: X face-down Hexes of the pool are revealed. A later cast can choose any Hex, the revealed ones too.
     - Strengthen X: X chosen Hexes move from the second column back to the first.
     - Hex kinds, from the picture on the page: +1 rune in a planning draw; +1 feat card in planning; 1 or 2 health at any time in resolution; 1 or 2 block when the Blocks resolve; 1 or 2 damage when the Attacks resolve; 1 damage when the Fast Attacks resolve.
+    - The 12 tokens, counted on the owner's box: +1 rune (1), +1 feat card (1), Fast damage 1 (1), damage 1 (2), damage 2 (1), health 1 (2), health 2 (1), block 1 (2), block 2 (1).
+    - What the app models:
+        - The panel keeps the pool, the 2 columns, each Hex face up or used, and the Hexes a forecast revealed. The pool is every Hex that is on neither column.
+        - "Cast N at random" takes N Hexes from the pool at random (the random pick happens outside the reducer, as for rune draws). A revealed Hex has its own "Cast this one" button. A cast cannot go past the 12 Hexes. The odds of each kind for the next random Hex show, and follow the pool.
+        - "Forecast N" reveals N random face-down Hexes of the pool. "Consume" and "Strengthen" work on one Hex at a time, with a button on the Hex.
+        - "Use" flips a Hex face down, once per round. The app does not know when a game round ends (it has no round, only combats): the players tap "End round", which does what the rules say at the end of a round.
+        - A rune Hex that is used adds 1 rune to the next planning draw of the Warlock: the Draw button and the odds follow. The runes are spent by the next draw, and "End round" drops them. A feat Hex points to "Draw 1 more feat", which the players tap themselves. The health, block, damage and Fast damage Hexes show their effect and change nothing: the app keeps no damage and no block.
+        - Every action is one undo step. "End adventure" puts every Hex back in the pool, face down, hidden Hexes too: the reading of the owner, as the page does not say.
+        - A hero who stops being a Warlock keeps the Hexes, hidden.
 - Sentinel feats discard feat cards. Unless the card says otherwise, "discard another feat" takes any feat card: drawn, active or activated (WM p.5). The page does not say whose card it is. In the app, every card in the combat hand of every hero has "Discard", in planning and in resolution (see [Combat](combat.md)). The players decide who may discard what. Where the runes of a discarded card go waits for a photo of the Sentinel cards (#89): until then they stay out of the bag until the combat ends.
 - A Sentinel cannot be the hired hand of a solo game, because a hired hand never discards. A Sentinel can be the solo hero (WM p.5). Not modeled: the app has no hired hand.
 - At the end of the campaign, the components go back to their boxes as in the core box, but the sleeved Location cards stay. Westmark Story cards start with "WM", core ones with "CS" (WM p.6). Not modeled: the app has no cards and no map.
@@ -113,4 +122,4 @@ The 2019 Kickstarter updates on these 3 boxes show the design intent, not the fi
 
 - The class list holds the Warlock, the Warlord, the Sentinel and the Demon Hunter.
 - The expansion classes show their official icon (WM p.5, WL p.4, DW p.4). The Demon Hunter and the Sentinel have their class feats, Ultimate cards and starting item in the app; the Warlock and Warlord have none yet (#89, #90). The app computes none of the Sentinel discards and discard effects: the players apply them at the table.
-- The app has no Hex: the players track Hexes at the table until #100 is done.
+- The Warlock has a Hexes panel (see Warlock Hexes above).

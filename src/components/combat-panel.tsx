@@ -72,6 +72,8 @@ type Props = {
     party: CombatParty
     /** True when the hero card is exhausted. */
     exhausted: boolean
+    /** The runes of a draw: 3, and 1 more for each rune Hex used (WM p.5). */
+    drawSize?: number
     onDraw: () => void
     onStop: () => void
     onMove: (from: RunePlace, index: number) => void
@@ -481,6 +483,7 @@ const CombatPanel = ({
     planning,
     party,
     exhausted,
+    drawSize = DRAW_SIZE,
     onDraw,
     onStop,
     onMove,
@@ -546,12 +549,12 @@ const CombatPanel = ({
         if (!feat?.slots) return null
         if (isActive(planning, feat)) return <span className='feat-active'>Active</span>
         if (!showFeatOdds) return null
-        const chance = featFillChance(bag.inBag, planning, feat)
+        const chance = featFillChance(bag.inBag, planning, feat, drawSize)
         return (
             <span className='feat-odds'>
                 {chance === null
                     ? 'Needs more draws'
-                    : `Next Draw ${String(DRAW_SIZE)} fills it: ${formatPercent(chance)}`}
+                    : `Next Draw ${String(drawSize)} fills it: ${formatPercent(chance)}`}
             </span>
         )
     }
@@ -579,7 +582,7 @@ const CombatPanel = ({
     const modifiers = totals !== undefined && (totals.attack !== 0 || totals.defense !== 0)
     const canExhaust = !effect && canExhaustInPlanning(planning, exhausted)
     const canPutBack = planning.onFeats.some((rune) => canSendBack(planning, rune))
-    const odds = combatOdds(bag.inBag, planning, hand)
+    const odds = combatOdds(bag.inBag, planning, hand, drawSize)
     const recent = (rune: PlacedRune) => rune.group === planning.groups
     const canMove = (from: RunePlace, index: number) =>
         moveRune(bag, planning, from, index, hand).planning !== planning
@@ -670,7 +673,7 @@ const CombatPanel = ({
                         onClick={onDraw}
                         title='Shortcut: D'
                     >
-                        <span aria-hidden='true'>✦</span> Draw {DRAW_SIZE}
+                        <span aria-hidden='true'>✦</span> Draw {drawSize}
                     </button>
                     <button
                         type='button'
@@ -795,13 +798,13 @@ const CombatPanel = ({
             {!over && (
                 <div className='combat-odds' aria-label='Combat odds'>
                     <div>
-                        <span>Dark rune in the next Draw {DRAW_SIZE}</span>
+                        <span>Dark rune in the next Draw {drawSize}</span>
                         <strong>{formatPercent(odds.dark)}</strong>
                     </div>
                     {/* The runes that wait take free slots: the odds wait for them, as the feat odds do. */}
                     {waiting.length === 0 && (
                         <div>
-                            <span>Next Draw {DRAW_SIZE} fills the Miss track</span>
+                            <span>Next Draw {drawSize} fills the Miss track</span>
                             <strong>{formatPercent(odds.fillsMissTrack)}</strong>
                         </div>
                     )}

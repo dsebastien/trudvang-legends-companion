@@ -9,7 +9,7 @@
  * - The keys of the objects become short keys from a fixed table (SHARE_KEYS).
  * - Values that the import rebuilds are left out: the draw logs and undo steps (empty in a link),
  *   rune counts and luck counts at 0, feats with no name of their own at Level I, guards at full
- *   health and refreshed.
+ *   health and refreshed, Hexes all in the pool.
  * share.ts checks each packed campaign against the format 1 import before it uses format 2.
  */
 
@@ -145,7 +145,12 @@ export const SHARE_KEYS: readonly string[] = [
     'sheikStance',
     'rotTokens',
     'companions',
-    'used'
+    'used',
+    'hexes',
+    'first',
+    'second',
+    'token',
+    'bonusRunes'
 ]
 
 const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -215,8 +220,16 @@ const isDefaultGuards = (value: Json | undefined): boolean =>
             guard['exhausted'] === false
     )
 
+const isDefaultHexes = (value: Json | undefined): boolean =>
+    isObject(value) &&
+    ['first', 'second', 'revealed'].every((key) => {
+        const list = value[key]
+        return Array.isArray(list) && list.length === 0
+    }) &&
+    value['bonusRunes'] === 0
+
 const compactHero = (hero: JsonObject): JsonObject => {
-    const { log: _log, guards, luck, progress, companions, ...rest } = hero
+    const { log: _log, guards, hexes, luck, progress, companions, ...rest } = hero
     return defined({
         ...rest,
         runes: nonZeroRunes(hero['runes']),
@@ -237,8 +250,8 @@ const compactHero = (hero: JsonObject): JsonObject => {
               })
             : progress,
         guards: isDefaultGuards(guards) ? undefined : guards,
-        // A hero with no Companion keeps the list out of the link: the import rebuilds it.
-        companions: Array.isArray(companions) && companions.length === 0 ? undefined : companions
+        companions: Array.isArray(companions) && companions.length === 0 ? undefined : companions,
+        hexes: isDefaultHexes(hexes) ? undefined : hexes
     })
 }
 

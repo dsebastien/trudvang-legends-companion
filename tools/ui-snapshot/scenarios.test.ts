@@ -385,6 +385,29 @@ describe('UI snapshot scenarios', () => {
         expect(volgr?.name).toBe('Volgr')
     })
 
+    it('warlock-hexes: Sigge in a combat with Hexes in both columns, one used, one revealed', () => {
+        const campaign = onlyCampaign('warlock-hexes')
+        const [sigge, volgr] = campaign.characters
+        expect(campaign.activeCharacterId).toBe(sigge?.id)
+        expect(campaign.combats).toHaveLength(1)
+        expect(sigge?.hexes).toEqual({
+            first: [
+                { token: 1, used: false },
+                { token: 5, used: true },
+                { token: 8, used: false }
+            ],
+            second: [
+                { token: 0, used: true },
+                { token: 3, used: false },
+                { token: 6, used: false },
+                { token: 9, used: false }
+            ],
+            revealed: [2],
+            bonusRunes: 1
+        })
+        expect(volgr?.name).toBe('Volgr')
+    })
+
     it('statuses: Volgr with a full track and active, Lydana with 1 token, Maelling with none', () => {
         const campaign = onlyCampaign('statuses')
         const byName = (name: string) => campaign.characters.find((item) => item.name === name)
