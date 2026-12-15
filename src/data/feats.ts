@@ -9,9 +9,10 @@ import type { FeatLevel, StatusSide } from '../types'
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
  * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods) and Didre
  * (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter class (2026-12-15), and
- * of Lagertha (Westmark, 2026-12-15). The catalog holds the name, the type, the rune slots and
- * the values (numbers) of a card at each level, never its text. A null entry is not confirmed by
- * a source: the app shows a placeholder, and players can type the name from their card.
+ * of Lagertha, Njord and Omenspeaker (Westmark, 2026-12-15). The catalog holds the name, the
+ * type, the rune slots and the values (numbers) of a card at each level, never its text. A null
+ * entry is not confirmed by a source: the app shows a placeholder, and players can type the name
+ * from their card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -1091,11 +1092,34 @@ const cleanse = (n: number): readonly string[] => [
     'Each hero discards the first status token of their track, either side'
 ]
 
+/*
+ * Omenspeaker's cards: the base damage and block of Improvised Sonata and Fear Song, and lines
+ * for the guesses, the Chronicle points and the tokens (the app computes none of them).
+ */
+
+/** The Improvised Sonata line: a guess on a drawn rune that goes back to the bag. */
+const sonata = (bonus: number): string =>
+    `Pick a rune type, then draw 1 rune and put it back: a hit adds ${bonus} damage`
+
+/** The Fear Song line: a guess on the Enemy Attack modifier, made before the reveal. */
+const fearSong = (bonus: number): string =>
+    `Predict the Enemy Attack modifier (-2 to 2) before it shows: a hit adds ${bonus} block`
+
+/** The Empathy lines: Chronicle points, and a share for every hero after a right guess. */
+const empathy = (own: number, all: number): readonly string[] => [
+    `Gain ${own} Chronicle point${own === 1 ? '' : 's'}`,
+    `Pick a rune type, then draw 1 rune and put it back: a hit gives every hero ${all} Chronicle point${all === 1 ? '' : 's'}`
+]
+
+/** The Enthrall line: a positive health token or a positive Chronicle token for 1 hero. */
+const ENTHRALL = 'Give any 1 hero a positive health token or a positive Chronicle token'
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric, Dorvid,
  * Jharuk, Morkka and Yollannii (Muspelheim), Vorkal, Ymir and Johrus (Darkwoods), Didre,
- * Lagertha and Njord (Westmark) come from the photographed cards. The other heroes of the expansions have no
+ * Lagertha, Njord and Omenspeaker (Westmark) come from the photographed cards. The other
+ * heroes of the expansions have no
  * catalog yet, so their feats stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
@@ -1487,6 +1511,58 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     [Water, Wind],
                     [Water, Wind]
                 ]
+            )
+        ]
+    },
+    [CharacterName.Omenspeaker]: {
+        feats: [
+            feat(
+                'Improvised Sonata',
+                'Attack',
+                [[Fire], [Fire, Water]],
+                [
+                    { damage: 2, effects: [sonata(2)] },
+                    { damage: 3, effects: [sonata(3)] },
+                    { damage: 4, effects: [sonata(4)] }
+                ],
+                [[Fire], [Fire], [Fire, Water]]
+            ),
+            feat(
+                'Fear Song',
+                'Block',
+                [[Earth], [Earth, Water]],
+                [
+                    { block: 2, effects: [fearSong(2)] },
+                    { block: 3, effects: [fearSong(2)] },
+                    { block: 3, effects: [fearSong(3)] }
+                ]
+            ),
+            feat(
+                'Empathy',
+                'Skill',
+                [[Wind], [Water, Wind]],
+                [{ effects: empathy(1, 1) }, { effects: empathy(2, 1) }, { effects: empathy(2, 2) }]
+            ),
+            feat(
+                'Enthrall',
+                'Skill',
+                [[Water], [Wind]],
+                [
+                    { effects: [ENTHRALL] },
+                    {
+                        effects: [
+                            ENTHRALL,
+                            '2 Chronicle points: give any 1 hero 1 more positive health token or positive Chronicle token'
+                        ]
+                    },
+                    {
+                        effects: [
+                            'Give any 1 hero a positive health token and a positive Chronicle token',
+                            '2 Chronicle points: give any 1 hero another positive health token and positive Chronicle token'
+                        ]
+                    }
+                ],
+                [[Water], [Wind], [Water, Wind]]
             )
         ]
     },

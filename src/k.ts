@@ -12,10 +12,9 @@ import type { Character } from './types'
  * list of 2019 (#88). The starting runes of the core heroes come from their cards. The bags of the
  * Lost Stories heroes come from the original Rune Draw app; the hero cards of all 13 (photographed
  * on 2026-12-14) confirm every one of them. The hero cards of Alteric, Dorvid, Jharuk, Morkka and
- * Yollannii (Muspelheim), of Vorkal, Ymir and Johrus (Darkwoods), of Didre, of Lagertha and of
- * Njord (Westmark), photographed on 2026-12-15, give their bags, and the classes of all but Morkka. The
- * other expansion heroes have no bag yet:
- * their cards are needed (#88).
+ * Yollannii (Muspelheim), of Vorkal, Ymir and Johrus (Darkwoods), of Didre, of Lagertha, of Njord
+ * and of Omenspeaker (Westmark), photographed on 2026-12-15, give their bags, and the classes of
+ * all but Morkka. The other expansion heroes have no bag yet: their cards are needed (#88).
  */
 
 const lydana: Character = {
@@ -373,13 +372,29 @@ const njord: Character = {
     ]
 }
 
+/** The class and the starting runes match his hero card (#88). */
+const omenspeaker: Character = {
+    name: CharacterName.Omenspeaker,
+    slug: CharacterName.Omenspeaker.toLowerCase(),
+    box: Box.Westmark,
+    heroClass: 'Bard',
+    runes: [
+        { type: RuneType.Dark, count: 5 },
+        { type: RuneType.Water, count: 3 },
+        { type: RuneType.Earth, count: 2 },
+        { type: RuneType.Wind, count: 2 },
+        { type: RuneType.Fire, count: 3 },
+        { type: RuneType.Wild, count: 0 }
+    ]
+}
+
 const westmark: Character[] = [
     fromBox(CharacterName.Sigge, Box.Westmark, 'Warlock'),
     fromBox(CharacterName.Luriele, Box.Westmark, 'Sentinel'),
     lagertha,
     didre,
     njord,
-    fromBox(CharacterName.Omenspeaker, Box.Westmark, 'Bard')
+    omenspeaker
 ]
 
 const wildland: Character[] = [

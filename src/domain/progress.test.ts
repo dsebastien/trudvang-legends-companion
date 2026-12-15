@@ -121,7 +121,7 @@ describe('progress', () => {
         expect(classOf(progress, CharacterName.Johrus)).toBe('Demon Hunter')
         expect(classOf(progress, CharacterName.Sigge)).toBe('Warlock')
         expect(classOf(progress, CharacterName.Luriele)).toBe('Sentinel')
-        expect(classOf(progress, CharacterName.Omenspeaker)).toBe('Bard')
+        expect(classOf(progress, CharacterName.Ulf)).toBe('Warlord')
     })
 
     it('gives Morkka no class until the players choose one, then counts him as that class (MU p.4)', () => {
@@ -260,6 +260,17 @@ describe('progress', () => {
                 'Complete Aid',
                 'Grace',
                 'Cleanse'
+            ])
+            expect(names0).toHaveLength(8)
+        })
+
+        it('names the Level I feats of Omenspeaker and keeps the feats of the Bard class', () => {
+            const names0 = names(emptyProgress(), CharacterName.Omenspeaker)
+            expect(names0.slice(0, 4)).toEqual([
+                'Improvised Sonata',
+                'Fear Song',
+                'Empathy',
+                'Enthrall'
             ])
             expect(names0).toHaveLength(8)
         })

@@ -45,9 +45,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 65 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 67 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(65)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(67)
         for (const feat of feats) {
             // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
             if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
@@ -2361,6 +2361,50 @@ describe('feat catalog data', () => {
                 }
             }
         })
+    })
+
+    it('holds the 12 cards of Omenspeaker as on the owner photos (batch 40 on #89)', () => {
+        const omenspeaker = heroFeats(CharacterName.Omenspeaker)
+        expect(omenspeaker.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual(
+            [
+                ['Improvised Sonata', 'Improvised Sonata II', 'Legendary Improvised Sonata'],
+                ['Fear Song', 'Fear Song II', 'Legendary Fear Song'],
+                ['Empathy', 'Empathy II', 'Legendary Empathy'],
+                ['Enthrall', 'Enthrall II', 'Legendary Enthrall']
+            ]
+        )
+        const [sonata, fear, empathy, enthrall] = omenspeaker as [
+            FeatLevels,
+            FeatLevels,
+            FeatLevels,
+            FeatLevels
+        ]
+        const sonataSlots = [[Fire], [Fire, Water]]
+        expect([sonata.I, sonata.II].map((c) => [c.type, c.slots, c.values?.damage])).toEqual([
+            ['Attack', sonataSlots, 2],
+            ['Attack', sonataSlots, 3]
+        ])
+        expect(sonata.Legendary.slots).toEqual([[Fire], [Fire], [Fire, Water]])
+        expect(sonata.Legendary.values?.damage).toBe(4)
+        const fearSlots = [[Earth], [Earth, Water]]
+        for (const card of [fear.I, fear.II, fear.Legendary]) {
+            expect(card.type).toBe('Block')
+            expect(card.slots).toEqual(fearSlots)
+        }
+        expect([fear.I, fear.II, fear.Legendary].map((c) => c.values?.block)).toEqual([2, 3, 3])
+        expect(fear.Legendary.values?.effects?.[0]).toContain('adds 3 block')
+        for (const card of [empathy.I, empathy.II, empathy.Legendary]) {
+            expect(card.type).toBe('Skill')
+            expect(card.slots).toEqual([[Wind], [Water, Wind]])
+        }
+        expect(empathy.Legendary.values?.effects?.[0]).toBe('Gain 2 Chronicle points')
+        expect(enthrall.I.slots).toEqual([[Water], [Wind]])
+        expect(enthrall.II.slots).toEqual([[Water], [Wind]])
+        expect(enthrall.Legendary.slots).toEqual([[Water], [Wind], [Water, Wind]])
+        expect(enthrall.Legendary.values?.effects).toEqual([
+            'Give any 1 hero a positive health token and a positive Chronicle token',
+            '2 Chronicle points: give any 1 hero another positive health token and positive Chronicle token'
+        ])
     })
 
     it('holds the 12 cards of Lagertha as on the owner photos (batch 38 on #89)', () => {
