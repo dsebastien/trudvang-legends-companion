@@ -121,7 +121,7 @@ describe('progress', () => {
         expect(classOf(progress, CharacterName.Johrus)).toBe('Demon Hunter')
         expect(classOf(progress, CharacterName.Sigge)).toBe('Warlock')
         expect(classOf(progress, CharacterName.Luriele)).toBe('Sentinel')
-        expect(classOf(progress, CharacterName.Lagertha)).toBe('Ranger')
+        expect(classOf(progress, CharacterName.Njord)).toBe('Dimwalker')
     })
 
     it('gives Morkka no class until the players choose one, then counts him as that class (MU p.4)', () => {
