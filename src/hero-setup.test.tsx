@@ -130,7 +130,7 @@ describe('hero setup card', () => {
     })
 
     it('asks an expansion hero for the max health on the setup card', async () => {
-        const user = await start('Luriele')
+        const user = await start('Ulf')
         expect(inCard().getByText('Hero card')).toBeInTheDocument()
         // The card opens with the Dark preset: 5 runes.
         expect(inCard().getByRole('group', { name: 'Starting Dark runes' })).toHaveTextContent('5')
