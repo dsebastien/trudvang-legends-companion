@@ -8,8 +8,8 @@ import type { FeatLevel, StatusSide } from '../types'
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
  * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods) and Didre
- * (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter and Sentinel classes
- * (2026-12-15), and of Lagertha, Njord, Omenspeaker and Luriele (Westmark, 2026-12-15) and Einar,
+ * (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter, Sentinel and Warlord
+ * classes (2026-12-15), and of Lagertha, Njord, Omenspeaker and Luriele (Westmark, 2026-12-15) and Einar,
  * Hjordis, Nanna and Ulf (Wildland, 2026-12-15). The catalog holds the name, the type, the rune slots and the values
  * (numbers) of a card at each level, never its text. A null entry is not confirmed by a source: the
  * app shows a placeholder, and players can type the name from their card.
@@ -202,6 +202,12 @@ const thrustDiscard = (n: number): string => `Discard bonus: ${n} damage, ${2 * 
 /** The Steadiness line, the same at every level: a paid discard of 1 feat card. */
 const PAID_DISCARD = 'Spend 1 Chronicle point to discard a feat'
 
+/** The Combined Hit line: extra damage for an exhausted guard, the same at every level but the last. */
+const guardDamage = (n: number): string => `+${n} damage for an exhausted guard`
+
+/** The Safeguard line, the same at every level: a guard soaks up the damage the block leaves. */
+const GUARD_SOAK = 'A guard soaks up the damage the block leaves'
+
 const crush = feat(
     'Crush',
     'Attack',
@@ -391,9 +397,31 @@ const steadiness = feat(
     ]
 )
 
+const combinedHit = feat(
+    'Combined Hit',
+    'Attack',
+    [[Fire], [Fire, Wind]],
+    [
+        { damage: 2, effects: [guardDamage(2)] },
+        { damage: 3, effects: [guardDamage(2)] },
+        { damage: 4, effects: [guardDamage(3)] }
+    ],
+    [[Fire], [Fire, Wind], [Fire, Wind]]
+)
+const safeguard = feat(
+    'Safeguard',
+    'Block',
+    [[Earth], [Earth, Wind]],
+    [
+        { block: 1, effects: [GUARD_SOAK] },
+        { block: 2, effects: [GUARD_SOAK] },
+        { block: 3, effects: [GUARD_SOAK] }
+    ]
+)
+
 /**
  * Class feats and Ultimate cards from the photographed cards: the 6 classes of the core box, the
- * Demon Hunter and the Sentinel.
+ * Demon Hunter, the Sentinel and the Warlord.
  */
 export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
     'Bard': {
@@ -443,6 +471,24 @@ export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
                 effects: [
                     'Gain 1 positive attack token',
                     'Discard bonus: 2 damage per Earth rune on this card'
+                ]
+            })
+        ]
+    },
+    'Warlord': {
+        feats: [combinedHit, combinedHit, safeguard, safeguard],
+        ultimates: [
+            card('Ultimate Combo', 'Attack', threeDual(Earth, Fire), {
+                effects: [
+                    'Gain 1 positive attack token',
+                    'All its runes of one type: a guard is refreshed',
+                    'An exhausted guard gives 3 damage; both give it twice'
+                ]
+            }),
+            card('Ultimate Preparation', 'Skill', threeDual(Earth, Wind), {
+                effects: [
+                    'Both guards are refreshed',
+                    'An exhausted guard gives 2 Chronicle points or 2 health; both give both'
                 ]
             })
         ]

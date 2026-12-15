@@ -51,3 +51,16 @@ describe('starting item of the Sentinel (#90, 2026-12-15)', () => {
         expect(describeValues(item?.values)).toEqual(['Discard a feat'])
     })
 })
+
+describe('starting item of the Warlord (#90, 2026-12-15)', () => {
+    it('costs 2 Chronicle points for 2 damage, plus a guard bonus', () => {
+        const item = STARTING_ITEMS['Warlord']
+        expect(item?.name).toBe("Warlord's Gear")
+        expect(item?.cost).toBe(2)
+        expect(item?.instant).toBe(false)
+        expect(describeValues(item?.values)).toEqual([
+            '2 damage',
+            'A guard turned to either side adds 2 damage'
+        ])
+    })
+})

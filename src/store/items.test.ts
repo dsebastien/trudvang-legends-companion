@@ -59,6 +59,12 @@ describe('the starting item of a new hero', () => {
         expect(view.cost).toBe(2)
     })
 
+    it('gives Ulf the starting item of the Warlord', () => {
+        expect(names(fromRoster(CharacterName.Ulf))).toEqual(["Warlord's Gear"])
+        const view = itemView(must(fromRoster(CharacterName.Ulf).items[0]))
+        expect(view.cost).toBe(2)
+    })
+
     it('gives a custom hero with no class no item', () => {
         expect(customCharacter('Ylva').items).toEqual([])
     })

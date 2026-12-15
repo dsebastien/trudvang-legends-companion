@@ -29,8 +29,8 @@ const linesOf = (key: string): string[] => {
 
 /**
  * The effect lines of a sample of cards: at least 1 card of each of the 36 heroes and of each of
- * the 8 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 42, 44, 45 and 46 on issue #89 (and the owner's
+ * the 9 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
+ * the batches 1 to 14 on issue #30 and batches 15 to 42 and 44 to 47 on issue #89 (and the owner's
  * Level I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -551,6 +551,18 @@ const SAMPLE: Record<string, string[]> = {
     'Ultimate Skillset': [
         'Gain 2 Chronicle points',
         'Spend 2 Chronicle points, or put 3 Wind runes on it: every drawn feat applies its discard bonus'
+    ],
+    // Warlord class (batch 47 on #89): guard effects, a soak, Ultimates with guard options.
+    'Legendary Combined Hit': ['4 damage', '+3 damage for an exhausted guard'],
+    'Safeguard II': ['Block 2', 'A guard soaks up the damage the block leaves'],
+    'Ultimate Combo': [
+        'Gain 1 positive attack token',
+        'All its runes of one type: a guard is refreshed',
+        'An exhausted guard gives 3 damage; both give it twice'
+    ],
+    'Ultimate Preparation': [
+        'Both guards are refreshed',
+        'An exhausted guard gives 2 Chronicle points or 2 health; both give both'
     ]
 }
 

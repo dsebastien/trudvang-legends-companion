@@ -18,7 +18,7 @@ const allFeats = (): FeatLevels[] => [
 const { Earth, Fire, Water, Wind } = RuneType
 
 describe('feat catalog data', () => {
-    it('holds 4 feats at 3 levels for each hero of the core box, and for the 8 classes', () => {
+    it('holds 4 feats at 3 levels for each hero of the core box, and for the 9 classes', () => {
         const core = ['Volgr', 'Maelling', 'Lydana', 'Kattly', 'Briya', 'Felerion'] as const
         for (const hero of core) expect(heroFeats(CharacterName[hero])).toHaveLength(4)
         expect(Object.keys(CLASS_FEATS).sort()).toEqual([
@@ -29,6 +29,7 @@ describe('feat catalog data', () => {
             'Rogue',
             'Sentinel',
             'Vitner Weaver',
+            'Warlord',
             'Warrior'
         ])
         for (const cls of Object.values(CLASS_FEATS)) {
@@ -46,9 +47,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 76 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 77 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(76)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(77)
         for (const feat of feats) {
             // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
             if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
@@ -125,6 +126,42 @@ describe('feat catalog data', () => {
                 [Earth, Wind],
                 [Earth, Wind]
             ])
+    })
+
+    it('holds the Warlord cards as on the owner photos', () => {
+        const warlord = CLASS_FEATS['Warlord']
+        const [hit, , safeguard] = warlord?.feats ?? []
+        expect(warlord?.feats.map((item) => item?.I.name)).toEqual([
+            'Combined Hit',
+            'Combined Hit',
+            'Safeguard',
+            'Safeguard'
+        ])
+        expect(hit?.I).toMatchObject({ type: 'Attack', slots: [[Fire], [Fire, Wind]] })
+        expect([hit?.I, hit?.II, hit?.Legendary].map((c) => c?.values?.damage)).toEqual([2, 3, 4])
+        expect(hit?.Legendary.slots).toEqual([[Fire], [Fire, Wind], [Fire, Wind]])
+        expect(
+            [safeguard?.I, safeguard?.II, safeguard?.Legendary].map((c) => c?.values?.block)
+        ).toEqual([1, 2, 3])
+        expect(safeguard?.Legendary).toMatchObject({
+            name: 'Legendary Safeguard',
+            type: 'Block',
+            slots: [[Earth], [Earth, Wind]]
+        })
+        const [combo, preparation] = warlord?.ultimates ?? []
+        expect(combo).toMatchObject({ name: 'Ultimate Combo', type: 'Attack' })
+        expect(combo?.values?.damage).toBeUndefined()
+        expect(combo?.slots).toEqual([
+            [Earth, Fire],
+            [Earth, Fire],
+            [Earth, Fire]
+        ])
+        expect(preparation).toMatchObject({ name: 'Ultimate Preparation', type: 'Skill' })
+        expect(preparation?.slots).toEqual([
+            [Earth, Wind],
+            [Earth, Wind],
+            [Earth, Wind]
+        ])
     })
 
     it('holds the cards of Briya and the Rogue as on the owner photos', () => {
