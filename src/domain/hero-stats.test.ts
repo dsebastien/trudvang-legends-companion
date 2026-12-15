@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { HERO_FEATS, type FeatCard } from '../data/feats'
 import { HERO_MAX_HEALTH } from '../data/health'
-import { CharacterName, RuneType } from '../enums'
+import { Box, CharacterName, RuneType } from '../enums'
 import { DEFAULT_CHARACTERS } from '../k'
 import {
     blockOf,
@@ -11,6 +11,7 @@ import {
     heroRows,
     OVERALL_WEIGHTS,
     overallOf,
+    heroesOfBoxes,
     roleOf,
     sortRows,
     type HeroRow
@@ -422,5 +423,66 @@ describe('sorting', () => {
         })
         expect(sortRows(withGap, 'health', 'ascending').at(-1)?.name).toBe('Njord')
         expect(sortRows(withGap, 'health', 'descending').at(-1)?.name).toBe('Njord')
+    })
+
+    describe('over a list of heroes', () => {
+        const catalog = {
+            roster: DEFAULT_CHARACTERS,
+            health: HERO_MAX_HEALTH,
+            feats: HERO_FEATS
+        }
+        const core = heroesOfBoxes([Box.Core])
+
+        it('keeps the heroes of the chosen boxes, in the order of the roster', () => {
+            expect(core.length).toBeGreaterThan(0)
+            expect(core.length).toBeLessThan(DEFAULT_CHARACTERS.length)
+            expect(core.every((hero) => hero.box === Box.Core)).toBe(true)
+            expect(heroesOfBoxes(Object.values(Box))).toEqual(DEFAULT_CHARACTERS)
+        })
+
+        it('has a row for each hero of the list only', () => {
+            expect(heroRows('I', catalog, core).map((item) => item.name)).toEqual(
+                core.map((hero) => hero.name)
+            )
+        })
+
+        it('scales the scores over the list: its lowest hero is at 0 and its highest at 1', () => {
+            for (const role of ['damage', 'defense', 'support'] as const) {
+                const values = heroRows('I', catalog, core).map(
+                    (item) => item.stats?.scores[role] ?? 0
+                )
+                expect(Math.min(...values)).toBe(0)
+                expect(Math.max(...values)).toBe(1)
+            }
+        })
+
+        it('ranks and scores the overall over the list only, from rank 1', () => {
+            const rows = heroRows('I', catalog, core)
+            const ranks = rows.flatMap((item) => (item.stats ? [item.stats.rank] : []))
+            const overalls = rows.flatMap((item) => (item.stats ? [item.stats.overall] : []))
+            expect(Math.min(...ranks)).toBe(1)
+            expect(Math.max(...ranks)).toBeLessThanOrEqual(ranks.length)
+            // The best score of the list gets the full weight of every measure it tops.
+            expect(Math.max(...overalls)).toBeLessThanOrEqual(
+                Object.values(OVERALL_WEIGHTS).reduce((a, b) => a + b, 0)
+            )
+            // Each rank is 1 plus the count of heroes of the list with a higher score.
+            for (const item of rows) {
+                if (!item.stats) continue
+                const { overall } = item.stats
+                expect(item.stats.rank).toBe(1 + overalls.filter((other) => other > overall).length)
+            }
+            // The overall of a hero differs from its overall among the whole roster.
+            const whole = heroRows('I')
+            const differs = rows.some(
+                (item) =>
+                    item.stats?.overall !== whole.find((w) => w.name === item.name)?.stats?.overall
+            )
+            expect(differs).toBe(true)
+        })
+
+        it('gives the whole roster when no list is given', () => {
+            expect(heroRows('I', catalog)).toEqual(heroRows('I'))
+        })
     })
 })

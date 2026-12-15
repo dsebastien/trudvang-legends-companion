@@ -7,6 +7,7 @@ import {
     ROLES,
     SHARE_RUNES,
     heroRows,
+    heroesOfBoxes,
     isTextKey,
     sortRows,
     type HeroRow,
@@ -14,9 +15,11 @@ import {
     type SortDirection,
     type SortKey
 } from '../domain/hero-stats'
+import type { Box } from '../enums'
 import type { FeatLevel } from '../types'
 import ChoiceChips from './choice-chips'
 import ClassIcon from './class-icon'
+import { ALL_BOXES, useHeroBoxes } from './use-hero-boxes'
 
 const LEVEL_LABELS: Record<FeatLevel, string> = {
     I: 'Level I',
@@ -174,10 +177,16 @@ const HeroRowView = ({ row }: { row: HeroRow }) => {
 const Heroes = () => {
     const [level, setLevel] = useState<FeatLevel>('I')
     const [sort, setSort] = useState<{ key: SortKey; direction: SortDirection } | null>(null)
+    const [boxes, setBoxes] = useHeroBoxes()
     const rows = useMemo(() => {
-        const all = heroRows(level)
+        // The scores and "Strong at" rank the heroes of the boxes that are on.
+        const all = heroRows(level, undefined, heroesOfBoxes(boxes))
         return sort ? sortRows(all, sort.key, sort.direction) : all
-    }, [level, sort])
+    }, [level, sort, boxes])
+
+    const toggleBox = (box: Box) => {
+        setBoxes(boxes.includes(box) ? boxes.filter((on) => on !== box) : [...boxes, box])
+    }
 
     const onSort = (key: SortKey) => {
         setSort((current) =>
@@ -214,6 +223,33 @@ const Heroes = () => {
                         value={level}
                         onChange={setLevel}
                     />
+                </div>
+                <div className='heroes-level'>
+                    <h2 id='heroes-boxes-label'>Boxes</h2>
+                    <div className='choice-chips' role='group' aria-labelledby='heroes-boxes-label'>
+                        {ALL_BOXES.map((box) => {
+                            const on = boxes.includes(box)
+                            return (
+                                <label key={box} className={`choice-chip${on ? ' is-on' : ''}`}>
+                                    <input
+                                        type='checkbox'
+                                        className='choice-chip-input'
+                                        checked={on}
+                                        disabled={on && boxes.length === 1}
+                                        onChange={() => {
+                                            toggleBox(box)
+                                        }}
+                                    />
+                                    <span>{box}</span>
+                                </label>
+                            )
+                        })}
+                    </div>
+                    {boxes.length === 1 ? (
+                        <p className='heroes-boxes-hint' role='status'>
+                            At least one box stays on.
+                        </p>
+                    ) : null}
                 </div>
                 <div className='heroes-scroll' role='region' aria-label='Heroes table' tabIndex={0}>
                     <table className='heroes-table'>
