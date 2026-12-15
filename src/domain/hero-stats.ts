@@ -49,9 +49,9 @@ export type HeroStats = {
     role: HeroRole
     /** The overall score, from 0 to the sum of the weights: see `overallOf`. */
     overall: number
-    /** The overall rank in the roster with data: 1 is the best, equal scores share a rank. */
+    /** The overall rank among the heroes scaled over: 1 is the best, equal scores share a rank. */
     rank: number
-    /** At most 2 phrases: the measures where the hero ranks best in the roster. */
+    /** At most 2 phrases: the measures where the hero ranks best among the heroes scaled over. */
     strongAt: string[]
 }
 
@@ -182,7 +182,7 @@ const valueOf = (raw: Raw, measure: Measure): number =>
     measure === 'health' ? raw.maxHealth : raw[measure]
 
 /**
- * The 2 measures where the hero ranks best in the roster, in plain words. A rank is 1 plus the
+ * The 2 measures where the hero ranks best among the heroes scaled over, in plain words. A rank is 1 plus the
  * number of heroes with a larger value, so the heroes that tie share a rank. "Most" needs the top
  * value shared by at most 3 heroes. "High" needs a place in the top quarter of the roster. A
  * measure the hero shares with more than a quarter of the roster, and a measure at 0, is not
@@ -229,7 +229,7 @@ export const overallOf = (scaled: Record<Measure, number>): number =>
 /** The heroes of the chosen boxes, in the order of the roster. */
 export const heroesOfBoxes = (
     boxes: readonly Box[],
-    roster: readonly Character[] = DEFAULT_CHARACTERS
+    roster: readonly Character[] = CATALOG.roster
 ): Character[] => roster.filter((hero) => boxes.includes(hero.box))
 
 /**

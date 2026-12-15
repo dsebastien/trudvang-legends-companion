@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { HERO_BOXES_KEY } from './components/use-hero-boxes'
 import { characterFromTemplate, createCampaign } from './domain/campaign'
@@ -181,17 +181,38 @@ describe('the Heroes page', () => {
             )
         })
 
-        it('keeps the last box on, and says why', async () => {
+        it('keeps the last box on, focusable, and says why', async () => {
             const user = userEvent.setup()
             renderApp('/heroes')
             for (const name of ['Lost Stories', 'Westmark', 'Wildland', 'Darkwoods', 'Muspelheim'])
                 await user.click(chip(name))
-            expect(chip('Core box')).toBeChecked()
-            expect(chip('Core box')).toBeDisabled()
-            expect(screen.getByText(/at least one box stays on/i)).toBeInTheDocument()
+            const last = chip('Core box')
+            expect(last).toBeChecked()
+            expect(last).toHaveAttribute('aria-disabled', 'true')
+            expect(last).toBeEnabled()
+            await user.tab()
+            last.focus()
+            expect(last).toHaveFocus()
+            await user.click(last)
+            expect(last).toBeChecked()
+            expect(heroNames().length).toBeGreaterThan(0)
+            expect(last).toHaveAccessibleDescription(/at least one box stays on/i)
             await user.click(chip('Wildland'))
-            expect(chip('Core box')).toBeEnabled()
-            expect(screen.queryByText(/at least one box stays on/i)).not.toBeInTheDocument()
+            expect(last).not.toHaveAttribute('aria-disabled', 'true')
+            expect(last).not.toHaveAccessibleDescription(/at least one box/i)
+            expect(screen.getByRole('status')).toBeEmptyDOMElement()
+        })
+
+        it('still filters for the visit when the storage refuses the write', async () => {
+            const user = userEvent.setup()
+            vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+                throw new Error('full')
+            })
+            renderApp('/heroes')
+            await user.click(chip('Core box'))
+            expect(chip('Core box')).not.toBeChecked()
+            expect(heroNames().length).toBeLessThan(37)
+            vi.restoreAllMocks()
         })
 
         it('scales the scores over the heroes shown', async () => {

@@ -1629,6 +1629,11 @@ html {
     outline-offset: 1px;
 }
 
+/* The last chip on of a group that keeps one on: it stays on in look, only the cursor changes. */
+.choice-chip:has(.choice-chip-input[aria-disabled='true']) {
+    cursor: not-allowed;
+}
+
 /* A chip that cannot be chosen now. */
 .choice-chip:has(.choice-chip-input:disabled) {
     border-color: var(--color-border-strong);
