@@ -312,6 +312,15 @@ describe('hero setup card', () => {
         ).toBeInTheDocument()
     })
 
+    it('never shows for Jharuk: his bag and his max health come from his hero card', async () => {
+        await start('Jharuk')
+        expect(card()).not.toBeInTheDocument()
+        expect(inBag()).toBe(15)
+        expect(
+            within(screen.getByRole('group', { name: 'Health' })).getByText('10 / 10')
+        ).toBeInTheDocument()
+    })
+
     it('stops the steppers at their limits, with controls at least 44 px high', async () => {
         const user = await start({ custom: 'Ulf' })
         await tap(user, 'One less Dark rune', 5)

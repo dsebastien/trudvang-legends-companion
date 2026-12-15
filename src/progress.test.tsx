@@ -35,6 +35,7 @@ const start = async (
         | 'Valvoja'
         | 'Alteric'
         | 'Dorvid'
+        | 'Jharuk'
         | 'Sigge'
         | 'Morkka'
         | { custom: string } = 'Maelling',
@@ -343,6 +344,24 @@ describe('experience and feats', () => {
         expect(within(hold).getByText('Hero · Block')).toBeInTheDocument()
         expect(slotsOf(hold)).toEqual(['Earth', 'Earth or Water'])
         expect(slotsOf(rowOf('Defensive Swap'))).toEqual(['Wind', 'Water or Wind'])
+    })
+
+    it('shows the hero feats of Jharuk and keeps the class feats of the Warrior', async () => {
+        await start('Jharuk')
+        const names = featRows().map(
+            (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+        )
+        expect(names.slice(0, 4)).toEqual([
+            'Slowdown',
+            'Switch Stance',
+            'Preemptive Hit',
+            'Frozen Block'
+        ])
+        expect(names).toHaveLength(8)
+        const hit = rowOf('Preemptive Hit')
+        expect(within(hit).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(hit)).toEqual(['Fire', 'Earth or Fire'])
+        expect(slotsOf(rowOf('Switch Stance'))).toEqual(['Water or Wind', 'Water or Wind'])
     })
 
     it('shows the hero feats of Snorri and the class feats of the Rogue', async () => {

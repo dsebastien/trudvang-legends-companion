@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 48 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 50 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(48)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(50)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -1425,6 +1425,118 @@ describe('feat catalog data', () => {
                 type: 'Attack',
                 slots: fireWind,
                 values: { damage: 5, effects: [discard] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Jharuk as on the owner photos (batch 31 on #89)', () => {
+        const jharuk = heroFeats(CharacterName.Jharuk)
+        expect(jharuk.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Slowdown', 'Slowdown II', 'Legendary Slowdown'],
+            ['Switch Stance', 'Switch Stance II', 'Legendary Switch Stance'],
+            ['Preemptive Hit', 'Preemptive Hit II', 'Legendary Preemptive Hit'],
+            ['Frozen Block', 'Frozen Block II', 'Legendary Frozen Block']
+        ])
+        const [slowdown, stance, hit, block] = jharuk
+        const later = 'The attack of any 1 enemy is resolved after the heroes combat resolution'
+        const slowdownSlots = [[Water], [Fire]]
+        expect(slowdown).toEqual({
+            I: {
+                name: 'Slowdown',
+                type: 'Skill',
+                slots: slowdownSlots,
+                values: { effects: [later] }
+            },
+            II: {
+                name: 'Slowdown II',
+                type: 'Skill',
+                slots: slowdownSlots,
+                values: { effects: [later, 'That enemy deals 1 less'] }
+            },
+            Legendary: {
+                name: 'Legendary Slowdown',
+                type: 'Skill',
+                slots: [[Water], [Fire], [Fire, Water]],
+                values: {
+                    effects: [
+                        'The attacks of any 2 enemies are resolved after the heroes combat resolution',
+                        'Those enemies deal 1 less each'
+                    ]
+                }
+            }
+        })
+        const swap = (points: number) => [
+            `Discard 1 positive status token to gain 1 positive status token, or gain ${points} Chronicle point${points === 1 ? '' : 's'}`
+        ]
+        const stanceSlots = [
+            [Water, Wind],
+            [Water, Wind]
+        ]
+        expect(stance).toEqual({
+            I: {
+                name: 'Switch Stance',
+                type: 'Skill',
+                slots: stanceSlots,
+                values: { effects: swap(1) }
+            },
+            II: {
+                name: 'Switch Stance II',
+                type: 'Skill',
+                slots: stanceSlots,
+                values: { effects: swap(2) }
+            },
+            Legendary: {
+                name: 'Legendary Switch Stance',
+                type: 'Skill',
+                slots: stanceSlots,
+                values: { effects: swap(3) }
+            }
+        })
+        const bonus = (n: number) =>
+            `+${n} damage for each different positive status token the hero has`
+        const hitSlots = [[Fire], [Earth, Fire]]
+        expect(hit).toEqual({
+            I: {
+                name: 'Preemptive Hit',
+                type: 'Attack',
+                slots: hitSlots,
+                values: { damage: 2, effects: [bonus(1)] }
+            },
+            II: {
+                name: 'Preemptive Hit II',
+                type: 'Attack',
+                slots: hitSlots,
+                values: { damage: 3, effects: [bonus(1)] }
+            },
+            // Slots as printed, per the owner (#190): not a misprint, so no note in the data.
+            Legendary: {
+                name: 'Legendary Preemptive Hit',
+                type: 'Attack',
+                slots: [[Water], [Fire], [Fire, Water]],
+                values: { damage: 3, effects: [bonus(2)] }
+            }
+        })
+        const paid = 'If the enemy activated an ability, gain 1 positive defense token'
+        const pay = `1 Chronicle point: if${paid.slice(2)}`
+        const blockSlots = [[Earth], [Water]]
+        expect(block).toEqual({
+            I: {
+                name: 'Frozen Block',
+                type: 'Block',
+                slots: blockSlots,
+                values: { block: 2, effects: [pay] }
+            },
+            II: {
+                name: 'Frozen Block II',
+                type: 'Block',
+                slots: blockSlots,
+                values: { block: 3, effects: [pay] }
+            },
+            Legendary: {
+                name: 'Legendary Frozen Block',
+                type: 'Block',
+                slots: blockSlots,
+                values: { block: 4, effects: [paid] }
             }
         })
     })
