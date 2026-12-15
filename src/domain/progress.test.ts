@@ -211,6 +211,12 @@ describe('progress', () => {
             expect(names0.slice(4)).not.toContain('Mire')
         })
 
+        it('names the Level I feats of Alteric and keeps the feats of the Bard class', () => {
+            const names0 = names(emptyProgress(), CharacterName.Alteric)
+            expect(names0.slice(0, 4)).toEqual(['Knowledge', 'Heat Song', 'Awaken', 'Glass Wall'])
+            expect(names0).toHaveLength(8)
+        })
+
         it('names the Level I feats of Snorri and keeps the feats of the Rogue class', () => {
             const progress = emptyProgress()
             expect(names(progress, CharacterName.Snorri)).toEqual([

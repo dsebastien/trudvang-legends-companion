@@ -33,6 +33,7 @@ const start = async (
         | 'Waldkarl'
         | 'Yrvvi'
         | 'Valvoja'
+        | 'Alteric'
         | 'Sigge'
         | 'Morkka'
         | { custom: string } = 'Maelling',
@@ -284,6 +285,19 @@ describe('experience and feats', () => {
         expect(within(mold).getByText('Hero · Attack')).toBeInTheDocument()
         expect(slotsOf(mold)).toEqual(['Earth or Wind', 'Earth or Water'])
         expect(slotsOf(rowOf('Mire'))).toEqual(['Earth or Wind', 'Earth or Wind'])
+    })
+
+    it('shows the hero feats of Alteric and keeps the class feats of the Bard', async () => {
+        await start('Alteric')
+        const names = featRows().map(
+            (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+        )
+        expect(names.slice(0, 4)).toEqual(['Knowledge', 'Heat Song', 'Awaken', 'Glass Wall'])
+        expect(names).toHaveLength(8)
+        const song = rowOf('Heat Song')
+        expect(within(song).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(song)).toEqual(['Earth or Fire', 'Earth or Fire'])
+        expect(slotsOf(rowOf('Knowledge'))).toEqual(['Water', 'Wind'])
     })
 
     it('shows the hero feats of Snorri and the class feats of the Rogue', async () => {

@@ -6,7 +6,8 @@ import type { FeatLevel, StatusSide } from '../types'
  * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
- * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14). The catalog holds
+ * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric
+ * (2026-12-15). The catalog holds
  * the name, the type, the rune slots and the values (numbers) of a card at each level, never its
  * text. A null entry is not confirmed by a source: the app shows a placeholder, and players can
  * type the name from their card.
@@ -733,13 +734,91 @@ const foresee = (draw: number, place: string): string =>
 /** The Mold Strike line: a health loss while no Earth rune sits on the card. */
 const NO_EARTH_LOSS = 'With no Earth rune on this card: lose 1 health'
 
+/*
+ * Alteric's cards: lines only, the app computes none of them (Chronicle point payments, the bonus
+ * for negative tokens the heroes discarded this round, the tokens that other heroes gain).
+ */
+
+/** The Knowledge lines: a gain of Chronicle points, then what the hero can pay them for. */
+const knowledge = (gain: number, health: number, legendary = false): readonly string[] => [
+    `Gain ${gain} Chronicle point${gain === 1 ? '' : 's'}`,
+    `1 Chronicle point: any 1 hero gains ${health} health`,
+    '1 Chronicle point: any 1 hero discards 1 negative status token',
+    ...(legendary ? ['2 Chronicle points: any 1 hero discards 1 positive defense token'] : [])
+]
+
+/** The Heat Song line: a damage bonus per negative status token the heroes discarded this round. */
+const heatSong = (bonus: number): string =>
+    `+${bonus} damage for each negative status token the heroes discarded this round`
+
+/** The Awaken line of Levels I and II: one hero gains a token and can pay health for more. */
+const awaken = (health: number): readonly string[] => [
+    'Any 1 hero gains 1 positive attack token',
+    `That hero can lose ${health} health to gain 2 tokens instead`
+]
+
+/** The Awaken lines of the Legendary card: two heroes, each can pay 1 health for more. */
+const AWAKEN_LEGENDARY: readonly string[] = [
+    'Any 2 heroes gain 1 positive attack token each',
+    'Each of them can lose 1 health to gain 2 tokens instead'
+]
+
+/** The Glass Wall line: a negative defense token for more block. */
+const GLASS_PAID = 'Gain 1 negative defense token: +3 block'
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
- * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) come from the
- * photographed cards. The other heroes of the expansions have no catalog yet, so their feats stay
- * null and players type them from their cards.
+ * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric
+ * (Muspelheim) come from the photographed cards. The other heroes of the expansions have no
+ * catalog yet, so their feats stay null
+ * and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
+    [CharacterName.Alteric]: {
+        feats: [
+            feat(
+                'Knowledge',
+                'Skill',
+                [[Water], [Wind]],
+                [
+                    { effects: knowledge(1, 1) },
+                    { effects: knowledge(2, 2) },
+                    { effects: knowledge(3, 2, true) }
+                ],
+                [[Water], [Wind], [Water, Wind]]
+            ),
+            feat(
+                'Heat Song',
+                'Attack',
+                [
+                    [Earth, Fire],
+                    [Earth, Fire]
+                ],
+                [
+                    { damage: 2, effects: [heatSong(1)] },
+                    { damage: 3, effects: [heatSong(1)] },
+                    { damage: 4, effects: [heatSong(2)] }
+                ],
+                threeDual(Earth, Fire)
+            ),
+            feat(
+                'Awaken',
+                'Skill',
+                [[Wind], [Water]],
+                [{ effects: awaken(2) }, { effects: awaken(1) }, { effects: AWAKEN_LEGENDARY }]
+            ),
+            feat(
+                'Glass Wall',
+                'Block',
+                [[Earth], [Earth, Water]],
+                [
+                    { block: 1, effects: [GLASS_PAID] },
+                    { block: 2, effects: [GLASS_PAID] },
+                    { block: 3, effects: [GLASS_PAID] }
+                ]
+            )
+        ]
+    },
     [CharacterName.Agnarbork]: {
         feats: [
             feat(

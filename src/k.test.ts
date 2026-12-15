@@ -46,6 +46,9 @@ const ROSTER: [string, Box, string | null][] = [
 /** The boxes whose heroes have no starting runes in the app yet: they wait for the cards (#88). */
 const NO_BAG_YET = [Box.Westmark, Box.Wildland, Box.Darkwoods, Box.Muspelheim]
 
+/** The heroes of those boxes whose hero card gave their bag. */
+const BAG_FROM_CARD = [CharacterName.Alteric]
+
 describe('character lookup', () => {
     it('indexes every default character from the canonical list', () => {
         expect(charMap.size).toBe(DEFAULT_CHARACTERS.length)
@@ -162,6 +165,13 @@ describe('roster', () => {
         expect(counts).toEqual({ Water: 3, Wind: 2, Earth: 4, Fire: 1, Dark: 5, Wild: 0 })
     })
 
+    it('gives Alteric the starting runes of his hero card (#88)', () => {
+        const counts = Object.fromEntries(
+            (charMap.get(CharacterName.Alteric)?.runes ?? []).map((rune) => [rune.type, rune.count])
+        )
+        expect(counts).toEqual({ Water: 2, Wind: 3, Earth: 3, Fire: 2, Dark: 5, Wild: 0 })
+    })
+
     it('spells Hjalmar right', () => {
         expect(charMap.get(CharacterName.Hjalmar)?.slug).toBe('hjalmar')
         expect(Object.values(CharacterName)).not.toContain('Hjalamr')
@@ -169,7 +179,8 @@ describe('roster', () => {
 
     it('keeps the bags of the core and Lost Stories heroes, and has none yet for the others', () => {
         for (const hero of DEFAULT_CHARACTERS) {
-            if (NO_BAG_YET.includes(hero.box)) expect(hero.runes, hero.name).toBeNull()
+            if (NO_BAG_YET.includes(hero.box) && !BAG_FROM_CARD.includes(hero.name))
+                expect(hero.runes, hero.name).toBeNull()
             else expect(hero.runes?.length, hero.name).toBe(6)
         }
     })
