@@ -777,26 +777,26 @@ const vitnerTransfer = (token: string, lose: number, health: number): readonly s
     `Lose up to ${lose} Chronicle points: gain ${health} health for each point lost`
 ]
 
-/** The Enemy Charm lines: the discarded enemy attack card back on top, and a paid reduction. */
+/** The Enemy Charm lines: the last discarded enemy attack card on top again, and a paid reduction. */
 const enemyCharm = (less: number): readonly string[] => [
-    'Put the discarded enemy attack card back on top of the enemy attack deck',
+    'Put the last discarded enemy attack card on top of the enemy attack deck again',
     `1 Chronicle point: the next enemy attack deals ${less} less damage`
 ]
 
 /** The Defensive Swap lines: a positive status token for Chronicle points, or a defense token. */
 const defensiveSwap = (points: number): readonly string[] => [
-    `Any 1 hero discards 1 positive status token to gain ${points} Chronicle points`,
+    `Any 1 hero trades 1 positive status token for ${points} Chronicle points`,
     'Or any 1 hero gains 1 positive defense token'
 ]
 
 /** The Hold line: Chronicle points to cancel the enemy attack in place of the block. */
 const holdCancel = (cost: number): string =>
-    `${cost} Chronicle point${cost === 1 ? '' : 's'}: cancel the enemy attack instead`
+    `${cost} Chronicle point${cost === 1 ? '' : 's'}: the enemy attack does nothing instead`
 
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
- * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric
- * and Dorvid (Muspelheim) come from the photographed cards. The other heroes of the expansions have no
+ * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric and
+ * Dorvid (Muspelheim) come from the photographed cards. The other heroes of the expansions have no
  * catalog yet, so their feats stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
