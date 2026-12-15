@@ -23,7 +23,7 @@ const linesOf = (name: string): string[] => {
 /**
  * The effect lines of a sample of cards: at least 1 card of each of the 27 heroes and of each of
  * the 7 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 37 on issue #89 (and the owner's
+ * the batches 1 to 14 on issue #30 and batches 15 to 36 on issue #89 (and the owner's
  * Level I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -365,7 +365,7 @@ const SAMPLE: Record<string, string[]> = {
         '1 Chronicle point per free slot on your status track',
         'No status token: +3 Chronicle points'
     ],
-    // Johrus (batch 37 on #89): a card of two types, status tokens and a health trade.
+    // Johrus (batch 36 on #89): a card of two types, status tokens and a health trade.
     'Demonic Flare II': ['3 damage or Block 3'],
     'Legendary Demonic Dance': [
         'Fast · 6 damage',

@@ -1695,7 +1695,7 @@ describe('feat catalog data', () => {
         })
     })
 
-    it('holds the 12 cards of Johrus as on the owner photos (batch 37 on #89)', () => {
+    it('holds the 12 cards of Johrus as on the owner photos (batch 36 on #89)', () => {
         const johrus = heroFeats(CharacterName.Johrus)
         expect(johrus.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
             ['Demonic Flare', 'Demonic Flare II', 'Legendary Demonic Flare'],
