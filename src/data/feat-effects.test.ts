@@ -172,7 +172,10 @@ const SAMPLE: Record<string, string[]> = {
         'Gain 1 Chronicle point',
         'Or 1 of your positive status tokens to the discard: 1 positive token of that type to each other hero'
     ],
-    'Legendary Gust Strike': ['3 damage', '+2 damage per Wind rune on its slots'],
+    'Legendary Gust Strike': [
+        '3 damage',
+        '+2 damage per Wind rune on its slots (a Wild rune counts)'
+    ],
     // Mordhan (batch 22 on #89): effects on another hero, the order of the status track, a feat
     // card back on the deck (the half blue, half red tokens are status tokens of either side).
     'Command II': ['Any 1 hero gains 2 Chronicle points and may reorder their status tokens'],

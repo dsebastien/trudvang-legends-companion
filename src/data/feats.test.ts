@@ -848,7 +848,8 @@ describe('feat catalog data', () => {
             }
         })
         const fireOrWind = [Fire, Wind]
-        const perWind = (n: number) => `+${n} damage per Wind rune on its slots`
+        const perWind = (n: number) =>
+            `+${n} damage per Wind rune on its slots (a Wild rune counts)`
         expect(gust).toEqual({
             I: {
                 name: 'Gust Strike',

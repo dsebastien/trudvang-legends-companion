@@ -309,7 +309,7 @@ The lines of every card live in the catalog, `src/data/feats.ts`, written from t
 - Diplomatic: "Instant" and "1 Dark rune discarded by you and by 1 other hero" (the Instant keyword as a line).
 - Intimidation: "Block 2" and "Or 2 Chronicle points: the only enemy in the combat is defeated, unless a Boss" (a choice in place of the block).
 - Influence: "Gain 1 Chronicle point" and "Or 1 of your positive status tokens to the discard: 1 positive token of that type to each other hero" (a choice; both tokens are blue on the card, R p.7).
-- Gust Strike: "2 damage" and "+1 damage per Wind rune on its slots" (a bonus that the runes on the card set). A Wild rune on a slot counts as a Wind rune for this bonus: that is the owner's reading (a house rule, 2026-12-15), not a printed rule. The rulebook only says that a Wild rune fills any slot (R p.19), and the FAQ is silent.
+- Gust Strike: "2 damage" and "+1 damage per Wind rune on its slots (a Wild rune counts)" (a bonus that the runes on the card set). A Wild rune on a slot counts as a Wind rune for this bonus: that is the owner's reading (a house rule, 2026-12-15), not a printed rule. The rulebook only says that a Wild rune fills any slot (R p.19), and the FAQ is silent.
 - Command: "Any 1 hero gains 1 Chronicle point and may reorder their status tokens" (an effect on another hero and on the order of the status track).
 - Brave Song II: "Each Attack of any 1 hero: +2 damage" (a bonus to every Attack of the chosen hero, not to 1 Attack).
 - Shuffle: "Any 1 hero gains 1 health and may put 1 discarded feat card on top of their feat deck". Legendary Shuffle: "Any 2 heroes each gain 3 health and may put 1 discarded feat card on top of their feat deck".

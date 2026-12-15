@@ -116,6 +116,7 @@ const runeBonusOf = (
 ): AttackBonus | undefined => {
     const bonus = values?.runeBonus
     if (!bonus) return undefined
+    // A Dark rune never sits on a slot (R p.19), so it never counts.
     const own = planning.onFeats.filter((rune) => rune.on?.card === id)
     const runes = own.filter((rune) => rune.type === bonus.rune).length
     const wild = own.filter((rune) => rune.type === RuneType.Wild).length
