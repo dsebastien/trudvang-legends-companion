@@ -14,8 +14,15 @@ const allCards = (): FeatCard[] => {
     return [...feats.flatMap((feat) => [feat.I, feat.II, feat.Legendary]), ...ultimates]
 }
 
-const linesOf = (name: string): string[] => {
-    const card = allCards().find((item) => item.name === name)
+const linesOf = (key: string): string[] => {
+    // "Hero/Card name" looks the card up among the hero feats of that hero only.
+    const [hero, name] = key.includes('/') ? key.split('/') : [undefined, key]
+    const pool = hero
+        ? (Object.entries(HERO_FEATS).find(([name]) => name === hero)?.[1].feats ?? [])
+              .filter((item): item is FeatLevels => item !== null)
+              .flatMap((feat) => [feat.I, feat.II, feat.Legendary])
+        : allCards()
+    const card = pool.find((item) => item.name === name)
     if (!card) throw new Error(`No card named ${name}`)
     return describeValues(card.values, card.alsoType !== undefined)
 }
@@ -405,17 +412,18 @@ const SAMPLE: Record<string, string[]> = {
         'Boost 1 Attack (2 more damage), 1 Block (2 more block) and 1 Skill (2 more health)'
     ],
     'Legendary Grace': [
-        'Any 2 heroes gain 1 positive Chronicle token each',
-        '2 Chronicle points: 1 more token for the hero'
+        'Give 1 positive Chronicle token to each of 2 heroes',
+        'Pay 2 Chronicle points: gain 1 more positive Chronicle token yourself'
     ],
-    'Cleanse II': [
-        'Any 1 hero gains 2 health',
-        'Any 1 hero gains 2 Chronicle points',
-        'Each hero drops the oldest status token of the track, whatever its side'
+    // Njord and Yrvvi both have a Cleanse: the key names the hero.
+    'Njord/Cleanse II': [
+        'Heal any 1 hero by 2',
+        'Give any 1 hero 2 Chronicle points',
+        'Each hero discards the first status token of their track, either side'
     ],
     'Foresight Aid II': [
         'Fast · 3 damage',
-        '2 Chronicle points: 1 Attack of any 1 hero becomes Fast'
+        'Pay 2 Chronicle points to make 1 Attack of a hero of your choice Fast'
     ],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],

@@ -2141,7 +2141,7 @@ describe('feat catalog data', () => {
             ['Cleanse', 'Cleanse II', 'Legendary Cleanse']
         ])
         const [aid, complete, grace, cleanse] = njord
-        const paidFast = '2 Chronicle points: 1 Attack of any 1 hero becomes Fast'
+        const paidFast = 'Pay 2 Chronicle points to make 1 Attack of a hero of your choice Fast'
         const aidSlots = [[Earth], [Water]]
         expect(aid).toEqual({
             I: {
@@ -2188,36 +2188,35 @@ describe('feat catalog data', () => {
             }
         })
         const graceSlots = [[Wind], [Fire, Wind]]
-        const one = 'Any 1 hero gains 1 positive Chronicle token'
+        const paid = (n: number) =>
+            `Pay ${n} Chronicle points: gain 1 more positive Chronicle token yourself`
+        const one = 'Give any 1 hero 1 positive Chronicle token'
         expect(grace).toEqual({
             I: {
                 name: 'Grace',
                 type: 'Skill',
                 slots: graceSlots,
-                values: { effects: [one, '3 Chronicle points: 1 more token for the hero'] }
+                values: { effects: [one, paid(3)] }
             },
             II: {
                 name: 'Grace II',
                 type: 'Skill',
                 slots: graceSlots,
-                values: { effects: [one, '2 Chronicle points: 1 more token for the hero'] }
+                values: { effects: [one, paid(2)] }
             },
             Legendary: {
                 name: 'Legendary Grace',
                 type: 'Skill',
                 slots: graceSlots,
                 values: {
-                    effects: [
-                        'Any 2 heroes gain 1 positive Chronicle token each',
-                        '2 Chronicle points: 1 more token for the hero'
-                    ]
+                    effects: ['Give 1 positive Chronicle token to each of 2 heroes', paid(2)]
                 }
             }
         })
         const lines = (n: number, points: string) => [
-            `Any 1 hero gains ${n} health`,
-            `Any 1 hero gains ${points}`,
-            'Each hero drops the oldest status token of the track, whatever its side'
+            `Heal any 1 hero by ${n}`,
+            `Give any 1 hero ${points}`,
+            'Each hero discards the first status token of their track, either side'
         ]
         const cleanseSlots = [[Water], [Wind]]
         expect(cleanse).toEqual({
