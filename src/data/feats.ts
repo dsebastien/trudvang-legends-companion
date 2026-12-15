@@ -9,10 +9,10 @@ import type { FeatLevel, StatusSide } from '../types'
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
  * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods) and Didre
  * (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter and Sentinel classes
- * (2026-12-15), and of Lagertha, Njord and Omenspeaker (Westmark, 2026-12-15). The catalog holds the name, the
- * type, the rune slots and the values (numbers) of a card at each level, never its text. A null
- * entry is not confirmed by a source: the app shows a placeholder, and players can type the name
- * from their card.
+ * (2026-12-15), and of Lagertha, Njord and Omenspeaker (Westmark, 2026-12-15). The catalog holds
+ * the name, the type, the rune slots and the values (numbers) of a card at each level, never its
+ * text. A null entry is not confirmed by a source: the app shows a placeholder, and players can
+ * type the name from their card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -188,11 +188,10 @@ const orPaid = (rune: string, effect: string): string =>
     `Or 2 Chronicle points, or 3 ${rune} runes: ${effect}`
 
 /** The Thrust line: damage when the card is discarded, doubled if it was active at that time. */
-const thrustDiscard = (n: number): string =>
-    `When this card is discarded: ${n} damage, ${n} more if it was active`
+const thrustDiscard = (n: number): string => `Discard bonus: ${n} damage, ${2 * n} if it was active`
 
 /** The Steadiness line, the same at every level: a paid discard of 1 feat card. */
-const PAID_DISCARD = '1 Chronicle point: discard 1 feat card'
+const PAID_DISCARD = 'Spend 1 Chronicle point to discard a feat'
 
 const crush = feat(
     'Crush',
@@ -428,13 +427,13 @@ export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
             card('Ultimate Skillset', 'Skill', threeDual(Earth, Wind), {
                 effects: [
                     'Gain 2 Chronicle points',
-                    '2 Chronicle points, or 3 Wind runes: every feat in hand triggers its discard bonus'
+                    'Spend 2 Chronicle points, or put 3 Wind runes on it: every drawn feat applies its discard bonus'
                 ]
             }),
             card('Ultimate Whirlwind', 'Skill', threeDual(Earth, Wind), {
                 effects: [
                     'Gain 1 positive attack token',
-                    'When this card is discarded: 2 damage per Earth rune on it'
+                    'Discard bonus: 2 damage per Earth rune on this card'
                 ]
             })
         ]

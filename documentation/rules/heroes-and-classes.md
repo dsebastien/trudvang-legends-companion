@@ -371,8 +371,8 @@ The lines of every card live in the catalog, `src/data/feats.ts`, written from t
 - Sacrifice: "2 damage per health lost, up to 3" (a unit and a cap). Dark Tendrils: "1 damage, 2 times" (a number of times) and "2 Chronicle points: 1 more damage".
 - Healing Flood II, a Skill: "Any 1 hero gains 3 health".
 - Combustion: "Block 4" and "Lose 1 health" (a fixed health loss; the app does not apply it). Bloodlust of the Demon Hunter: "3 damage" and "If you have 6 health or less: +3 damage" (a condition on the health of the hero; the app does not read it).
-- Thrust of the Sentinel: "3 damage" and "When this card is discarded: 3 damage, 3 more if it was active" (the discard effect; the app does not apply it, and the prefill of an Attack counts the base damage only). Steadiness: "Block 2" and "1 Chronicle point: discard 1 feat card".
-- Ultimate Skillset: "Gain 2 Chronicle points" and "2 Chronicle points, or 3 Wind runes: every feat in hand triggers its discard bonus". Ultimate Whirlwind: "Gain 1 positive attack token" and "When this card is discarded: 2 damage per Earth rune on it".
+- Thrust of the Sentinel: "3 damage" and "Discard bonus: 3 damage, 6 if it was active" (the discard effect; the app does not apply it, and the prefill of an Attack counts the base damage only). Steadiness: "Block 2" and "Spend 1 Chronicle point to discard a feat".
+- Ultimate Skillset: "Gain 2 Chronicle points" and "Spend 2 Chronicle points, or put 3 Wind runes on it: every drawn feat applies its discard bonus". Ultimate Whirlwind: "Gain 1 positive attack token" and "Discard bonus: 2 damage per Earth rune on this card".
 - Ultimate Uppercut: "1 Chronicle point per Fire rune" and "Or 2 Chronicle points, or 3 Fire runes: exhaust, defeat 1 non-Boss enemy".
 - Barrier: "Gain 1 Chronicle point" and "Next Block +1 block" (a block bonus that waits for a later Block card of the hero).
 - Quiver Deflect: "Top card of the feat deck to the discard pile: if a Block, gain 1 positive defense token" (the card reads the feat deck).
