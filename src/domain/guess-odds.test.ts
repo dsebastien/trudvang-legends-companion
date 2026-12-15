@@ -28,7 +28,7 @@ describe('rune guess odds', () => {
     it('writes one compact line, rounded to whole percents', () => {
         const bag = [Fire, Fire, Fire, Water, Water, Earth, Earth, Earth, Wind, Wild, Dark, Dark]
         expect(runeGuessLine(bag)).toBe(
-            'Guess odds: Wild 8% · Earth 25% · Fire 25% · Water 17% · Wind 8% · Dark 17%'
+            'Guess odds: Wild\u00a08% · Earth\u00a025% · Fire\u00a025% · Water\u00a017% · Wind\u00a08% · Dark\u00a017%'
         )
     })
 })
@@ -58,7 +58,7 @@ describe('attack guess odds', () => {
             expect(odds.find((item) => item.label === '−2')).toBeUndefined()
             expect(odds.find((item) => item.label === '+0')?.count).toBe(3)
             expect(attackGuessLine(deck)).toBe(
-                'Guess odds: −1 20% · +0 30% · +1 20% · +2 10% · +3 10% · Miss 10%'
+                'Guess odds: −1\u00a020% · +0\u00a030% · +1\u00a020% · +2\u00a010% · +3\u00a010% · Miss\u00a010%'
             )
         }
     })
