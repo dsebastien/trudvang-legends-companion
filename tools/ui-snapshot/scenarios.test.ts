@@ -48,7 +48,15 @@ describe('UI snapshot scenarios', () => {
 
     it.each(scenarioNames())('%s opens a page of its campaign', (name) => {
         const { data, route } = build(name)
+        // The Heroes page needs no campaign.
+        if (name === 'heroes') return
         expect(route).toMatch(new RegExp(`^/c/${data.campaigns[0]?.id ?? 'none'}(/|$)`))
+    })
+
+    it('heroes: opens the Heroes page with no campaign', () => {
+        const { data, route } = build('heroes')
+        expect(data.campaigns).toEqual([])
+        expect(route).toBe('/heroes')
     })
 
     it('dora-feats: a new Dora, with nothing played yet', () => {
