@@ -200,6 +200,20 @@ describe('partyCombos', () => {
         expect(names(partyCombos(rows, 3, 2)[2])).toEqual(['A+B', 'A+C', 'A+D'])
     })
 
+    it('keeps a fill party in ranking order, above a later picked party', () => {
+        const rows = [
+            row('A', 'Bard', 'damage', RuneType.Fire, 9),
+            row('B', 'Rogue', 'defense', RuneType.Fire, 8),
+            row('C', 'Warrior', 'support', RuneType.Fire, 7),
+            row('D', 'Ranger', 'damage', RuneType.Fire, 3)
+        ]
+        const names = partyCombos(rows, 3, 1)[2].map((party) =>
+            party.heroes.map((hero) => hero.name).join('+')
+        )
+        // A+B (17) is picked, A+C (16) and B+D (11) are skipped, C+D (10) is picked: A+C fills.
+        expect(names).toEqual(['A+B', 'A+C', 'C+D'])
+    })
+
     it('stays fast on the full roster at every level', () => {
         for (const level of ['I', 'II', 'Legendary'] as const) {
             const rows = heroRows(level)

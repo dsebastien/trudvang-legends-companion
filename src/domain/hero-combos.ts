@@ -95,8 +95,8 @@ const pickVaried = (ranked: readonly Party[], top: number, perHero: number): Par
  * The top parties of each size. A party has no 2 heroes of one class (a hero with no class never
  * clashes), at least 1 damage hero and at least 1 defense or support hero. The ranking is the
  * count of distinct main rune types, then the count of distinct roles, then the sum of the
- * overall scores. Equal parties keep the order of the rows. Then the top parties are picked so that a
- * hero is in at most 2 of them (see `pickVaried`). A hero with no data is out. The sets
+ * overall scores. Equal parties keep the order of the rows. Then the top parties are picked so
+ * that a hero is in at most 2 of them (see `pickVaried`). A hero with no data is out. The sets
  * are walked once, with the class check done as each hero joins, so the 66,000 sets of 4 among
  * 37 heroes stay fast.
  */
