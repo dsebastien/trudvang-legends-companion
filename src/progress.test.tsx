@@ -40,6 +40,7 @@ const start = async (
         | 'Vorkal'
         | 'Ymir'
         | 'Didre'
+        | 'Lagertha'
         | 'Johrus'
         | 'Sigge'
         | 'Morkka'
@@ -336,6 +337,19 @@ describe('experience and feats', () => {
         expect(within(solo).getByText('Hero · Attack')).toBeInTheDocument()
         expect(slotsOf(solo)).toEqual(['Earth', 'Earth or Water'])
         expect(slotsOf(rowOf('Whistle of Strength'))).toEqual(['Wind', 'Fire or Wind'])
+    })
+
+    it('shows the hero feats of Lagertha and keeps the class feats of the Ranger', async () => {
+        await start('Lagertha')
+        const names = featRows().map(
+            (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+        )
+        expect(names.slice(0, 4)).toEqual(['Restoration', 'Inquisition', 'Relief', 'Companionship'])
+        expect(names).toHaveLength(8)
+        const relief = rowOf('Relief')
+        expect(within(relief).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(relief)).toEqual(['Wind', 'Fire or Wind'])
+        expect(slotsOf(rowOf('Restoration'))).toEqual(['Water', 'Fire or Water'])
     })
 
     it('shows the hero feats of Ymir and keeps the class feats of the Vitner Weaver', async () => {
