@@ -49,11 +49,9 @@ The owner's hero cards of the expansion heroes give these values, as they come i
 | Luriele     | Westmark     | Sentinel        | 10     | 2     | 3    | 3     | 2    | 0    | 5    | 2026-12-15 (#88)  |
 | Einar       | Wildland     | Rogue           | 9      | 2     | 1    | 4     | 3    | 0    | 5    | 2026-12-15 (#88)  |
 | Hjordis     | Wildland     | Ranger          | 8      | 2     | 2    | 3     | 3    | 0    | 5    | 2026-12-15 (#88)  |
+| Nanna       | Wildland     | Rogue           | 9      | 2     | 2    | 3     | 3    | 0    | 5    | 2026-12-15 (#88)  |
 
-The fronts of Ivor's, Snorri's, Ketil's, Iona's, Dora's, Tolgjar's, Mell's, Mordhan's, Agnarbork's, Hjalmar's, Waldkarl's, Yrvvi's, Valvoja's, Alteric's, Dorvid's, Jharuk's, Morkka's, Yollannii's, Vorkal's, Ymir's, Johrus's, Didre's, Lagertha's, Njord's, Omenspeaker's, Luriele's, Einar's and Hjordis's cards show the same exhaust effect as the core heroes. Ketil's starting runes are the same as Lydana's, and Mordhan's the same as Felerion's; their cards confirm them.
-| Nanna | Wildland | Rogue | 9 | 2 | 2 | 3 | 3 | 0 | 5 | 2026-12-15 (#88) |
-
-The fronts of Ivor's, Snorri's, Ketil's, Iona's, Dora's, Tolgjar's, Mell's, Mordhan's, Agnarbork's, Hjalmar's, Waldkarl's, Yrvvi's, Valvoja's, Alteric's, Dorvid's, Jharuk's, Morkka's, Yollannii's, Vorkal's, Ymir's, Johrus's, Didre's, Lagertha's, Njord's, Omenspeaker's, Luriele's, Einar's and Nanna's cards show the same exhaust effect as the core heroes. Ketil's starting runes are the same as Lydana's, and Mordhan's the same as Felerion's; their cards confirm them.
+The fronts of Ivor's, Snorri's, Ketil's, Iona's, Dora's, Tolgjar's, Mell's, Mordhan's, Agnarbork's, Hjalmar's, Waldkarl's, Yrvvi's, Valvoja's, Alteric's, Dorvid's, Jharuk's, Morkka's, Yollannii's, Vorkal's, Ymir's, Johrus's, Didre's, Lagertha's, Njord's, Omenspeaker's, Luriele's, Einar's, Hjordis's and Nanna's cards show the same exhaust effect as the core heroes. Ketil's starting runes are the same as Lydana's, and Mordhan's the same as Felerion's; their cards confirm them.
 
 ## Draw power
 
