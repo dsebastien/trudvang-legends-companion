@@ -395,7 +395,7 @@ const SAMPLE: Record<string, string[]> = {
         'Foretell 1 Enemy Attack card',
         'Companion used this round: foretell 3 instead'
     ],
-    'Legendary Relief': ['4 damage', 'Companion used this round: Fast and +3 damage'],
+    'Legendary Relief': ['4 damage', 'Companion used this round: Fast, with 3 extra damage'],
     'Companionship II': [
         'Gain 2 Chronicle points',
         'Turn a Companion as used, with no effect: +4 Chronicle points'

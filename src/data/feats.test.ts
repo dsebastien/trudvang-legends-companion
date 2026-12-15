@@ -2311,7 +2311,8 @@ describe('feat catalog data', () => {
                 values: { effects: ['Foretell 2 Enemy Attack cards', used(4)] }
             }
         })
-        const fast = (bonus: number) => `Companion used this round: Fast and +${bonus} damage`
+        const fast = (bonus: number) =>
+            `Companion used this round: Fast, with ${bonus} extra damage`
         const reliefSlots = [[Wind], [Fire, Wind]]
         expect(relief).toEqual({
             I: {
