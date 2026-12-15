@@ -1265,7 +1265,6 @@ const teeming = (points: number, attackTokens: number): readonly string[] => [
 const CLOSE_SWAP =
     'Pay 1 Chronicle point: trade 1 negative status token for 1 positive health token'
 
-
 /*
  * Ulf's cards: lines only. The Guards panel holds the guards, and no card refreshes, exhausts or
  * revives one in the app.
