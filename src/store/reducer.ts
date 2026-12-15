@@ -91,6 +91,7 @@ import {
     endHexRound,
     forecastHexes,
     restoreHexes,
+    setBattlecry,
     spendBonusRunes,
     strengthenHexes,
     useHex
@@ -305,6 +306,8 @@ export type Action =
     | { type: 'hexes/use'; campaignId: string; characterId: string; token: number }
     /** End round (WM p.5): the second column leaves, the first moves to the second, face up. */
     | { type: 'hexes/end-round'; campaignId: string; characterId: string }
+    /** The Battlecry toggle: each Hex works twice this round while it is on. The app checks nothing. */
+    | { type: 'hexes/battlecry'; campaignId: string; characterId: string; on: boolean }
     /** The max health the players read on the hero card (R p.8). */
     | { type: 'character/max-health'; campaignId: string; characterId: string; maxHealth: number }
     /**
@@ -1537,6 +1540,14 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 action.characterId,
                 'hex-round',
                 endHexRound
+            )
+        case 'hexes/battlecry':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'hex-battlecry',
+                (character) => setBattlecry(character, action.on)
             )
         case 'character/max-health':
             return updateCharacterWithUndo(

@@ -1,5 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import {
+    canEndHexRound,
+    canUseHex,
     canUseHexIn,
     castOdds,
     drawSizeOf,
@@ -11,7 +13,9 @@ import {
     hiddenPool,
     pickHexes,
     poolOf,
-    revealedPool
+    revealedPool,
+    usesAllowed,
+    usesOf
 } from '../domain/hexes'
 import { formatPercent } from '../domain/odds'
 import { AppContext } from '../store/app-context'
@@ -62,19 +66,30 @@ const HexesPanel = ({ campaignId, character, phase }: Props) => {
 
     const renderHex = (hex: HexInPlay, column: Column) => {
         const lock = canUseHexIn(hex.token, phase) ? '' : hexLock(hex.token, phase)
+        const allowed = usesAllowed(hexes)
+        const uses = usesOf(hex)
+        const left = canUseHex(hexes, hex)
+        // Out of the toggle the words stay as they were; with it, the uses show: "Used 1 of 2".
+        const state = hexes.battlecry
+            ? uses === 0
+                ? `Face up, used 0 of ${String(allowed)}`
+                : `Used ${String(uses)} of ${String(allowed)}${left ? '' : ' (face down)'}`
+            : hex.used
+              ? 'Used (face down)'
+              : 'Face up'
         return (
             <li
                 key={hex.token}
                 tabIndex={-1}
                 data-focus={`hex-${String(hex.token)}`}
                 className={`hex-item ${hex.used ? 'is-used' : ''}`}
-                aria-label={`${hexName(hex.token)}, ${hex.used ? 'used, face down' : 'face up'}`}
+                aria-label={`${hexName(hex.token)}, ${state.toLowerCase()}`}
             >
                 <div className='hex-text'>
                     <strong>{hexName(hex.token)}</strong>
-                    <span className='hex-state'>{hex.used ? 'Used (face down)' : 'Face up'}</span>
+                    <span className='hex-state'>{state}</span>
                     <span className='hex-effect'>{hexEffect(hex.token)}</span>
-                    {!hex.used && lock && (
+                    {left && lock && (
                         <span id={`hex-lock-${String(hex.token)}`} className='hex-lock'>
                             {lock}
                         </span>
@@ -84,9 +99,9 @@ const HexesPanel = ({ campaignId, character, phase }: Props) => {
                     <button
                         type='button'
                         className='button button-quiet button-small'
-                        disabled={hex.used || lock !== ''}
+                        disabled={!left || lock !== ''}
                         aria-describedby={
-                            !hex.used && lock ? `hex-lock-${String(hex.token)}` : undefined
+                            left && lock ? `hex-lock-${String(hex.token)}` : undefined
                         }
                         aria-label={`Use ${hexName(hex.token)}`}
                         onClick={() => {
@@ -219,17 +234,25 @@ const HexesPanel = ({ campaignId, character, phase }: Props) => {
                     </ul>
                 </div>
             )}
+            <label className='check-field hex-battlecry'>
+                <input
+                    type='checkbox'
+                    checked={hexes.battlecry}
+                    onChange={(event) => {
+                        focus.current = 'battlecry'
+                        dispatch({ type: 'hexes/battlecry', ...ids, on: event.target.checked })
+                    }}
+                    data-focus='battlecry'
+                />
+                Battlecry: each Hex works twice this round
+            </label>
             {renderColumn('first', 'First column', hexes.first)}
             {renderColumn('second', 'Second column', hexes.second)}
             <div className='hex-actions'>
                 <button
                     type='button'
                     className='button button-quiet button-small'
-                    disabled={
-                        hexes.first.length === 0 &&
-                        hexes.second.length === 0 &&
-                        hexes.bonusRunes === 0
-                    }
+                    disabled={!canEndHexRound(character)}
                     data-focus='end-round'
                     title='The second column goes back to the pool, the first moves to the second and turns face up'
                     onClick={() => {

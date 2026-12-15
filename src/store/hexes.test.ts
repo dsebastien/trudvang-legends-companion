@@ -228,10 +228,111 @@ describe('storage of the Hexes', () => {
             ],
             second: [{ token: 4, used: false }],
             revealed: [5],
-            bonusRunes: 1
+            bonusRunes: 2,
+            battlecry: false
         })
         for (const value of [null, 'hexes', [], 7, { first: 'x', second: {}, revealed: null }])
             expect(odd(value)).toEqual(newHexes())
+    })
+})
+
+describe('Battlecry toggle in the store and the saves', () => {
+    const rune = HEX_TOKENS.findIndex((hex) => hex.kind === 'rune')
+
+    it('is one undo step to turn on, and one for each second use', () => {
+        const { state, ids } = party()
+        let next = reducer(state, { type: 'hexes/cast', ...ids, tokens: [rune, 3] })
+        next = reducer(next, { type: 'hexes/battlecry', ...ids, on: true })
+        next = reducer(next, { type: 'hexes/use', ...ids, token: rune })
+        next = reducer(next, { type: 'hexes/use', ...ids, token: rune })
+        expect(kinds(next)).toEqual(['hex-cast', 'hex-battlecry', 'hex-use', 'hex-use'])
+        expect(heroOf(next, ids.characterId)?.hexes.bonusRunes).toBe(2)
+        next = undo(next)
+        expect(heroOf(next, ids.characterId)?.hexes.bonusRunes).toBe(1)
+        expect(heroOf(next, ids.characterId)?.hexes.first[0]).toEqual({
+            token: rune,
+            used: false,
+            uses: 1
+        })
+        next = undo(undo(next))
+        expect(heroOf(next, ids.characterId)?.hexes.battlecry).toBe(false)
+    })
+
+    it('goes off with End round and End adventure', () => {
+        const { state, ids } = party()
+        let next = reducer(state, { type: 'hexes/battlecry', ...ids, on: true })
+        next = reducer(next, { type: 'hexes/end-round', ...ids })
+        expect(heroOf(next, ids.characterId)?.hexes.battlecry).toBe(false)
+        next = reducer(next, { type: 'hexes/battlecry', ...ids, on: true })
+        next = reducer(next, { type: 'campaign/end-adventure', campaignId: ids.campaignId })
+        expect(heroOf(next, ids.characterId)?.hexes.battlecry).toBe(false)
+    })
+
+    it('saves and exports the toggle and the uses, reads them back, and drops odd values', () => {
+        const { state, ids } = party()
+        let next = reducer(state, { type: 'hexes/cast', ...ids, tokens: [3] })
+        next = reducer(next, { type: 'hexes/battlecry', ...ids, on: true })
+        next = reducer(next, { type: 'hexes/use', ...ids, token: 3 })
+        const hexes = heroOf(next, ids.characterId)?.hexes
+        expect(hexes?.battlecry).toBe(true)
+        saveAppData(next)
+        expect(loadAppData().campaigns[0]?.characters[0]?.hexes).toEqual(hexes)
+        const campaign = next.campaigns[0]
+        if (!campaign) throw new Error('No campaign')
+        const odd = (value: unknown) =>
+            parseImport(
+                JSON.stringify({
+                    ...campaign,
+                    characters: campaign.characters.map((hero) => ({ ...hero, hexes: value }))
+                }),
+                []
+            )[0]?.characters[0]?.hexes
+        expect(
+            odd({
+                first: [
+                    { token: 1, used: false, uses: 9 },
+                    { token: 2, used: false, uses: 'x' },
+                    { token: 3, used: true, uses: 0 }
+                ],
+                second: [],
+                revealed: [],
+                bonusRunes: 0,
+                battlecry: 'yes'
+            })
+        ).toEqual({
+            first: [
+                { token: 1, used: false, uses: 2 },
+                { token: 2, used: false },
+                { token: 3, used: true }
+            ],
+            second: [],
+            revealed: [],
+            bonusRunes: 0,
+            battlecry: false
+        })
+    })
+
+    it('opens an old save and an old link, with no toggle, with the toggle off', async () => {
+        const { campaign, hero } = played()
+        const { battlecry: _off, ...before } = hero.hexes as unknown as Record<string, unknown>
+        const old = {
+            ...campaign,
+            characters: campaign.characters.map((c) => ({ ...c, hexes: before }))
+        } as unknown as Campaign
+        expect(parseImport(JSON.stringify(old), [])[0]?.characters[0]?.hexes.battlecry).toBe(false)
+        const shared = parseShared(await decodeShare(await encodeShare(old)), [])
+        expect(shared.characters[0]?.hexes.battlecry).toBe(false)
+    })
+
+    it('round-trips the toggle and the uses through a share link', async () => {
+        const { state, ids } = party()
+        let next = reducer(state, { type: 'hexes/cast', ...ids, tokens: [3] })
+        next = reducer(next, { type: 'hexes/battlecry', ...ids, on: true })
+        next = reducer(next, { type: 'hexes/use', ...ids, token: 3 })
+        const campaign = next.campaigns[0]
+        if (!campaign) throw new Error('No campaign')
+        const shared = parseShared(await decodeShare(await encodeShare(campaign)), [])
+        expect(shared.characters[0]?.hexes).toEqual(campaign.characters[0]?.hexes)
     })
 })
 

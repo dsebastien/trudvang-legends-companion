@@ -212,6 +212,8 @@ type FieldName =
     | 'second'
     | 'token'
     | 'bonusRunes'
+    | 'battlecry'
+    | 'uses'
     | 'statuses'
     | 'aspect'
     | 'side'
@@ -299,6 +301,7 @@ const UNDO_KINDS: UndoKind[] = [
     'hex-strengthen',
     'hex-use',
     'hex-round',
+    'hex-battlecry',
     'max-health',
     'hero-setup',
     'back-in-game',
@@ -1297,8 +1300,8 @@ const parseGuards = (value: unknown): Guard[] =>
  * Reads the Hexes of a Warlock (WM p.5), for every hero: a hero of another class keeps them,
  * hidden. A save from before Hexes, or a value that is not an object: the 12 Hexes in the pool. A
  * Hex that is not one of the 12 tokens, or that is already on the card, is dropped (it goes back to
- * the pool); `used` is true or false; a revealed Hex must be in the pool; the runes added to the
- * next planning draw are 0 or 1.
+ * the pool); `used` is true or false, `uses` is 1 or 2, `battlecry` is on only when true; a revealed Hex must be in the pool; the runes added to the
+ * next planning draw are 0 to 2.
  */
 const parseHexes = (value: unknown): Hexes => {
     if (!isRecord(value)) return newHexes()
@@ -1310,7 +1313,16 @@ const parseHexes = (value: unknown): Hexes => {
             ? list.flatMap((item: unknown): HexInPlay[] => {
                   if (!isRecord(item) || !isToken(item.token) || seen.has(item.token)) return []
                   seen.add(item.token)
-                  return [{ token: item.token, used: item.used === true }]
+                  const uses = intoRange(item.uses, 2)
+                  const used = item.used === true
+                  return [
+                      {
+                          token: item.token,
+                          used,
+                          // A count that is the default of the face (down: 1, up: 0) is dropped.
+                          ...(uses !== null && uses > 0 && uses !== (used ? 1 : 0) ? { uses } : {})
+                      }
+                  ]
               })
             : []
     const first = column(value.first)
@@ -1318,7 +1330,13 @@ const parseHexes = (value: unknown): Hexes => {
     const revealed = Array.isArray(value.revealed)
         ? [...new Set(value.revealed.filter(isToken))].filter((token) => !seen.has(token))
         : []
-    return { first, second, revealed, bonusRunes: intoRange(value.bonusRunes, 1) ?? 0 }
+    return {
+        first,
+        second,
+        revealed,
+        bonusRunes: intoRange(value.bonusRunes, 2) ?? 0,
+        battlecry: value.battlecry === true
+    }
 }
 
 /**

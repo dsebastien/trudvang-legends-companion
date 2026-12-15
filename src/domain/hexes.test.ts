@@ -4,6 +4,9 @@ import { charMap } from '../k'
 import { characterFromTemplate, customCharacter } from './campaign'
 import {
     canEndHexRound,
+    canUseHex,
+    setBattlecry,
+    usesOf,
     canUseHexIn,
     hexLock,
     hexStep,
@@ -302,5 +305,53 @@ describe('step of a Hex', () => {
         expect(hexLock(rune, 'planning')).toBe('')
         expect(hexLock(rune, null)).toMatch(/planning only/)
         expect(hexLock(damage, 'planning')).toMatch(/resolution only/)
+    })
+})
+
+describe('Battlecry: a second use of each Hex', () => {
+    const damage = tokenOf('damage', 1)
+    const rune = tokenOf('rune', 1)
+
+    it('allows a second use only with the toggle on', () => {
+        const hero = castHexes(sigge(), [damage])
+        const once = useHex(hero, damage)
+        expect(once.hexes.first[0]).toEqual({ token: damage, used: true })
+        expect(useHex(once, damage)).toBe(once)
+        const on = setBattlecry(hero, true)
+        const first = useHex(on, damage)
+        expect(first.hexes.first[0]).toEqual({ token: damage, used: false, uses: 1 })
+        expect(canUseHex(first.hexes, first.hexes.first[0] ?? { token: 0, used: false })).toBe(true)
+        const second = useHex(first, damage)
+        expect(second.hexes.first[0]).toEqual({ token: damage, used: true, uses: 2 })
+        expect(useHex(second, damage)).toBe(second)
+        expect(usesOf(second.hexes.first[0] ?? { token: 0, used: false })).toBe(2)
+    })
+
+    it('adds 1 rune to the next planning draw for each use of the rune Hex', () => {
+        let hero = setBattlecry(castHexes(sigge(), [rune]), true)
+        hero = useHex(useHex(hero, rune), rune)
+        expect(hero.hexes.bonusRunes).toBe(2)
+        expect(drawSizeOf(hero)).toBe(5)
+    })
+
+    it('turns face down a Hex used once when it goes off, and face up again when it goes on', () => {
+        let hero = useHex(setBattlecry(castHexes(sigge(), [damage]), true), damage)
+        hero = setBattlecry(hero, false)
+        expect(hero.hexes.first[0]).toEqual({ token: damage, used: true })
+        hero = setBattlecry(hero, true)
+        expect(hero.hexes.first[0]).toEqual({ token: damage, used: false, uses: 1 })
+    })
+
+    it('is turned off by End round and by restore, and changes nothing for other classes', () => {
+        const on = setBattlecry(sigge(), true)
+        expect(canEndHexRound(on)).toBe(true)
+        expect(endHexRound(on).hexes.battlecry).toBe(false)
+        expect(canRestoreHexes(on)).toBe(true)
+        expect(restoreHexes(on).hexes).toEqual(newHexes())
+        expect(setBattlecry(on, true)).toBe(on)
+        const template = charMap.get(CharacterName.Volgr)
+        if (!template) throw new Error('Volgr is not in the roster')
+        const volgr = characterFromTemplate(template)
+        expect(setBattlecry(volgr, true)).toBe(volgr)
     })
 })

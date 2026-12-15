@@ -53,6 +53,7 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'hex-strengthen': 'Hex strengthen',
     'hex-use': 'Hex use',
     'hex-round': 'end of round',
+    'hex-battlecry': 'Battlecry',
     'max-health': 'max health',
     'hero-setup': 'hero setup',
     'back-in-game': 'back in the game',

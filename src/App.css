@@ -4599,6 +4599,10 @@ kbd {
     color: var(--color-gold-bright);
 }
 
+.hex-battlecry {
+    margin: 0;
+}
+
 .hex-actions {
     display: flex;
     flex-wrap: wrap;

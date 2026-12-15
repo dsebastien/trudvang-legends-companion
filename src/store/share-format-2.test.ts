@@ -182,7 +182,9 @@ describe('share link format 2', () => {
             'token',
             'bonusRunes',
             'thornrootTokens',
-            'thornBeast'
+            'thornBeast',
+            'battlecry',
+            'uses'
         ])
     })
 
