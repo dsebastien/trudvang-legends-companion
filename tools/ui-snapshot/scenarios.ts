@@ -127,6 +127,7 @@ const {
     Maelling,
     Mell,
     Morkka,
+    Omenspeaker,
     Sigge,
     Snorri,
     Ulf,
@@ -183,6 +184,26 @@ const johrusFlare = (): Table => {
     place('hero-3', 0)
     place('hero-3', 1)
     return table
+}
+
+/**
+ * Omenspeaker alone in a combat, his 4 hero feat cards picked (Improvised Sonata, Fear Song,
+ * Empathy, Enthrall), with a group drawn onto the table and 2 Enemy Attack cards recorded.
+ */
+const omenspeakerGuess = (): Table => {
+    const table = new Table('Winter of Giants', [hero(Omenspeaker)])
+    const omenspeaker = table.character(Omenspeaker).id
+    table.act(Omenspeaker, (ids) => ({
+        type: 'combat/start',
+        combatId: newId(),
+        ...ids,
+        featModes: { [omenspeaker]: 'pick' }
+    }))
+    for (const card of ['hero-0', 'hero-1', 'hero-2', 'hero-3'] as const)
+        table.act(Omenspeaker, (ids) => ({ type: 'combat/pick-feat', ...ids, card }))
+    for (const kind of ['zeroAbility1', 'minus1Ability2'] as const)
+        table.dispatch({ type: 'attack-deck/reveal', campaignId: table.campaignId, kind })
+    return table.placeGroup(Omenspeaker, [Fire, Dark, Water])
 }
 
 const party = () => new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
@@ -1133,6 +1154,11 @@ export const SCENARIOS: Record<string, Scenario> = {
                     to: { card: 'hero-3', slot: 0 }
                 }))
                 .state()
+    },
+    'omenspeaker-guess': {
+        description:
+            'Omenspeaker in a combat, his 4 hero cards in hand and a group drawn onto the table, 2 Enemy Attack cards recorded: Improvised Sonata and Empathy show the chance of each rune type, Fear Song the chance of each modifier, Enthrall nothing.',
+        build: () => omenspeakerGuess().state()
     },
     'johrus-flare': {
         description:

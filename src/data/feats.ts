@@ -63,7 +63,16 @@ export type FeatValues = {
      * too. "Attack" counts the tokens of the hero when it fills the total and adds the bonus.
      */
     tokenBonus?: TokenBonus
+    /**
+     * The card asks the players to guess before a draw: a rune type (the 1 rune goes back to the
+     * bag) or the modifier of the next Enemy Attack card. The combat hand shows the chance of each
+     * guess under the card. Nothing is applied.
+     */
+    guess?: GuessKind
 }
+
+/** What a guess card asks the players to guess. */
+export type GuessKind = 'rune' | 'attack-modifier'
 
 /** The damage a card adds for each rune of one type on its own slots. */
 export type RuneBonus = {
@@ -1666,9 +1675,9 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                 'Attack',
                 [[Fire], [Fire, Water]],
                 [
-                    { damage: 2, effects: [sonata(2)] },
-                    { damage: 3, effects: [sonata(3)] },
-                    { damage: 4, effects: [sonata(4)] }
+                    { damage: 2, guess: 'rune', effects: [sonata(2)] },
+                    { damage: 3, guess: 'rune', effects: [sonata(3)] },
+                    { damage: 4, guess: 'rune', effects: [sonata(4)] }
                 ],
                 [[Fire], [Fire], [Fire, Water]]
             ),
@@ -1677,16 +1686,20 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                 'Block',
                 [[Earth], [Earth, Water]],
                 [
-                    { block: 2, effects: [fearSong(2)] },
-                    { block: 3, effects: [fearSong(2)] },
-                    { block: 3, effects: [fearSong(3)] }
+                    { block: 2, guess: 'attack-modifier', effects: [fearSong(2)] },
+                    { block: 3, guess: 'attack-modifier', effects: [fearSong(2)] },
+                    { block: 3, guess: 'attack-modifier', effects: [fearSong(3)] }
                 ]
             ),
             feat(
                 'Empathy',
                 'Skill',
                 [[Wind], [Water, Wind]],
-                [{ effects: empathy(1, 1) }, { effects: empathy(2, 1) }, { effects: empathy(2, 2) }]
+                [
+                    { guess: 'rune', effects: empathy(1, 1) },
+                    { guess: 'rune', effects: empathy(2, 1) },
+                    { guess: 'rune', effects: empathy(2, 2) }
+                ]
             ),
             feat(
                 'Enthrall',

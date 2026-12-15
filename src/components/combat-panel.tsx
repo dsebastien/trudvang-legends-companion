@@ -1,5 +1,6 @@
 import { Fragment, useId, useState, type ReactNode, type Ref } from 'react'
 import { DRAW_SIZE } from '../domain/bag'
+import { attackGuessLine, runeGuessLine } from '../domain/guess-odds'
 import {
     canDrawGroup,
     canExhaustInPlanning,
@@ -24,7 +25,15 @@ import { handKind, isActive, runeOn, sameSlot, slotAt, type HandFeat } from '../
 import type { FeatCardView } from '../domain/feat-deck'
 import { discardBonusLines } from '../domain/feat-values'
 import type { RuneType } from '../enums'
-import type { BagState, FeatCardId, FeatMode, HeroPlanning, PlacedRune, SlotRef } from '../types'
+import type {
+    AttackDeck,
+    BagState,
+    FeatCardId,
+    FeatMode,
+    HeroPlanning,
+    PlacedRune,
+    SlotRef
+} from '../types'
 import DisplayedRune from './displayed-rune'
 import { FeatLine, RuneSlotIcon } from './feat-line'
 import { movedAnyTrack, statusEffectLines } from './status-text'
@@ -75,6 +84,8 @@ type Props = {
     exhausted: boolean
     /** The runes of a draw: 3, and 1 more for each rune Hex used (WM p.5). */
     drawSize?: number
+    /** The Enemy Attack deck of the campaign, for the chances on a card that guesses its modifier. */
+    attackDeck?: AttackDeck | undefined
     onDraw: () => void
     onStop: () => void
     onMove: (from: RunePlace, index: number) => void
@@ -510,6 +521,7 @@ const CombatPanel = ({
     party,
     exhausted,
     drawSize = DRAW_SIZE,
+    attackDeck,
     onDraw,
     onStop,
     onMove,
@@ -570,7 +582,14 @@ const CombatPanel = ({
         ({ rune, index }) => !rune.on && isChosenLoose(index) && hasSlotTarget(index)
     )
     const showFeatOdds = !over && waiting.length === 0 && bag.inBag.length > 0
-    const noteOf = (view: FeatCardView): ReactNode => {
+    // The chance of each guess, on a card that asks for one: the bag as it is now, or the deck.
+    const guessLine = (view: FeatCardView): string | null => {
+        const guess = view.card?.values?.guess
+        if (guess === 'rune') return runeGuessLine(bag.inBag)
+        if (guess === 'attack-modifier') return attackDeck ? attackGuessLine(attackDeck) : null
+        return null
+    }
+    const fillNote = (view: FeatCardView): ReactNode => {
         const feat = hand.find((item) => item.id === view.id)
         if (!feat?.slots) return null
         if (isActive(planning, feat)) return <span className='feat-active'>Active</span>
@@ -582,6 +601,17 @@ const CombatPanel = ({
                     ? 'Needs more draws'
                     : `Next Draw ${String(drawSize)} fills it: ${formatPercent(chance)}`}
             </span>
+        )
+    }
+    const noteOf = (view: FeatCardView): ReactNode => {
+        const fill = fillNote(view)
+        const guess = guessLine(view)
+        if (!guess) return fill
+        return (
+            <>
+                {fill}
+                <span className='feat-odds feat-guess-odds'>{guess}</span>
+            </>
         )
     }
     const slotsOf = (view: FeatCardView): ReactNode => (
