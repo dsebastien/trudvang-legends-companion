@@ -3226,6 +3226,28 @@ kbd {
     margin: 8px 0 0;
 }
 
+.feat-discard-bonuses {
+    display: grid;
+    gap: 6px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.feat-discard-bonus {
+    display: grid;
+    gap: 2px;
+    padding: 6px 8px;
+    border-left: 3px solid var(--color-muted);
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+}
+
+.feat-discard-bonus-note {
+    color: var(--color-muted);
+    font-size: 0.8rem;
+}
+
 .feat-discarded {
     display: flex;
     flex-wrap: wrap;
