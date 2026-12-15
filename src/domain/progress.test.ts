@@ -120,7 +120,7 @@ describe('progress', () => {
         const progress = emptyProgress()
         expect(classOf(progress, CharacterName.Johrus)).toBe('Demon Hunter')
         expect(classOf(progress, CharacterName.Sigge)).toBe('Warlock')
-        expect(classOf(progress, CharacterName.Luriele)).toBe('Sentinel')
+        expect(classOf(progress, CharacterName.Ulf)).toBe('Warlord')
         expect(classOf(progress, CharacterName.Ulf)).toBe('Warlord')
     })
 
@@ -282,6 +282,11 @@ describe('progress', () => {
                 'Cleanse'
             ])
             expect(names0).toHaveLength(8)
+        })
+
+        it('names the Level I feats of Luriele', () => {
+            const names0 = names(emptyProgress(), CharacterName.Luriele)
+            expect(names0.slice(0, 4)).toEqual(['Iteration', 'Ease', 'Lead Up', 'Grand Defense'])
         })
 
         it('names the Level I feats of Omenspeaker and keeps the feats of the Bard class', () => {

@@ -55,7 +55,7 @@ const BAG_FROM_CARD = [
     CharacterName.Johrus,
     CharacterName.Lagertha,
     CharacterName.Morkka,
-    CharacterName.Omenspeaker,
+    CharacterName.Luriele,
     CharacterName.Omenspeaker,
     CharacterName.Vorkal,
     CharacterName.Yollannii,
@@ -265,6 +265,14 @@ describe('roster', () => {
         )
         expect(counts).toEqual({ Water: 3, Wind: 3, Earth: 2, Fire: 2, Dark: 5, Wild: 0 })
         expect(charMap.get(CharacterName.Njord)?.heroClass).toBe('Dimwalker')
+    })
+
+    it('gives Luriele the starting runes of her hero card (#88)', () => {
+        const counts = Object.fromEntries(
+            (charMap.get(CharacterName.Luriele)?.runes ?? []).map((rune) => [rune.type, rune.count])
+        )
+        expect(counts).toEqual({ Water: 2, Wind: 3, Earth: 3, Fire: 2, Dark: 5, Wild: 0 })
+        expect(charMap.get(CharacterName.Luriele)?.heroClass).toBe('Sentinel')
     })
 
     it('gives Omenspeaker the starting runes of his hero card (#88)', () => {

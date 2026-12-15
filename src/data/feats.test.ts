@@ -46,9 +46,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 68 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 69 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(68)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(69)
         for (const feat of feats) {
             // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
             if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
@@ -2392,6 +2392,107 @@ describe('feat catalog data', () => {
                 values: {
                     effects: mightLines('Gain 3 Chronicle points', '2 negative status tokens')
                 }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Luriele as on the owner photos (batch 41 on #89)', () => {
+        const luriele = heroFeats(CharacterName.Luriele)
+        expect(luriele.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Iteration', 'Iteration II', 'Legendary Iteration'],
+            ['Ease', 'Ease II', 'Legendary Ease'],
+            ['Lead Up', 'Lead Up II', 'Legendary Lead Up'],
+            ['Grand Defense', 'Grand Defense II', 'Legendary Grand Defense']
+        ])
+        const [iteration, ease, leadUp, grandDefense] = luriele
+        const away = 'Discard a feat card, or take one from the discard pile instead'
+        const skill = 'A Skill discarded this way: 1 extra discard'
+        const waterSlots = [[Water], [Fire, Water]]
+        expect(iteration).toEqual({
+            I: {
+                name: 'Iteration',
+                type: 'Skill',
+                slots: waterSlots,
+                values: { effects: [away, skill] }
+            },
+            II: {
+                name: 'Iteration II',
+                type: 'Skill',
+                slots: waterSlots,
+                values: { effects: [away, `${skill}, +1 health`] }
+            },
+            Legendary: {
+                name: 'Legendary Iteration',
+                type: 'Skill',
+                slots: waterSlots,
+                values: { effects: [away, `${skill}, +2 health`] }
+            }
+        })
+        const bonus = 'Discard bonus: gain 2 Chronicle points'
+        const easeSlots = [[Wind], [Earth, Wind]]
+        expect(ease).toEqual({
+            I: {
+                name: 'Ease',
+                type: 'Skill',
+                slots: easeSlots,
+                values: { effects: ['Gain 1 Chronicle point', bonus] }
+            },
+            II: {
+                name: 'Ease II',
+                type: 'Skill',
+                slots: easeSlots,
+                values: { effects: ['Gain 2 Chronicle points', bonus] }
+            },
+            // The Legendary card prints a third slot, as on the card.
+            Legendary: {
+                name: 'Legendary Ease',
+                type: 'Skill',
+                slots: [[Wind], [Earth, Wind], [Earth, Wind]],
+                values: { effects: ['Gain 3 Chronicle points', bonus] }
+            }
+        })
+        const twice = 'Doubles the discard bonus of the next feat you discard, if it has one'
+        const leadBonus = (n: number) =>
+            `Discard bonus: gain ${n} Chronicle point${n === 1 ? '' : 's'}`
+        expect(leadUp).toEqual({
+            I: {
+                name: 'Lead Up',
+                type: 'Skill',
+                slots: waterSlots,
+                values: { effects: [twice, leadBonus(1)] }
+            },
+            II: {
+                name: 'Lead Up II',
+                type: 'Skill',
+                slots: waterSlots,
+                values: { effects: [twice, leadBonus(2)] }
+            },
+            Legendary: {
+                name: 'Legendary Lead Up',
+                type: 'Skill',
+                slots: waterSlots,
+                values: { effects: [twice, leadBonus(3)] }
+            }
+        })
+        const defenseSlots = [[Earth], [Earth, Wind]]
+        expect(grandDefense).toEqual({
+            I: {
+                name: 'Grand Defense',
+                type: 'Block',
+                slots: defenseSlots,
+                values: { block: 2, effects: ['1 Chronicle point: +2 block'] }
+            },
+            II: {
+                name: 'Grand Defense II',
+                type: 'Block',
+                slots: defenseSlots,
+                values: { block: 3, effects: ['1 Chronicle point: +3 block'] }
+            },
+            Legendary: {
+                name: 'Legendary Grand Defense',
+                type: 'Block',
+                slots: defenseSlots,
+                values: { block: 4, effects: ['1 Chronicle point: +4 block'] }
             }
         })
     })

@@ -28,7 +28,7 @@ const linesOf = (key: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 31 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 32 heroes and of each of
  * the 8 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
  * the batches 1 to 14 on issue #30 and batches 15 to 41 on issue #89 (and the owner's
  * Level I photos for Crippling Shot), written here by hand, not copied from the catalog.
@@ -438,6 +438,17 @@ const SAMPLE: Record<string, string[]> = {
         'Give any 1 hero a positive health token and a positive Chronicle token',
         '2 Chronicle points: give any 1 hero another positive health token and positive Chronicle token'
     ],
+    // Luriele (batch 41 on #89): discard lines, a paid block.
+    'Iteration II': [
+        'Discard a feat card, or take one from the discard pile instead',
+        'A Skill discarded this way: 1 extra discard, +1 health'
+    ],
+    'Legendary Ease': ['Gain 3 Chronicle points', 'Discard bonus: gain 2 Chronicle points'],
+    'Lead Up': [
+        'Doubles the discard bonus of the next feat you discard, if it has one',
+        'Discard bonus: gain 1 Chronicle point'
+    ],
+    'Legendary Grand Defense': ['Block 4', '1 Chronicle point: +4 block'],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
     'Defense II': ['Block 3', 'If all damage is blocked: gain 1 Chronicle point and 1 health'],
