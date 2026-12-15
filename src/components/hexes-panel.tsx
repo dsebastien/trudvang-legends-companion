@@ -74,7 +74,7 @@ const HexesPanel = ({ campaignId, character, phase }: Props) => {
             ? uses === 0
                 ? `Face up, used 0 of ${String(allowed)}`
                 : `Used ${String(uses)} of ${String(allowed)}${left ? '' : ' (face down)'}`
-            : hex.used
+            : !left
               ? 'Used (face down)'
               : 'Face up'
         return (
@@ -82,7 +82,7 @@ const HexesPanel = ({ campaignId, character, phase }: Props) => {
                 key={hex.token}
                 tabIndex={-1}
                 data-focus={`hex-${String(hex.token)}`}
-                className={`hex-item ${hex.used ? 'is-used' : ''}`}
+                className={`hex-item ${left ? '' : 'is-used'}`}
                 aria-label={`${hexName(hex.token)}, ${state.toLowerCase()}`}
             >
                 <div className='hex-text'>

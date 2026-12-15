@@ -301,7 +301,7 @@ describe('Battlecry toggle in the store and the saves', () => {
             })
         ).toEqual({
             first: [
-                { token: 1, used: false, uses: 2 },
+                { token: 1, used: true },
                 { token: 2, used: false },
                 { token: 3, used: true }
             ],
@@ -310,6 +310,28 @@ describe('Battlecry toggle in the store and the saves', () => {
             bonusRunes: 0,
             battlecry: false
         })
+        const withToggle = (first: unknown[]) =>
+            odd({ first, second: [], revealed: [], bonusRunes: 0, battlecry: true })?.first
+        // The count wins over the face, and it is capped at the limit of the toggle.
+        expect(withToggle([{ token: 1, used: false, uses: 2 }])).toEqual([
+            { token: 1, used: true, uses: 2 }
+        ])
+        expect(withToggle([{ token: 1, used: true, uses: 1 }])).toEqual([
+            { token: 1, used: false, uses: 1 }
+        ])
+        expect(withToggle([{ token: 1, used: true }])).toEqual([{ token: 1, used: false, uses: 1 }])
+        expect(withToggle([{ token: 1, used: false, uses: 9 }])).toEqual([
+            { token: 1, used: true, uses: 2 }
+        ])
+        expect(
+            odd({
+                first: [{ token: 1, used: false, uses: 2 }],
+                second: [],
+                revealed: [],
+                bonusRunes: 0,
+                battlecry: false
+            })?.first
+        ).toEqual([{ token: 1, used: true }])
     })
 
     it('opens an old save and an old link, with no toggle, with the toggle off', async () => {
