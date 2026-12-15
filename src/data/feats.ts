@@ -9,10 +9,10 @@ import type { FeatLevel, StatusSide } from '../types'
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
  * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods) and Didre
  * (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter and Sentinel classes
- * (2026-12-15), and of Lagertha, Njord, Omenspeaker and Luriele (Westmark, 2026-12-15). The catalog holds
- * the name, the type, the rune slots and the values (numbers) of a card at each level, never its
- * text. A null entry is not confirmed by a source: the app shows a placeholder, and players can
- * type the name from their card.
+ * (2026-12-15), and of Lagertha, Njord, Omenspeaker and Luriele (Westmark, 2026-12-15) and Einar
+ * (Wildland, 2026-12-15). The catalog holds the name, the type, the rune slots and the values
+ * (numbers) of a card at each level, never its text. A null entry is not confirmed by a source: the
+ * app shows a placeholder, and players can type the name from their card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -1188,12 +1188,35 @@ const leadUp = (gain: number): readonly string[] => [
 /** The Grand Defense line: a paid block bonus. */
 const grandDefense = (n: number): string => `1 Chronicle point: +${n} block`
 
+/*
+ * Einar's cards: lines only, the app computes none of them (Weak Spot still fills the damage of
+ * the attack prefill, and the paid defeat stays a line).
+ */
+
+/** The Opportunity Hit lines: Chronicle points, and damage to enemies that trigger an ability. */
+const opportunityHit = (gain: number, damage: number): readonly string[] => [
+    `Gain ${gain} Chronicle point${gain === 1 ? '' : 's'}`,
+    `Enemy ability used: that enemy takes ${damage} damage`
+]
+
+/** The Weak Spot line, the same at every level: the other option of the damage of the card. */
+const WEAK_SPOT_DEFEAT =
+    'Or pay 2 Chronicle points to defeat an enemy that is not a Boss and has lost any health'
+
+/** The Reflection line: damage sent back to the enemy that attacks. */
+const reflection = (who: string, damage: number): string =>
+    `Each attack on ${who} hurts the attacker for ${damage}`
+
+/** The Strategic Block line, the same at every level: a paid positive attack token. */
+const STRATEGIC_TOKEN = 'Spend 1 Chronicle point for 1 positive attack token'
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric, Dorvid,
  * Jharuk, Morkka and Yollannii (Muspelheim), Vorkal, Ymir and Johrus (Darkwoods), Didre,
- * Lagertha, Njord, Omenspeaker and Luriele (Westmark) come from the photographed cards. The
- * other heroes of the expansions have no catalog yet, so their feats stay null and players type them from their cards.
+ * Lagertha, Njord, Omenspeaker and Luriele (Westmark) and Einar (Wildland) come from the
+ * photographed cards. The other heroes of the expansions have no catalog yet, so their feats stay
+ * null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Yollannii]: {
@@ -1492,6 +1515,55 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { effects: whistleOfMight(1, 1) },
                     { effects: whistleOfMight(2, 1) },
                     { effects: whistleOfMight(3, 2) }
+                ]
+            )
+        ]
+    },
+    [CharacterName.Einar]: {
+        feats: [
+            feat(
+                'Opportunity Hit',
+                'Skill',
+                [[Water], [Earth, Water]],
+                [
+                    { effects: opportunityHit(1, 2) },
+                    { effects: opportunityHit(2, 2) },
+                    { effects: opportunityHit(2, 3) }
+                ],
+                [[Water], [Earth, Water], [Earth, Water]]
+            ),
+            feat(
+                'Weak Spot',
+                'Attack',
+                [
+                    [Earth, Fire],
+                    [Earth, Fire]
+                ],
+                [
+                    { damage: 3, effects: [WEAK_SPOT_DEFEAT] },
+                    { damage: 4, effects: [WEAK_SPOT_DEFEAT] },
+                    { damage: 5, effects: [WEAK_SPOT_DEFEAT] }
+                ]
+            ),
+            feat(
+                'Reflection',
+                'Skill',
+                [[Water], [Water, Wind]],
+                [
+                    { effects: [reflection('this hero', 1)] },
+                    { effects: [reflection('this hero', 2)] },
+                    { effects: [reflection('any hero', 2)] }
+                ],
+                [[Water], [Water, Wind], [Water, Wind]]
+            ),
+            feat(
+                'Strategic Block',
+                'Block',
+                [[Earth], [Wind]],
+                [
+                    { block: 2, effects: [STRATEGIC_TOKEN] },
+                    { block: 3, effects: [STRATEGIC_TOKEN] },
+                    { block: 4, effects: [STRATEGIC_TOKEN] }
                 ]
             )
         ]

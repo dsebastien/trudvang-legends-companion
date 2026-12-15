@@ -24,6 +24,7 @@ const {
     Dora,
     Didre,
     Dorvid,
+    Einar,
     Hjalmar,
     Johrus,
     Maelling,
@@ -243,6 +244,23 @@ describe('attackPrefills', () => {
             {
                 id: 'hero-2',
                 name: 'Embattle',
+                damageText: '3 damage',
+                cost: null,
+                repeatCost: null,
+                damage: 3,
+                adjust: false,
+                hits: 1,
+                total: 3
+            }
+        ])
+    })
+
+    it('fills the damage of Weak Spot, whose other option is a paid defeat, with no cost', () => {
+        const hand = handOf(emptyProgress(), Einar, [['hero-1']])
+        expect(attackPrefills(withActive(hand, ['hero-1']), hand, statuses(0)).cards).toEqual([
+            {
+                id: 'hero-1',
+                name: 'Weak Spot',
                 damageText: '3 damage',
                 cost: null,
                 repeatCost: null,
