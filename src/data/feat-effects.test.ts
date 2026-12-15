@@ -28,9 +28,9 @@ const linesOf = (key: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 30 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 31 heroes and of each of
  * the 7 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 39 on issue #89 (and the owner's
+ * the batches 1 to 14 on issue #30 and batches 15 to 40 on issue #89 (and the owner's
  * Level I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -424,6 +424,19 @@ const SAMPLE: Record<string, string[]> = {
     'Foresight Aid II': [
         'Fast · 3 damage',
         'Pay 2 Chronicle points to make 1 Attack of a hero of your choice Fast'
+    ],
+    // Omenspeaker (batch 40 on #89): guesses on a drawn rune or on the Enemy Attack modifier.
+    'Improvised Sonata II': [
+        '3 damage',
+        'Pick a rune type, then draw 1 rune and put it back: a hit adds 3 damage'
+    ],
+    'Legendary Fear Song': [
+        'Block 3',
+        'Predict the Enemy Attack modifier (-2 to 2) before it shows: a hit adds 3 block'
+    ],
+    'Legendary Enthrall': [
+        'Give any 1 hero a positive health token and a positive Chronicle token',
+        '2 Chronicle points: give any 1 hero another positive health token and positive Chronicle token'
     ],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],

@@ -42,6 +42,7 @@ const start = async (
         | 'Didre'
         | 'Lagertha'
         | 'Njord'
+        | 'Omenspeaker'
         | 'Johrus'
         | 'Sigge'
         | 'Morkka'
@@ -364,6 +365,19 @@ describe('experience and feats', () => {
         expect(within(aid).getByText('Hero · Attack')).toBeInTheDocument()
         expect(slotsOf(aid)).toEqual(['Earth', 'Water'])
         expect(slotsOf(rowOf('Grace'))).toEqual(['Wind', 'Fire or Wind'])
+    })
+
+    it('shows the hero feats of Omenspeaker and keeps the class feats of the Bard', async () => {
+        await start('Omenspeaker')
+        const names = featRows().map(
+            (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+        )
+        expect(names.slice(0, 4)).toEqual(['Improvised Sonata', 'Fear Song', 'Empathy', 'Enthrall'])
+        expect(names).toHaveLength(8)
+        const sonata = rowOf('Improvised Sonata')
+        expect(within(sonata).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(sonata)).toEqual(['Fire', 'Fire or Water'])
+        expect(slotsOf(rowOf('Enthrall'))).toEqual(['Water', 'Wind'])
     })
 
     it('shows the hero feats of Ymir and keeps the class feats of the Vitner Weaver', async () => {

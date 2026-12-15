@@ -130,7 +130,7 @@ describe('hero setup card', () => {
     })
 
     it('asks an expansion hero for the max health on the setup card', async () => {
-        const user = await start('Omenspeaker')
+        const user = await start('Luriele')
         expect(inCard().getByText('Hero card')).toBeInTheDocument()
         // The card opens with the Dark preset: 5 runes.
         expect(inCard().getByRole('group', { name: 'Starting Dark runes' })).toHaveTextContent('5')
@@ -386,6 +386,15 @@ describe('hero setup card', () => {
         expect(inBag()).toBe(15)
         expect(
             within(screen.getByRole('group', { name: 'Health' })).getByText('9 / 9')
+        ).toBeInTheDocument()
+    })
+
+    it('never shows for Omenspeaker: his bag and his max health come from his hero card', async () => {
+        await start('Omenspeaker')
+        expect(card()).not.toBeInTheDocument()
+        expect(inBag()).toBe(15)
+        expect(
+            within(screen.getByRole('group', { name: 'Health' })).getByText('10 / 10')
         ).toBeInTheDocument()
     })
 
