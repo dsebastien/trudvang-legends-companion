@@ -6,8 +6,8 @@ import type { FeatLevel, StatusSide } from '../types'
  * class spotlights, and the owner's feat cards of Volgr, Maelling, Felerion, Briya, Lydana and
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
- * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric
- * and Dorvid (2026-12-15). The catalog holds
+ * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
+ * Dorvid and Jharuk (2026-12-15). The catalog holds
  * the name, the type, the rune slots and the values (numbers) of a card at each level, never its
  * text. A null entry is not confirmed by a source: the app shows a placeholder, and players can
  * type the name from their card.
@@ -793,13 +793,92 @@ const defensiveSwap = (points: number): readonly string[] => [
 const holdCancel = (cost: number): string =>
     `${cost} Chronicle point${cost === 1 ? '' : 's'}: the enemy attack does nothing instead`
 
+/*
+ * Jharuk's cards: lines only, the app computes none of them (the order of the enemy attack and its
+ * reduction, the token swap, the bonus per different positive token, the defense token).
+ */
+
+/** The Slowdown lines of Levels I and II: one enemy attacks after the heroes' resolution. */
+const SLOWDOWN_LATE = 'The attack of any 1 enemy is resolved after the heroes combat resolution'
+
+/** The Switch Stance line: swap a positive token for another, or gain Chronicle points. */
+const switchStance = (points: number): string =>
+    `Discard 1 positive status token to gain 1 positive status token, or gain ${points} Chronicle point${points === 1 ? '' : 's'}`
+
+/** The Preemptive Hit line: a damage bonus per different kind of positive token the hero has. */
+const preemptive = (bonus: number): string =>
+    `+${bonus} damage for each different positive status token the hero has`
+
+/** The Frozen Block line: a positive defense token if the enemy activated an ability. */
+const FROZEN_GAIN = 'if the enemy activated an ability, gain 1 positive defense token'
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
- * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric and
- * Dorvid (Muspelheim) come from the photographed cards. The other heroes of the expansions have no
- * catalog yet, so their feats stay null and players type them from their cards.
+ * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric,
+ * Dorvid and Jharuk (Muspelheim) come from the photographed cards. The other heroes of the
+ * expansions have no catalog yet, so their feats stay null and players type them from their
+ * cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
+    [CharacterName.Jharuk]: {
+        feats: [
+            feat(
+                'Slowdown',
+                'Skill',
+                [[Water], [Fire]],
+                [
+                    { effects: [SLOWDOWN_LATE] },
+                    { effects: [SLOWDOWN_LATE, 'That enemy deals 1 less'] },
+                    {
+                        effects: [
+                            'The attacks of any 2 enemies are resolved after the heroes combat resolution',
+                            'Those enemies deal 1 less each'
+                        ]
+                    }
+                ],
+                [[Water], [Fire], [Fire, Water]]
+            ),
+            feat(
+                'Switch Stance',
+                'Skill',
+                [
+                    [Water, Wind],
+                    [Water, Wind]
+                ],
+                [
+                    { effects: [switchStance(1)] },
+                    { effects: [switchStance(2)] },
+                    { effects: [switchStance(3)] }
+                ]
+            ),
+            // Legendary Preemptive Hit has the slots of Legendary Slowdown, as printed: the
+            // owner confirmed it is not a misprint (#190).
+            feat(
+                'Preemptive Hit',
+                'Attack',
+                [[Fire], [Earth, Fire]],
+                [
+                    { damage: 2, effects: [preemptive(1)] },
+                    { damage: 3, effects: [preemptive(1)] },
+                    { damage: 3, effects: [preemptive(2)] }
+                ],
+                [[Water], [Fire], [Fire, Water]]
+            ),
+            // Misprint: the Legendary card of Frozen Block is titled "Legendary Frozen Axe" on the
+            // owner's photo, but its values and slots are those of Frozen Block. The catalog names
+            // it "Legendary Frozen Block" (owner's decision, 2026-12-15, #190).
+            feat(
+                'Frozen Block',
+                'Block',
+                [[Earth], [Water]],
+                [
+                    { block: 2, effects: [`1 Chronicle point: ${FROZEN_GAIN}`] },
+                    { block: 3, effects: [`1 Chronicle point: ${FROZEN_GAIN}`] },
+                    { block: 4, effects: [`If ${FROZEN_GAIN.slice(3)}`] }
+                ]
+            )
+        ]
+    },
     [CharacterName.Alteric]: {
         feats: [
             feat(

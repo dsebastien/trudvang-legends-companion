@@ -243,6 +243,17 @@ describe('progress', () => {
             expect(names0.slice(4)).not.toContain('Mire')
         })
 
+        it('names the Level I feats of Jharuk and keeps the feats of the Warrior class', () => {
+            const names0 = names(emptyProgress(), CharacterName.Jharuk)
+            expect(names0.slice(0, 4)).toEqual([
+                'Slowdown',
+                'Switch Stance',
+                'Preemptive Hit',
+                'Frozen Block'
+            ])
+            expect(names0).toHaveLength(8)
+        })
+
         it('names the Level I feats of Alteric and keeps the feats of the Bard class', () => {
             const names0 = names(emptyProgress(), CharacterName.Alteric)
             expect(names0.slice(0, 4)).toEqual(['Knowledge', 'Heat Song', 'Awaken', 'Glass Wall'])
