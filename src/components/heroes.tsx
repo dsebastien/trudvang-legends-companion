@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import {
     HERO_LEVELS,
+    MEASURES,
+    OVERALL_WEIGHTS,
     ROLES,
     SHARE_RUNES,
     heroRows,
@@ -26,6 +28,7 @@ type Column = { key: SortKey; label: string; title?: string; name?: string }
 
 const COLUMNS: Column[] = [
     { key: 'hero', label: 'Hero' },
+    { key: 'rank', label: 'Rank', title: 'Overall rank: 1 is the best, equal scores share a rank' },
     { key: 'class', label: 'Class' },
     { key: 'role', label: 'Role' },
     { key: 'strongAt', label: 'Strong at' },
@@ -43,6 +46,19 @@ const COLUMNS: Column[] = [
     { key: 'healing', label: 'Healing' },
     { key: 'chronicle', label: 'Chronicle' }
 ]
+
+const MEASURE_WORDS: Record<(typeof MEASURES)[number], string> = {
+    damage: 'damage',
+    block: 'block',
+    health: 'max health',
+    healing: 'healing',
+    chronicle: 'Chronicle',
+    fast: 'Fast'
+}
+
+const OVERALL_FORMULA = MEASURES.map(
+    (measure) => `${OVERALL_WEIGHTS[measure]} × ${MEASURE_WORDS[measure]}`
+).join(' + ')
 
 const percent = (share: number): string => `${Math.round(share * 100)}%`
 
@@ -102,6 +118,7 @@ const HeroRowView = ({ row }: { row: HeroRow }) => {
             <th scope='row' className='heroes-hero-column'>
                 {row.name}
             </th>
+            <td className='heroes-rank'>{stats?.rank}</td>
             <td>
                 {row.heroClass ? (
                     <span className='heroes-class'>
@@ -137,7 +154,7 @@ const HeroRowView = ({ row }: { row: HeroRow }) => {
                         no data
                     </td>
                     <td>{row.box}</td>
-                    <td colSpan={COLUMNS.length - 5} />
+                    <td colSpan={COLUMNS.length - 6} />
                 </>
             )}
         </tr>
@@ -157,7 +174,7 @@ const Heroes = () => {
         setSort((current) =>
             current?.key === key
                 ? { key, direction: current.direction === 'ascending' ? 'descending' : 'ascending' }
-                : { key, direction: isTextKey(key) ? 'ascending' : 'descending' }
+                : { key, direction: isTextKey(key) || key === 'rank' ? 'ascending' : 'descending' }
         )
     }
 
@@ -213,6 +230,11 @@ const Heroes = () => {
                         </tbody>
                     </table>
                 </div>
+                <p className='heroes-note'>
+                    Overall = {OVERALL_FORMULA}, each scaled 0 to 1 over the heroes with data. The
+                    rank is 1 for the best score; heroes with the same score share a rank. The rune
+                    shares are not in the score: no rune type is better or worse.
+                </p>
                 <p className='heroes-note'>
                     The numbers use the 4 hero feats of each hero at the chosen level. The class
                     feats, the Ultimates, the items and the story cards are not counted. The rune

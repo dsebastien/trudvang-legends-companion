@@ -47,6 +47,10 @@ export type HeroStats = {
     /** Each score scaled from 0 (the lowest hero of the roster with data) to 1 (the highest). */
     scores: RoleScores
     role: HeroRole
+    /** The overall score, from 0 to the sum of the weights: see `overallOf`. */
+    overall: number
+    /** The overall rank in the roster with data: 1 is the best, equal scores share a rank. */
+    rank: number
     /** At most 2 phrases: the measures where the hero ranks best in the roster. */
     strongAt: string[]
 }
@@ -200,6 +204,24 @@ const strongAtOf = (raw: Raw, all: readonly Raw[]): string[] => {
         .map(({ phrase }) => phrase)
 }
 
+/**
+ * The weights of the overall score. Damage and block count double: they are what a hero does and
+ * what a hero stops. Max health and the 3 support counts count once. The rune shares are out: a
+ * rune type is neither better nor worse.
+ */
+export const OVERALL_WEIGHTS: Readonly<Record<Measure, number>> = {
+    damage: 2,
+    block: 2,
+    health: 1,
+    healing: 1,
+    chronicle: 1,
+    fast: 1
+}
+
+/** The overall score: the measures, each scaled from 0 to 1 over the roster, times the weights. */
+export const overallOf = (scaled: Record<Measure, number>): number =>
+    MEASURES.reduce((total, measure) => total + OVERALL_WEIGHTS[measure] * scaled[measure], 0)
+
 /** The rows of the table at one level, in the order of the roster. */
 export const heroRows = (level: FeatLevel, catalog: HeroCatalog = CATALOG): HeroRow[] => {
     const raws = catalog.roster.map((hero) => rawStats(hero, level, catalog))
@@ -209,6 +231,16 @@ export const heroRows = (level: FeatLevel, catalog: HeroCatalog = CATALOG): Hero
         defense: scaler(known.map((raw) => rawScores(raw).defense)),
         support: scaler(known.map((raw) => rawScores(raw).support))
     }
+    const measureScale = Object.fromEntries(
+        MEASURES.map((measure) => [measure, scaler(known.map((raw) => valueOf(raw, measure)))])
+    ) as Record<Measure, (value: number) => number>
+    const overallOfRaw = (raw: Raw): number =>
+        overallOf(
+            Object.fromEntries(
+                MEASURES.map((measure) => [measure, measureScale[measure](valueOf(raw, measure))])
+            ) as Record<Measure, number>
+        )
+    const overalls = known.map(overallOfRaw)
     return catalog.roster.map((hero, index): HeroRow => {
         const raw = raws[index]
         const base = { name: hero.name, box: hero.box, heroClass: hero.heroClass }
@@ -219,9 +251,17 @@ export const heroRows = (level: FeatLevel, catalog: HeroCatalog = CATALOG): Hero
             defense: scale.defense(own.defense),
             support: scale.support(own.support)
         }
+        const overall = overallOfRaw(raw)
         return {
             ...base,
-            stats: { ...raw, scores, role: roleOf(scores), strongAt: strongAtOf(raw, known) }
+            stats: {
+                ...raw,
+                scores,
+                role: roleOf(scores),
+                overall,
+                rank: 1 + overalls.filter((other) => other > overall).length,
+                strongAt: strongAtOf(raw, known)
+            }
         }
     })
 }
@@ -237,6 +277,7 @@ export type SortKey =
     | 'healing'
     | 'chronicle'
     | 'role'
+    | 'rank'
     | 'strongAt'
     | `share-${RuneType}`
 
@@ -251,6 +292,7 @@ const numberOf = (row: HeroRow & { stats: HeroStats }, key: SortKey): number => 
     const rune = SHARE_RUNES.find((type) => `share-${type}` === key)
     if (rune) return stats.shares[rune]
     if (key === 'health') return stats.maxHealth
+    if (key === 'rank') return stats.rank
     if (key === 'damage' || key === 'block' || key === 'fast') return stats[key]
     if (key === 'healing' || key === 'chronicle') return stats[key]
     return 0

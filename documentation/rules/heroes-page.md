@@ -20,6 +20,10 @@ The numbers use the 4 hero feats of each hero at the level chosen on the page: L
 - **Role**: the largest of the 3 scores. A tie goes to damage, then defense, then support. The role can change with the level.
 - **Strong at**: the 2 measures where the hero ranks best in the roster, among damage, block, max health, healing, Chronicle and Fast. "Most X" needs the top value, shared by at most 3 heroes. "High X" needs a place in the top quarter of the roster. A measure that the hero shares with more than a quarter of the roster is not named, and neither is a measure at 0. A hero can have fewer than 2 strengths, or none.
 
+## Overall rank
+
+The overall score is a fixed weighted sum of 6 measures, each scaled from 0 (the lowest hero of the roster with data) to 1 (the highest): 2 × damage + 2 × block + 1 × max health + 1 × healing + 1 × Chronicle + 1 × Fast, so from 0 to 8. Damage and block count double, the others once. The weights are listed under the table and cannot be edited. The rune shares are not in the score: no rune type is better or worse. The rank (the "Rank" column, right after Hero) is 1 plus the number of heroes with a higher score, so equal scores share a rank. A hero with no data has no rank. The rank sorts like the other columns, 1 first at the first click. `overallOf` and `OVERALL_WEIGHTS` in `src/domain/hero-stats.ts` give the score to the party combos.
+
 ## What it leaves out
 
 - The class feats, which are the same for every hero of a class. The class is a column instead.

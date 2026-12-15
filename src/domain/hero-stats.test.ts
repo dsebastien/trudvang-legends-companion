@@ -9,6 +9,8 @@ import {
     givesChronicle,
     heals,
     heroRows,
+    OVERALL_WEIGHTS,
+    overallOf,
     roleOf,
     sortRows,
     type HeroRow
@@ -280,6 +282,76 @@ describe('a hero with no card data', () => {
     it('shows as no data for a missing max health too', () => {
         const rows = heroRows('I', { ...catalog, health: {} })
         expect(rows.every((item) => item.stats === null)).toBe(true)
+    })
+})
+
+describe('the overall score and rank', () => {
+    const rows = heroRows('I')
+    const statsOf = (name: CharacterName) => {
+        const stats = row(name).stats
+        if (!stats) throw new Error(`${name} has no data`)
+        return stats
+    }
+
+    it('pins the weights', () => {
+        expect(OVERALL_WEIGHTS).toEqual({
+            damage: 2,
+            block: 2,
+            health: 1,
+            healing: 1,
+            chronicle: 1,
+            fast: 1
+        })
+    })
+
+    it('sums the scaled measures with the weights', () => {
+        expect(
+            overallOf({ damage: 1, block: 0.5, health: 0, healing: 1, chronicle: 0, fast: 0.5 })
+        ).toBe(2 + 1 + 0 + 1 + 0 + 0.5)
+        expect(
+            overallOf({ damage: 0, block: 0, health: 0, healing: 0, chronicle: 0, fast: 0 })
+        ).toBe(0)
+        expect(
+            overallOf({ damage: 1, block: 1, health: 1, healing: 1, chronicle: 1, fast: 1 })
+        ).toBe(8)
+    })
+
+    it('gives every hero with data a score from 0 to 8 and the top rank to the best score', () => {
+        const scored = rows.flatMap((item) => (item.stats ? [item.stats] : []))
+        for (const stats of scored) {
+            expect(stats.overall).toBeGreaterThanOrEqual(0)
+            expect(stats.overall).toBeLessThanOrEqual(8)
+        }
+        const best = Math.max(...scored.map((stats) => stats.overall))
+        for (const stats of scored) {
+            expect(stats.rank).toBe(
+                1 + scored.filter((other) => other.overall > stats.overall).length
+            )
+            expect(stats.rank === 1).toBe(stats.overall === best)
+        }
+    })
+
+    it('orders a few heroes: a damage and block hero over a pure support hero', () => {
+        expect(statsOf(CharacterName.Hjalmar).overall).toBeGreaterThan(
+            statsOf(CharacterName.Njord).overall
+        )
+        expect(statsOf(CharacterName.Hjalmar).rank).toBeLessThan(statsOf(CharacterName.Njord).rank)
+    })
+
+    it('leaves no rank to a hero with no data', () => {
+        const again = heroRows('I', {
+            roster: DEFAULT_CHARACTERS,
+            health: HERO_MAX_HEALTH,
+            feats: withoutNjord
+        })
+        expect(again.find((item) => item.name === CharacterName.Njord)?.stats).toBeNull()
+    })
+
+    it('sorts on the rank, 1 first when ascending, no data at the end', () => {
+        const up = sortRows(rows, 'rank', 'ascending')
+        expect(up[0]?.stats?.rank).toBe(1)
+        const down = sortRows(rows, 'rank', 'descending')
+        expect(down[0]?.stats?.rank).toBe(Math.max(...rows.map((item) => item.stats?.rank ?? 0)))
     })
 })
 
