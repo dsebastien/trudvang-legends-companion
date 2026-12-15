@@ -44,15 +44,31 @@ export const catalogClass = (template: CharacterName | null): string | null =>
     template ? (charMap.get(template)?.heroClass ?? null) : null
 
 /**
- * False for a roster hero who never takes a class (Morkka, a hybrid hero). Every other hero,
- * custom heroes included, has a class.
+ * The class of a hero: the one the players chose, else the one of the roster. Morkka has none of
+ * his own: the players choose any class for him and he counts as that class (MU p.4).
  */
-export const takesClass = (template: CharacterName | null): boolean =>
-    template === null || charMap.get(template)?.heroClass !== null
-
-/** The class of a hero: the one the players chose, else the one of the roster. */
 export const classOf = (progress: Progress, template: CharacterName | null): string | null =>
-    takesClass(template) ? (progress.heroClass ?? catalogClass(template)) : null
+    progress.heroClass ?? catalogClass(template)
+
+/** The other heroes of the list who have the class: only 1 hero of each class per game (R p.8, MU p.4). */
+export const otherHeroesOfClass = (
+    heroes: readonly {
+        id: string
+        name: string
+        progress: Progress
+        template: CharacterName | null
+    }[],
+    heroId: string,
+    heroClass: string | null
+): string[] =>
+    heroClass === null
+        ? []
+        : heroes
+              .filter(
+                  (hero) =>
+                      hero.id !== heroId && classOf(hero.progress, hero.template) === heroClass
+              )
+              .map((hero) => hero.name)
 
 /** The feats (3 levels each) the catalog has for the hero (hero slots) or for its class (class slots). */
 const catalogFeats = (

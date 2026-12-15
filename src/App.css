@@ -2299,6 +2299,12 @@ kbd {
     gap: 8px;
 }
 
+.class-warning {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.78rem;
+}
+
 .class-field {
     display: flex;
     align-items: center;

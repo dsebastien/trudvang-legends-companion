@@ -137,7 +137,7 @@ describe('New campaign', () => {
         await openBox(user, 'Muspelheim')
         const muspelheim = screen.getByRole('list', { name: 'Muspelheim' })
         expect(within(muspelheim).getByRole('button', { name: /Morkka/ })).toHaveTextContent(
-            'No class'
+            'Choose a class'
         )
         const inOpenBoxes = screen
             .getAllByRole('button', { pressed: false })

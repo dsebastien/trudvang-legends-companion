@@ -366,7 +366,7 @@ const muspelheim: Character[] = [
     fromBox(CharacterName.Dorvid, Box.Muspelheim, 'Bard'),
     fromBox(CharacterName.Yollannii, Box.Muspelheim, 'Vitner Weaver'),
     alteric,
-    // A hybrid hero: Morkka never takes a class (Kickstarter update 23).
+    // Morkka has no class of his own: the players choose one for him (MU p.4).
     fromBox(CharacterName.Morkka, Box.Muspelheim, null)
 ]
 
