@@ -21,9 +21,9 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 23 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 24 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 32 on issue #89 (and the owner's Level
+ * the batches 1 to 14 on issue #30 and batches 15 to 33 on issue #89 (and the owner's Level
  * I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -307,6 +307,25 @@ const SAMPLE: Record<string, string[]> = {
         'Gain 3 Chronicle points',
         'Wild rune placed here: 1 extra Chronicle point'
     ],
+    // Yollannii (batch 33 on #89): damage for each loss of Chronicle points, token gains and a
+    // payout for the tokens pushed off the track, runes moved to another card.
+    'True Strike II': [
+        'Each loss of Chronicle points this combat deals 3 damage',
+        '1 Chronicle point: 1 damage'
+    ],
+    'Legendary Dispel': [
+        'Gain 1 negative and 1 positive Chronicle token',
+        'Each token pushed off the track pays 2 Chronicle points'
+    ],
+    'Dispel': [
+        'Gain 1 negative and 1 positive Chronicle token',
+        'A token pushed off the track pays 1 Chronicle point'
+    ],
+    'Legendary Clairvoyance': [
+        'Gain 2 Chronicle points',
+        '1 Chronicle point: move up to 2 runes from this card to another card'
+    ],
+    'Bolt': ['2 damage', '1 Chronicle point: move 1 rune from this card to another card'],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
     'Defense II': ['Block 3', 'If all damage is blocked: gain 1 Chronicle point and 1 health'],

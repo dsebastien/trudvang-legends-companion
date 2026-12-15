@@ -282,6 +282,12 @@ describe('progress', () => {
             expect(withClass).toHaveLength(8)
         })
 
+        it('names the Level I feats of Yollannii and keeps the Vitner Weaver class feats', () => {
+            const names0 = names(emptyProgress(), CharacterName.Yollannii)
+            expect(names0.slice(0, 4)).toEqual(['True Strike', 'Dispel', 'Clairvoyance', 'Bolt'])
+            expect(names0).toHaveLength(8)
+        })
+
         it('names the Level I feats of Snorri and keeps the feats of the Rogue class', () => {
             const progress = emptyProgress()
             expect(names(progress, CharacterName.Snorri)).toEqual([

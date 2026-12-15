@@ -51,7 +51,8 @@ const BAG_FROM_CARD = [
     CharacterName.Alteric,
     CharacterName.Dorvid,
     CharacterName.Jharuk,
-    CharacterName.Morkka
+    CharacterName.Morkka,
+    CharacterName.Yollannii
 ]
 
 describe('character lookup', () => {
@@ -197,6 +198,16 @@ describe('roster', () => {
         )
         expect(counts).toEqual({ Water: 2, Wind: 2, Earth: 2, Fire: 2, Dark: 5, Wild: 2 })
         expect(charMap.get(CharacterName.Morkka)?.heroClass).toBeNull()
+    })
+
+    it('gives Yollannii the starting runes of her hero card (#88)', () => {
+        const counts = Object.fromEntries(
+            (charMap.get(CharacterName.Yollannii)?.runes ?? []).map((rune) => [
+                rune.type,
+                rune.count
+            ])
+        )
+        expect(counts).toEqual({ Water: 4, Wind: 2, Earth: 2, Fire: 2, Dark: 5, Wild: 0 })
     })
 
     it('spells Hjalmar right', () => {
