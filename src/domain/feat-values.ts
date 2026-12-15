@@ -52,3 +52,9 @@ export const describeValues = (values: FeatValues | undefined, either = false): 
     if (values.effects) lines.push(...values.effects)
     return lines
 }
+
+const DISCARD_BONUS = 'Discard bonus:'
+
+/** The "Discard bonus:" effect lines of a card, in order. Empty for a card with none. */
+export const discardBonusLines = (card: Pick<FeatCard, 'values'> | null): string[] =>
+    (card?.values?.effects ?? []).filter((line) => line.startsWith(DISCARD_BONUS))

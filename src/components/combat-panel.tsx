@@ -22,6 +22,7 @@ import {
 import { formatPercent } from '../domain/odds'
 import { handKind, isActive, runeOn, sameSlot, slotAt, type HandFeat } from '../domain/rune-slots'
 import type { FeatCardView } from '../domain/feat-deck'
+import { discardBonusLines } from '../domain/feat-values'
 import type { RuneType } from '../enums'
 import type { BagState, FeatCardId, FeatMode, HeroPlanning, PlacedRune, SlotRef } from '../types'
 import DisplayedRune from './displayed-rune'
@@ -188,6 +189,9 @@ const FeatHand = ({
     const full = hand.length + discarded.length >= limit
     const names = cardNames(hand)
     const discardedRunes = discarded.flatMap((item) => item.runes)
+    const withBonus = discarded
+        .map(({ view }) => ({ view, lines: discardBonusLines(view.card) }))
+        .filter((item) => item.lines.length > 0)
     const isDiscarded = (card: FeatCardId) => discarded.some((item) => item.view.id === card)
     const reasonId = useId()
     return (
@@ -275,6 +279,26 @@ const FeatHand = ({
                         </>
                     )}
                 </p>
+            )}
+            {withBonus.length > 0 && (
+                <ul className='feat-discard-bonuses' aria-label='Discard bonuses to apply'>
+                    {withBonus.map(({ view, lines }) => (
+                        <li key={view.id} className='feat-discard-bonus'>
+                            <span className='feat-name'>
+                                {view.name}
+                                {view.level === 'Ultimate' ? '' : ` ${view.level}`}
+                            </span>
+                            {lines.map((line) => (
+                                <span key={line} className='feat-effect'>
+                                    {line}
+                                </span>
+                            ))}
+                            <span className='feat-discard-bonus-note'>
+                                Nothing is applied here: apply it at the table.
+                            </span>
+                        </li>
+                    ))}
+                </ul>
             )}
             {mode === 'pick' && open && (
                 <div className='feat-choices' role='group' aria-label='Pick your feat cards'>

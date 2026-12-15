@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RuneType } from '../enums'
-import { cardTypes, damageLine, describeValues, typeLabel } from './feat-values'
+import { cardTypes, discardBonusLines, damageLine, describeValues, typeLabel } from './feat-values'
 
 describe('describeValues', () => {
     it('gives no line for a card without values', () => {
@@ -68,5 +68,23 @@ describe('describeValues for a card of two types', () => {
             'Fast · 2 damage or Block 2'
         ])
         expect(describeValues({ damage: 2, block: 2 })).toEqual(['2 damage · Block 2'])
+    })
+})
+
+describe('discardBonusLines', () => {
+    const card = (effects?: string[]) => (effects ? { values: { effects } } : {})
+
+    it('keeps the discard bonus lines only, in order', () => {
+        expect(
+            discardBonusLines(
+                card(['Gain 2 Chronicle points', 'Discard bonus: gain 1 Chronicle point'])
+            )
+        ).toEqual(['Discard bonus: gain 1 Chronicle point'])
+    })
+
+    it('is empty for a card with no discard bonus, no values, or no catalog card', () => {
+        expect(discardBonusLines(card(['Spend 1 Chronicle point to discard a feat']))).toEqual([])
+        expect(discardBonusLines(card())).toEqual([])
+        expect(discardBonusLines(null)).toEqual([])
     })
 })

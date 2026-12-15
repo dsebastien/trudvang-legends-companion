@@ -304,6 +304,28 @@ const slotsCombat = (): Table => {
     return place(0, 'hero-1', 0)
 }
 
+/**
+ * Luriele alone in a combat, her feat cards picked: Thrust, Ease and Iteration. Thrust is
+ * discarded: its discard bonus line shows as a reminder.
+ */
+const discardBonusCombat = (): Table => {
+    const table = new Table('Winter of Giants', [hero(CharacterName.Luriele)])
+    const luriele = table.character(CharacterName.Luriele).id
+    table.act(CharacterName.Luriele, (ids) => ({
+        type: 'combat/start',
+        combatId: newId(),
+        ...ids,
+        featModes: { [luriele]: 'pick' }
+    }))
+    for (const card of ['class-0', 'hero-1', 'hero-0'] as const)
+        table.act(CharacterName.Luriele, (ids) => ({ type: 'combat/pick-feat', ...ids, card }))
+    return table.act(CharacterName.Luriele, (ids) => ({
+        type: 'combat/discard-feat',
+        ...ids,
+        card: 'class-0'
+    }))
+}
+
 /** The id of the only combat of a table. */
 const combatIdOf = (table: Table): string => {
     const [combat] = table.campaign.combats
@@ -1088,6 +1110,11 @@ export const SCENARIOS: Record<string, Scenario> = {
             featsCombat()
                 .act(Volgr, (ids) => ({ type: 'character/select', ...ids }))
                 .state()
+    },
+    'combat-discard-bonus': {
+        description:
+            'Luriele with Ease and Iteration in hand and a discarded Thrust: its discard bonus shows as a reminder.',
+        build: () => discardBonusCombat().state()
     },
     'combat-slots': {
         description:

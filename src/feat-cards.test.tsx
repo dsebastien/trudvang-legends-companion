@@ -179,6 +179,36 @@ describe('feat cards of a combat', () => {
         expect(deckLine()).toHaveTextContent('4 in the deck, 4 in the discard pile')
     })
 
+    it('shows the discard bonus line of a discarded card as a reminder, with Undo (#231)', async () => {
+        const user = await start(['Luriele'])
+        await startCombat(user, { Luriele: 'pick' })
+        for (const name of ['Thrust', 'Ease', 'Iteration']) await user.click(choice(name))
+        const reminders = () =>
+            within(hand()).queryByRole('list', { name: 'Discard bonuses to apply' })
+        const reminderCount = () => reminders()?.querySelectorAll('li').length ?? 0
+        expect(reminders()).not.toBeInTheDocument()
+
+        await user.click(within(hand()).getByRole('button', { name: 'Discard Thrust' }))
+        expect(reminders()).toHaveTextContent('Thrust I')
+        expect(reminders()).toHaveTextContent('Discard bonus: 3 damage, 6 if it was active')
+        expect(reminders()).toHaveTextContent('apply it at the table')
+
+        await user.click(within(hand()).getByRole('button', { name: 'Discard Ease' }))
+        expect(reminders()).toHaveTextContent('Discard bonus: gain 2 Chronicle points')
+
+        // A card with no discard bonus adds no reminder.
+        await user.click(within(hand()).getByRole('button', { name: 'Discard Iteration' }))
+        expect(reminderCount()).toBe(2)
+        expect(within(hand()).getByText(/Discarded: Thrust, Ease, Iteration/)).toBeInTheDocument()
+
+        // Each discard is its own undo step.
+        await user.click(screen.getByRole('button', { name: /Undo Luriele: feat card discard/ }))
+        await user.click(screen.getByRole('button', { name: /Undo Luriele: feat card discard/ }))
+        expect(reminderCount()).toBe(1)
+        await user.click(screen.getByRole('button', { name: /Undo Luriele: feat card discard/ }))
+        expect(reminders()).not.toBeInTheDocument()
+    })
+
     it('takes a picked card out of the hand, and counts it against the pick limit', async () => {
         const user = await start()
         await startCombat(user)

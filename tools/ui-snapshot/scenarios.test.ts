@@ -231,6 +231,15 @@ describe('UI snapshot scenarios', () => {
         expect(hero?.name).toBe('Volgr')
     })
 
+    it('combat-discard-bonus: Luriele with a discarded Thrust', () => {
+        const campaign = onlyCampaign('combat-discard-bonus')
+        const hero = campaign.characters[0]
+        if (!hero) throw new Error('No hero')
+        const planning = planningOf(campaign, hero.id)
+        expect(planning?.featCards).toEqual(['hero-1', 'hero-0'])
+        expect(planning?.discarded?.map((item) => item.card)).toEqual(['class-0'])
+    })
+
     describe('a step that changes nothing stops the scenario', () => {
         const table = () => {
             const template = charMap.get(CharacterName.Lydana)
