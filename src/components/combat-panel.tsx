@@ -281,24 +281,26 @@ const FeatHand = ({
                 </p>
             )}
             {withBonus.length > 0 && (
-                <ul className='feat-discard-bonuses' aria-label='Discard bonuses to apply'>
-                    {withBonus.map(({ view, lines }) => (
-                        <li key={view.id} className='feat-discard-bonus'>
-                            <span className='feat-name'>
-                                {view.name}
-                                {view.level === 'Ultimate' ? '' : ` ${view.level}`}
-                            </span>
-                            {lines.map((line) => (
-                                <span key={line} className='feat-effect'>
-                                    {line}
+                <>
+                    <ul className='feat-discard-bonuses' aria-label='Discard bonuses'>
+                        {withBonus.map(({ view, lines }) => (
+                            <li key={view.id} className='feat-discard-bonus'>
+                                <span className='feat-name'>
+                                    {view.name}
+                                    {view.level === 'Ultimate' ? '' : ` ${view.level}`}
                                 </span>
-                            ))}
-                            <span className='feat-discard-bonus-note'>
-                                Nothing is applied here: apply it at the table.
-                            </span>
-                        </li>
-                    ))}
-                </ul>
+                                {lines.map((line) => (
+                                    <span key={line} className='feat-effect'>
+                                        {line}
+                                    </span>
+                                ))}
+                            </li>
+                        ))}
+                    </ul>
+                    <p className='feat-discard-bonus-note'>
+                        Nothing is applied here: apply each bonus at the table.
+                    </p>
+                </>
             )}
             {mode === 'pick' && open && (
                 <div className='feat-choices' role='group' aria-label='Pick your feat cards'>
