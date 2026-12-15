@@ -185,6 +185,8 @@ const Heroes = () => {
     }, [level, sort, boxes])
 
     const toggleBox = (box: Box) => {
+        // The last box on stays on: its chip keeps the focus and the hint says why.
+        if (boxes.length === 1 && boxes.includes(box)) return
         setBoxes(boxes.includes(box) ? boxes.filter((on) => on !== box) : [...boxes, box])
     }
 
@@ -229,13 +231,15 @@ const Heroes = () => {
                     <div className='choice-chips' role='group' aria-labelledby='heroes-boxes-label'>
                         {ALL_BOXES.map((box) => {
                             const on = boxes.includes(box)
+                            const last = on && boxes.length === 1
                             return (
                                 <label key={box} className={`choice-chip${on ? ' is-on' : ''}`}>
                                     <input
                                         type='checkbox'
                                         className='choice-chip-input'
                                         checked={on}
-                                        disabled={on && boxes.length === 1}
+                                        aria-disabled={last ? 'true' : undefined}
+                                        aria-describedby={last ? 'heroes-boxes-hint' : undefined}
                                         onChange={() => {
                                             toggleBox(box)
                                         }}
@@ -245,11 +249,9 @@ const Heroes = () => {
                             )
                         })}
                     </div>
-                    {boxes.length === 1 ? (
-                        <p className='heroes-boxes-hint' role='status'>
-                            At least one box stays on.
-                        </p>
-                    ) : null}
+                    <p id='heroes-boxes-hint' className='heroes-boxes-hint' role='status'>
+                        {boxes.length === 1 ? 'At least one box stays on.' : ''}
+                    </p>
                 </div>
                 <div className='heroes-scroll' role='region' aria-label='Heroes table' tabIndex={0}>
                     <table className='heroes-table'>
