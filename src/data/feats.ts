@@ -1273,11 +1273,12 @@ const CLOSE_SWAP =
 
 /** The Supply lines: a choice between two uses of the guards, with the Chronicle points of the level. */
 const supply = (refreshGain: number, exhaustGain: number): readonly string[] => [
-    `Choose: +${refreshGain} Chronicle point${refreshGain === 1 ? '' : 's'} and a guard refreshed, or a guard exhausted for +${exhaustGain} Chronicle point${exhaustGain === 1 ? '' : 's'}`
+    `+${refreshGain} Chronicle point${refreshGain === 1 ? '' : 's'} and a guard refreshed`,
+    `Or exhaust a guard: +${exhaustGain} Chronicle point${exhaustGain === 1 ? '' : 's'}`
 ]
 
 /** The Combined Speed line, the same at every level: Fast for an exhausted guard. */
-const COMBINED_SPEED = 'Fast if a guard is exhausted'
+const COMBINED_SPEED = 'Exhaust a guard: this attack is Fast'
 
 /** The Synchronized Swap lines: a paid token, and at Legendary a second, bigger option. */
 const synchronizedSwap = (legendary: boolean): readonly string[] => [
