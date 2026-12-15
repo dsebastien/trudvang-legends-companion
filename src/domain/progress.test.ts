@@ -211,6 +211,17 @@ describe('progress', () => {
             expect(names0).toHaveLength(8)
         })
 
+        it('names the Level I feats of Ymir and keeps the feats of the Vitner Weaver class', () => {
+            const names0 = names(emptyProgress(), CharacterName.Ymir)
+            expect(names0.slice(0, 4)).toEqual([
+                'Natural Vitner',
+                'Hawk Sight',
+                'Feline Swiftness',
+                'Heighten Senses'
+            ])
+            expect(names0).toHaveLength(8)
+        })
+
         it('names the Level I feats of Ivor and keeps the feats of the Ranger class', () => {
             const progress = emptyProgress()
             expect(names(progress, CharacterName.Ivor)).toEqual([

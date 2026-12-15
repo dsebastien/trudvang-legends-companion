@@ -12,8 +12,8 @@ import type { Character } from './types'
  * list of 2019 (#88). The starting runes of the core heroes come from their cards. The bags of the
  * Lost Stories heroes come from the original Rune Draw app; the hero cards of all 13 (photographed
  * on 2026-12-14) confirm every one of them. The hero cards of Alteric, Dorvid, Jharuk, Morkka and
- * Yollannii (Muspelheim) and Vorkal (Darkwoods), photographed on 2026-12-15, give their bags, and
- * the classes of all but Morkka. The other expansion heroes have no bag yet: their cards are
+ * Yollannii (Muspelheim) and of Vorkal and Ymir (Darkwoods), photographed on 2026-12-15, give their
+ * bags, and the classes of all but Morkka. The other expansion heroes have no bag yet: their cards are
  * needed (#88).
  */
 
@@ -356,10 +356,26 @@ const vorkal: Character = {
     ]
 }
 
+/** The class and the starting runes match his hero card (#88). */
+const ymir: Character = {
+    name: CharacterName.Ymir,
+    slug: CharacterName.Ymir.toLowerCase(),
+    box: Box.Darkwoods,
+    heroClass: 'Vitner Weaver',
+    runes: [
+        { type: RuneType.Dark, count: 5 },
+        { type: RuneType.Water, count: 4 },
+        { type: RuneType.Earth, count: 2 },
+        { type: RuneType.Wind, count: 2 },
+        { type: RuneType.Fire, count: 2 },
+        { type: RuneType.Wild, count: 0 }
+    ]
+}
+
 const darkwoods: Character[] = [
     fromBox(CharacterName.Johrus, Box.Darkwoods, 'Demon Hunter'),
     vorkal,
-    fromBox(CharacterName.Ymir, Box.Darkwoods, 'Vitner Weaver')
+    ymir
 ]
 
 /** The class and the starting runes match his hero card (#88). */

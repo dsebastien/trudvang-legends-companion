@@ -7,8 +7,8 @@ import type { FeatLevel, StatusSide } from '../types'
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
- * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal (Darkwoods) (2026-12-15). The
- * catalog holds the name, the type, the rune slots and the values (numbers) of a card at each
+ * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods)
+ * (2026-12-15). The catalog holds the name, the type, the rune slots and the values (numbers) of a card at each
  * level, never its text. A null entry is not confirmed by a source: the app shows a placeholder,
  * and players can type the name from their card.
  */
@@ -913,11 +913,40 @@ const whistleOfMight = (points: number, tokens: number): readonly string[] => [
     `Any 1 hero sheds ${tokens} negative status token${tokens === 1 ? '' : 's'}, if you hold 2 or more Hum tokens`
 ]
 
+/*
+ * Ymir's cards: lines only, the app computes none of them (a heal and a token discard, a foretell
+ * of enemy attack cards, a paid Fast, Chronicle points for the free slots of the status track).
+ */
+
+/** The Natural Vitner lines: health gained, and Chronicle points to remove a token of any side. */
+const naturalVitner = (health: number, cost: number): readonly string[] => [
+    `Gain ${health} health`,
+    `Pay ${cost} Chronicle point${cost === 1 ? '' : 's'}: remove 1 status token, whatever its side`
+]
+
+/** The Hawk Sight lines: enemy attack cards to foretell, and Chronicle points for the triggers. */
+const hawkSight = (cards: number): readonly string[] =>
+    cards === 1
+        ? ['Foretell 1 Enemy Attack card', 'Gain 2 Chronicle points if it shows an ability trigger']
+        : [
+              `Foretell ${cards} Enemy Attack cards`,
+              'Gain 2 Chronicle points per card that shows an ability trigger'
+          ]
+
+/** The Feline Swiftness line: Fast for a price, while the status track holds no token. */
+const FELINE_FAST = '2 Chronicle points: Fast, only while you have no status token'
+
+/** The Heighten Senses lines: Chronicle points for the free slots, and a bonus on no token. */
+const heightenSenses = (bonus: number): readonly string[] => [
+    '1 Chronicle point per free slot on your status track',
+    ...(bonus > 0 ? [`No status token: +${bonus} Chronicle point${bonus === 1 ? '' : 's'}`] : [])
+]
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric, Dorvid,
- * Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal (Darkwoods) come from the photographed
- * cards. The other heroes of the expansions have no catalog yet, so their feats stay null and
+ * Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods) come from the
+ * photographed cards. The other heroes of the expansions have no catalog yet, so their feats stay null and
  * players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
@@ -1217,6 +1246,46 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { effects: whistleOfMight(1, 1) },
                     { effects: whistleOfMight(2, 1) },
                     { effects: whistleOfMight(3, 2) }
+                ]
+            )
+        ]
+    },
+    [CharacterName.Ymir]: {
+        feats: [
+            feat(
+                'Natural Vitner',
+                'Skill',
+                [[Water], [Wind]],
+                [
+                    { effects: naturalVitner(2, 2) },
+                    { effects: naturalVitner(3, 1) },
+                    { effects: naturalVitner(4, 1) }
+                ]
+            ),
+            feat(
+                'Hawk Sight',
+                'Skill',
+                [[Wind], [Earth, Wind]],
+                [{ effects: hawkSight(1) }, { effects: hawkSight(2) }, { effects: hawkSight(3) }]
+            ),
+            feat(
+                'Feline Swiftness',
+                'Attack',
+                [[Fire], [Water]],
+                [
+                    { damage: 4, effects: [FELINE_FAST] },
+                    { damage: 5, effects: [FELINE_FAST] },
+                    { damage: 7, effects: [FELINE_FAST] }
+                ]
+            ),
+            feat(
+                'Heighten Senses',
+                'Skill',
+                [[Water], [Water, Wind]],
+                [
+                    { effects: heightenSenses(0) },
+                    { effects: heightenSenses(1) },
+                    { effects: heightenSenses(3) }
                 ]
             )
         ]
