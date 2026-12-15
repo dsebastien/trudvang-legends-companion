@@ -273,7 +273,7 @@ const SAMPLE: Record<string, string[]> = {
     // deck and a cancel of the enemy attack.
     'Vitner Transfer II': [
         'Any 1 hero can gain 1 positive Chronicle status token or 1 positive attack token',
-        'Lose up to 3 Chronicle points: gain 1 health for each point lost'
+        'That hero can lose up to 3 Chronicle points: gain 1 health for each point lost'
     ],
     'Legendary Enemy Charm': [
         'Put the last discarded enemy attack card on top of the enemy attack deck again',

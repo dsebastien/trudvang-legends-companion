@@ -774,7 +774,7 @@ const GLASS_PAID = 'Gain 1 negative defense token: +3 block'
 /** The Vitner Transfer lines: a token for any hero, and Chronicle points lost for health. */
 const vitnerTransfer = (token: string, lose: number, health: number): readonly string[] => [
     `Any 1 hero can gain ${token}`,
-    `Lose up to ${lose} Chronicle points: gain ${health} health for each point lost`
+    `That hero can lose up to ${lose} Chronicle points: gain ${health} health for each point lost`
 ]
 
 /** The Enemy Charm lines: the last discarded enemy attack card on top again, and a paid reduction. */
