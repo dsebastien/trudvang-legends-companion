@@ -303,6 +303,15 @@ describe('hero setup card', () => {
         ).toBeInTheDocument()
     })
 
+    it('never shows for Johrus: his bag and his max health come from his hero card', async () => {
+        await start('Johrus')
+        expect(card()).not.toBeInTheDocument()
+        expect(inBag()).toBe(15)
+        expect(
+            within(screen.getByRole('group', { name: 'Health' })).getByText('10 / 10')
+        ).toBeInTheDocument()
+    })
+
     it('never shows for Dorvid: his bag and his max health come from his hero card', async () => {
         await start('Dorvid')
         expect(card()).not.toBeInTheDocument()

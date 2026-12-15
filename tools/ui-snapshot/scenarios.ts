@@ -120,6 +120,7 @@ const {
     Briya,
     Dora,
     Hjalmar,
+    Johrus,
     Kattly,
     Lydana,
     Maelling,
@@ -134,6 +135,54 @@ const {
 } = CharacterName
 const { Dark, Earth, Fire, Water, Wild, Wind } = RuneType
 const { Yrvvi } = CharacterName
+
+/**
+ * Johrus alone against a Draugr, in planning, with Demonic Flare (an Attack and a Block) and Wrath
+ * picked. Earth and Fire fill Demonic Flare, Fire and Wind fill Wrath: both cards are active.
+ */
+const johrusFlare = (): Table => {
+    const table = new Table('Johrus and the flare', [hero(Johrus)])
+    const johrus = table.character(Johrus).id
+    table.dispatch({
+        type: 'enemy-kind/add',
+        campaignId: table.campaignId,
+        kind: {
+            name: 'Draugr',
+            health: 5,
+            attack: 3,
+            defense: 2,
+            ability1: 'Fear',
+            ability2: '',
+            boss: false,
+            elite: false
+        }
+    })
+    const [draugr] = table.campaign.enemyKinds
+    if (!draugr) throw new Error('No enemy kind.')
+    const place = (card: FeatCardId, slot: number) =>
+        table.act(Johrus, (ids) => ({
+            type: 'combat/place',
+            ...ids,
+            source: { from: 'toPlace', index: 0 },
+            to: { card, slot }
+        }))
+    table.act(Johrus, (ids) => ({
+        type: 'combat/start',
+        combatId: 'region',
+        ...ids,
+        featModes: { [johrus]: 'pick' },
+        enemies: [{ kindId: draugr.id, count: 1 }]
+    }))
+    for (const card of ['hero-0', 'hero-3'] as const)
+        table.act(Johrus, (ids) => ({ type: 'combat/pick-feat', ...ids, card }))
+    table.placeGroup(Johrus, [Earth, Fire, Dark])
+    place('hero-0', 0)
+    place('hero-0', 1)
+    table.placeGroup(Johrus, [Fire, Wind, Dark])
+    place('hero-3', 0)
+    place('hero-3', 1)
+    return table
+}
 
 const party = () => new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
 
@@ -995,6 +1044,11 @@ export const SCENARIOS: Record<string, Scenario> = {
                     to: { card: 'hero-3', slot: 0 }
                 }))
                 .state()
+    },
+    'johrus-flare': {
+        description:
+            'Johrus (Darkwoods, Demon Hunter) in a combat against a Draugr, in planning: Demonic Flare, an Attack and a Block, and Wrath picked, both active. Both tags of Demonic Flare and its "2 damage or Block 2" line show in the combat hand.',
+        build: () => johrusFlare().state()
     },
     'dora-feats': {
         description:
