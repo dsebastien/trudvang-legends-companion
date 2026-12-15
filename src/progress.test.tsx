@@ -43,6 +43,7 @@ const start = async (
         | 'Lagertha'
         | 'Njord'
         | 'Omenspeaker'
+        | 'Luriele'
         | 'Johrus'
         | 'Sigge'
         | 'Morkka'
@@ -365,6 +366,18 @@ describe('experience and feats', () => {
         expect(within(aid).getByText('Hero · Attack')).toBeInTheDocument()
         expect(slotsOf(aid)).toEqual(['Earth', 'Water'])
         expect(slotsOf(rowOf('Grace'))).toEqual(['Wind', 'Fire or Wind'])
+    })
+
+    it('shows the hero feats of Luriele and keeps the class feats of the Sentinel', async () => {
+        await start('Luriele')
+        const names = featRows().map(
+            (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+        )
+        expect(names.slice(0, 4)).toEqual(['Iteration', 'Ease', 'Lead Up', 'Grand Defense'])
+        const defense = rowOf('Grand Defense')
+        expect(within(defense).getByText('Hero · Block')).toBeInTheDocument()
+        expect(slotsOf(defense)).toEqual(['Earth', 'Earth or Wind'])
+        expect(slotsOf(rowOf('Ease'))).toEqual(['Wind', 'Earth or Wind'])
     })
 
     it('shows the hero feats of Omenspeaker and keeps the class feats of the Bard', async () => {

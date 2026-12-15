@@ -9,7 +9,7 @@ import type { FeatLevel, StatusSide } from '../types'
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
  * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods) and Didre
  * (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter and Sentinel classes
- * (2026-12-15), and of Lagertha, Njord and Omenspeaker (Westmark, 2026-12-15). The catalog holds
+ * (2026-12-15), and of Lagertha, Njord, Omenspeaker and Luriele (Westmark, 2026-12-15). The catalog holds
  * the name, the type, the rune slots and the values (numbers) of a card at each level, never its
  * text. A null entry is not confirmed by a source: the app shows a placeholder, and players can
  * type the name from their card.
@@ -1159,13 +1159,41 @@ const empathy = (own: number, all: number): readonly string[] => [
 /** The Enthrall line: a positive health token or a positive Chronicle token for 1 hero. */
 const ENTHRALL = 'Give any 1 hero a positive health token or a positive Chronicle token'
 
+/*
+ * Luriele's cards: lines only, the app computes none of them. Her feats discard feat cards (the
+ * discard of WM p.5) and many cards carry a discard bonus, which happens when the card itself is
+ * discarded.
+ */
+
+/** The Iteration lines: a discard, an extra discard after a Skill, and health from Level II. */
+const iteration = (health?: number): readonly string[] => [
+    'Discard a feat card, or take one from the discard pile instead',
+    health === undefined
+        ? 'A Skill discarded this way: 1 extra discard'
+        : `A Skill discarded this way: 1 extra discard, +${health} health`
+]
+
+/** The Ease lines: Chronicle points now, and a discard bonus of Chronicle points. */
+const ease = (gain: number): readonly string[] => [
+    `Gain ${gain} Chronicle point${gain === 1 ? '' : 's'}`,
+    'Discard bonus: gain 2 Chronicle points'
+]
+
+/** The Lead Up lines: the next feat discarded triggers its bonus twice, and a bonus of its own. */
+const leadUp = (gain: number): readonly string[] => [
+    'Doubles the discard bonus of the next feat you discard, if it has one',
+    `Discard bonus: gain ${gain} Chronicle point${gain === 1 ? '' : 's'}`
+]
+
+/** The Grand Defense line: a paid block bonus. */
+const grandDefense = (n: number): string => `1 Chronicle point: +${n} block`
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric, Dorvid,
  * Jharuk, Morkka and Yollannii (Muspelheim), Vorkal, Ymir and Johrus (Darkwoods), Didre,
- * Lagertha, Njord and Omenspeaker (Westmark) come from the photographed cards. The other
- * heroes of the expansions have no
- * catalog yet, so their feats stay null and players type them from their cards.
+ * Lagertha, Njord, Omenspeaker and Luriele (Westmark) come from the photographed cards. The
+ * other heroes of the expansions have no catalog yet, so their feats stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Yollannii]: {
@@ -1608,6 +1636,39 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     }
                 ],
                 [[Water], [Wind], [Water, Wind]]
+            )
+        ]
+    },
+    [CharacterName.Luriele]: {
+        feats: [
+            feat(
+                'Iteration',
+                'Skill',
+                [[Water], [Fire, Water]],
+                [{ effects: iteration() }, { effects: iteration(1) }, { effects: iteration(2) }]
+            ),
+            feat(
+                'Ease',
+                'Skill',
+                [[Wind], [Earth, Wind]],
+                [{ effects: ease(1) }, { effects: ease(2) }, { effects: ease(3) }],
+                [[Wind], [Earth, Wind], [Earth, Wind]]
+            ),
+            feat(
+                'Lead Up',
+                'Skill',
+                [[Water], [Fire, Water]],
+                [{ effects: leadUp(1) }, { effects: leadUp(2) }, { effects: leadUp(3) }]
+            ),
+            feat(
+                'Grand Defense',
+                'Block',
+                [[Earth], [Earth, Wind]],
+                [
+                    { block: 2, effects: [grandDefense(2)] },
+                    { block: 3, effects: [grandDefense(3)] },
+                    { block: 4, effects: [grandDefense(4)] }
+                ]
             )
         ]
     },
