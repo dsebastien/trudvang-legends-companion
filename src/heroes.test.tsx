@@ -312,6 +312,15 @@ describe('the party combos of the Heroes page', () => {
         expect(parties(4)[0]?.textContent).toMatch(/4 rune types/)
     })
 
+    it('says that a hero shows in 2 parties of a size at most', () => {
+        renderApp('/heroes')
+        expect(
+            within(combos()).getByText(
+                'A hero shows in 2 parties of a size at most, so you see different options.'
+            )
+        ).toBeInTheDocument()
+    })
+
     it('exposes the class of each hero of a party', () => {
         renderApp('/heroes')
         const [first] = parties(2)

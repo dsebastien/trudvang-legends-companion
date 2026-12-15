@@ -14,6 +14,9 @@ export type PartySize = (typeof PARTY_SIZES)[number]
 /** How many parties the page shows for each size. */
 export const TOP_PARTIES = 5
 
+/** The most parties of one size that one hero can be in, so the options differ. */
+export const HERO_CAP = 2
+
 export type PartyHero = { name: string; heroClass: string | null }
 
 export type Party = {
@@ -66,16 +69,41 @@ const balanced = (roles: ReadonlySet<HeroRole>): boolean =>
     roles.has('damage') && (roles.has('defense') || roles.has('support'))
 
 /**
+ * The top parties of a ranked list, taken greedily: a party is skipped when one of its heroes is
+ * already in `perHero` picked parties. When fewer than `top` pass, the best skipped parties fill
+ * the list, in ranking order.
+ */
+const pickVaried = (ranked: readonly Party[], top: number, perHero: number): Party[] => {
+    const picked: Party[] = []
+    const skipped: Party[] = []
+    const uses = new Map<string, number>()
+    for (const party of ranked) {
+        if (picked.length >= top) break
+        if (party.heroes.some((hero) => (uses.get(hero.name) ?? 0) >= perHero)) {
+            skipped.push(party)
+            continue
+        }
+        for (const hero of party.heroes) uses.set(hero.name, (uses.get(hero.name) ?? 0) + 1)
+        picked.push(party)
+    }
+    const fill = skipped.slice(0, top - picked.length)
+    // The fill goes back in ranking order among the picked parties.
+    return [...picked, ...fill].sort((a, b) => ranked.indexOf(a) - ranked.indexOf(b))
+}
+
+/**
  * The top parties of each size. A party has no 2 heroes of one class (a hero with no class never
  * clashes), at least 1 damage hero and at least 1 defense or support hero. The ranking is the
  * count of distinct main rune types, then the count of distinct roles, then the sum of the
- * overall scores. Equal parties keep the order of the rows. A hero with no data is out. The sets
+ * overall scores. Equal parties keep the order of the rows. Then the top parties are picked so that a
+ * hero is in at most 2 of them (see `pickVaried`). A hero with no data is out. The sets
  * are walked once, with the class check done as each hero joins, so the 66,000 sets of 4 among
  * 37 heroes stay fast.
  */
 export const partyCombos = (
     rows: readonly HeroRow[],
-    top: number = TOP_PARTIES
+    top: number = TOP_PARTIES,
+    perHero: number = HERO_CAP
 ): Record<PartySize, Party[]> => {
     const heroes: Candidate[] = rows.flatMap((row) =>
         row.stats
@@ -90,40 +118,30 @@ export const partyCombos = (
               ]
             : []
     )
-    const result: Record<PartySize, Party[]> = { 2: [], 3: [], 4: [] }
+    const legal: Record<PartySize, Party[]> = { 2: [], 3: [], 4: [] }
     const chosen: Candidate[] = []
     const classes = new Set<string>()
 
-    const keep = (list: Party[]): Party | null => {
+    const keep = (): Party | null => {
         const runeTypes = new Set(chosen.map((hero) => hero.main)).size
         const roleSet = new Set(chosen.map((hero) => hero.role))
         if (!balanced(roleSet)) return null
         const overall =
             Math.round(chosen.reduce((total, hero) => total + hero.overall, 0) * 1e9) / 1e9
-        const full = list.length >= top
-        const last = list[list.length - 1]
-        const party: Party = {
+        return {
             heroes: chosen.map(({ name, heroClass }) => ({ name, heroClass })),
             runeTypes,
             roles: roleSet.size,
             overall,
             reason: reasonOf(runeTypes, roleSet.size, overall)
         }
-        return full && last && !beats(party, last) ? null : party
     }
 
     const walk = (from: number) => {
         const size = chosen.length
         if (size >= 2) {
-            const list = result[size as PartySize]
-            const party = keep(list)
-            if (party) {
-                // Insert after every party that is as good or better: earlier rows win ties.
-                let at = list.length
-                while (at > 0 && beats(party, list.at(at - 1) ?? party)) at--
-                list.splice(at, 0, party)
-                if (list.length > top) list.pop()
-            }
+            const party = keep()
+            if (party) legal[size as PartySize].push(party)
         }
         if (size === PARTY_SIZES[PARTY_SIZES.length - 1]) return
         for (let index = from; index < heroes.length; index++) {
@@ -138,6 +156,12 @@ export const partyCombos = (
         }
     }
     walk(0)
+    const result: Record<PartySize, Party[]> = { 2: [], 3: [], 4: [] }
+    for (const size of PARTY_SIZES) {
+        // The sort is stable: equal parties keep the order of the rows.
+        const ranked = legal[size].sort((a, b) => (beats(a, b) ? -1 : beats(b, a) ? 1 : 0))
+        result[size] = pickVaried(ranked, top, perHero)
+    }
     return result
 }
 
