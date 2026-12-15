@@ -159,6 +159,47 @@ describe('partyCombos', () => {
         }
     })
 
+    it('puts a hero in 2 parties of a size at most, at every level', () => {
+        for (const level of ['I', 'II', 'Legendary'] as const) {
+            const combos = partyCombos(heroRows(level))
+            for (const size of [2, 3, 4] as const) {
+                expect(combos[size]).toHaveLength(5)
+                const uses = new Map<string, number>()
+                for (const party of combos[size]) {
+                    for (const hero of party.heroes) {
+                        uses.set(hero.name, (uses.get(hero.name) ?? 0) + 1)
+                    }
+                }
+                expect(Math.max(...uses.values())).toBeLessThanOrEqual(2)
+            }
+        }
+    })
+
+    it('keeps the best legal party first', () => {
+        const rows = heroRows('I')
+        const all = partyCombos(rows, 100000, 100000)
+        const varied = partyCombos(rows)
+        for (const size of [2, 3, 4] as const) {
+            expect(varied[size][0]).toEqual(all[size][0])
+        }
+    })
+
+    it('skips a party that repeats a hero and fills with the best skipped when few pass', () => {
+        const rows = [
+            row('A', 'Bard', 'damage', RuneType.Fire, 9),
+            row('B', 'Rogue', 'defense', RuneType.Water, 8),
+            row('C', 'Warrior', 'support', RuneType.Wind, 7),
+            row('D', 'Ranger', 'defense', RuneType.Earth, 1)
+        ]
+        const names = (list: { heroes: { name: string }[] }[]) =>
+            list.map((party) => party.heroes.map((hero) => hero.name).join('+'))
+        // Every legal party has A (the only damage hero): with a cap of 1 only A+B passes.
+        expect(names(partyCombos(rows, 3, 1)[2])).toEqual(['A+B', 'A+C', 'A+D'])
+        expect(names(partyCombos(rows, 2, 1)[2])).toEqual(['A+B', 'A+C'])
+        // A cap of 2 lets A in 2 parties, then fills the third.
+        expect(names(partyCombos(rows, 3, 2)[2])).toEqual(['A+B', 'A+C', 'A+D'])
+    })
+
     it('stays fast on the full roster at every level', () => {
         for (const level of ['I', 'II', 'Legendary'] as const) {
             const rows = heroRows(level)

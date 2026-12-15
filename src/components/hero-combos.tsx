@@ -18,6 +18,9 @@ const HeroCombos = ({ rows }: { rows: readonly HeroRow[] }) => {
                 the count of roles, then the sum of the overall scores. A help, not a rule of the
                 game.
             </p>
+            <p className='heroes-note'>
+                A hero shows in 2 parties of a size at most, so you see different options.
+            </p>
             {PARTY_SIZES.map((size: PartySize) => {
                 const parties = combos[size]
                 return (
