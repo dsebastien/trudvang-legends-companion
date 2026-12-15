@@ -11,7 +11,7 @@ export type Character = {
     name: CharacterName
     slug: string
     box: Box
-    /** The class of the hero card. Null: a hero who never takes a class (Morkka). */
+    /** The class of the hero card. Null: the players choose the class (Morkka, MU p.4). */
     heroClass: HeroClass | null
     /**
      * The starting runes of the hero card. Null: the app does not know them yet (#88), so a new

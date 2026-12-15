@@ -125,7 +125,7 @@ The spending of 3 XP to upgrade 1 feat to its next level.
 _Avoid_: Upgrade (alone)
 
 **Class**:
-The role of a hero, such as Warrior or Bard. A class gives 4 feats, 2 Ultimate feats and a starting item. Every hero has a class, except a hybrid hero.
+The role of a hero, such as Warrior or Bard. A class gives 4 feats, 2 Ultimate feats and a starting item. Every hero has a class, except Morkka, who has none until the players choose one (MU p.4).
 
 ## Items
 
@@ -229,7 +229,7 @@ A box that adds some of these to the core box: heroes, classes, a campaign. West
 A class that an expansion adds: the Warlock, the Sentinel, the Warlord or the Demon Hunter. It plays in any campaign, and outside its own box it counts as a core class for conditions: a Vitner Weaver, a Ranger, a Warrior or a Dimwalker.
 
 **Hybrid hero**:
-A hero who never takes a class and uses no class place: Morkka of Muspelheim.
+Morkka of Muspelheim, who has no class of his own: the players choose one for him (MU p.4).
 
 **Hex**:
 A token of the Warlock. A cast puts Hexes from a pool of 12 on the 2 columns of the Hexes card. A Hex lasts 2 rounds and gives its small effect once per round.

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { useContext, useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { CharacterName } from '../enums'
 import { CLASSES } from '../data/feats'
 import { newId, nowIso } from '../domain/campaign'
@@ -44,6 +44,7 @@ export const FEATS_OPEN_KEY = 'trudvang-legends-companion:feats-open'
 /** XP, feat levels, level ups and the Ultimate feat of one hero. */
 const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
     const [data, dispatch] = useContext(AppContext)
+    const warningId = useId()
     const [editing, setEditing] = useState(false)
     const [resetting, setResetting] = useState(false)
     const [ultimateName, setUltimateName] = useState('')
@@ -206,6 +207,9 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
                                     <span>Class</span>
                                     <select
                                         className='text-input'
+                                        aria-describedby={
+                                            sameClass.length > 0 ? warningId : undefined
+                                        }
                                         value={heroClass ?? ''}
                                         onChange={(event) => {
                                             save({
@@ -228,13 +232,10 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
                                 </label>
                                 <ClassIcon heroClass={heroClass} decorative />
                             </div>
-                            {sameClass.length > 0 && (
-                                <p className='class-warning' role='status'>
-                                    {sameClass.join(', ')} already{' '}
-                                    {sameClass.length > 1 ? 'have' : 'has'} the {heroClass} class.
-                                    The rules allow 1 hero of each class in a game (R p.8, MU p.4).
-                                </p>
-                            )}
+                            <p id={warningId} className='class-warning' role='status'>
+                                {sameClass.length > 0 &&
+                                    `${sameClass.join(', ')} already ${sameClass.length > 1 ? 'have' : 'has'} the ${heroClass} class. The rules allow 1 hero of each class in a game (R p.8, MU p.4).`}
+                            </p>
                         </div>
                     </div>
 
