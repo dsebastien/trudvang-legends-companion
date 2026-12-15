@@ -49,6 +49,7 @@ const NO_BAG_YET = [Box.Westmark, Box.Wildland, Box.Darkwoods, Box.Muspelheim]
 /** The heroes of those boxes whose hero card gave their bag. */
 const BAG_FROM_CARD = [
     CharacterName.Alteric,
+    CharacterName.Didre,
     CharacterName.Dorvid,
     CharacterName.Jharuk,
     CharacterName.Johrus,
@@ -225,6 +226,14 @@ describe('roster', () => {
             (charMap.get(CharacterName.Vorkal)?.runes ?? []).map((rune) => [rune.type, rune.count])
         )
         expect(counts).toEqual({ Water: 3, Wind: 3, Earth: 2, Fire: 2, Dark: 5, Wild: 0 })
+    })
+
+    it('gives Didre the starting runes of her hero card (#88)', () => {
+        const counts = Object.fromEntries(
+            (charMap.get(CharacterName.Didre)?.runes ?? []).map((rune) => [rune.type, rune.count])
+        )
+        expect(counts).toEqual({ Water: 1, Wind: 2, Earth: 4, Fire: 3, Dark: 5, Wild: 0 })
+        expect(charMap.get(CharacterName.Didre)?.heroClass).toBe('Warrior')
     })
 
     it('gives Ymir the starting runes of his hero card (#88)', () => {

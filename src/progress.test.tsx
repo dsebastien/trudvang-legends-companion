@@ -39,6 +39,7 @@ const start = async (
         | 'Yollannii'
         | 'Vorkal'
         | 'Ymir'
+        | 'Didre'
         | 'Johrus'
         | 'Sigge'
         | 'Morkka'
@@ -353,6 +354,19 @@ describe('experience and feats', () => {
         expect(within(swiftness).getByText('Hero · Attack')).toBeInTheDocument()
         expect(slotsOf(swiftness)).toEqual(['Fire', 'Water'])
         expect(slotsOf(rowOf('Hawk Sight'))).toEqual(['Wind', 'Earth or Wind'])
+    })
+
+    it('shows the hero feats of Didre and keeps the class feats of the Warrior', async () => {
+        await start('Didre')
+        const names = featRows().map(
+            (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+        )
+        expect(names.slice(0, 4)).toEqual(['Blunt Strike', 'Honor', 'Embattle', 'Chain Hit'])
+        expect(names).toHaveLength(8)
+        const embattle = rowOf('Embattle')
+        expect(within(embattle).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(embattle)).toEqual(['Water', 'Earth or Water'])
+        expect(slotsOf(rowOf('Chain Hit'))).toEqual(['Wind', 'Earth'])
     })
 
     it('shows the hero feats of Alteric and keeps the class feats of the Bard', async () => {
