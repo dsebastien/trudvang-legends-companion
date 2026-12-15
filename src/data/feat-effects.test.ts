@@ -276,14 +276,14 @@ const SAMPLE: Record<string, string[]> = {
         'Lose up to 3 Chronicle points: gain 1 health for each point lost'
     ],
     'Legendary Enemy Charm': [
-        'Put the discarded enemy attack card back on top of the enemy attack deck',
+        'Put the last discarded enemy attack card on top of the enemy attack deck again',
         '1 Chronicle point: the next enemy attack deals 3 less damage'
     ],
     'Defensive Swap': [
-        'Any 1 hero discards 1 positive status token to gain 2 Chronicle points',
+        'Any 1 hero trades 1 positive status token for 2 Chronicle points',
         'Or any 1 hero gains 1 positive defense token'
     ],
-    'Legendary Hold': ['Block 4', '1 Chronicle point: cancel the enemy attack instead'],
+    'Legendary Hold': ['Block 4', '1 Chronicle point: the enemy attack does nothing instead'],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
     'Defense II': ['Block 3', 'If all damage is blocked: gain 1 Chronicle point and 1 health'],

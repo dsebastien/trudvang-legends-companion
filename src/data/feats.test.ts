@@ -1585,7 +1585,7 @@ describe('feat catalog data', () => {
             }
         })
         const lessLines = (n: number) => [
-            'Put the discarded enemy attack card back on top of the enemy attack deck',
+            'Put the last discarded enemy attack card on top of the enemy attack deck again',
             `1 Chronicle point: the next enemy attack deals ${n} less damage`
         ]
         const charmSlots = [
@@ -1613,7 +1613,7 @@ describe('feat catalog data', () => {
             }
         })
         const swapLines = (points: number) => [
-            `Any 1 hero discards 1 positive status token to gain ${points} Chronicle points`,
+            `Any 1 hero trades 1 positive status token for ${points} Chronicle points`,
             'Or any 1 hero gains 1 positive defense token'
         ]
         const swapSlots = [[Wind], [Water, Wind]]
@@ -1645,7 +1645,7 @@ describe('feat catalog data', () => {
                 slots: holdSlots,
                 values: {
                     block: 2,
-                    effects: ['2 Chronicle points: cancel the enemy attack instead']
+                    effects: ['2 Chronicle points: the enemy attack does nothing instead']
                 }
             },
             II: {
@@ -1654,7 +1654,7 @@ describe('feat catalog data', () => {
                 slots: holdSlots,
                 values: {
                     block: 3,
-                    effects: ['2 Chronicle points: cancel the enemy attack instead']
+                    effects: ['2 Chronicle points: the enemy attack does nothing instead']
                 }
             },
             Legendary: {
@@ -1663,7 +1663,7 @@ describe('feat catalog data', () => {
                 slots: holdSlots,
                 values: {
                     block: 4,
-                    effects: ['1 Chronicle point: cancel the enemy attack instead']
+                    effects: ['1 Chronicle point: the enemy attack does nothing instead']
                 }
             }
         })
