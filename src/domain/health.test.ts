@@ -188,7 +188,7 @@ describe('max health catalog', () => {
         expect(of(CharacterName.Briya)).toBe(10)
         expect(of(CharacterName.Maelling)).toBe(10)
         expect(of(CharacterName.Volgr)).toBe(11)
-        expect(of(CharacterName.Njord)).toBeNull()
+        expect(of(CharacterName.Omenspeaker)).toBeNull()
         expect(maxHealthOf(hero())).toBeNull()
     })
 
@@ -286,6 +286,11 @@ describe('max health catalog', () => {
     it('knows the max health of Lagertha from her hero card', () => {
         expect(maxHealthOf(hero({ template: CharacterName.Lagertha }))).toBe(9)
         expect(maxHealthOf(hero({ template: CharacterName.Lagertha, maxHealth: 7 }))).toBe(7)
+    })
+
+    it('knows the max health of Njord from his hero card', () => {
+        expect(maxHealthOf(hero({ template: CharacterName.Njord }))).toBe(9)
+        expect(maxHealthOf(hero({ template: CharacterName.Njord, maxHealth: 7 }))).toBe(7)
     })
 
     it('knows the max health of Ymir from his hero card', () => {

@@ -45,9 +45,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 63 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 65 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(63)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(65)
         for (const feat of feats) {
             // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
             if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
@@ -2128,6 +2128,121 @@ describe('feat catalog data', () => {
                 type: 'Attack',
                 slots: boltSlots,
                 values: { damage: 3, effects: boltLine }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Njord as on the owner photos (batch 39 on #89)', () => {
+        const njord = heroFeats(CharacterName.Njord)
+        expect(njord.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Foresight Aid', 'Foresight Aid II', 'Legendary Foresight Aid'],
+            ['Complete Aid', 'Complete Aid II', 'Legendary Complete Aid'],
+            ['Grace', 'Grace II', 'Legendary Grace'],
+            ['Cleanse', 'Cleanse II', 'Legendary Cleanse']
+        ])
+        const [aid, complete, grace, cleanse] = njord
+        const paidFast = '2 Chronicle points: 1 Attack of any 1 hero becomes Fast'
+        const aidSlots = [[Earth], [Water]]
+        expect(aid).toEqual({
+            I: {
+                name: 'Foresight Aid',
+                type: 'Attack',
+                slots: aidSlots,
+                values: { damage: 2, fast: true, effects: [paidFast] }
+            },
+            II: {
+                name: 'Foresight Aid II',
+                type: 'Attack',
+                slots: aidSlots,
+                values: { damage: 3, fast: true, effects: [paidFast] }
+            },
+            Legendary: {
+                name: 'Legendary Foresight Aid',
+                type: 'Attack',
+                slots: aidSlots,
+                values: { damage: 4, fast: true, effects: [paidFast] }
+            }
+        })
+        const boost = (n: number) => [
+            `Boost 1 Attack (${n} more damage), 1 Block (${n} more block) and 1 Skill (${n} more health)`
+        ]
+        const completeSlots = [[Wind], [Earth]]
+        expect(complete).toEqual({
+            I: {
+                name: 'Complete Aid',
+                type: 'Skill',
+                slots: completeSlots,
+                values: { effects: boost(1) }
+            },
+            II: {
+                name: 'Complete Aid II',
+                type: 'Skill',
+                slots: completeSlots,
+                values: { effects: boost(2) }
+            },
+            Legendary: {
+                name: 'Legendary Complete Aid',
+                type: 'Skill',
+                slots: [[Wind], [Earth], [Water]],
+                values: { effects: boost(3) }
+            }
+        })
+        const graceSlots = [[Wind], [Fire, Wind]]
+        const one = 'Any 1 hero gains 1 positive Chronicle token'
+        expect(grace).toEqual({
+            I: {
+                name: 'Grace',
+                type: 'Skill',
+                slots: graceSlots,
+                values: { effects: [one, '3 Chronicle points: 1 more token for the hero'] }
+            },
+            II: {
+                name: 'Grace II',
+                type: 'Skill',
+                slots: graceSlots,
+                values: { effects: [one, '2 Chronicle points: 1 more token for the hero'] }
+            },
+            Legendary: {
+                name: 'Legendary Grace',
+                type: 'Skill',
+                slots: graceSlots,
+                values: {
+                    effects: [
+                        'Any 2 heroes gain 1 positive Chronicle token each',
+                        '2 Chronicle points: 1 more token for the hero'
+                    ]
+                }
+            }
+        })
+        const lines = (n: number, points: string) => [
+            `Any 1 hero gains ${n} health`,
+            `Any 1 hero gains ${points}`,
+            'Each hero drops the oldest status token of the track, whatever its side'
+        ]
+        const cleanseSlots = [[Water], [Wind]]
+        expect(cleanse).toEqual({
+            I: {
+                name: 'Cleanse',
+                type: 'Skill',
+                slots: cleanseSlots,
+                values: { effects: lines(1, '1 Chronicle point') }
+            },
+            II: {
+                name: 'Cleanse II',
+                type: 'Skill',
+                slots: cleanseSlots,
+                values: { effects: lines(2, '2 Chronicle points') }
+            },
+            // As printed: 3 slots of Water or Wind, where Levels I and II have Water and Wind.
+            Legendary: {
+                name: 'Legendary Cleanse',
+                type: 'Skill',
+                slots: [
+                    [Water, Wind],
+                    [Water, Wind],
+                    [Water, Wind]
+                ],
+                values: { effects: lines(3, '3 Chronicle points') }
             }
         })
     })
