@@ -208,7 +208,6 @@ type FieldName =
     | 'first'
     | 'second'
     | 'token'
-    | 'used'
     | 'bonusRunes'
     | 'statuses'
     | 'aspect'
