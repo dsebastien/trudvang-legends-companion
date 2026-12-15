@@ -11,9 +11,9 @@ import type { Character } from './types'
  * theirs; the classes of the heroes of Westmark, Wildland, Darkwoods and Muspelheim come from a fan
  * list of 2019 (#88). The starting runes of the core heroes come from their cards. The bags of the
  * Lost Stories heroes come from the original Rune Draw app; the hero cards of all 13 (photographed
- * on 2026-12-14) confirm every one of them. The hero cards of Alteric, Dorvid and Jharuk
- * (Muspelheim, photographed on 2026-12-15) give their class and their bag. The other expansion
- * heroes have no bag yet: their cards are needed (#88).
+ * on 2026-12-14) confirm every one of them. The hero cards of Alteric, Dorvid, Jharuk and Morkka
+ * (Muspelheim, photographed on 2026-12-15) give their bags, and the classes of the first 3. The
+ * other expansion heroes have no bag yet: their cards are needed (#88).
  */
 
 const lydana: Character = {
@@ -393,13 +393,32 @@ const jharuk: Character = {
     ]
 }
 
+/**
+ * The starting runes match his hero card (#88). He is the first hero with Wild runes in his bag
+ * (2). The card shows the wild class icon: he has no class of his own, the players choose one for
+ * him (MU p.4).
+ */
+const morkka: Character = {
+    name: CharacterName.Morkka,
+    slug: CharacterName.Morkka.toLowerCase(),
+    box: Box.Muspelheim,
+    heroClass: null,
+    runes: [
+        { type: RuneType.Dark, count: 5 },
+        { type: RuneType.Water, count: 2 },
+        { type: RuneType.Earth, count: 2 },
+        { type: RuneType.Wind, count: 2 },
+        { type: RuneType.Fire, count: 2 },
+        { type: RuneType.Wild, count: 2 }
+    ]
+}
+
 const muspelheim: Character[] = [
     jharuk,
     dorvid,
     fromBox(CharacterName.Yollannii, Box.Muspelheim, 'Vitner Weaver'),
     alteric,
-    // Morkka has no class of his own: the players choose one for him (MU p.4).
-    fromBox(CharacterName.Morkka, Box.Muspelheim, null)
+    morkka
 ]
 
 export const DEFAULT_CHARACTERS: Character[] = [

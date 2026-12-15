@@ -271,6 +271,17 @@ describe('progress', () => {
             expect(names0).toHaveLength(8)
         })
 
+        it('names the Level I feats of Morkka with no class, and keeps the class feats once chosen', () => {
+            const hero = ['Improvement', 'Accurate Blow', 'Growth', 'Protection']
+            const before = names(emptyProgress(), CharacterName.Morkka)
+            expect(before.slice(0, 4)).toEqual(hero)
+            expect(before.slice(4)).toEqual([1, 2, 3, 4].map((n) => `Class feat ${n}`))
+            const chosen = { ...emptyProgress(), heroClass: 'Bard' as const }
+            const withClass = names(chosen, CharacterName.Morkka)
+            expect(withClass.slice(0, 4)).toEqual(hero)
+            expect(withClass).toHaveLength(8)
+        })
+
         it('names the Level I feats of Snorri and keeps the feats of the Rogue class', () => {
             const progress = emptyProgress()
             expect(names(progress, CharacterName.Snorri)).toEqual([

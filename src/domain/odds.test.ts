@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { RuneType } from '../enums'
+import { CharacterName, RuneType } from '../enums'
+import { charMap } from '../k'
 import { choose, formatPercent, hypergeometric, runeOdds, targetChance } from './odds'
 
 const { Dark, Fire } = RuneType
@@ -50,6 +51,19 @@ describe('odds', () => {
         expect(formatPercent(0.425)).toBe('43%')
         expect(formatPercent(0.996)).toBe('>99%')
         expect(formatPercent(1)).toBe('100%')
+    })
+})
+
+describe('odds with the Wild runes of Morkka', () => {
+    it('counts his 2 starting Wild runes in the bag like any other rune', () => {
+        const runes = charMap.get(CharacterName.Morkka)?.runes ?? []
+        const inBag = runes.flatMap((rune) => Array<RuneType>(rune.count).fill(rune.type))
+        expect(inBag).toHaveLength(15)
+        const wild = runeOdds(inBag, 3).find((row) => row.type === RuneType.Wild)
+        expect(wild?.inBag).toBe(2)
+        expect(wild?.next).toBeCloseTo(2 / 15)
+        expect(wild?.expected).toBeCloseTo(6 / 15)
+        expect(targetChance(inBag, 1, { [RuneType.Wild]: 1 })).toBeCloseTo(2 / 15)
     })
 })
 

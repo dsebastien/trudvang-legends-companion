@@ -364,6 +364,35 @@ describe('experience and feats', () => {
         expect(slotsOf(rowOf('Switch Stance'))).toEqual(['Water or Wind', 'Water or Wind'])
     })
 
+    it('shows the hero feats of Morkka with no class, and next to the class feats once chosen', async () => {
+        const user = await start('Morkka')
+        const names = () =>
+            featRows().map(
+                (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+            )
+        expect(names().slice(0, 4)).toEqual([
+            'Improvement',
+            'Accurate Blow',
+            'Growth',
+            'Protection'
+        ])
+        expect(names().slice(4)).toEqual([1, 2, 3, 4].map((n) => `Class feat ${n}`))
+        const blow = rowOf('Accurate Blow')
+        expect(within(blow).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(blow)).toEqual(['Fire', 'Fire'])
+        expect(slotsOf(rowOf('Improvement'))).toEqual(['Water', 'Earth'])
+        const panel = screen.getByRole('region', { name: 'Experience and feats' })
+        await user.selectOptions(within(panel).getByRole('combobox'), 'Bard')
+        expect(names().slice(0, 4)).toEqual([
+            'Improvement',
+            'Accurate Blow',
+            'Growth',
+            'Protection'
+        ])
+        expect(names()).toHaveLength(8)
+        expect(names().slice(4)).not.toContain('Growth')
+    })
+
     it('shows the hero feats of Snorri and the class feats of the Rogue', async () => {
         await start('Snorri')
         expect(

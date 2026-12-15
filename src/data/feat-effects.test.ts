@@ -21,9 +21,9 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 22 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 23 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 31 on issue #89 (and the owner's Level
+ * the batches 1 to 14 on issue #30 and batches 15 to 32 on issue #89 (and the owner's Level
  * I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -296,6 +296,16 @@ const SAMPLE: Record<string, string[]> = {
     'Legendary Frozen Block': [
         'Block 4',
         'If the enemy activated an ability, gain 1 positive defense token'
+    ],
+
+    // Morkka (batch 32 on #89): Wild rune conditions and Chronicle point payments, in lines only.
+    'Accurate Blow II': [
+        '3 damage',
+        '+3 damage when you pay 1 Chronicle point or place no Wild rune here'
+    ],
+    'Legendary Growth': [
+        'Gain 3 Chronicle points',
+        'Wild rune placed here: 1 extra Chronicle point'
     ],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],

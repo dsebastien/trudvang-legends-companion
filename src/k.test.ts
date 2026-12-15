@@ -47,7 +47,12 @@ const ROSTER: [string, Box, string | null][] = [
 const NO_BAG_YET = [Box.Westmark, Box.Wildland, Box.Darkwoods, Box.Muspelheim]
 
 /** The heroes of those boxes whose hero card gave their bag. */
-const BAG_FROM_CARD = [CharacterName.Alteric, CharacterName.Dorvid, CharacterName.Jharuk]
+const BAG_FROM_CARD = [
+    CharacterName.Alteric,
+    CharacterName.Dorvid,
+    CharacterName.Jharuk,
+    CharacterName.Morkka
+]
 
 describe('character lookup', () => {
     it('indexes every default character from the canonical list', () => {
@@ -184,6 +189,14 @@ describe('roster', () => {
             (charMap.get(CharacterName.Jharuk)?.runes ?? []).map((rune) => [rune.type, rune.count])
         )
         expect(counts).toEqual({ Water: 2, Wind: 1, Earth: 3, Fire: 4, Dark: 5, Wild: 0 })
+    })
+
+    it('gives Morkka the starting runes of his hero card, with 2 Wild runes (#88)', () => {
+        const counts = Object.fromEntries(
+            (charMap.get(CharacterName.Morkka)?.runes ?? []).map((rune) => [rune.type, rune.count])
+        )
+        expect(counts).toEqual({ Water: 2, Wind: 2, Earth: 2, Fire: 2, Dark: 5, Wild: 2 })
+        expect(charMap.get(CharacterName.Morkka)?.heroClass).toBeNull()
     })
 
     it('spells Hjalmar right', () => {

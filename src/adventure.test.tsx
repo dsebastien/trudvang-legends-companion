@@ -67,6 +67,20 @@ describe('starting runes, gained runes and the end of an adventure', () => {
         expect(inBag()).toBe(16)
     })
 
+    it('counts the 2 starting Wild runes of Morkka, and keeps them at the end of an adventure', async () => {
+        const user = await start(['Morkka'])
+        expect(within(runeCard('Wild')).getByText('2 starting')).toBeInTheDocument()
+        expect(inBag()).toBe(15)
+        await user.click(screen.getByRole('button', { name: 'Gain Wild rune' }))
+        expect(within(runeCard('Wild')).getByText('1 gained')).toBeInTheDocument()
+        expect(inBag()).toBe(16)
+        await user.click(screen.getByRole('button', { name: 'End adventure' }))
+        await user.click(screen.getByRole('button', { name: 'Confirm end adventure' }))
+        expect(within(runeCard('Wild')).getByText('2 starting')).toBeInTheDocument()
+        expect(within(runeCard('Wild')).getByText('0 gained')).toBeInTheDocument()
+        expect(inBag()).toBe(15)
+    })
+
     it('ends the adventure after a confirmation and undoes it in one step', async () => {
         const user = await start(['Lydana', 'Volgr'])
         await user.click(screen.getByRole('button', { name: 'Gain Wild rune' }))
