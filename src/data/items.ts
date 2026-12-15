@@ -67,6 +67,6 @@ export const STARTING_ITEMS: Partial<Record<string, ItemCard>> = {
         name: "Warlord's Gear",
         cost: 2,
         instant: false,
-        values: { effects: ['2 damage', 'A guard turned to either side adds 2 damage'] }
+        values: { effects: ['2 damage', 'Refresh or exhaust 1 guard: +2 damage'] }
     }
 }

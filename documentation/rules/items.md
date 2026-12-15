@@ -22,17 +22,17 @@ Items are weapons and objects that heroes find during the campaign. Each hero st
 
 This table comes from the owner's photographs of the 6 starting item cards (Cards, see [Sources](sources.md)). Every starting item of the 6 core classes costs 2 Chronicle points. The starting item of the Demon Hunter (photographed on 2026-12-15, issue #90) has no cost line: it is free. The starting item of the Sentinel (photographed on 2026-12-15, issue #90) also has no cost line, but its effect says to pay 2 Chronicle points, so the app records a cost of 2, as for a core item. The starting item of the Warlord (photographed on 2026-12-15, issue #90) has the same shape: 2 Chronicle points for 2 damage, so a cost of 2. The effects are in numbers and keywords, in our own words.
 
-| Item                   | Class         | Instant | Effect                                                                          |
-| ---------------------- | ------------- | ------- | ------------------------------------------------------------------------------- |
-| Warrior's Weapons      | Warrior       | No      | 3 damage                                                                        |
-| Ranger's Traps         | Ranger        | No      | Defeat 1 enemy with 3 health or less                                            |
-| Bard's Instruments     | Bard          | No      | Fast; 1 Attack of any 1 hero deals +3 damage                                    |
-| Rogue's Tools          | Rogue         | Yes     | 1 Attack becomes Fast                                                           |
-| Dimwalker's Texts      | Dimwalker     | No      | 3 damage; 1 Chronicle point if the target is a Draugr                           |
-| Vitner Weaver's Spells | Vitner Weaver | No      | 1 damage, 2 times                                                               |
-| Demon Hunter's Axe     | Demon Hunter  | No      | Lose 2 health; gain 2 Chronicle points (free)                                   |
-| Sentinel's Spear       | Sentinel      | No      | Discard a feat (cost 2 Chronicle points)                                        |
-| Warlord's Gear         | Warlord       | No      | 2 damage (cost 2 Chronicle points); a guard turned to either side adds 2 damage |
+| Item                   | Class         | Instant | Effect                                                                       |
+| ---------------------- | ------------- | ------- | ---------------------------------------------------------------------------- |
+| Warrior's Weapons      | Warrior       | No      | 3 damage                                                                     |
+| Ranger's Traps         | Ranger        | No      | Defeat 1 enemy with 3 health or less                                         |
+| Bard's Instruments     | Bard          | No      | Fast; 1 Attack of any 1 hero deals +3 damage                                 |
+| Rogue's Tools          | Rogue         | Yes     | 1 Attack becomes Fast                                                        |
+| Dimwalker's Texts      | Dimwalker     | No      | 3 damage; 1 Chronicle point if the target is a Draugr                        |
+| Vitner Weaver's Spells | Vitner Weaver | No      | 1 damage, 2 times                                                            |
+| Demon Hunter's Axe     | Demon Hunter  | No      | Lose 2 health; gain 2 Chronicle points (free)                                |
+| Sentinel's Spear       | Sentinel      | No      | Discard a feat (cost 2 Chronicle points)                                     |
+| Warlord's Gear         | Warlord       | No      | 2 damage (cost 2 Chronicle points); refresh or exhaust 1 guard for +2 damage |
 
 ## In the app
 

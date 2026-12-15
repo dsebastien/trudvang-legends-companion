@@ -60,7 +60,7 @@ describe('starting item of the Warlord (#90, 2026-12-15)', () => {
         expect(item?.instant).toBe(false)
         expect(describeValues(item?.values)).toEqual([
             '2 damage',
-            'A guard turned to either side adds 2 damage'
+            'Refresh or exhaust 1 guard: +2 damage'
         ])
     })
 })

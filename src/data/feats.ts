@@ -481,13 +481,13 @@ export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
             card('Ultimate Combo', 'Attack', threeDual(Earth, Fire), {
                 effects: [
                     'Gain 1 positive attack token',
-                    'All its runes of one type: a guard is refreshed',
-                    'An exhausted guard gives 3 damage; both give it twice'
+                    'One rune type throughout the attack: refresh a guard',
+                    'One exhausted guard: 3 damage; both exhausted: 3 damage two times instead'
                 ]
             }),
             card('Ultimate Preparation', 'Skill', threeDual(Earth, Wind), {
                 effects: [
-                    'Both guards are refreshed',
+                    'Both guards return to refreshed',
                     'An exhausted guard gives 2 Chronicle points or 2 health; both give both'
                 ]
             })
