@@ -110,12 +110,27 @@ describe('partyCombos', () => {
             row('A', 'Bard', 'damage', RuneType.Fire, 5.25),
             row('B', 'Rogue', 'defense', RuneType.Water, 4.5)
         ]
-        expect(partyCombos(rows)[2][0]?.reason).toBe('2 rune types, 2 roles, overall 9.8')
+        expect(partyCombos(rows)[2][0]?.reason).toBe('2 rune types, 2 roles, score 9.8')
         const one = partyCombos([
             row('A', 'Bard', 'damage', RuneType.Fire, 1),
             row('B', 'Rogue', 'defense', RuneType.Fire, 1)
         ])[2][0]
-        expect(one?.reason).toBe('1 rune type, 2 roles, overall 2.0')
+        expect(one?.reason).toBe('1 rune type, 2 roles, score 2.0')
+    })
+
+    it('rounds the sum of the scores, so parties equal within 1e-9 keep the roster order', () => {
+        // 0.1 + 0.2 is 0.30000000000000004 in floating point, 0.15 + 0.15 is 0.3.
+        const rows = [
+            row('C', 'Bard', 'damage', RuneType.Fire, 0.15),
+            row('D', 'Rogue', 'support', RuneType.Fire, 0.15),
+            row('A', 'Warrior', 'damage', RuneType.Fire, 0.1),
+            row('B', 'Ranger', 'support', RuneType.Fire, 0.2)
+        ]
+        const equal = partyCombos(rows, 50)[2].filter((party) => party.overall === 0.3)
+        expect(equal.map((party) => party.heroes.map((hero) => hero.name).join('+'))).toEqual([
+            'C+D',
+            'A+B'
+        ])
     })
 
     it('leaves out a hero with no data and keeps at most 5 parties per size', () => {

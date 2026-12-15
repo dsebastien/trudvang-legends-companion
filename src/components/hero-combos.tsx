@@ -42,7 +42,6 @@ const HeroCombos = ({ rows }: { rows: readonly HeroRow[] }) => {
                                                         <ClassIcon
                                                             heroClass={hero.heroClass}
                                                             size={20}
-                                                            decorative
                                                         />
                                                     ) : null}
                                                     {hero.name}
