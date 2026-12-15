@@ -143,7 +143,9 @@ export const SHARE_KEYS: readonly string[] = [
     'discarded',
     'fromMap',
     'sheikStance',
-    'rotTokens'
+    'rotTokens',
+    'companions',
+    'used'
 ]
 
 const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -214,7 +216,7 @@ const isDefaultGuards = (value: Json | undefined): boolean =>
     )
 
 const compactHero = (hero: JsonObject): JsonObject => {
-    const { log: _log, guards, luck, progress, ...rest } = hero
+    const { log: _log, guards, luck, progress, companions, ...rest } = hero
     return defined({
         ...rest,
         runes: nonZeroRunes(hero['runes']),
@@ -234,7 +236,9 @@ const compactHero = (hero: JsonObject): JsonObject => {
                       : progress['feats']
               })
             : progress,
-        guards: isDefaultGuards(guards) ? undefined : guards
+        guards: isDefaultGuards(guards) ? undefined : guards,
+        // A hero with no Companion keeps the list out of the link: the import rebuilds it.
+        companions: Array.isArray(companions) && companions.length === 0 ? undefined : companions
     })
 }
 

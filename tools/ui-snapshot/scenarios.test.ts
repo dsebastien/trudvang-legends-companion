@@ -330,6 +330,23 @@ describe('UI snapshot scenarios', () => {
         expect(maxHealthOf(hero('Ulf'))).toBeNull()
     })
 
+    it('companions: Lydana with a ready and a used Companion, Volgr with none', () => {
+        const campaign = onlyCampaign('companions')
+        const [lydana, volgr] = campaign.characters
+        expect(campaign.activeCharacterId).toBe(lydana?.id)
+        expect(lydana?.companions.map(({ name, used }) => [name, used])).toEqual([
+            ['Ox', false],
+            ['Wulterfish', true]
+        ])
+        expect(volgr?.companions).toEqual([])
+    })
+
+    it('companions-combat: the same Companions with Lydana in a combat', () => {
+        const campaign = onlyCampaign('companions-combat')
+        expect(campaign.combats).toHaveLength(1)
+        expect(campaign.characters[0]?.companions).toHaveLength(2)
+    })
+
     it('rot-tokens: Yrvvi active with 3 Rot tokens and 2 Chronicle points, Maelling with none', () => {
         const campaign = onlyCampaign('rot-tokens')
         const [yrvvi, maelling] = campaign.characters

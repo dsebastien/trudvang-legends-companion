@@ -40,11 +40,13 @@ import type {
     StatusToken,
     StatusTotals,
     Title,
+    Companion,
     UndoEntry,
     UndoKind
 } from '../types'
 import { countOf, freshBag, isBagConsistent, returnAll } from '../domain/bag'
 import { allRunes, MAX_RUNES_OF_A_TYPE } from '../domain/bag-contents'
+import { companionName, MAX_COMPANIONS } from '../domain/companions'
 import { MAX_ACTIVE_TITLES, titleRunes } from '../domain/titles'
 import { addItem, MAX_ITEMS, newItem } from '../domain/items'
 import {
@@ -116,6 +118,8 @@ type FieldName =
     | 'runes'
     | 'gained'
     | 'titles'
+    | 'companions'
+    | 'used'
     | 'items'
     | 'usedItems'
     | 'cost'
@@ -287,6 +291,11 @@ const UNDO_KINDS: UndoKind[] = [
     'title-add',
     'title-toggle',
     'title-remove',
+    'companion-add',
+    'companion-rename',
+    'companion-use',
+    'companion-ready',
+    'companion-remove',
     'item-add',
     'item-move',
     'item-use',
@@ -333,6 +342,26 @@ const parseRunes = (value: unknown, owner: string): Rune[] => {
 /** The gained runes. A save from before gained runes has none: its runes are all starting runes. */
 const parseGained = (value: unknown, owner: string): Rune[] =>
     value === undefined || value === null ? emptyRunes() : parseRunes(value, owner)
+
+/**
+ * Reads the Companions of a hero (R p.13). A save from before Companions has none. An item with
+ * no name or a repeated id is dropped or given a new id, and the list stops at the cap.
+ */
+const parseCompanions = (value: unknown): Companion[] => {
+    if (!Array.isArray(value)) return []
+    const ids = new Set<string>()
+    const companions: Companion[] = []
+    for (const item of value) {
+        if (companions.length >= MAX_COMPANIONS) break
+        if (!isRecord(item) || typeof item.name !== 'string') continue
+        const name = companionName(item.name)
+        if (name === '') continue
+        const id = text(item.id) && !ids.has(text(item.id)) ? text(item.id) : newId()
+        ids.add(id)
+        companions.push({ id, name, used: item.used === true })
+    }
+    return companions
+}
 
 const MAX_TITLES = 50
 const MAX_TITLE_RUNES = 10
@@ -1043,6 +1072,10 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                     runes,
                     gained,
                     ...(titles === undefined ? {} : { titles }),
+                    // A step saved before Companions has none: an undo keeps the list the hero has now.
+                    ...(Array.isArray(item.companions)
+                        ? { companions: parseCompanions(item.companions) }
+                        : {}),
                     ...(items === undefined ? {} : { items }),
                     bag,
                     log: parseLog(item.log),
@@ -1257,6 +1290,7 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
         runes,
         gained,
         titles,
+        companions: parseCompanions(value.companions),
         // A save from before items: the starting item of the class of the hero (R p.8).
         items: parseItems(value.items) ?? startingDeck(classOf(progress, template)),
         bag: parseBag(value.bag, allRunes(runes, gained, titleRunes(titles))),

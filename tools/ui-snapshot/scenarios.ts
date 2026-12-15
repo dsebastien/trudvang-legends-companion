@@ -186,6 +186,21 @@ const johrusFlare = (): Table => {
 
 const party = () => new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
 
+/** Lydana, active, with two Companions (Ox ready, Wulterfish used), and Volgr with none. */
+const companions = (): Table => {
+    const table = party()
+    for (const name of ['Ox', 'Wulterfish'])
+        table.act(Lydana, (ids) => ({ type: 'companion/add', ...ids, name }))
+    const used = table.character(Lydana).companions[1]
+    if (!used) throw new Error('No Companion.')
+    return table.act(Lydana, (ids) => ({
+        type: 'companion/set-used',
+        ...ids,
+        companionId: used.id,
+        used: true
+    }))
+}
+
 /** Yrvvi (Lost Stories) with 3 Rot tokens and 2 Chronicle points, active, and Maelling. */
 const rotTokens = (): Table => {
     const table = new Table('The Rotting Road', [hero(Yrvvi), hero(Maelling)])
@@ -1162,6 +1177,19 @@ export const SCENARIOS: Record<string, Scenario> = {
     'sheik-stance': {
         description: 'Sheik stance: Dora, active, with Sheik on Aggressive; Maelling.',
         build: () => sheikStance().state()
+    },
+    'companions': {
+        description:
+            'Companions: Lydana, active, with Ox ready and Wulterfish used; Volgr with none.',
+        build: () => companions().state()
+    },
+    'companions-combat': {
+        description:
+            'Companions in a combat: Lydana in planning with Ox ready and Wulterfish used; Volgr.',
+        build: () =>
+            companions()
+                .act(Lydana, (ids) => ({ type: 'combat/start', combatId: newId(), ...ids }))
+                .state()
     },
     'rot-tokens': {
         description:

@@ -85,6 +85,12 @@ export const everyFeatureCampaign = (): Campaign => {
     const idle = character(Lydana).titles.at(-1)
     if (!idle) throw new Error('Lydana has no Title.')
     act(Lydana, (ids) => ({ type: 'title/toggle', ...ids, titleId: idle.id }))
+    // Lydana: two Companions, one used.
+    act(Lydana, (ids) => ({ type: 'companion/add', ...ids, name: 'Ox' }))
+    act(Lydana, (ids) => ({ type: 'companion/add', ...ids, name: 'Wulterfish' }))
+    const ox = character(Lydana).companions[0]
+    if (!ox) throw new Error('Lydana has no Companion.')
+    act(Lydana, (ids) => ({ type: 'companion/set-used', ...ids, companionId: ox.id, used: true }))
     act(Lydana, (ids) => ({ type: 'character/rune', ...ids, rune: Wild, delta: 1 }))
     act(Lydana, (ids) => ({
         type: 'character/status-add',
