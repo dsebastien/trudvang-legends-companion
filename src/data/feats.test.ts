@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 44 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 46 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(44)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(46)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -1425,6 +1425,125 @@ describe('feat catalog data', () => {
                 type: 'Attack',
                 slots: fireWind,
                 values: { damage: 5, effects: [discard] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Alteric as on the owner photos (batch 29 on #89)', () => {
+        const alteric = heroFeats(CharacterName.Alteric)
+        expect(alteric.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Knowledge', 'Knowledge II', 'Legendary Knowledge'],
+            ['Heat Song', 'Heat Song II', 'Legendary Heat Song'],
+            ['Awaken', 'Awaken II', 'Legendary Awaken'],
+            ['Glass Wall', 'Glass Wall II', 'Legendary Glass Wall']
+        ])
+        const [knowledge, song, awaken, wall] = alteric
+        const paid = (health: number) => [
+            `1 Chronicle point: any 1 hero gains ${health} health`,
+            '1 Chronicle point: any 1 hero discards 1 negative status token'
+        ]
+        const knowledgeSlots = [[Water], [Wind]]
+        expect(knowledge).toEqual({
+            I: {
+                name: 'Knowledge',
+                type: 'Skill',
+                slots: knowledgeSlots,
+                values: { effects: ['Gain 1 Chronicle point', ...paid(1)] }
+            },
+            II: {
+                name: 'Knowledge II',
+                type: 'Skill',
+                slots: knowledgeSlots,
+                values: { effects: ['Gain 2 Chronicle points', ...paid(2)] }
+            },
+            Legendary: {
+                name: 'Legendary Knowledge',
+                type: 'Skill',
+                slots: [[Water], [Wind], [Water, Wind]],
+                values: {
+                    effects: [
+                        'Gain 3 Chronicle points',
+                        ...paid(2),
+                        '2 Chronicle points: any 1 hero discards 1 positive defense token'
+                    ]
+                }
+            }
+        })
+        const songSlots = [
+            [Earth, Fire],
+            [Earth, Fire]
+        ]
+        const bonus = (n: number) =>
+            `+${n} damage for each negative status token the heroes discarded this round`
+        expect(song).toEqual({
+            I: {
+                name: 'Heat Song',
+                type: 'Attack',
+                slots: songSlots,
+                values: { damage: 2, effects: [bonus(1)] }
+            },
+            II: {
+                name: 'Heat Song II',
+                type: 'Attack',
+                slots: songSlots,
+                values: { damage: 3, effects: [bonus(1)] }
+            },
+            Legendary: {
+                name: 'Legendary Heat Song',
+                type: 'Attack',
+                slots: [
+                    [Earth, Fire],
+                    [Earth, Fire],
+                    [Earth, Fire]
+                ],
+                values: { damage: 4, effects: [bonus(2)] }
+            }
+        })
+        const lose = (health: number) => [
+            'Any 1 hero gains 1 positive attack token',
+            `That hero can lose ${health} health to gain 2 tokens instead`
+        ]
+        const awakenSlots = [[Wind], [Water]]
+        expect(awaken).toEqual({
+            I: { name: 'Awaken', type: 'Skill', slots: awakenSlots, values: { effects: lose(2) } },
+            II: {
+                name: 'Awaken II',
+                type: 'Skill',
+                slots: awakenSlots,
+                values: { effects: lose(1) }
+            },
+            Legendary: {
+                name: 'Legendary Awaken',
+                type: 'Skill',
+                slots: awakenSlots,
+                values: {
+                    effects: [
+                        'Any 2 heroes gain 1 positive attack token each',
+                        'Each of them can lose 1 health to gain 2 tokens instead'
+                    ]
+                }
+            }
+        })
+        const wallSlots = [[Earth], [Earth, Water]]
+        const wallLine = ['Gain 1 negative defense token: +3 block']
+        expect(wall).toEqual({
+            I: {
+                name: 'Glass Wall',
+                type: 'Block',
+                slots: wallSlots,
+                values: { block: 1, effects: wallLine }
+            },
+            II: {
+                name: 'Glass Wall II',
+                type: 'Block',
+                slots: wallSlots,
+                values: { block: 2, effects: wallLine }
+            },
+            Legendary: {
+                name: 'Legendary Glass Wall',
+                type: 'Block',
+                slots: wallSlots,
+                values: { block: 3, effects: wallLine }
             }
         })
     })

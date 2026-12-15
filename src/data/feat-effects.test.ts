@@ -21,9 +21,9 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 19 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 20 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 27 on issue #89 (and the owner's Level
+ * the batches 1 to 14 on issue #30 and batches 15 to 29 on issue #89 (and the owner's Level
  * I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -252,6 +252,23 @@ const SAMPLE: Record<string, string[]> = {
         'Instant',
         'Each hero can draw 4 runes, place any of them, discard the others'
     ],
+    // Alteric (batch 29 on #89): Chronicle point payments, a bonus for discarded tokens and token
+    // gifts to other heroes, in lines only.
+    'Legendary Knowledge': [
+        'Gain 3 Chronicle points',
+        '1 Chronicle point: any 1 hero gains 2 health',
+        '1 Chronicle point: any 1 hero discards 1 negative status token',
+        '2 Chronicle points: any 1 hero discards 1 positive defense token'
+    ],
+    'Heat Song II': [
+        '3 damage',
+        '+1 damage for each negative status token the heroes discarded this round'
+    ],
+    'Legendary Awaken': [
+        'Any 2 heroes gain 1 positive attack token each',
+        'Each of them can lose 1 health to gain 2 tokens instead'
+    ],
+    'Glass Wall': ['Block 1', 'Gain 1 negative defense token: +3 block'],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
     'Defense II': ['Block 3', 'If all damage is blocked: gain 1 Chronicle point and 1 health'],
