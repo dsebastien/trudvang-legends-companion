@@ -121,6 +121,34 @@ describe('the Items deck in the reducer', () => {
         expect(heroOf(back).progress.heroClass).toBe('Bard')
     })
 
+    it('gives Morkka the starting item of the class the players choose, and keeps it on a change', () => {
+        const morkka = fromRoster(CharacterName.Morkka)
+        const campaign = createCampaign('Winter', [morkka])
+        const state = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+        const ids = { campaignId: campaign.id, characterId: morkka.id }
+        expect(heroOf(state).items).toEqual([])
+        const choose = (from: AppData, heroClass: string | null) =>
+            reducer(from, {
+                type: 'character/progress',
+                ...ids,
+                progress: { ...heroOf(from).progress, heroClass }
+            })
+        const bard = choose(state, 'Bard')
+        expect(names(heroOf(bard))).toEqual(["Bard's Instruments"])
+        const warrior = choose(bard, 'Warrior')
+        expect(heroOf(warrior).items).toEqual(heroOf(bard).items)
+        expect(heroOf(warrior).progress.heroClass).toBe('Warrior')
+    })
+
+    it('loads Morkka from an old save, file or share link with no class', () => {
+        const morkka = fromRoster(CharacterName.Morkka)
+        const campaign = createCampaign('Winter', [morkka])
+        const loaded = parseImport(JSON.stringify(exportFile([campaign])), [])
+        const hero = must(loaded[0]?.characters[0])
+        expect(hero.progress.heroClass).toBeNull()
+        expect(hero.items).toEqual([])
+    })
+
     it('leaves the deck of a roster hero alone when the players change its class', () => {
         const { state, ids } = setup()
         const changed = reducer(state, {

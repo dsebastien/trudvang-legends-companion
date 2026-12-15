@@ -87,39 +87,39 @@ The rules of the Hexes, the guards and the other expansion mechanics are in [Exp
 
 The box and the class of each expansion hero. The rules pages give the class of the 4 heroes of the new classes. The other classes come from a fan list of 2019 (Fan list, secondary), which a fan picture guide of the Kickstarter art matches. The hero cards settle them.
 
-| Hero        | Box          | Class         | Source of the class           |
-| ----------- | ------------ | ------------- | ----------------------------- |
-| Sigge       | Westmark     | Warlock       | WM p.5                        |
-| Luriele     | Westmark     | Sentinel      | WM p.5                        |
-| Lagertha    | Westmark     | Ranger        | Fan list (secondary)          |
-| Didre       | Westmark     | Warrior       | Fan list (secondary)          |
-| Njord       | Westmark     | Dimwalker     | Fan list (secondary)          |
-| Omenspeaker | Westmark     | Bard          | Fan list (secondary)          |
-| Ulf         | Wildland     | Warlord       | WL p.4                        |
-| Einar       | Wildland     | Rogue         | Fan list (secondary)          |
-| Nanna       | Wildland     | Rogue         | Fan list (secondary)          |
-| Hjordis     | Wildland     | Ranger        | Fan list (secondary)          |
-| Johrus      | Darkwoods    | Demon Hunter  | DW p.4                        |
-| Vorkal      | Darkwoods    | Dimwalker     | Fan list (secondary)          |
-| Ymir        | Darkwoods    | Vitner Weaver | Fan list (secondary)          |
-| Mordhan     | Lost Stories | Bard          | Hero card (2026-12-14)        |
-| Dora        | Lost Stories | Bard          | Hero card (2026-12-14)        |
-| Ketil       | Lost Stories | Dimwalker     | Hero card (2026-12-14)        |
-| Valvoja     | Lost Stories | Dimwalker     | Hero card (2026-12-14)        |
-| Yrvvi       | Lost Stories | Ranger        | Hero card (2026-12-14)        |
-| Ivor        | Lost Stories | Ranger        | Hero card (2026-12-14)        |
-| Agnarbork   | Lost Stories | Rogue         | Hero card (2026-12-14)        |
-| Snorri      | Lost Stories | Rogue         | Hero card (2026-12-14)        |
-| Tolgjar     | Lost Stories | Vitner Weaver | Hero card (2026-12-14)        |
-| Iona        | Lost Stories | Vitner Weaver | Hero card (2026-12-14)        |
-| Hjalmar     | Lost Stories | Warrior       | Hero card (2026-12-14)        |
-| Waldkarl    | Lost Stories | Warrior       | Hero card (2026-12-14)        |
-| Mell        | Lost Stories | Warrior       | Hero card (2026-12-14)        |
-| Jharuk      | Muspelheim   | Warrior       | Fan list (secondary)          |
-| Dorvid      | Muspelheim   | Bard          | Fan list (secondary)          |
-| Yollannii   | Muspelheim   | Vitner Weaver | Fan list (secondary)          |
-| Alteric     | Muspelheim   | Bard          | Hero card (2026-12-15)        |
-| Morkka      | Muspelheim   | None          | KS Muspelheim (design intent) |
+| Hero        | Box          | Class           | Source of the class    |
+| ----------- | ------------ | --------------- | ---------------------- |
+| Sigge       | Westmark     | Warlock         | WM p.5                 |
+| Luriele     | Westmark     | Sentinel        | WM p.5                 |
+| Lagertha    | Westmark     | Ranger          | Fan list (secondary)   |
+| Didre       | Westmark     | Warrior         | Fan list (secondary)   |
+| Njord       | Westmark     | Dimwalker       | Fan list (secondary)   |
+| Omenspeaker | Westmark     | Bard            | Fan list (secondary)   |
+| Ulf         | Wildland     | Warlord         | WL p.4                 |
+| Einar       | Wildland     | Rogue           | Fan list (secondary)   |
+| Nanna       | Wildland     | Rogue           | Fan list (secondary)   |
+| Hjordis     | Wildland     | Ranger          | Fan list (secondary)   |
+| Johrus      | Darkwoods    | Demon Hunter    | DW p.4                 |
+| Vorkal      | Darkwoods    | Dimwalker       | Fan list (secondary)   |
+| Ymir        | Darkwoods    | Vitner Weaver   | Fan list (secondary)   |
+| Mordhan     | Lost Stories | Bard            | Hero card (2026-12-14) |
+| Dora        | Lost Stories | Bard            | Hero card (2026-12-14) |
+| Ketil       | Lost Stories | Dimwalker       | Hero card (2026-12-14) |
+| Valvoja     | Lost Stories | Dimwalker       | Hero card (2026-12-14) |
+| Yrvvi       | Lost Stories | Ranger          | Hero card (2026-12-14) |
+| Ivor        | Lost Stories | Ranger          | Hero card (2026-12-14) |
+| Agnarbork   | Lost Stories | Rogue           | Hero card (2026-12-14) |
+| Snorri      | Lost Stories | Rogue           | Hero card (2026-12-14) |
+| Tolgjar     | Lost Stories | Vitner Weaver   | Hero card (2026-12-14) |
+| Iona        | Lost Stories | Vitner Weaver   | Hero card (2026-12-14) |
+| Hjalmar     | Lost Stories | Warrior         | Hero card (2026-12-14) |
+| Waldkarl    | Lost Stories | Warrior         | Hero card (2026-12-14) |
+| Mell        | Lost Stories | Warrior         | Hero card (2026-12-14) |
+| Jharuk      | Muspelheim   | Warrior         | Fan list (secondary)   |
+| Dorvid      | Muspelheim   | Bard            | Fan list (secondary)   |
+| Yollannii   | Muspelheim   | Vitner Weaver   | Fan list (secondary)   |
+| Alteric     | Muspelheim   | Bard            | Hero card (2026-12-15) |
+| Morkka      | Muspelheim   | Players' choice | MU p.4                 |
 
 - Snorri is a Rogue in the fan list and in the fan picture guide, and his hero card confirms it (2026-12-14).
 - Iona is a Vitner Weaver in the fan list, and her hero card confirms it (2026-12-14).
@@ -134,9 +134,9 @@ The box and the class of each expansion hero. The rules pages give the class of 
 - Valvoja is a Dimwalker in the fan list, and the class icon of her hero card confirms it (2026-12-14).
 - Alteric is a Bard in the fan list, and the class icon of his hero card (a harp) confirms it (2026-12-15).
 - The roster spells "Hjalmar", as every source does. A save, an export file or a share link from before the rename (#103), with "Hjalamr" as the roster hero or as the hero name, loads as "Hjalmar". A name the players typed stays as it is, unless it is exactly "Hjalamr".
-- Morkka never takes a class and uses no class place (KS Muspelheim, 2019 design intent).
+- Morkka has no class of his own: the players choose any available class for him, and he counts as that class for every effect and condition (MU p.4). Only 1 hero of each class in a game (R p.8, MU p.4): the class picker warns, with no block, when another hero of the campaign has the class chosen.
 - Thorn Beast has no hero (KS Thorn Beast).
-- The roster of the app holds every hero of this table, with the box and the class above (#103). The New campaign picker and "Add characters" group the heroes by box. The classes of Sigge, Luriele, Ulf and Johrus come from the official rules pages; Ivor's, Snorri's, Ketil's, Iona's, Dora's, Tolgjar's, Mell's, Mordhan's, Agnarbork's, Hjalmar's, Waldkarl's, Yrvvi's, Valvoja's and Alteric's classes come from their hero cards, and the classes of the other expansion heroes come from the 2019 fan list. Morkka has no class in the app, and the players cannot choose one for him.
+- The roster of the app holds every hero of this table, with the box and the class above (#103). The New campaign picker and "Add characters" group the heroes by box. The classes of Sigge, Luriele, Ulf and Johrus come from the official rules pages; Ivor's, Snorri's, Ketil's, Iona's, Dora's, Tolgjar's, Mell's, Mordhan's, Agnarbork's, Hjalmar's, Waldkarl's, Yrvvi's, Valvoja's and Alteric's classes come from their hero cards, and the classes of the other expansion heroes come from the 2019 fan list. Morkka has no class until the players choose one (MU p.4).
 - A hero of a core class gets what any hero of the class gets: the starting item, the class feats and the Ultimate feats. A hero of an expansion class gets the class only, for now (see [Expansion classes](#expansion-classes)).
 - A Lost Stories hero saved before the roster had classes, with no class chosen by the players, now takes the class of the roster when it loads: its class feats show the catalog cards of the class. Its Items deck stays as it was saved, so the starting item of the class is not added by itself: the items panel offers "Add <item>" for it.
 

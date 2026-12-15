@@ -14,8 +14,8 @@ type Props = {
     unavailable?: CharacterName[]
 }
 
-/** The class line of a roster card: the class, or none for a hero who never takes one. */
-const classLabel = (character: Character): string => character.heroClass ?? 'No class'
+/** The class line of a roster card: the class, or a prompt for Morkka, whom the players give one. */
+const classLabel = (character: Character): string => character.heroClass ?? 'Choose a class'
 
 /** One roster card: a toggle with the name, the class and the default bag of the hero. */
 const PickCard = ({

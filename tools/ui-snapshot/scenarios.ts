@@ -124,6 +124,7 @@ const {
     Lydana,
     Maelling,
     Mell,
+    Morkka,
     Sigge,
     Snorri,
     Ulf,
@@ -1009,6 +1010,18 @@ export const SCENARIOS: Record<string, Scenario> = {
         description:
             'A new Waldkarl (Lost Stories, Warrior): max health and bag from his card, no setup card; his hero feats next to the Warrior feats. The panel opens folded: with --click "Experience and feats", the effect lines show.',
         build: () => new Table('Lost Stories', [hero(Waldkarl)]).state()
+    },
+    'morkka-class': {
+        description:
+            'Morkka and Maelling (Ranger) in a Muspelheim campaign. The players chose the Ranger class for Morkka (MU p.4): he has its starting item, and the class picker warns that Maelling has the class. The panel opens folded: with --click "Experience and feats", the picker shows.',
+        build: () =>
+            new Table('Muspelheim', [hero(Morkka), hero(Maelling)])
+                .act(Morkka, (ids) => ({
+                    type: 'character/progress',
+                    ...ids,
+                    progress: { ...hero(Morkka).progress, heroClass: 'Ranger' }
+                }))
+                .state()
     },
     'feats-all-levels': {
         description:

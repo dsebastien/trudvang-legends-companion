@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { CharacterName } from '../enums'
 import { CLASSES } from '../data/feats'
 import { newId, nowIso } from '../domain/campaign'
 import {
@@ -13,8 +14,8 @@ import {
     heroLevel,
     isHeroSlot,
     levelUp,
+    otherHeroesOfClass,
     renameFeat,
-    takesClass,
     ultimateCard,
     ultimateCards,
     upgradeableFeats,
@@ -42,7 +43,7 @@ export const FEATS_OPEN_KEY = 'trudvang-legends-companion:feats-open'
 
 /** XP, feat levels, level ups and the Ultimate feat of one hero. */
 const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
-    const [, dispatch] = useContext(AppContext)
+    const [data, dispatch] = useContext(AppContext)
     const [editing, setEditing] = useState(false)
     const [resetting, setResetting] = useState(false)
     const [ultimateName, setUltimateName] = useState('')
@@ -51,6 +52,11 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
     const { progress, template } = character
     const ids = { campaignId, characterId: character.id }
     const heroClass = classOf(progress, template)
+    const sameClass = otherHeroesOfClass(
+        data.campaigns.find((campaign) => campaign.id === campaignId)?.characters ?? [],
+        character.id,
+        heroClass
+    )
     const upgradeable = canLevelUp(progress) ? upgradeableFeats(progress) : []
     const choices = ultimateCards(progress, template)
     const takenUltimate = ultimateCard(progress, template)
@@ -195,32 +201,39 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
                                 {progress.totalXp} XP gained in the campaign · {XP_PER_LEVEL} XP per
                                 upgrade
                             </span>
-                            {!takesClass(template) ? (
-                                <span className='class-field'>No class (hybrid hero)</span>
-                            ) : (
-                                <div className='class-picker'>
-                                    <label className='class-field'>
-                                        <span>Class</span>
-                                        <select
-                                            className='text-input'
-                                            value={heroClass ?? ''}
-                                            onChange={(event) => {
-                                                save({
-                                                    ...progress,
-                                                    heroClass: event.target.value || null
-                                                })
-                                            }}
-                                        >
-                                            <option value=''>Unknown</option>
-                                            {CLASSES.map((name) => (
-                                                <option key={name} value={name}>
-                                                    {name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </label>
-                                    <ClassIcon heroClass={heroClass} decorative />
-                                </div>
+                            <div className='class-picker'>
+                                <label className='class-field'>
+                                    <span>Class</span>
+                                    <select
+                                        className='text-input'
+                                        value={heroClass ?? ''}
+                                        onChange={(event) => {
+                                            save({
+                                                ...progress,
+                                                heroClass: event.target.value || null
+                                            })
+                                        }}
+                                    >
+                                        <option value=''>
+                                            {template === CharacterName.Morkka
+                                                ? 'Choose a class'
+                                                : 'Unknown'}
+                                        </option>
+                                        {CLASSES.map((name) => (
+                                            <option key={name} value={name}>
+                                                {name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <ClassIcon heroClass={heroClass} decorative />
+                            </div>
+                            {sameClass.length > 0 && (
+                                <p className='class-warning' role='status'>
+                                    {sameClass.join(', ')} already{' '}
+                                    {sameClass.length > 1 ? 'have' : 'has'} the {heroClass} class.
+                                    The rules allow 1 hero of each class in a game (R p.8, MU p.4).
+                                </p>
                             )}
                         </div>
                     </div>

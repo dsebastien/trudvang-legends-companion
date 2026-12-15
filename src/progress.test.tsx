@@ -37,7 +37,7 @@ const start = async (
         | 'Sigge'
         | 'Morkka'
         | { custom: string } = 'Maelling',
-    { open = true }: { open?: boolean } = {}
+    { open = true, also = [] }: { open?: boolean; also?: string[] } = {}
 ) => {
     const user = userEvent.setup()
     render(
@@ -52,6 +52,7 @@ const start = async (
         await user.type(screen.getByLabelText('Custom character'), hero.custom)
         await user.click(screen.getByRole('button', { name: 'Add' }))
     }
+    for (const name of also) await pickHero(user, name)
     await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
     if (open) await openFeats(user)
     return user
@@ -149,15 +150,40 @@ describe('experience and feats', () => {
         ).toHaveFocus()
     })
 
-    it('shows the class of an expansion hero, and no class choice for Morkka', async () => {
+    it('shows the class of an expansion hero, and a class to choose for Morkka', async () => {
         await start('Sigge')
         const panel = () => screen.getByRole('region', { name: 'Experience and feats' })
         expect(within(panel()).getByRole('combobox')).toHaveValue('Warlock')
         cleanup()
         localStorage.clear()
         await start('Morkka')
-        expect(within(panel()).queryByRole('combobox')).not.toBeInTheDocument()
-        expect(within(panel()).getByText('No class (hybrid hero)')).toBeInTheDocument()
+        expect(within(panel()).getByRole('combobox')).toHaveValue('')
+        expect(within(panel()).getByRole('option', { name: 'Choose a class' })).toBeInTheDocument()
+    })
+
+    it('lets the players choose the class of Morkka, with its feats and starting item', async () => {
+        const user = await start('Morkka')
+        const panel = screen.getByRole('region', { name: 'Experience and feats' })
+        await user.selectOptions(within(panel).getByRole('combobox'), 'Bard')
+        expect(within(panel).getByRole('combobox')).toHaveValue('Bard')
+        const hero = loadAppData().campaigns[0]?.characters[0]
+        expect(hero?.progress.heroClass).toBe('Bard')
+        expect(hero?.items.map((item) => item.kind)).toEqual(['starting'])
+    })
+
+    it('warns when another hero already has the class, without blocking the choice', async () => {
+        const user = await start('Morkka', { also: ['Maelling'] })
+        const panel = screen.getByRole('region', { name: 'Experience and feats' })
+        const pickers = within(panel).getAllByRole('combobox')
+        expect(pickers.length).toBeGreaterThan(0)
+        expect(within(panel).queryByText(/The rules allow 1 hero of each class/)).toBeNull()
+        const morkka = screen
+            .getAllByRole<HTMLSelectElement>('combobox')
+            .find((item) => item.value === '')
+        if (!morkka) throw new Error('No class picker for Morkka')
+        await user.selectOptions(morkka, 'Ranger')
+        expect(morkka).toHaveValue('Ranger')
+        expect(screen.getByText(/Maelling already has the Ranger class/)).toBeInTheDocument()
     })
 
     it('levels up a feat with 3 XP and undoes it', async () => {

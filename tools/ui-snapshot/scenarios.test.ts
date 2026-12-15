@@ -63,6 +63,13 @@ describe('UI snapshot scenarios', () => {
         expect(campaign.combats).toEqual([])
     })
 
+    it('morkka-class: Morkka with the Ranger class the players chose, next to Maelling', () => {
+        const campaign = onlyCampaign('morkka-class')
+        const morkka = campaign.characters.find((character) => character.name === 'Morkka')
+        expect(morkka?.progress.heroClass).toBe('Ranger')
+        expect(morkka?.items.map((item) => item.kind)).toEqual(['starting'])
+    })
+
     it('waldkarl-feats: a new Waldkarl, with nothing played yet', () => {
         const campaign = onlyCampaign('waldkarl-feats')
         expect(campaign.characters.map((character) => character.name)).toEqual(['Waldkarl'])

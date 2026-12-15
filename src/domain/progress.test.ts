@@ -14,7 +14,7 @@ import {
     heroLevel,
     levelUp,
     renameFeat,
-    takesClass,
+    otherHeroesOfClass,
     ultimateCard,
     ultimateCards,
     upgradeableFeats,
@@ -119,13 +119,45 @@ describe('progress', () => {
         expect(classOf(progress, CharacterName.Didre)).toBe('Warrior')
     })
 
-    it('gives Morkka no class, even one the players chose', () => {
+    it('gives Morkka no class until the players choose one, then counts him as that class (MU p.4)', () => {
         const progress = emptyProgress()
-        expect(takesClass(CharacterName.Morkka)).toBe(false)
-        expect(takesClass(CharacterName.Sigge)).toBe(true)
-        expect(takesClass(null)).toBe(true)
         expect(classOf(progress, CharacterName.Morkka)).toBeNull()
-        expect(classOf({ ...progress, heroClass: 'Bard' }, CharacterName.Morkka)).toBeNull()
+        expect(classOf({ ...progress, heroClass: 'Bard' }, CharacterName.Morkka)).toBe('Bard')
+    })
+
+    it('takes the class feats and the Ultimate feats of the class chosen for Morkka', () => {
+        const chosen = { ...emptyProgress(), heroClass: 'Bard' as const }
+        const bard = { ...emptyProgress(), heroClass: 'Bard' as const }
+        expect(ultimateCards(chosen, CharacterName.Morkka)).toEqual(ultimateCards(bard, null))
+        expect(ultimateCards(chosen, CharacterName.Morkka).length).toBeGreaterThan(0)
+        expect(ultimateCards(emptyProgress(), CharacterName.Morkka)).toEqual([])
+        const feat = chosen.feats.find((item) => item.slot === 'class-0')
+        if (!feat) throw new Error('No class feat')
+        expect(featName(feat, chosen, CharacterName.Morkka)).toBe(featName(feat, bard, null))
+        expect(featName(feat, chosen, CharacterName.Morkka)).not.toBe('Class feat 1')
+    })
+
+    it('lists the other heroes who have a class', () => {
+        const hero = (
+            id: string,
+            name: string,
+            heroClass: string | null,
+            template: CharacterName | null = null
+        ) => ({
+            id,
+            name,
+            template,
+            progress: { ...emptyProgress(), heroClass }
+        })
+        const heroes = [
+            hero('a', 'Ylva', 'Bard'),
+            hero('b', 'Morkka', 'Bard', CharacterName.Morkka),
+            hero('c', 'Volgr', null, CharacterName.Volgr)
+        ]
+        expect(otherHeroesOfClass(heroes, 'a', 'Bard')).toEqual(['Morkka'])
+        expect(otherHeroesOfClass(heroes, 'a', 'Warrior')).toEqual(['Volgr'])
+        expect(otherHeroesOfClass(heroes, 'a', 'Rogue')).toEqual([])
+        expect(otherHeroesOfClass(heroes, 'a', null)).toEqual([])
     })
 
     it('gives a Lost Stories hero of a core class the class feats of the catalog', () => {

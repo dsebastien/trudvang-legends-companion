@@ -89,9 +89,15 @@ The owner's photo of the rules page (printed "Rules 3", 2026-12-15, #93, #153) g
     - The token on top is the current stance. Exactly 1 stance is active at all times.
     - Dora's feat cards change the active stance, and give bonus effects when the stance they need is active. Not modeled: the app applies no stance bonus; Dora's cards keep their effect lines and the players apply the bonus at the table.
 
+## Muspelheim (MU p.4)
+
+- Heroes and classes: a hero of a core class takes the class feat cards of that class. Still only 1 hero of each class in a game (MU p.4).
+- Morkka has lost his memory and has no class of his own (a wild class icon on his card). The players choose any available class for him and build his deck as usual. He counts as that class for every effect and condition (MU p.4). In the app, Morkka shows "Choose a class" until the players pick one in the class picker of the feats panel, as they do for a custom hero. With a class, he gets the class feats, the Ultimate feats and the starting item of the class in the Items deck, as a hero of the roster does. A later change of class works as for a custom hero. A save, an export file or a share link from before this rule loads Morkka with no class. The app warns, with no block, when another hero of the campaign has the same class (R p.8, MU p.4).
+
 ## Expansions with no rules online
 
-- Muspelheim: no rules online. Its rules wait for the owner's book (#94).
+- Lost Stories: only page 3 of its rules is known (see the Lost Stories section). The other pages wait for the owner's book (#93).
+- Muspelheim: only page 4 of its rules is known, from the owner's photo (see the Muspelheim section). The rest waits for the owner's book (#94).
 - Thorn Beast: no rules online. Its rules wait for the owner's book (#95).
 
 The 2019 Kickstarter updates on these 3 boxes show the design intent, not the final rules (see [Sources](sources.md)).
