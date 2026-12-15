@@ -315,6 +315,15 @@ describe('progress', () => {
             expect(names0).toHaveLength(8)
         })
 
+        it('names the 4 Level I hero feats of Sigge first', () => {
+            expect(names(emptyProgress(), CharacterName.Sigge).slice(0, 4)).toEqual([
+                'Selection',
+                'Hexes Wall',
+                'Dark Light',
+                'Dark Power'
+            ])
+        })
+
         it('names the 4 Level I hero feats of Ulf first', () => {
             expect(names(emptyProgress(), CharacterName.Ulf).slice(0, 4)).toEqual([
                 'Supply',

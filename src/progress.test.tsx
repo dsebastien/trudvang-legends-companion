@@ -372,6 +372,18 @@ describe('experience and feats', () => {
         expect(slotsOf(rowOf('Grace'))).toEqual(['Wind', 'Fire or Wind'])
     })
 
+    it('shows the hero feats of Sigge', async () => {
+        await start('Sigge')
+        const names = featRows().map(
+            (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+        )
+        expect(names.slice(0, 4)).toEqual(['Selection', 'Hexes Wall', 'Dark Light', 'Dark Power'])
+        const wall = rowOf('Hexes Wall')
+        expect(within(wall).getByText('Hero · Block')).toBeInTheDocument()
+        expect(slotsOf(wall)).toEqual(['Earth', 'Earth or Wind'])
+        expect(slotsOf(rowOf('Selection'))).toEqual(['Fire or Water', 'Fire or Water'])
+    })
+
     it('shows the hero feats of Luriele and keeps the class feats of the Sentinel', async () => {
         await start('Luriele')
         const names = featRows().map(

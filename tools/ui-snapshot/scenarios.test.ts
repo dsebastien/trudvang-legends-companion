@@ -105,13 +105,13 @@ describe('UI snapshot scenarios', () => {
         expect(campaign.characters.every((character) => character.log.length === 0)).toBe(true)
     })
 
-    it('hero-setup: a new Sigge with no starting runes and no max health', () => {
+    it('hero-setup: a new custom hero with no starting runes and no max health', () => {
         const campaign = onlyCampaign('hero-setup')
-        const [sigge, ...others] = campaign.characters
+        const [astrid, ...others] = campaign.characters
         expect(others).toEqual([])
-        expect(sigge?.name).toBe('Sigge')
-        expect(sigge && needsSetup(sigge)).toBe(true)
-        expect(sigge?.bag.inBag).toEqual([])
+        expect(astrid?.name).toBe('Astrid')
+        expect(astrid && needsSetup(astrid)).toBe(true)
+        expect(astrid?.bag.inBag).toEqual([])
     })
 
     it('free-draw: Lydana has 9 runes of a free draw on the table, out of a combat and a test', () => {

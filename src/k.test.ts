@@ -43,30 +43,6 @@ const ROSTER: [string, Box, string | null][] = [
     ['Morkka', Box.Muspelheim, null]
 ]
 
-/** The boxes whose heroes have no starting runes in the app yet: they wait for the cards (#88). */
-const NO_BAG_YET = [Box.Westmark, Box.Wildland, Box.Darkwoods, Box.Muspelheim]
-
-/** The heroes of those boxes whose hero card gave their bag. */
-const BAG_FROM_CARD = [
-    CharacterName.Alteric,
-    CharacterName.Didre,
-    CharacterName.Dorvid,
-    CharacterName.Einar,
-    CharacterName.Hjordis,
-    CharacterName.Jharuk,
-    CharacterName.Johrus,
-    CharacterName.Nanna,
-    CharacterName.Lagertha,
-    CharacterName.Morkka,
-    CharacterName.Luriele,
-    CharacterName.Omenspeaker,
-    CharacterName.Vorkal,
-    CharacterName.Yollannii,
-    CharacterName.Ymir,
-    CharacterName.Njord,
-    CharacterName.Ulf
-]
-
 describe('character lookup', () => {
     it('indexes every default character from the canonical list', () => {
         expect(charMap.size).toBe(DEFAULT_CHARACTERS.length)
@@ -284,6 +260,14 @@ describe('roster', () => {
         expect(charMap.get(CharacterName.Ulf)?.heroClass).toBe('Warlord')
     })
 
+    it('gives Sigge the starting runes of his hero card (#88)', () => {
+        const counts = Object.fromEntries(
+            (charMap.get(CharacterName.Sigge)?.runes ?? []).map((rune) => [rune.type, rune.count])
+        )
+        expect(counts).toEqual({ Water: 3, Wind: 3, Earth: 1, Fire: 3, Dark: 5, Wild: 0 })
+        expect(charMap.get(CharacterName.Sigge)?.heroClass).toBe('Warlock')
+    })
+
     it('gives Lagertha the starting runes of her hero card (#88)', () => {
         const counts = Object.fromEntries(
             (charMap.get(CharacterName.Lagertha)?.runes ?? []).map((rune) => [
@@ -327,11 +311,7 @@ describe('roster', () => {
         expect(Object.values(CharacterName)).not.toContain('Hjalamr')
     })
 
-    it('keeps the bags of the core and Lost Stories heroes, and has none yet for the others', () => {
-        for (const hero of DEFAULT_CHARACTERS) {
-            if (NO_BAG_YET.includes(hero.box) && !BAG_FROM_CARD.includes(hero.name))
-                expect(hero.runes, hero.name).toBeNull()
-            else expect(hero.runes?.length, hero.name).toBe(6)
-        }
+    it('gives every roster hero a bag of 6 rune types', () => {
+        for (const hero of DEFAULT_CHARACTERS) expect(hero.runes?.length, hero.name).toBe(6)
     })
 })

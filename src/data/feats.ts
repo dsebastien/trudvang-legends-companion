@@ -10,7 +10,7 @@ import type { FeatLevel, StatusSide } from '../types'
  * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods) and Didre
  * (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter, Sentinel and Warlord
  * classes (2026-12-15), and of Lagertha, Njord, Omenspeaker and Luriele (Westmark, 2026-12-15) and Einar,
- * Hjordis, Nanna and Ulf (Wildland, 2026-12-15). The catalog holds the name, the type, the rune slots and the values
+ * Hjordis, Nanna and Ulf (Wildland) and Sigge (Westmark) (2026-12-15). The catalog holds the name, the type, the rune slots and the values
  * (numbers) of a card at each level, never its text. A null entry is not confirmed by a source: the
  * app shows a placeholder, and players can type the name from their card.
  */
@@ -1336,13 +1336,40 @@ const synchronizedSwap = (legendary: boolean): readonly string[] => [
 /** The Leadership lines: a positive Chronicle token, a refresh and a paid revival. */
 const LEADERSHIP_TOKEN = 'Gain 1 positive Chronicle token'
 const LEADERSHIP_REVIVE = 'Pay 1 Chronicle point: a fallen guard comes back'
+/*
+ * Sigge's cards: lines only. The Hexes panel holds the Hexes, and no card casts, forecasts or
+ * strengthens one in the app. The Hexes condition reads as 2 or more Hexes on the Hexes card.
+ */
+
+/** The lines of Sigge's Selection: a cast, and a paid forecast before it. */
+const selectionHexes = (cast: number, forecast: number): readonly string[] => [
+    `Cast ${cast} Hex${cast === 1 ? '' : 'es'}`,
+    `2 Chronicle points: forecast ${forecast} Hexes before the cast`
+]
+
+/** The Hexes Wall line: a block bonus while the Hexes card holds 2 or more Hexes. */
+const hexesWall = (bonus: number): string =>
+    `With 2 or more Hexes on the Hexes card: +${bonus} block`
+
+/** The Dark Light lines: a strengthen, and a paid second one (Legendary: every Hex). */
+const darkLight = (cost: number, more: string): readonly string[] => [
+    'Strengthen 1 Hex',
+    `${cost} Chronicle point${cost === 1 ? '' : 's'}: strengthen ${more}`
+]
+
+/** The Dark Power lines: Chronicle points, and a bonus while the Hexes card holds 2 or more Hexes. */
+const darkPower = (points: number, bonus: number): readonly string[] => [
+    `Gain ${points} Chronicle point${points === 1 ? '' : 's'}`,
+    `With 2 or more Hexes on the Hexes card: +${bonus} Chronicle point${bonus === 1 ? '' : 's'}`
+]
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric, Dorvid,
  * Jharuk, Morkka and Yollannii (Muspelheim), Vorkal, Ymir and Johrus (Darkwoods), Didre,
- * Lagertha, Njord, Omenspeaker and Luriele (Westmark) and Einar, Hjordis, Nanna and Ulf (Wildland) come
- * from the photographed cards. The other heroes of the expansions have no catalog yet, so their feats stay
- * null and players type them from their cards.
+ * Lagertha, Njord, Omenspeaker, Luriele and Sigge (Westmark) and Einar, Hjordis, Nanna and Ulf (Wildland) come
+ * from the photographed cards. A custom hero has no catalog, so its feats stay null and players type
+ * them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Yollannii]: {
@@ -1847,6 +1874,55 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     {
                         effects: [`${LEADERSHIP_TOKEN} and refresh both guards`, LEADERSHIP_REVIVE]
                     }
+                ]
+            )
+        ]
+    },
+    [CharacterName.Sigge]: {
+        feats: [
+            feat(
+                'Selection',
+                'Skill',
+                [
+                    [Fire, Water],
+                    [Fire, Water]
+                ],
+                [
+                    { effects: selectionHexes(1, 2) },
+                    { effects: selectionHexes(1, 3) },
+                    { effects: selectionHexes(2, 3) }
+                ]
+            ),
+            feat(
+                'Hexes Wall',
+                'Block',
+                [[Earth], [Earth, Wind]],
+                [
+                    { block: 2, effects: [hexesWall(1)] },
+                    { block: 3, effects: [hexesWall(2)] },
+                    { block: 4, effects: [hexesWall(3)] }
+                ],
+                [[Earth], [Earth, Wind], [Earth, Wind]]
+            ),
+            feat(
+                'Dark Light',
+                'Skill',
+                [[Water], [Water, Wind]],
+                [
+                    { effects: darkLight(2, '1 more Hex') },
+                    { effects: darkLight(1, '1 more Hex') },
+                    { effects: darkLight(2, 'every Hex') }
+                ],
+                [[Water], [Water, Wind], [Water, Wind]]
+            ),
+            feat(
+                'Dark Power',
+                'Skill',
+                [[Water], [Earth, Water]],
+                [
+                    { effects: darkPower(1, 1) },
+                    { effects: darkPower(1, 2) },
+                    { effects: darkPower(2, 2) }
                 ]
             )
         ]

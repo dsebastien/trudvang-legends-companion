@@ -1,5 +1,4 @@
 import { Box, CharacterName, RuneType } from './enums'
-import type { HeroClass } from './data/feats'
 import type { Character } from './types'
 
 /*
@@ -13,9 +12,9 @@ import type { Character } from './types'
  * Lost Stories heroes come from the original Rune Draw app; the hero cards of all 13 (photographed
  * on 2026-12-14) confirm every one of them. The hero cards of Alteric, Dorvid, Jharuk, Morkka and
  * Yollannii (Muspelheim), of Vorkal, Ymir and Johrus (Darkwoods), of Didre, of Lagertha, of Njord,
- * of Omenspeaker and of Luriele (Westmark) and of Einar, of Hjordis, of Nanna and of Ulf (Wildland), photographed on 2026-12-15,
- * give their bags, and the classes of all but Morkka. The other expansion heroes have no bag yet:
- * their cards are needed (#88).
+ * of Omenspeaker, of Luriele and of Sigge (Westmark) and of Einar, of Hjordis, of Nanna and of Ulf (Wildland), photographed on 2026-12-15,
+ * give their bags, and the classes of all but Morkka. Every roster hero has a bag from a card; only a
+ * custom hero starts without one.
  */
 
 const lydana: Character = {
@@ -316,15 +315,6 @@ const tolgjar: Character = {
     ]
 }
 
-/** A hero whose starting runes the app does not know yet: the players fill the bag. */
-const fromBox = (name: CharacterName, box: Box, heroClass: HeroClass | null): Character => ({
-    name,
-    slug: name.toLowerCase(),
-    box,
-    heroClass,
-    runes: null
-})
-
 /** The class and the starting runes match her hero card (#88). */
 const didre: Character = {
     name: CharacterName.Didre,
@@ -405,14 +395,23 @@ const luriele: Character = {
     ]
 }
 
-const westmark: Character[] = [
-    fromBox(CharacterName.Sigge, Box.Westmark, 'Warlock'),
-    luriele,
-    lagertha,
-    didre,
-    njord,
-    omenspeaker
-]
+/** The class and the starting runes match his hero card (#88). */
+const sigge: Character = {
+    name: CharacterName.Sigge,
+    slug: CharacterName.Sigge.toLowerCase(),
+    box: Box.Westmark,
+    heroClass: 'Warlock',
+    runes: [
+        { type: RuneType.Dark, count: 5 },
+        { type: RuneType.Water, count: 3 },
+        { type: RuneType.Earth, count: 1 },
+        { type: RuneType.Wind, count: 3 },
+        { type: RuneType.Fire, count: 3 },
+        { type: RuneType.Wild, count: 0 }
+    ]
+}
+
+const westmark: Character[] = [sigge, luriele, lagertha, didre, njord, omenspeaker]
 
 /** The class and the starting runes match his hero card (#88). */
 const einar: Character = {

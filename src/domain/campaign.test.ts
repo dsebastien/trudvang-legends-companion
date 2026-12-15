@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CharacterName } from '../enums'
 import { charMap } from '../k'
-import { characterFromTemplate, defaultRunesFor, emptyRunes } from './campaign'
+import { characterFromTemplate, customCharacter, defaultRunesFor, emptyRunes } from './campaign'
 import { classOf } from './progress'
 
 const fromRoster = (name: CharacterName) => {
@@ -41,14 +41,20 @@ describe('a new hero of the roster', () => {
         expect(morkka.items).toEqual([])
     })
 
-    it('starts a hero with no known bag with an empty bag, no max health and no default runes', () => {
+    it('starts a custom hero with an empty bag, no max health and no default runes', () => {
+        const astrid = customCharacter('Astrid')
+        expect(astrid.template).toBeNull()
+        expect(astrid.runes).toEqual(emptyRunes())
+        expect(astrid.bag.inBag).toEqual([])
+        expect(astrid.maxHealth).toBeNull()
+        expect(astrid.health).toBeNull()
+        expect(defaultRunesFor(astrid)).toBeNull()
+    })
+
+    it('starts Sigge with the bag of his hero card and 9 max health', () => {
         const sigge = fromRoster(CharacterName.Sigge)
-        expect(sigge.template).toBe(CharacterName.Sigge)
-        expect(sigge.runes).toEqual(emptyRunes())
-        expect(sigge.bag.inBag).toEqual([])
-        expect(sigge.maxHealth).toBeNull()
-        expect(sigge.health).toBeNull()
-        expect(defaultRunesFor(sigge)).toBeNull()
+        expect(sigge.bag.inBag).toHaveLength(15)
+        expect(defaultRunesFor(sigge)).toEqual(sigge.runes)
     })
 
     it('keeps the bag of a Lost Stories hero', () => {

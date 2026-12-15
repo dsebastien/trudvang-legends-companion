@@ -76,12 +76,10 @@ describe('reducer', () => {
         expect(ulf && isBagConsistent(ulf.bag, allRunes(ulf.runes, ulf.gained))).toBe(true)
     })
 
-    it('lets the players fill the bag and set the max health of a roster hero with no known card', () => {
-        const template = DEFAULT_CHARACTERS.find((item) => item.name === CharacterName.Sigge)
-        if (!template) throw new Error('Sigge is not in the roster')
-        const sigge = characterFromTemplate(template)
-        const campaign = createCampaign('Westmark', [sigge])
-        const ids = { campaignId: campaign.id, characterId: sigge.id }
+    it('lets the players fill the bag and set the max health of a custom hero', () => {
+        const astrid = customCharacter('Astrid')
+        const campaign = createCampaign('Westmark', [astrid])
+        const ids = { campaignId: campaign.id, characterId: astrid.id }
         let next = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
         for (const rune of [RuneType.Dark, RuneType.Dark, RuneType.Fire])
             next = reducer(next, { type: 'character/rune', ...ids, rune, delta: 1, starting: true })

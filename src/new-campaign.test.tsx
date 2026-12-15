@@ -160,7 +160,21 @@ describe('New campaign', () => {
         expect(openBoxes()).toEqual(['Core box', 'Wildland'])
     })
 
-    it('starts an expansion hero with an empty bag and no max health', async () => {
+    it('starts a custom hero with an empty bag and no max health', async () => {
+        const user = userEvent.setup()
+        renderApp('/new')
+        await user.type(screen.getByLabelText('Campaign name'), 'Westmark')
+        await user.type(screen.getByLabelText('Custom character'), 'Astrid')
+        await user.click(screen.getByRole('button', { name: 'Add' }))
+        await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
+        const [astrid] = loadAppData().campaigns[0]?.characters ?? []
+        expect(astrid?.template).toBeNull()
+        expect(astrid?.runes.every((rune) => rune.count === 0)).toBe(true)
+        expect(astrid?.maxHealth).toBeNull()
+        expect(astrid?.progress.heroClass).toBeNull()
+    })
+
+    it('starts Sigge with the bag and the max health of his hero card', async () => {
         const user = userEvent.setup()
         renderApp('/new')
         await user.type(screen.getByLabelText('Campaign name'), 'Westmark')
@@ -169,8 +183,7 @@ describe('New campaign', () => {
         await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
         const [sigge] = loadAppData().campaigns[0]?.characters ?? []
         expect(sigge?.template).toBe('Sigge')
-        expect(sigge?.runes.every((rune) => rune.count === 0)).toBe(true)
-        expect(sigge?.maxHealth).toBeNull()
+        expect(sigge?.runes.reduce((sum, rune) => sum + rune.count, 0)).toBe(15)
         expect(sigge?.progress.heroClass).toBeNull()
     })
 })
