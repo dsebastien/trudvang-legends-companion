@@ -355,6 +355,36 @@ describe('the overall score and rank', () => {
     })
 })
 
+describe('ranks and float noise', () => {
+    // Hero 1 scores 2 x 1/3 + 11 health, hero 2 scores 2 x 5/6 + 8 health: the same score from
+    // different measures, which two floats do not reach exactly.
+    const heroes = DEFAULT_CHARACTERS.filter((hero) => hero.runes).slice(0, 3)
+    const [one, two, three] = heroes
+    const feat = (values: FeatCard['values']) => {
+        const level = { name: 'Test', type: 'Attack' as const, slots: [], values }
+        return { I: level, II: level, Legendary: level }
+    }
+    const feats = (damage: number, block: number) => ({
+        feats: [feat({ damage, block }), feat({}), feat({}), feat({})]
+    })
+    const catalog = {
+        roster: heroes,
+        health: { [one?.name ?? '']: 11, [two?.name ?? '']: 8, [three?.name ?? '']: 9 },
+        feats: {
+            [one?.name ?? '']: feats(0, 1),
+            [two?.name ?? '']: feats(5, 0),
+            [three?.name ?? '']: feats(6, 3)
+        }
+    }
+
+    it('shares a rank between two heroes with the same score from different measures', () => {
+        const rows = heroRows('I', catalog)
+        const [first, second] = rows.map((item) => item.stats)
+        expect(first?.overall).toBe(second?.overall)
+        expect(first?.rank).toBe(second?.rank)
+    })
+})
+
 describe('sorting', () => {
     const rows = heroRows('I')
     const names = (sorted: HeroRow[]) => sorted.map((item) => item.name)
