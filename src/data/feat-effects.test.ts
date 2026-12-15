@@ -28,9 +28,9 @@ const linesOf = (key: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 35 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 36 heroes and of each of
  * the 8 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 42, 44 and 45 on issue #89 (and the owner's
+ * the batches 1 to 14 on issue #30 and batches 15 to 42, 44, 45 and 46 on issue #89 (and the owner's
  * Level I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -492,6 +492,23 @@ const SAMPLE: Record<string, string[]> = {
     'Close Strike': [
         '2 damage',
         'Pay 1 Chronicle point: trade 1 negative status token for 1 positive health token'
+    ],
+    // Ulf (batch 46 on #89): a choice between two uses of the guards, a Fast attack for an exhausted
+    // guard, paid tokens, a revival.
+    'Supply II': [
+        '+2 Chronicle points and a guard refreshed',
+        'Or exhaust a guard: +1 Chronicle point'
+    ],
+    'Combined Speed': ['3 damage', 'Exhaust a guard: this attack is Fast'],
+    'Legendary Synchronized Swap': [
+        'Block 4',
+        'Pay 1 Chronicle point and exhaust a guard: 1 positive attack token',
+        'Or pay 2 Chronicle points and exhaust both guards: 2 positive attack tokens'
+    ],
+    'Leadership': [
+        'Gain 1 positive Chronicle token',
+        'Pay 1 Chronicle point: a fallen guard comes back',
+        'Pay 1 Chronicle point: a guard is refreshed'
     ],
     // Rogue (batches 9 and 10).
     'Great Strike II': ['5 damage', '1 Chronicle point, or free if exhausted: +2 damage'],
