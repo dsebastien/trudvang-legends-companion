@@ -12,8 +12,8 @@ import type { Character } from './types'
  * list of 2019 (#88). The starting runes of the core heroes come from their cards. The bags of the
  * Lost Stories heroes come from the original Rune Draw app; the hero cards of all 13 (photographed
  * on 2026-12-14) confirm every one of them. The hero cards of Alteric and Dorvid (Muspelheim,
- * photographed on 2026-12-15) give their class and their bag. The other expansion heroes have no bag yet: their
- * cards are needed (#88).
+ * photographed on 2026-12-15) give their class and their bag. The other expansion heroes have no
+ * bag yet: their cards are needed (#88).
  */
 
 const lydana: Character = {
