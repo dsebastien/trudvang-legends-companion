@@ -140,6 +140,11 @@ export type CampaignCharacter = {
     sheikStance: SheikStance
     /** The Rot tokens on the hero card, from 0 to 4: only Yrvvi has them (LS p.3). 0 for the others. */
     rotTokens: number
+    /**
+     * The Thornroot tokens the hero holds, from 0 to 12 (the Thorn Beast box has 12 for the whole
+     * party). Shown only in a campaign with the Thorn Beast in play.
+     */
+    thornrootTokens: number
     /** The status tokens on the status track, from the leftmost slot: 3 at most (R p.20). */
     statuses: StatusToken[]
     /**
@@ -528,6 +533,7 @@ export type UndoKind =
     | 'hum-tokens'
     | 'sheik-stance'
     | 'rot-tokens'
+    | 'thornroot-tokens'
     | 'guard-1-health'
     | 'guard-2-health'
     | 'guard-1-state'
@@ -606,6 +612,8 @@ export type UndoEntry = {
     sheikStance?: SheikStance
     /** The Rot tokens before the action. Absent in a step saved before them: kept as they are. */
     rotTokens?: number
+    /** The Thornroot tokens before the action. Absent in a step saved before them: kept as they are. */
+    thornrootTokens?: number
     /** The guards before the action. Absent in a step saved before them: kept as they are. */
     guards?: Guard[]
     /** The Hexes before the action. Absent in a step saved before them: kept as they are. */
@@ -665,6 +673,11 @@ export type Campaign = {
     enemiesOnMap: Enemy[]
     /** The party tests in progress, one per region with heroes in a test. Empty when there is none. */
     partyTests: PartyTest[]
+    /**
+     * True when the Thorn Beast is in play: the hero boards then show the Thornroot tokens. Off by
+     * default; a setting, not an undo step.
+     */
+    thornBeast: boolean
 }
 
 export type AppData = {

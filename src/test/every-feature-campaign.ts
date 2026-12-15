@@ -145,6 +145,10 @@ export const everyFeatureCampaign = (): Campaign => {
     // Yrvvi: Rot tokens.
     for (let tap = 0; tap < 2; tap++)
         act(Yrvvi, (ids) => ({ type: 'character/rot-tokens', ...ids, delta: 1 }))
+    // The Thorn Beast in play, and Maelling with 2 Thornroot tokens.
+    dispatch({ type: 'campaign/thorn-beast', campaignId, inPlay: true })
+    for (let tap = 0; tap < 2; tap++)
+        act(Maelling, (ids) => ({ type: 'character/thornroot-tokens', ...ids, delta: 1 }))
     for (let tap = 0; tap < 5; tap++)
         act(Ulf, (ids) => ({ type: 'character/guard-health', ...ids, guard: 0, delta: -1 }))
     act(Ulf, (ids) => ({ type: 'character/guard-health', ...ids, guard: 1, delta: -1 }))

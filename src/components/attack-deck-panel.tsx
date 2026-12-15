@@ -84,6 +84,20 @@ const AttackDeckPanel = ({ campaign }: { campaign: Campaign }) => {
                     </button>
                 ))}
             </div>
+            <label className='check-field'>
+                <input
+                    type='checkbox'
+                    checked={campaign.thornBeast}
+                    onChange={(event) => {
+                        dispatch({
+                            type: 'campaign/thorn-beast',
+                            campaignId: campaign.id,
+                            inPlay: event.target.checked
+                        })
+                    }}
+                />
+                Thorn Beast in play (shows the Thornroot tokens of each hero)
+            </label>
             <p className='attack-deck-status' role='status' ref={status} tabIndex={-1}>
                 {deck.reshuffledBy !== null ? (
                     <>

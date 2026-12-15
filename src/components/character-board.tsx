@@ -46,6 +46,7 @@ import GuardsPanel from './guards-panel'
 import HexesPanel from './hexes-panel'
 import { drawSizeOf } from '../domain/hexes'
 import HealthPanel from './health-panel'
+import { thornrootLeft } from '../domain/thornroot-tokens'
 import HeroSetup from './hero-setup'
 import { needsSetup, runeTotal, setupKey } from '../domain/hero-setup'
 import { heroRunes } from '../domain/bag-contents'
@@ -554,7 +555,14 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     lockedBy={planning ? 'combat' : inTest ? 'test' : undefined}
                 />
             )}
-            <HealthPanel campaignId={campaignId} character={character} setupShown={setupShown} />
+            <HealthPanel
+                campaignId={campaignId}
+                character={character}
+                setupShown={setupShown}
+                thornroot={
+                    campaign?.thornBeast ? { left: thornrootLeft(campaign.characters) } : null
+                }
+            />
             <GuardsPanel campaignId={campaignId} character={character} />
             <HexesPanel
                 campaignId={campaignId}

@@ -78,6 +78,11 @@ import {
 import { changeHumTokens, clearHumTokens } from '../domain/hum-tokens'
 import { changeSheikStance, resetSheikStance } from '../domain/sheik-stance'
 import { changeRotTokens, clearRotTokens } from '../domain/rot-tokens'
+import {
+    changeThornrootTokens,
+    clearThornrootTokens,
+    thornrootLeft
+} from '../domain/thornroot-tokens'
 import { changeGuardHealth, restoreGuards, toggleGuard, type GuardIndex } from '../domain/guards'
 import {
     castHexes,
@@ -266,6 +271,15 @@ export type Action =
       }
     /** A tap on the Rot tokens of Yrvvi: 1 gains 1 token, -1 discards 1 (LS p.3). */
     | { type: 'character/rot-tokens'; campaignId: string; characterId: string; delta: 1 | -1 }
+    /** A Thornroot token gained (1) or spent (-1) by a hero; a gain stops at 12 tokens in the party. */
+    | {
+          type: 'character/thornroot-tokens'
+          campaignId: string
+          characterId: string
+          delta: 1 | -1
+      }
+    /** "Thorn Beast in play": the hero boards show the Thornroot tokens. A setting, no undo. */
+    | { type: 'campaign/thorn-beast'; campaignId: string; inPlay: boolean }
     /** A tap on the health of a guard of a Warlord: 1 gains 1 health, -1 loses 1 (WL p.4). */
     | {
           type: 'character/guard-health'
@@ -539,6 +553,7 @@ const SERIES_KINDS: UndoKind[] = [
     'chronicle',
     'hum-tokens',
     'rot-tokens',
+    'thornroot-tokens',
     'guard-1-health',
     'guard-2-health'
 ]
@@ -635,6 +650,7 @@ const snapshot = (character: CampaignCharacter, kind: UndoKind, group?: string):
     humTokens: character.humTokens,
     sheikStance: character.sheikStance,
     rotTokens: character.rotTokens,
+    thornrootTokens: character.thornrootTokens,
     guards: character.guards,
     hexes: character.hexes
 })
@@ -668,6 +684,8 @@ const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacte
     sheikStance: entry.sheikStance ?? current.sheikStance,
     // A step saved before Rot tokens keeps the tokens the character has now.
     rotTokens: entry.rotTokens ?? current.rotTokens,
+    // A step saved before Thornroot tokens keeps the tokens the character has now.
+    thornrootTokens: entry.thornrootTokens ?? current.thornrootTokens,
     // A step saved before guards keeps the guards the character has now.
     guards: entry.guards ?? current.guards,
     // A step saved before Hexes keeps the Hexes the character has now.
@@ -1436,6 +1454,26 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 'rot-tokens',
                 (character) => changeRotTokens(character, action.delta)
             )
+        case 'character/thornroot-tokens': {
+            const left = thornrootLeft(
+                state.campaigns.find((campaign) => campaign.id === action.campaignId)?.characters ??
+                    []
+            )
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'thornroot-tokens',
+                (character) => changeThornrootTokens(character, action.delta, left)
+            )
+        }
+        case 'campaign/thorn-beast':
+            // The choice is a setting, not a game step: no undo.
+            return updateCampaign(state, action.campaignId, (campaign) =>
+                campaign.thornBeast === action.inPlay
+                    ? campaign
+                    : { ...campaign, thornBeast: action.inPlay }
+            )
         case 'character/guard-health':
             return updateCharacterWithUndo(
                 state,
@@ -1562,7 +1600,7 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     // Every feat card goes back in the deck pile too (R p.10), health goes back to
                     // the max, Chronicle points to 0 (R p.9, p.33), every status token goes back
                     // to the box (R p.33), the Hum tokens leave (DW p.4), the Rot tokens go back
-                    // to the pool (LS p.3), and the guards of a Warlord come back to 5 health,
+                    // to the pool (LS p.3), the Thornroot tokens go back to the box, and the guards of a Warlord come back to 5 health,
                     // refreshed, hidden or not (the reading of the owner: WL p.4 does not say),
                     // and every Hex goes back to the pool, face down (the same reading: WM p.5
                     // does not say).
@@ -1571,10 +1609,14 @@ export const reducer = (state: AppData, action: Action): AppData => {
                         resetSheikStance(
                             restoreGuards(
                                 restoreHexes(
-                                    clearRotTokens(
-                                        clearHumTokens(
-                                            clearStatuses(
-                                                resetTracks(withFullDeck(endAdventure(character)))
+                                    clearThornrootTokens(
+                                        clearRotTokens(
+                                            clearHumTokens(
+                                                clearStatuses(
+                                                    resetTracks(
+                                                        withFullDeck(endAdventure(character))
+                                                    )
+                                                )
                                             )
                                         )
                                     )

@@ -150,7 +150,9 @@ export const SHARE_KEYS: readonly string[] = [
     'first',
     'second',
     'token',
-    'bonusRunes'
+    'bonusRunes',
+    'thornrootTokens',
+    'thornBeast'
 ]
 
 const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -229,7 +231,7 @@ const isDefaultHexes = (value: Json | undefined): boolean =>
     value['bonusRunes'] === 0
 
 const compactHero = (hero: JsonObject): JsonObject => {
-    const { log: _log, guards, hexes, luck, progress, companions, ...rest } = hero
+    const { log: _log, guards, hexes, luck, progress, companions, thornrootTokens, ...rest } = hero
     return defined({
         ...rest,
         runes: nonZeroRunes(hero['runes']),
@@ -251,14 +253,19 @@ const compactHero = (hero: JsonObject): JsonObject => {
             : progress,
         guards: isDefaultGuards(guards) ? undefined : guards,
         companions: Array.isArray(companions) && companions.length === 0 ? undefined : companions,
-        hexes: isDefaultHexes(hexes) ? undefined : hexes
+        hexes: isDefaultHexes(hexes) ? undefined : hexes,
+        thornrootTokens: thornrootTokens === 0 ? undefined : thornrootTokens
     })
 }
 
 /** The campaign without the values the import rebuilds. */
 const compact = (campaign: JsonObject): JsonObject => {
-    const { undo: _undo, ...rest } = campaign
-    return defined({ ...rest, characters: eachObject(campaign['characters'], compactHero) })
+    const { undo: _undo, thornBeast, ...rest } = campaign
+    return defined({
+        ...rest,
+        thornBeast: thornBeast === false ? undefined : thornBeast,
+        characters: eachObject(campaign['characters'], compactHero)
+    })
 }
 
 /** The texts at the keys of REFERENCE_KEYS: ids, or references to ids. */

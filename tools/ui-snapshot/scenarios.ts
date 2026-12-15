@@ -212,6 +212,17 @@ const rotTokens = (): Table => {
     return table
 }
 
+/** The Thorn Beast in play: Volgr, active, with 3 Thornroot tokens, and Maelling with 4. */
+const thornBeast = (): Table => {
+    const table = new Table('Thornwood', [hero(Volgr), hero(Maelling)])
+    table.dispatch({ type: 'campaign/thorn-beast', campaignId: table.campaignId, inPlay: true })
+    for (let i = 0; i < 3; i++)
+        table.act(Volgr, (ids) => ({ type: 'character/thornroot-tokens', ...ids, delta: 1 }))
+    for (let i = 0; i < 4; i++)
+        table.act(Maelling, (ids) => ({ type: 'character/thornroot-tokens', ...ids, delta: 1 }))
+    return table
+}
+
 /**
  * Two combats: Lydana and Volgr in one region, Lydana stopped and Volgr with a full Miss track,
  * so their combat is ready for resolution; Maelling alone in another region, still planning.
@@ -1231,6 +1242,11 @@ export const SCENARIOS: Record<string, Scenario> = {
         description:
             'Rot tokens: Yrvvi, active, with 3 Rot tokens and 2 Chronicle points; Maelling.',
         build: () => rotTokens().state()
+    },
+    'thorn-beast': {
+        description:
+            'Thorn Beast in play: Volgr, active, with 3 Thornroot tokens; Maelling with 4 (5 left in the box).',
+        build: () => thornBeast().state()
     },
     'warlord-guards': {
         description:

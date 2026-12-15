@@ -276,6 +276,9 @@ _Avoid_: Skull token
 **Sheik stance**:
 The stance of Sheik, the companion of Dora: Vulnerable, Aggressive or Defensive. Exactly 1 is active, and it starts on Vulnerable in each adventure.
 
+**Thornroot token**:
+A token of the Thorn Beast expansion that Events put in regions. A hero takes it and keeps it next to the hero dashboard. The heroes spend tokens to tame the beast and to pay for its Companion card. The box has 12 for the whole party, and they go back to it at the end of the adventure. The app counts them for each hero when the campaign has the Thorn Beast in play.
+
 ## Campaign
 
 **Adventure**:
