@@ -32,15 +32,19 @@ const optionText = (prefill: AttackPrefill): string =>
 
 /**
  * Why the total holds the bonus of a card, or why not. Rune bonus (Gust Strike): "+2 for 2 Wind
- * runes", "+0, no Wind rune". Status token bonus (Weakness Strike): "+2 for 2 negative status
+ * runes", "+2 for 1 Wind and 1 Wild rune", "+0, no Wind or Wild rune". Status token bonus (Weakness Strike): "+2 for 2 negative status
  * tokens", "+0, 1 negative status token, needs 2". Null for a card with no bonus.
  */
 const bonusText = (prefill: AttackPrefill): string | null => {
     const bonus = prefill.bonus
     if (!bonus) return null
     if (bonus.kind === 'rune') {
-        if (bonus.runes === 0) return `+0, no ${bonus.rune} rune`
-        return `+${bonus.damage} for ${bonus.runes} ${bonus.rune} rune${bonus.runes > 1 ? 's' : ''}`
+        const { runes, wild } = bonus
+        if (runes + wild === 0) return `+0, no ${bonus.rune} or Wild rune`
+        const plural = runes + wild > 1 ? 's' : ''
+        if (wild === 0) return `+${bonus.damage} for ${runes} ${bonus.rune} rune${plural}`
+        if (runes === 0) return `+${bonus.damage} for ${wild} Wild rune${plural}`
+        return `+${bonus.damage} for ${runes} ${bonus.rune} and ${wild} Wild rune${wild > 1 ? 's' : ''}`
     }
     const tokens = `${bonus.tokens === 0 ? 'no' : bonus.tokens} ${bonus.side} status token${
         bonus.tokens === 1 ? '' : 's'

@@ -434,15 +434,18 @@ describe('attackPrefills', () => {
         expect(repeated).toEqual(['Frenzy Strike', 'Frenzy Strike II', 'Legendary Frenzy Strike'])
     })
 
-    it('adds the bonus of Gust Strike for each Wind rune on its slots: 0, 1 and 2', () => {
+    it('adds the bonus of Gust Strike for each Wind or Wild rune on its slots', () => {
         const hand = handOf(emptyProgress(), Mell, [['hero-3']])
-        const cases: [RuneType[], number][] = [
-            [[Fire, Fire], 0],
-            [[Wind, Fire], 1],
-            [[Wind, Wind], 2]
+        const cases: [RuneType[], number, number][] = [
+            [[Fire, Fire], 0, 0],
+            [[Wind, Fire], 1, 0],
+            [[Wind, Wind], 2, 0],
+            [[Wild, Fire], 0, 1],
+            [[Wild, Wild], 0, 2],
+            [[Wind, Wild], 1, 1]
         ]
-        for (const [runes, winds] of cases)
-            // Gust Strike deals 2, +1 per Wind rune, and Deal +1 attack triggered.
+        for (const [runes, winds, wilds] of cases)
+            // Gust Strike deals 2, +1 per Wind or Wild rune, and Deal +1 attack triggered.
             expect(
                 attackPrefills(withRunes(hand, 'hero-3', runes), hand, statuses(1)).cards
             ).toEqual([
@@ -452,45 +455,50 @@ describe('attackPrefills', () => {
                     damageText: '2 damage',
                     cost: null,
                     repeatCost: null,
-                    bonus: { kind: 'rune', rune: Wind, runes: winds, damage: winds },
+                    bonus: {
+                        kind: 'rune',
+                        rune: Wind,
+                        runes: winds,
+                        wild: wilds,
+                        damage: winds + wilds
+                    },
                     damage: 2,
                     adjust: false,
                     hits: 1,
-                    total: 2 + winds + 1
+                    total: 2 + winds + wilds + 1
                 }
             ])
     })
 
-    it('adds +2 per Wind rune on Legendary Gust Strike: 3 Wind runes on its 3 slots', () => {
+    it('adds +2 per Wind or Wild rune on Legendary Gust Strike: 3 runes on its 3 slots', () => {
         const hand = handOf(leveled('hero-3', 'Legendary'), Mell, [['hero-3']])
         const [gust] = attackPrefills(
-            withRunes(hand, 'hero-3', [Wind, Wind, Wind]),
+            withRunes(hand, 'hero-3', [Wind, Wild, Wind]),
             hand,
             undefined
         ).cards
-        // 3 damage, +2 for each of the 3 Wind runes: 9.
+        // 3 damage, +2 for each of the 3 runes (2 Wind, 1 Wild): 9.
         expect(gust).toMatchObject({
             name: 'Legendary Gust Strike',
             damage: 3,
-            bonus: { kind: 'rune', rune: Wind, runes: 3, damage: 6 },
+            bonus: { kind: 'rune', rune: Wind, runes: 2, wild: 1, damage: 6 },
             total: 9
         })
-        // Gust Strike II keeps +1 per Wind rune: 3 + 2.
+        // Gust Strike II keeps +1 per rune: 3 + 2.
         const two = handOf(leveled('hero-3', 'II'), Mell, [['hero-3']])
         expect(
-            attackPrefills(withRunes(two, 'hero-3', [Wind, Wind]), two, undefined).cards[0]?.total
+            attackPrefills(withRunes(two, 'hero-3', [Wild, Wind]), two, undefined).cards[0]?.total
         ).toBe(5)
     })
 
-    it('counts no Wild rune as a Wind rune for Gust Strike, and no rune of another card', () => {
+    it('counts no rune of another card for Gust Strike', () => {
         const hand = handOf(emptyProgress(), Mell, [['hero-3'], ['class-0']])
-        // A Wild rune fills a slot of Gust Strike, but it is not a Wind rune (R p.19).
+        // Crush, active too, holds a Wind and a Wild rune: they are not on Gust Strike.
         const planning: HeroPlanning = {
-            ...withRunes(hand, 'hero-3', [Wild, Wind]),
-            // Crush, active too, holds a Wind rune on its dual slot: it is not on Gust Strike.
+            ...withRunes(hand, 'hero-3', [Fire, Wind]),
             onFeats: [
-                ...withRunes(hand, 'hero-3', [Wild, Wind]).onFeats,
-                ...withRunes(hand, 'class-0', [Fire, Wind]).onFeats
+                ...withRunes(hand, 'hero-3', [Fire, Wind]).onFeats,
+                ...withRunes(hand, 'class-0', [Wild, Wind]).onFeats
             ]
         }
         expect(

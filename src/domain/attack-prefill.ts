@@ -1,5 +1,5 @@
 import type { FeatValues } from '../data/feats'
-import type { RuneType } from '../enums'
+import { RuneType } from '../enums'
 import type {
     CampaignCharacter,
     Combat,
@@ -56,14 +56,14 @@ export type AttackPrefill = {
 /**
  * The bonus of a card, by kind:
  * - `rune` (Gust Strike): more damage for each rune of one type on the slots of the card itself:
- *   the rune type, the runes of that type on the slots, and the damage they add. A Wild rune on a
- *   slot is not a rune of that type.
+ *   the rune type, the runes of that type on the slots, the Wild runes on the slots (they count
+ *   as that type, the owner's ruling), and the damage they add together.
  * - `token` (Weakness Strike): more damage while the hero has status tokens of one side on the
  *   status track: the side, the tokens needed, the tokens of that side the hero has when "Attack"
  *   fills the total, and the damage added (0 under the need).
  */
 export type AttackBonus =
-    | { kind: 'rune'; rune: RuneType; runes: number; damage: number }
+    | { kind: 'rune'; rune: RuneType; runes: number; wild: number; damage: number }
     | { kind: 'token'; side: StatusSide; atLeast: number; tokens: number; damage: number }
 
 /** What "Attack" offers: the attack statuses in each total, and the cards. */
@@ -104,8 +104,10 @@ const choiceCost = (values: FeatValues | undefined): string | null => {
 }
 
 /**
- * The rune bonus of a card on the hand: the runes of the bonus type on the slots of that card. A
- * Wild rune fits any slot (R p.19) but stays a Wild rune: it adds no bonus.
+ * The rune bonus of a card on the hand: the runes of the bonus type and the Wild runes on the
+ * slots of that card. A Wild rune fits any slot (R p.19) and the rulebook does not say whether it
+ * becomes that type; the owner's ruling (2026-12-15, #181) is that it counts for the bonus of any
+ * rune bonus. A house rule, not a printed one.
  */
 const runeBonusOf = (
     planning: HeroPlanning,
@@ -114,10 +116,10 @@ const runeBonusOf = (
 ): AttackBonus | undefined => {
     const bonus = values?.runeBonus
     if (!bonus) return undefined
-    const runes = planning.onFeats.filter(
-        (rune) => rune.on?.card === id && rune.type === bonus.rune
-    ).length
-    return { kind: 'rune', rune: bonus.rune, runes, damage: runes * bonus.damage }
+    const own = planning.onFeats.filter((rune) => rune.on?.card === id)
+    const runes = own.filter((rune) => rune.type === bonus.rune).length
+    const wild = own.filter((rune) => rune.type === RuneType.Wild).length
+    return { kind: 'rune', rune: bonus.rune, runes, wild, damage: (runes + wild) * bonus.damage }
 }
 
 /**

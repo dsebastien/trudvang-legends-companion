@@ -7,11 +7,13 @@ import { characterFromTemplate, createCampaign } from './domain/campaign'
 import { CharacterName, RuneType } from './enums'
 import { charMap } from './k'
 import { reducer, type Action } from './store/reducer'
+import { freshBag } from './domain/bag'
+import { allRunes } from './domain/bag-contents'
 import { loadAppData, STORAGE_KEY } from './store/storage'
 import type { AppData, FeatCardId, StatusToken } from './types'
 import { stepperNumber, typeNumber } from './test/steppers'
 
-const { Dark, Earth, Fire, Water, Wind } = RuneType
+const { Dark, Earth, Fire, Water, Wild, Wind } = RuneType
 
 /**
  * Volgr in a combat against a Draugr (health 5, defense 2), after Start resolution. He picked
@@ -187,7 +189,15 @@ const seedSnorri = (): string => {
 const seedMell = (runes: [RuneType, RuneType]): string => {
     const template = charMap.get(CharacterName.Mell)
     if (!template) throw new Error('No Mell')
-    const campaign = createCampaign('Winter', [characterFromTemplate(template)])
+    const created = createCampaign('Winter', [characterFromTemplate(template)])
+    // Mell has no Wild rune in her bag: add 2, as a gained rune would.
+    const campaign = {
+        ...created,
+        characters: created.characters.map((character) => {
+            const gained = [{ type: Wild, count: 2 }]
+            return { ...character, gained, bag: freshBag(allRunes(character.runes, gained)) }
+        })
+    }
     const campaignId = campaign.id
     const characterId = campaign.characters[0]?.id ?? ''
     const ids = { campaignId, characterId }
@@ -469,9 +479,12 @@ describe('attack prefill', () => {
     it.each([
         [[Wind, Wind] as [RuneType, RuneType], '+2 for 2 Wind runes', '4'],
         [[Wind, Fire] as [RuneType, RuneType], '+1 for 1 Wind rune', '3'],
-        [[Fire, Fire] as [RuneType, RuneType], '+0, no Wind rune', '2']
+        [[Fire, Fire] as [RuneType, RuneType], '+0, no Wind or Wild rune', '2'],
+        [[Wind, Wild] as [RuneType, RuneType], '+2 for 1 Wind and 1 Wild rune', '4'],
+        [[Wild, Wild] as [RuneType, RuneType], '+2 for 2 Wild runes', '4'],
+        [[Wild, Fire] as [RuneType, RuneType], '+1 for 1 Wild rune', '3']
     ])(
-        'adds the bonus of Gust Strike for the Wind runes on its slots (%j)',
+        'adds the bonus of Gust Strike for the Wind and Wild runes on its slots (%j)',
         async (runes, bonus, total) => {
             const user = userEvent.setup()
             render(
