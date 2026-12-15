@@ -249,6 +249,17 @@ describe('progress', () => {
             expect(names0).toHaveLength(8)
         })
 
+        it('names the Level I feats of Dorvid and keeps the feats of the Bard class', () => {
+            const names0 = names(emptyProgress(), CharacterName.Dorvid)
+            expect(names0.slice(0, 4)).toEqual([
+                'Vitner Transfer',
+                'Enemy Charm',
+                'Defensive Swap',
+                'Hold'
+            ])
+            expect(names0).toHaveLength(8)
+        })
+
         it('names the Level I feats of Snorri and keeps the feats of the Rogue class', () => {
             const progress = emptyProgress()
             expect(names(progress, CharacterName.Snorri)).toEqual([
