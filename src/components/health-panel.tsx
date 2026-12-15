@@ -16,6 +16,7 @@ import {
 } from '../domain/health'
 import { hasHumTokens, MAX_HUM_TOKENS } from '../domain/hum-tokens'
 import { SHEIK_STANCES, hasSheikStance } from '../domain/sheik-stance'
+import { MAX_THORNROOT_TOKENS } from '../domain/thornroot-tokens'
 import { hasRotTokens, MAX_ROT_TOKENS, rotPool } from '../domain/rot-tokens'
 import { AppContext } from '../store/app-context'
 import type { CampaignCharacter } from '../types'
@@ -30,13 +31,18 @@ type Props = {
      * for it. Without the card, the max health is known and the panel offers to change it.
      */
     setupShown?: boolean
+    /**
+     * Set when the Thorn Beast is in play: the Thornroot tokens row shows, with the tokens left
+     * in the box (12 minus those the party holds). Null: no row.
+     */
+    thornroot?: { left: number } | null
 }
 
 /**
  * The health and the Chronicle points of one hero, as the Health and Chronicles track holds them,
  * the Hum tokens of Vorkal (DW p.4) and the Sheik stance of Dora (LS p.3).
  */
-const HealthPanel = ({ campaignId, character, setupShown = false }: Props) => {
+const HealthPanel = ({ campaignId, character, setupShown = false, thornroot = null }: Props) => {
     const [, dispatch] = useContext(AppContext)
     const ids = { campaignId, characterId: character.id }
     const max = maxHealthOf(character)
@@ -215,6 +221,25 @@ const HealthPanel = ({ campaignId, character, setupShown = false }: Props) => {
                         }}
                     />
                     <span className='track-pool'>Pool: {rotPool(character.rotTokens)}</span>
+                </div>
+            )}
+            {thornroot && (
+                <div className='hero-track' role='group' aria-label='Thornroot tokens'>
+                    <span className='section-kicker'>Thornroot tokens</span>
+                    <Counter
+                        value={character.thornrootTokens}
+                        top={MAX_THORNROOT_TOKENS}
+                        noGain={thornroot.left <= 0}
+                        unit='Thornroot token'
+                        onChange={(delta) => {
+                            dispatch({ type: 'character/thornroot-tokens', ...ids, delta })
+                        }}
+                    />
+                    <span className='track-pool'>
+                        {thornroot.left > 0
+                            ? `Box: ${String(thornroot.left)} left`
+                            : 'Box empty: the party holds all 12'}
+                    </span>
                 </div>
             )}
         </section>

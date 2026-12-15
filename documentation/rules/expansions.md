@@ -143,14 +143,22 @@ Rules (TB sheet):
 - One hero alone becomes the rider and owns the Companion card. When the rider uses the beast's travel ability, every hero in the beast's region can go one region further along with the rider.
 - The beast reverts to wild when the rider has no tokens and no other hero is able to tame it. Flip the World card back and restore its health to the maximum.
 
-Not modeled: the map and the token spawns. The app tracks Companions (#213), so the rider can hold the Thorn Beast Companion card in the app. The Boss uses the Boss support. Thornroot tokens are not tracked yet: a count for each hero, like the Rot tokens, is ticket #228.
+Not modeled: the map and the token spawns. The app tracks Companions (#213), so the rider can hold the Thorn Beast Companion card in the app. The Boss uses the Boss support. The app counts the Thornroot tokens of each hero (#228): see below. It does not track the tokens of the beast on its Enemy card.
+
+Thornroot tokens in the app (#228):
+
+- A campaign setting, "Thorn Beast in play", is off by default and sits next to the deck mode choices of the enemy attack deck. Only with it on, each hero board shows a Thornroot tokens row.
+- The row is a count from 0 to 12 with minus and plus buttons, like the Rot tokens of Yrvvi. The taps in a row on one hero are 1 undo step.
+- The box has 12 tokens for the whole party. The plus button is off once the party holds 12, and the row says in text how many more tokens the party can take (the tokens of the beast are not counted).
+- "End adventure" sets every count to 0, in its single undo step (the core end of an adventure returns all tokens to the box, R p.33).
+- The counts and the setting are saved, exported and shared. An old save, export file or link loads with 0 and the setting off.
 
 Cards:
 
-- 9 Growing Roots Events, one for each region (Arkland, Visentia, Sylvan, Hellack, Samia, Manjord, Dranvelt, Wildland, Ejdland). Each puts 1 Thornroot token in its region, moves the beast 1 region toward the closest Thornroot token if the beast is untamed, and draws another Event. Not modeled: the app has no Event deck, no map and no Thornroot token (#83, #84).
-- The Untamed Thorn Beast card sets up the beast 3 regions from the starting region of the heroes. The beast eats 1 Thornroot token of its region. When at least half of its health is gone, the players can tame it for 2 Thornroot tokens and flip the card. Not modeled: the app has no map, no Thornroot token and no tamed side.
+- 9 Growing Roots Events, one for each region (Arkland, Visentia, Sylvan, Hellack, Samia, Manjord, Dranvelt, Wildland, Ejdland). Each puts 1 Thornroot token in its region, moves the beast 1 region toward the closest Thornroot token if the beast is untamed, and draws another Event. Not modeled: the app has no Event deck, no map (#83, #84). The tokens a hero holds are counted by hand (#228).
+- The Untamed Thorn Beast card sets up the beast 3 regions from the starting region of the heroes. The beast eats 1 Thornroot token of its region. When at least half of its health is gone, the players can tame it for 2 Thornroot tokens and flip the card. Not modeled: the app has no map and no tamed side. It counts the Thornroot tokens of each hero (#228).
 - The Thorn Beast Enemy card is a Boss with health 10 for each hero, attack 2 for each hero and defense 0. It takes 1 more damage for each Thornroot token on the card. The 2 ability icons share one text; which slot the text belongs to is not known. The app already tracks a Boss with these stats: health multiplied by the heroes, one attack per hero (see [Enemies](enemies.md)). Not modeled: the extra damage per Thornroot token; the players apply it at the table.
-- The Thorn Beast Companion card spends Thornroot tokens: 1 token deals 5 damage to 1 enemy in the region of the hero; 2 tokens add 1 region of travel in the next Travel phase, with any heroes of the party. Not modeled: the app tracks Companions (#213), but not the Thornroot tokens; the Companion's effects are applied at the table.
+- The Thorn Beast Companion card spends Thornroot tokens: 1 token deals 5 damage to 1 enemy in the region of the hero; 2 tokens add 1 region of travel in the next Travel phase, with any heroes of the party. Not modeled: the app tracks Companions (#213) and the Thornroot tokens of each hero (#228), but spends none of them by itself; the Companion's effects are applied at the table.
 
 ## Expansions with no rules online
 

@@ -94,6 +94,7 @@ import {
 import { hasHumTokens, MAX_HUM_TOKENS } from '../domain/hum-tokens'
 import { parseSheikStance } from '../domain/sheik-stance'
 import { hasRotTokens, MAX_ROT_TOKENS } from '../domain/rot-tokens'
+import { capThornrootTokens, MAX_THORNROOT_TOKENS } from '../domain/thornroot-tokens'
 import { GUARD_HEALTH, newGuards } from '../domain/guards'
 import { HEX_COUNT, newHexes } from '../domain/hexes'
 import { isStatusToken, STATUS_ASPECTS, STATUS_SLOTS, STATUS_TOTAL_LIMIT } from '../domain/statuses'
@@ -203,6 +204,8 @@ type FieldName =
     | 'humTokens'
     | 'sheikStance'
     | 'rotTokens'
+    | 'thornrootTokens'
+    | 'thornBeast'
     | 'guards'
     | 'hexes'
     | 'first'
@@ -285,6 +288,7 @@ const UNDO_KINDS: UndoKind[] = [
     'hum-tokens',
     'sheik-stance',
     'rot-tokens',
+    'thornroot-tokens',
     'guard-1-health',
     'guard-2-health',
     'guard-1-state',
@@ -1134,6 +1138,13 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                     ...('rotTokens' in item
                         ? { rotTokens: parseRotTokens(item.rotTokens, current.template) }
                         : {}),
+                    // A step saved before Thornroot tokens keeps the tokens the hero has then.
+                    ...('thornrootTokens' in item
+                        ? {
+                              thornrootTokens:
+                                  intoRange(item.thornrootTokens, MAX_THORNROOT_TOKENS) ?? 0
+                          }
+                        : {}),
                     // A step saved before guards keeps the guards the hero has then.
                     ...('guards' in item ? { guards: parseGuards(item.guards) } : {}),
                     // A step saved before Hexes keeps the Hexes the hero has then.
@@ -1358,6 +1369,9 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
         humTokens: parseHumTokens(value.humTokens, template),
         sheikStance: parseSheikStance(value.sheikStance, template),
         rotTokens: parseRotTokens(value.rotTokens, template),
+        // A save from before Thornroot tokens, or a bad value: 0. A party past the box is cut
+        // back by parseCampaign.
+        thornrootTokens: intoRange(value.thornrootTokens, MAX_THORNROOT_TOKENS) ?? 0,
         guards: parseGuards(value.guards),
         hexes: parseHexes(value.hexes)
     }
@@ -1414,14 +1428,18 @@ export const parseCampaign = (value: unknown): Campaign => {
             value.partyTests,
             ids,
             new Set(combats.flatMap((combat) => combat.heroes.map((hero) => hero.characterId)))
-        )
+        ),
+        // A save from before the Thorn Beast: not in play.
+        thornBeast: value.thornBeast === true
     }
     return {
         ...campaign,
-        characters: characters.map((hero) =>
-            withTrueFeatDeck(
-                campaign,
-                withOldDrawsBack(campaign, withPartyTestAgreed(campaign, hero))
+        characters: capThornrootTokens(
+            characters.map((hero) =>
+                withTrueFeatDeck(
+                    campaign,
+                    withOldDrawsBack(campaign, withPartyTestAgreed(campaign, hero))
+                )
             )
         )
     }

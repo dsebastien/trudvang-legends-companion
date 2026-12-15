@@ -64,6 +64,7 @@ const newTracks = (): Pick<
     | 'statuses'
     | 'humTokens'
     | 'rotTokens'
+    | 'thornrootTokens'
     | 'sheikStance'
     | 'guards'
     | 'hexes'
@@ -75,6 +76,7 @@ const newTracks = (): Pick<
     humTokens: 0,
     sheikStance: DEFAULT_SHEIK_STANCE,
     rotTokens: 0,
+    thornrootTokens: 0,
     guards: newGuards(),
     hexes: newHexes()
 })
@@ -170,7 +172,8 @@ export const createCampaign = (name: string, characters: CampaignCharacter[]): C
         attackDeck: fullAttackDeck(),
         enemyKinds: [],
         enemiesOnMap: [],
-        partyTests: []
+        partyTests: [],
+        thornBeast: false
     }
 }
 

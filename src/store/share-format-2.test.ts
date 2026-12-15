@@ -173,14 +173,16 @@ describe('share link format 2', () => {
         ])
     })
 
-    it('appends the Hexes keys after the Companion keys, reusing the used key', () => {
+    it('appends the Hexes keys after the Companion keys, then the Thorn Beast keys', () => {
         const at = SHARE_KEYS.indexOf('used')
         expect(SHARE_KEYS.slice(at + 1)).toEqual([
             'hexes',
             'first',
             'second',
             'token',
-            'bonusRunes'
+            'bonusRunes',
+            'thornrootTokens',
+            'thornBeast'
         ])
     })
 

@@ -42,6 +42,7 @@ const UNDO_LABELS: Record<UndoKind, string> = {
     'hum-tokens': 'Hum tokens',
     'sheik-stance': 'Sheik stance',
     'rot-tokens': 'Rot tokens',
+    'thornroot-tokens': 'Thornroot tokens',
     'guard-1-health': 'guard 1 health',
     'guard-2-health': 'guard 2 health',
     'guard-1-state': 'guard 1 refreshed or exhausted',

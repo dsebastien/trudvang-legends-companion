@@ -355,6 +355,15 @@ describe('UI snapshot scenarios', () => {
         expect(maelling).toMatchObject({ name: 'Maelling', rotTokens: 0 })
     })
 
+    it('thorn-beast: the Thorn Beast in play, Volgr active with 3 Thornroot tokens, Maelling with 4', () => {
+        const campaign = onlyCampaign('thorn-beast')
+        const [volgr, maelling] = campaign.characters
+        expect(campaign.thornBeast).toBe(true)
+        expect(campaign.activeCharacterId).toBe(volgr?.id)
+        expect(volgr).toMatchObject({ name: 'Volgr', thornrootTokens: 3 })
+        expect(maelling).toMatchObject({ name: 'Maelling', thornrootTokens: 4 })
+    })
+
     it('hum-tokens: Vorkal active with 4 Hum tokens and 2 Chronicle points, Maelling with none', () => {
         const campaign = onlyCampaign('hum-tokens')
         const [vorkal, maelling] = campaign.characters
