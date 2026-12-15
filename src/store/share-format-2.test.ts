@@ -147,7 +147,8 @@ const FIRST_SHARE_KEYS = [
     'pending',
     'stays',
     'discarded',
-    'fromMap'
+    'fromMap',
+    'sheikStance'
 ]
 
 const json = (value: unknown): Json => JSON.parse(JSON.stringify(value)) as Json

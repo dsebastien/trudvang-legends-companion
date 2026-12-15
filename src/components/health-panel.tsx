@@ -15,8 +15,10 @@ import {
     maxHealthOf
 } from '../domain/health'
 import { hasHumTokens, MAX_HUM_TOKENS } from '../domain/hum-tokens'
+import { SHEIK_STANCES, hasSheikStance } from '../domain/sheik-stance'
 import { AppContext } from '../store/app-context'
 import type { CampaignCharacter } from '../types'
+import ChoiceChips from './choice-chips'
 import Counter from './track-counter'
 
 type Props = {
@@ -31,7 +33,7 @@ type Props = {
 
 /**
  * The health and the Chronicle points of one hero, as the Health and Chronicles track holds them,
- * and the Hum tokens of Vorkal (DW p.4).
+ * the Hum tokens of Vorkal (DW p.4) and the Sheik stance of Dora (LS p.3).
  */
 const HealthPanel = ({ campaignId, character, setupShown = false }: Props) => {
     const [, dispatch] = useContext(AppContext)
@@ -180,6 +182,22 @@ const HealthPanel = ({ campaignId, character, setupShown = false }: Props) => {
                         unit='Hum token'
                         onChange={(delta) => {
                             dispatch({ type: 'character/hum-tokens', ...ids, delta })
+                        }}
+                    />
+                </div>
+            )}
+            {hasSheikStance(character) && (
+                <div className='hero-track'>
+                    <span className='section-kicker' id={`sheik-stance-${character.id}`}>
+                        Sheik stance
+                    </span>
+                    <ChoiceChips
+                        labelledBy={`sheik-stance-${character.id}`}
+                        name={`sheik-stance-${character.id}`}
+                        options={SHEIK_STANCES.map((stance) => ({ value: stance, label: stance }))}
+                        value={character.sheikStance}
+                        onChange={(stance) => {
+                            dispatch({ type: 'character/sheik-stance', ...ids, stance })
                         }}
                     />
                 </div>

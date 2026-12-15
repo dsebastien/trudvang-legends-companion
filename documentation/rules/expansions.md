@@ -74,6 +74,16 @@ The rules are on printed p.4 of the book. P.3 is the story of the campaign, with
 - Johrus, the Demon Hunter, plays in any campaign. Outside Darkwoods, a Demon Hunter counts as a Dimwalker for conditions (DW p.4). The Demon Hunter is in the class list of the app (#98). Not modeled: the "counts as" rule, because the app does not read story conditions.
 - At the end of the campaign, the components go back to their boxes as in the core box. Darkwoods Story cards start with "DW" (DW p.4). Nothing new for the app.
 
+## Lost Stories (LS): Sheik, the companion of Dora
+
+The stance rules are on printed p.3 of the book (the owner's photo, 2026-12-15, ticket #153). The rest of the page is in the comment of #93.
+
+- Sheik stance (LS p.3). The app has a "Sheik stance" row on the hero board of Dora, with 3 chips (see [Health, Chronicle points and statuses](health-and-statuses.md)).
+    - Sheik has 3 stance tokens: Vulnerable, Aggressive and Defensive.
+    - At setup, the 3 tokens are stacked next to the hero dashboard, with Vulnerable on top. Each adventure setup does the same.
+    - The token on top is the current stance. Exactly 1 stance is active at all times.
+    - Dora's feat cards change the active stance, and give bonus effects when the stance they need is active. Not modeled: the app applies no stance bonus; Dora's cards keep their effect lines and the players apply the bonus at the table.
+
 ## Expansions with no rules online
 
 - Lost Stories: no rules online. Its rules wait for the owner's book (#93).

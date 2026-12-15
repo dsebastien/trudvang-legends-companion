@@ -88,6 +88,7 @@ import {
     maxHealthOf
 } from '../domain/health'
 import { hasHumTokens, MAX_HUM_TOKENS } from '../domain/hum-tokens'
+import { parseSheikStance } from '../domain/sheik-stance'
 import { GUARD_HEALTH, newGuards } from '../domain/guards'
 import { isStatusToken, STATUS_ASPECTS, STATUS_SLOTS, STATUS_TOTAL_LIMIT } from '../domain/statuses'
 
@@ -192,6 +193,7 @@ type FieldName =
     | 'health'
     | 'chroniclePoints'
     | 'humTokens'
+    | 'sheikStance'
     | 'guards'
     | 'statuses'
     | 'aspect'
@@ -267,6 +269,7 @@ const UNDO_KINDS: UndoKind[] = [
     'health',
     'chronicle',
     'hum-tokens',
+    'sheik-stance',
     'guard-1-health',
     'guard-2-health',
     'guard-1-state',
@@ -1070,6 +1073,10 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                     ...('humTokens' in item
                         ? { humTokens: parseHumTokens(item.humTokens, current.template) }
                         : {}),
+                    // A step saved before the Sheik stance keeps the stance the hero has then.
+                    ...('sheikStance' in item
+                        ? { sheikStance: parseSheikStance(item.sheikStance, current.template) }
+                        : {}),
                     // A step saved before guards keeps the guards the hero has then.
                     ...('guards' in item ? { guards: parseGuards(item.guards) } : {}),
                     // A step that changed the attack deck keeps the deck before the action.
@@ -1254,6 +1261,7 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
         ...parseTracks(value, template),
         statuses: parseStatuses(value.statuses),
         humTokens: parseHumTokens(value.humTokens, template),
+        sheikStance: parseSheikStance(value.sheikStance, template),
         guards: parseGuards(value.guards)
     }
 }

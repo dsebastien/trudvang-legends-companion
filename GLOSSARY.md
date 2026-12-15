@@ -242,6 +242,9 @@ _Avoid_: Minion, companion
 **Hum token**:
 A token that only Vorkal gains and spends through his feats. He holds 6 at most, and they leave at the end of the adventure.
 
+**Sheik stance**:
+The stance of Sheik, the companion of Dora: Vulnerable, Aggressive or Defensive. Exactly 1 is active, and it starts on Vulnerable in each adventure.
+
 ## Campaign
 
 **Adventure**:

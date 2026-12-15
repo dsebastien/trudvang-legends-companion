@@ -1730,6 +1730,96 @@ describe('storage', () => {
         })
     })
 
+    describe('Sheik stance', () => {
+        /** A campaign of the app before the Sheik stance: no stance field on the heroes and steps. */
+        const beforeStance = (campaign: Campaign) => ({
+            ...campaign,
+            characters: campaign.characters.map(
+                ({ sheikStance: _stance, ...character }) => character
+            ),
+            undo: campaign.undo.map(({ sheikStance: _stance, ...entry }) => entry)
+        })
+
+        /** Dora with Sheik on Defensive, and Maelling. */
+        const played = () => {
+            const dora = charMap.get(CharacterName.Dora)
+            const maelling = charMap.get(CharacterName.Maelling)
+            if (!dora || !maelling) throw new Error('Not in the roster')
+            const campaign = createCampaign('Lost Stories', [
+                characterFromTemplate(dora),
+                characterFromTemplate(maelling)
+            ])
+            const [hero] = campaign.characters
+            if (!hero) throw new Error('No hero')
+            const state = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+            const [result] = reducer(state, {
+                type: 'character/sheik-stance',
+                campaignId: campaign.id,
+                characterId: hero.id,
+                stance: 'Defensive'
+            }).campaigns
+            if (!result) throw new Error('No campaign')
+            return result
+        }
+
+        it('keeps the stance and its undo step through a reload and an export', () => {
+            const campaign = played()
+            expect(campaign.characters[0]?.sheikStance).toBe('Defensive')
+            saveAppData({ campaigns: [campaign] })
+            const [loaded] = loadAppData().campaigns
+            expect(loaded).toEqual(campaign)
+            expect(loaded?.undo.map((entry) => [entry.kind, entry.sheikStance])).toEqual([
+                ['sheik-stance', 'Vulnerable']
+            ])
+            const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
+            expect(imported?.characters).toEqual(campaign.characters)
+        })
+
+        it('loads an old save and an old export file on Vulnerable', () => {
+            const old = beforeStance(played())
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            for (const hero of loaded?.characters ?? []) expect(hero.sheikStance).toBe('Vulnerable')
+            for (const entry of loaded?.undo ?? []) expect(entry.sheikStance).toBeUndefined()
+            const [imported] = parseImport(
+                JSON.stringify({ ...exportFile([played()]), campaigns: [old] }),
+                []
+            )
+            expect(imported?.characters.map((hero) => hero.sheikStance)).toEqual([
+                'Vulnerable',
+                'Vulnerable'
+            ])
+        })
+
+        it('undoes a step saved before the stance and keeps the stance the hero has now', () => {
+            const campaign = played()
+            const old = { ...beforeStance(campaign), characters: campaign.characters }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            if (!loaded) throw new Error('No campaign')
+            const state = reducer(
+                { campaigns: [loaded] },
+                { type: 'campaign/undo', campaignId: loaded.id }
+            )
+            expect(state.campaigns[0]?.characters[0]?.sheikStance).toBe('Defensive')
+        })
+
+        it('reads an unknown stance as Vulnerable, and gives none to another hero', () => {
+            const campaign = played()
+            const odd = (sheikStance: unknown) =>
+                parseImport(
+                    JSON.stringify({
+                        ...campaign,
+                        characters: campaign.characters.map((hero) => ({ ...hero, sheikStance }))
+                    }),
+                    []
+                )[0]?.characters.map((hero) => hero.sheikStance)
+            expect(odd('Berserk')).toEqual(['Vulnerable', 'Vulnerable'])
+            expect(odd(2)).toEqual(['Vulnerable', 'Vulnerable'])
+            expect(odd('Aggressive')).toEqual(['Aggressive', 'Vulnerable'])
+        })
+    })
+
     describe('guards of the Warlord', () => {
         /** A campaign of the app before guards: no guard field on the heroes and steps. */
         const beforeGuards = (campaign: Campaign) => ({

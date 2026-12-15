@@ -141,7 +141,8 @@ export const SHARE_KEYS: readonly string[] = [
     'pending',
     'stays',
     'discarded',
-    'fromMap'
+    'fromMap',
+    'sheikStance'
 ]
 
 const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'

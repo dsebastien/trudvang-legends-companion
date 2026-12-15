@@ -667,6 +667,16 @@ const humTokens = (): Table => {
     return table
 }
 
+/** Dora (Lost Stories), active, with Sheik on Aggressive, and Maelling. */
+const sheikStance = (): Table => {
+    const table = new Table('Lost Stories', [hero(Dora), hero(Maelling)])
+    return table.act(Dora, (ids) => ({
+        type: 'character/sheik-stance',
+        ...ids,
+        stance: 'Aggressive'
+    }))
+}
+
 /**
  * Ulf (Wildland, a Warlord), active, with his first guard fallen and his second guard at 3 health,
  * exhausted, and Volgr.
@@ -1070,6 +1080,10 @@ export const SCENARIOS: Record<string, Scenario> = {
         description:
             'Hum tokens: Vorkal, active, with 4 Hum tokens and 2 Chronicle points; Maelling.',
         build: () => humTokens().state()
+    },
+    'sheik-stance': {
+        description: 'Sheik stance: Dora, active, with Sheik on Aggressive; Maelling.',
+        build: () => sheikStance().state()
     },
     'warlord-guards': {
         description:

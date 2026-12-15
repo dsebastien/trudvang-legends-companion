@@ -80,6 +80,9 @@ export type TypedItem = {
 /** An item of the Items deck of a hero (R p.14). */
 export type Item = StartingItem | TypedItem
 
+/** One of the 3 stance tokens of Sheik (LS p.3). */
+export type SheikStance = 'Vulnerable' | 'Aggressive' | 'Defensive'
+
 export type CampaignCharacter = {
     id: string
     name: string
@@ -123,6 +126,8 @@ export type CampaignCharacter = {
     chroniclePoints: number
     /** The Hum tokens of the hero, from 0 to 6: only Vorkal has them (DW p.4). 0 for the others. */
     humTokens: number
+    /** The active stance of Sheik, Dora's companion (LS p.3): only Dora uses it. Vulnerable for the others. */
+    sheikStance: SheikStance
     /** The status tokens on the status track, from the leftmost slot: 3 at most (R p.20). */
     statuses: StatusToken[]
     /**
@@ -486,6 +491,7 @@ export type UndoKind =
     | 'health'
     | 'chronicle'
     | 'hum-tokens'
+    | 'sheik-stance'
     | 'guard-1-health'
     | 'guard-2-health'
     | 'guard-1-state'
@@ -547,6 +553,8 @@ export type UndoEntry = {
     statuses?: StatusToken[]
     /** The Hum tokens before the action. Absent in a step saved before them: kept as they are. */
     humTokens?: number
+    /** The Sheik stance before the action. Absent in a step saved before it: kept as it is. */
+    sheikStance?: SheikStance
     /** The guards before the action. Absent in a step saved before them: kept as they are. */
     guards?: Guard[]
     /** The combats of the campaign before the action. Absent: the action changed no combat. */
