@@ -12,6 +12,7 @@ Each statement gives the page of the source. "R" is the rulebook and "FAQ" is th
 - [Enemies](enemies.md): enemy stats and types, damage and defeat, the enemies of a combat.
 - [Enemy attack deck](enemy-attack-deck.md): the 12 cards, the modifiers, the ability triggers, the reshuffle.
 - [Heroes and classes](heroes-and-classes.md): the core and expansion classes, the class of each hero, what is still unknown.
+- [Heroes page](heroes-page.md): what the comparison table of the heroes counts and what it leaves out.
 - [Items](items.md): the Items deck, the active item, the use of an item in a combat, the starting items.
 - [Companions](companions.md): the Companion cards, ready and used, the restore effects, what the app tracks.
 - [Expansions](expansions.md): the rules pages of Westmark, Wildland and Darkwoods, and what the app does with each rule.

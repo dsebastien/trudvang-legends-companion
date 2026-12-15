@@ -1045,6 +1045,10 @@ const fourHeroesCombat = (): Table => {
 }
 
 export const SCENARIOS: Record<string, Scenario> = {
+    'heroes': {
+        description: 'The Heroes page: the comparison table of every hero, no campaign needed.',
+        build: () => ({ data: { campaigns: [] }, route: '/heroes' })
+    },
     'two-heroes': {
         description: 'A new campaign with Lydana and Volgr, nothing played yet.',
         build: () => party().state()

@@ -1,0 +1,212 @@
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router'
+import {
+    HERO_LEVELS,
+    ROLES,
+    SHARE_RUNES,
+    heroRows,
+    isTextKey,
+    sortRows,
+    type HeroRow,
+    type HeroStats,
+    type SortDirection,
+    type SortKey
+} from '../domain/hero-stats'
+import type { FeatLevel } from '../types'
+import ChoiceChips from './choice-chips'
+import ClassIcon from './class-icon'
+
+const LEVEL_LABELS: Record<FeatLevel, string> = {
+    I: 'Level I',
+    II: 'Level II',
+    Legendary: 'Legendary'
+}
+
+type Column = { key: SortKey; label: string; title?: string }
+
+const COLUMNS: Column[] = [
+    { key: 'hero', label: 'Hero' },
+    { key: 'class', label: 'Class' },
+    { key: 'box', label: 'Box' },
+    { key: 'health', label: 'Max health' },
+    ...SHARE_RUNES.map((rune): Column => ({
+        key: `share-${rune}`,
+        label: rune,
+        title: `Share of ${rune} runes in the starting bag`
+    })),
+    { key: 'damage', label: 'Damage' },
+    { key: 'block', label: 'Block' },
+    { key: 'fast', label: 'Fast' },
+    { key: 'healing', label: 'Healing' },
+    { key: 'chronicle', label: 'Chronicle' },
+    { key: 'role', label: 'Role' },
+    { key: 'strongAt', label: 'Strong at' }
+]
+
+const percent = (share: number): string => `${Math.round(share * 100)}%`
+
+const HeaderCell = ({
+    column,
+    sort,
+    onSort
+}: {
+    column: Column
+    sort: { key: SortKey; direction: SortDirection } | null
+    onSort: (key: SortKey) => void
+}) => {
+    const direction = sort?.key === column.key ? sort.direction : null
+    return (
+        <th
+            scope='col'
+            className={column.key === 'hero' ? 'heroes-hero-column' : undefined}
+            aria-sort={direction ?? 'none'}
+        >
+            <button
+                type='button'
+                className='heroes-sort'
+                title={column.title}
+                onClick={() => {
+                    onSort(column.key)
+                }}
+            >
+                {column.label}
+                <span aria-hidden='true' className='heroes-sort-mark'>
+                    {direction === 'ascending' ? '▲' : direction === 'descending' ? '▼' : ''}
+                </span>
+            </button>
+        </th>
+    )
+}
+
+const Scores = ({ stats }: { stats: HeroStats }) => (
+    <>
+        <strong className={`heroes-role is-${stats.role}`}>{stats.role}</strong>
+        <span className='heroes-scores'>
+            {ROLES.map((role) => `${role} ${Math.round(stats.scores[role] * 100)}`).join(', ')}
+        </span>
+    </>
+)
+
+const HeroRowView = ({ row }: { row: HeroRow }) => {
+    const { stats } = row
+    return (
+        <tr>
+            <th scope='row' className='heroes-hero-column'>
+                {row.name}
+            </th>
+            <td>
+                {row.heroClass ? (
+                    <span className='heroes-class'>
+                        <ClassIcon heroClass={row.heroClass} size={20} decorative />
+                        {row.heroClass}
+                    </span>
+                ) : (
+                    'None yet'
+                )}
+            </td>
+            <td>{row.box}</td>
+            {stats ? (
+                <>
+                    <td>{stats.maxHealth}</td>
+                    {SHARE_RUNES.map((rune) => (
+                        <td key={rune}>{percent(stats.shares[rune])}</td>
+                    ))}
+                    <td>{stats.damage}</td>
+                    <td>{stats.block}</td>
+                    <td>{stats.fast}</td>
+                    <td>{stats.healing}</td>
+                    <td>{stats.chronicle}</td>
+                    <td className='heroes-wrap'>
+                        <Scores stats={stats} />
+                    </td>
+                    <td className='heroes-wrap'>{stats.strongAt.join(', ')}</td>
+                </>
+            ) : (
+                <td colSpan={COLUMNS.length - 3} className='heroes-no-data'>
+                    no data
+                </td>
+            )}
+        </tr>
+    )
+}
+
+/** The Heroes page: every roster hero in one table, with numbers from the card data. */
+const Heroes = () => {
+    const [level, setLevel] = useState<FeatLevel>('I')
+    const [sort, setSort] = useState<{ key: SortKey; direction: SortDirection } | null>(null)
+    const rows = useMemo(() => {
+        const all = heroRows(level)
+        return sort ? sortRows(all, sort.key, sort.direction) : all
+    }, [level, sort])
+
+    const onSort = (key: SortKey) => {
+        setSort((current) =>
+            current?.key === key
+                ? { key, direction: current.direction === 'ascending' ? 'descending' : 'ascending' }
+                : { key, direction: isTextKey(key) ? 'ascending' : 'descending' }
+        )
+    }
+
+    return (
+        <main className='page-content heroes-page'>
+            <nav className='page-nav' aria-label='Page navigation'>
+                <Link className='text-link' to='/'>
+                    ← All campaigns
+                </Link>
+            </nav>
+            <section className='page-intro'>
+                <p className='eyebrow'>Compare</p>
+                <h1>Heroes</h1>
+                <p className='heroes-lead'>
+                    Every hero of the roster, with numbers taken from the hero cards of the app.
+                </p>
+            </section>
+            <section className='rune-panel heroes-panel' aria-labelledby='heroes-level-label'>
+                <div className='heroes-level'>
+                    <h2 id='heroes-level-label'>Level of the feats</h2>
+                    <ChoiceChips
+                        labelledBy='heroes-level-label'
+                        name='heroes-level'
+                        options={HERO_LEVELS.map((value) => ({
+                            value,
+                            label: LEVEL_LABELS[value]
+                        }))}
+                        value={level}
+                        onChange={setLevel}
+                    />
+                </div>
+                <div className='heroes-scroll' role='region' aria-label='Heroes table' tabIndex={0}>
+                    <table className='heroes-table'>
+                        <caption className='visually-hidden'>
+                            Heroes of the roster at {LEVEL_LABELS[level]}
+                        </caption>
+                        <thead>
+                            <tr>
+                                {COLUMNS.map((column) => (
+                                    <HeaderCell
+                                        key={column.key}
+                                        column={column}
+                                        sort={sort}
+                                        onSort={onSort}
+                                    />
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {rows.map((row) => (
+                                <HeroRowView key={row.name} row={row} />
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p className='heroes-note'>
+                    The numbers use the 4 hero feats of each hero at the chosen level. The class
+                    feats, the Ultimates, the items and the story cards are not counted. The rune
+                    columns show the share of each rune type in the starting bag.
+                </p>
+            </section>
+        </main>
+    )
+}
+
+export default Heroes

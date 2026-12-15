@@ -125,7 +125,11 @@ The spending of 3 XP to upgrade 1 feat to its next level.
 _Avoid_: Upgrade (alone)
 
 **Class**:
-The role of a hero, such as Warrior or Bard. A class gives 4 feats, 2 Ultimate feats and a starting item. Every hero has a class, except Morkka, who has none until the players choose one (MU p.4).
+The kind of a hero, such as Warrior or Bard. A class gives 4 feats, 2 Ultimate feats and a starting item. Every hero has a class, except Morkka, who has none until the players choose one (MU p.4).
+
+**Hero role**:
+The tag the Heroes page gives a hero: damage, defense or support, from the largest of 3 scores that come from its cards. It is an aid of the app, not a rule of the game, and it is not the class.
+_Avoid_: Class
 
 ## Items
 

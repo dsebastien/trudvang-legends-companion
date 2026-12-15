@@ -1,0 +1,282 @@
+import { describe, expect, it } from 'vitest'
+import { HERO_FEATS, type FeatCard } from '../data/feats'
+import { HERO_MAX_HEALTH } from '../data/health'
+import { CharacterName, RuneType } from '../enums'
+import { DEFAULT_CHARACTERS } from '../k'
+import {
+    blockOf,
+    damageOf,
+    givesChronicle,
+    heals,
+    heroRows,
+    roleOf,
+    sortRows,
+    type HeroRow
+} from './hero-stats'
+
+const card = (effects: string[], values: FeatCard['values'] = {}): FeatCard => ({
+    name: 'Test',
+    type: 'Skill',
+    slots: [],
+    values: { ...values, effects }
+})
+
+const row = (name: CharacterName, level: 'I' | 'II' | 'Legendary' = 'I'): HeroRow => {
+    const found = heroRows(level).find((item) => item.name === name)
+    if (!found) throw new Error(`${name} has no row`)
+    return found
+}
+
+const numbers = (name: CharacterName, level: 'I' | 'II' | 'Legendary' = 'I') => {
+    const stats = row(name, level).stats
+    if (!stats) throw new Error(`${name} has no data`)
+    const { maxHealth, damage, block, fast, healing, chronicle, role } = stats
+    return { maxHealth, damage, block, fast, healing, chronicle, role }
+}
+
+describe('the matcher of healing', () => {
+    it.each([
+        'Gain 2 health',
+        'If it is Earth or Wind: gain 1 health',
+        'With 2 or more negative status tokens: gain 2 health',
+        '1 Chronicle point: +1 health',
+        'Heal any 1 hero by 2',
+        'Any 1 hero gains 3 health and may put 1 discarded feat card on top of their feat deck',
+        'Boost 1 Attack (2 more damage), 1 Block (2 more block) and 1 Skill (2 more health)'
+    ])('counts "%s"', (line) => {
+        expect(heals(card([line]))).toBe(true)
+    })
+
+    it.each([
+        'Lose 1 health',
+        'Any 1 hero can lose 1 health to gain 1 positive attack token',
+        'Gain 1 negative health token',
+        'Each hero gains 1 positive health token',
+        'Set the health of the hero to 5',
+        'At 6 health or fewer: +3 damage',
+        'Gain 2 Chronicle points'
+    ])('leaves out "%s"', (line) => {
+        expect(heals(card([line]))).toBe(false)
+    })
+
+    it('counts a card once when 2 lines match, and not a card with no lines', () => {
+        expect(heals(card(['Gain 1 health', 'Heal any 1 hero by 2']))).toBe(true)
+        expect(heals({ name: 'Bare', type: 'Attack', slots: [] })).toBe(false)
+    })
+})
+
+describe('the matcher of Chronicle points', () => {
+    it.each([
+        'Gain 1 Chronicle point',
+        'Gain 3 Chronicle points',
+        'If all damage is blocked: gain 1 Chronicle point and 1 health',
+        'If 3 or more Dark runes on your Miss track: +1 Chronicle point',
+        'Give any 1 hero 2 Chronicle points',
+        'Any 1 hero gains 2 Chronicle points and may reorder their status tokens',
+        'You and another hero gain 1 Chronicle point',
+        'A token pushed off the track pays 2 Chronicle points',
+        'Any 1 hero trades 1 positive status token for 2 Chronicle points'
+    ])('counts "%s"', (line) => {
+        expect(givesChronicle(card([line]))).toBe(true)
+    })
+
+    it.each([
+        '1 Chronicle point: +3 damage',
+        'Or 2 Chronicle points: any 1 hero gains 1 positive health token',
+        'Pay 2 Chronicle points: gain 1 more positive Chronicle token yourself',
+        'Give any 1 hero 1 positive Chronicle token',
+        'Gain 1 positive Chronicle token and refresh both guards',
+        'Spend 1 Chronicle point for 1 positive attack token',
+        'Lose 2 Chronicle points or 2 health'
+    ])('leaves out "%s"', (line) => {
+        expect(givesChronicle(card([line]))).toBe(false)
+    })
+})
+
+describe('the damage and the block of a card', () => {
+    it('multiplies the damage by the times it is dealt', () => {
+        expect(damageOf(card([], { damage: 2, times: 2 }))).toBe(4)
+        expect(damageOf(card([], { damage: 3 }))).toBe(3)
+    })
+
+    it('counts the damage and the block of a card with 2 types', () => {
+        const flare = { ...card([], { damage: 2, block: 2 }), alsoType: 'Block' as const }
+        expect([damageOf(flare), blockOf(flare)]).toEqual([2, 2])
+    })
+
+    it('adds nothing for a card with no number, even in a choice', () => {
+        const choice = card(['Gain 1 health'], { inChoice: true })
+        expect([damageOf(choice), blockOf(choice)]).toEqual([0, 0])
+        expect(damageOf(card([], { damage: 5, inChoice: true }))).toBe(5)
+    })
+})
+
+describe('the stats of the heroes, pinned from their cards', () => {
+    it('Yrvvi, a damage hero, at each level', () => {
+        const base = { maxHealth: 10, block: 0, fast: 0, healing: 0, chronicle: 1, role: 'damage' }
+        expect(numbers(CharacterName.Yrvvi, 'I')).toEqual({ ...base, damage: 6 })
+        expect(numbers(CharacterName.Yrvvi, 'II')).toEqual({ ...base, damage: 7 })
+        expect(numbers(CharacterName.Yrvvi, 'Legendary')).toEqual({ ...base, damage: 9 })
+    })
+
+    it('Hjalmar, a defense hero, at each level', () => {
+        const base = { maxHealth: 11, fast: 1, healing: 1, chronicle: 1, role: 'defense' }
+        expect(numbers(CharacterName.Hjalmar, 'I')).toEqual({ ...base, damage: 4, block: 2 })
+        expect(numbers(CharacterName.Hjalmar, 'II')).toEqual({ ...base, damage: 5, block: 3 })
+        expect(numbers(CharacterName.Hjalmar, 'Legendary')).toEqual({
+            ...base,
+            damage: 6,
+            block: 4
+        })
+    })
+
+    it('Njord, a support hero, at each level', () => {
+        const base = { maxHealth: 9, block: 0, fast: 1, healing: 2, chronicle: 1, role: 'support' }
+        expect(numbers(CharacterName.Njord, 'I')).toEqual({ ...base, damage: 2 })
+        expect(numbers(CharacterName.Njord, 'II')).toEqual({ ...base, damage: 3 })
+        expect(numbers(CharacterName.Njord, 'Legendary')).toEqual({ ...base, damage: 4 })
+    })
+
+    it('counts the 3 Chronicle point cards of Lydana and the 2 Attacks of Johrus together', () => {
+        expect(numbers(CharacterName.Lydana).chronicle).toBe(3)
+        const johrus = numbers(CharacterName.Johrus)
+        expect([johrus.damage, johrus.block, johrus.fast]).toEqual([6, 2, 1])
+    })
+
+    it('shows the share of each rune type of the starting bag', () => {
+        const shares = row(CharacterName.Lydana).stats?.shares
+        // Lydana: 5 Dark, 3 Water, 2 Earth, 3 Wind, 2 Fire, no Wild: 15 runes.
+        expect(shares?.[RuneType.Dark]).toBeCloseTo(5 / 15)
+        expect(shares?.[RuneType.Water]).toBeCloseTo(3 / 15)
+        expect(shares?.[RuneType.Wild]).toBe(0)
+        const total = Object.values(shares ?? {}).reduce((sum, share) => sum + share, 0)
+        expect(total).toBeCloseTo(1)
+    })
+
+    it('reads the max health of the catalog', () => {
+        for (const item of heroRows('I'))
+            expect(item.stats?.maxHealth).toBe(HERO_MAX_HEALTH[item.name])
+    })
+
+    it('has a row for every hero of the roster, in the order of the roster', () => {
+        expect(heroRows('I').map((item) => item.name)).toEqual(
+            DEFAULT_CHARACTERS.map((hero) => hero.name)
+        )
+    })
+})
+
+describe('the role and the scores', () => {
+    it('scales each score from 0 to 1 over the roster with data', () => {
+        for (const level of ['I', 'II', 'Legendary'] as const) {
+            const scores = heroRows(level).flatMap((item) =>
+                item.stats ? Object.values(item.stats.scores) : []
+            )
+            expect(Math.min(...scores)).toBe(0)
+            expect(Math.max(...scores)).toBe(1)
+        }
+        const roles = ['damage', 'defense', 'support'] as const
+        for (const role of roles) {
+            const values = heroRows('I').map((item) => item.stats?.scores[role] ?? 0)
+            expect([Math.min(...values), Math.max(...values)]).toEqual([0, 1])
+        }
+    })
+
+    it('takes the largest score as the role and breaks a tie damage, defense, support', () => {
+        expect(roleOf({ damage: 0.2, defense: 0.9, support: 0.5 })).toBe('defense')
+        expect(roleOf({ damage: 0.2, defense: 0.4, support: 0.9 })).toBe('support')
+        expect(roleOf({ damage: 0.5, defense: 0.5, support: 0.5 })).toBe('damage')
+        expect(roleOf({ damage: 0.1, defense: 0.5, support: 0.5 })).toBe('defense')
+    })
+
+    it('can change the role of a hero with the level', () => {
+        expect(row(CharacterName.Briya, 'I').stats?.role).toBe('defense')
+        expect(row(CharacterName.Briya, 'Legendary').stats?.role).toBe('damage')
+    })
+})
+
+describe('Strong at', () => {
+    it('names the 2 best measures in plain words', () => {
+        expect(row(CharacterName.Hjalmar).stats?.strongAt).toEqual(['most block', 'most health'])
+        expect(row(CharacterName.Njord).stats?.strongAt).toEqual([
+            'most healing',
+            'most Fast cards'
+        ])
+        expect(row(CharacterName.Yrvvi, 'II').stats?.strongAt).toEqual([
+            'high damage',
+            'high health'
+        ])
+    })
+
+    it('never names a measure that is 0', () => {
+        for (const item of heroRows('I')) {
+            const stats = item.stats
+            if (stats?.block === 0) expect(stats.strongAt.join()).not.toContain('block')
+            if (stats?.healing === 0) expect(stats.strongAt.join()).not.toContain('healing')
+        }
+    })
+})
+
+const withoutNjord = Object.fromEntries(
+    Object.entries(HERO_FEATS).filter(([name]) => name !== CharacterName.Njord.toString())
+)
+
+describe('a hero with no card data', () => {
+    const catalog = {
+        roster: DEFAULT_CHARACTERS,
+        health: HERO_MAX_HEALTH,
+        feats: withoutNjord
+    }
+
+    it('shows as no data and stays out of the scales and the ranks', () => {
+        const rows = heroRows('I', catalog)
+        expect(rows.find((item) => item.name === CharacterName.Njord)?.stats).toBeNull()
+        // Njord held the top of the support and the Fast count: Hjalmar takes them now.
+        const hjalmar = rows.find((item) => item.name === CharacterName.Hjalmar)
+        expect(hjalmar?.stats?.scores.support).toBe(1)
+    })
+
+    it('shows as no data for a missing max health too', () => {
+        const rows = heroRows('I', { ...catalog, health: {} })
+        expect(rows.every((item) => item.stats === null)).toBe(true)
+    })
+})
+
+describe('sorting', () => {
+    const rows = heroRows('I')
+    const names = (sorted: HeroRow[]) => sorted.map((item) => item.name)
+
+    it('sorts a number both ways, with ties in the order of the roster', () => {
+        const high = sortRows(rows, 'damage', 'descending')
+        expect(names(high).slice(0, 4)).toEqual(['Yrvvi', 'Tolgjar', 'Didre', 'Johrus'])
+        const low = sortRows(rows, 'damage', 'ascending')
+        expect(names(low).slice(0, 3)).toEqual(['Felerion', 'Mordhan', 'Sigge'])
+    })
+
+    it('sorts a text both ways', () => {
+        expect(names(sortRows(rows, 'hero', 'ascending'))[0]).toBe('Agnarbork')
+        expect(names(sortRows(rows, 'hero', 'descending'))[0]).toBe('Yrvvi')
+    })
+
+    it('sorts a share of runes', () => {
+        const most = sortRows(rows, 'share-Wild', 'descending')[0]
+        expect(most?.stats?.shares.Wild).toBe(
+            Math.max(...rows.map((item) => item.stats?.shares.Wild ?? 0))
+        )
+    })
+
+    it('sorts the box in the order of the roster and the role as damage, defense, support', () => {
+        expect(sortRows(rows, 'box', 'ascending')[0]?.box).toBe('Core box')
+        expect(sortRows(rows, 'role', 'ascending')[0]?.stats?.role).toBe('damage')
+        expect(sortRows(rows, 'role', 'descending')[0]?.stats?.role).toBe('support')
+    })
+
+    it('keeps a hero with no data at the end both ways', () => {
+        const withGap = heroRows('I', {
+            roster: DEFAULT_CHARACTERS,
+            health: HERO_MAX_HEALTH,
+            feats: withoutNjord
+        })
+        expect(sortRows(withGap, 'health', 'ascending').at(-1)?.name).toBe('Njord')
+        expect(sortRows(withGap, 'health', 'descending').at(-1)?.name).toBe('Njord')
+    })
+})

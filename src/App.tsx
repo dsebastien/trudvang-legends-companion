@@ -1,8 +1,9 @@
 import { lazy } from 'react'
-import { Link, Navigate, Route, Routes } from 'react-router'
+import { Link, NavLink, Navigate, Route, Routes } from 'react-router'
 import './App.css'
 import logo from './assets/logo.jpg'
 import Campaigns from './components/campaigns'
+import Heroes from './components/heroes'
 import Journal from './components/journal'
 import LazyPage from './components/lazy-page'
 import Manage from './components/manage'
@@ -27,9 +28,15 @@ const App = ({ initialData }: { initialData?: AppData | undefined }) => (
                     <img src={logo} alt='Trudvang Legends' className='logo' />
                 </Link>
                 <p className='site-caption'>A companion for your adventures</p>
+                <nav className='site-nav' aria-label='Main'>
+                    <NavLink className='site-nav-link' to='/heroes'>
+                        Heroes
+                    </NavLink>
+                </nav>
             </header>
             <Routes>
                 <Route path='/' element={<Campaigns />} />
+                <Route path='/heroes' element={<Heroes />} />
                 <Route path='/new' element={<NewCampaign />} />
                 <Route path='/c/:campaignId' element={<Play />} />
                 <Route path='/c/:campaignId/manage' element={<Manage />} />
