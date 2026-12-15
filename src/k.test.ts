@@ -53,7 +53,8 @@ const BAG_FROM_CARD = [
     CharacterName.Jharuk,
     CharacterName.Morkka,
     CharacterName.Vorkal,
-    CharacterName.Yollannii
+    CharacterName.Yollannii,
+    CharacterName.Ymir
 ]
 
 describe('character lookup', () => {
@@ -216,6 +217,14 @@ describe('roster', () => {
             (charMap.get(CharacterName.Vorkal)?.runes ?? []).map((rune) => [rune.type, rune.count])
         )
         expect(counts).toEqual({ Water: 3, Wind: 3, Earth: 2, Fire: 2, Dark: 5, Wild: 0 })
+    })
+
+    it('gives Ymir the starting runes of his hero card (#88)', () => {
+        const counts = Object.fromEntries(
+            (charMap.get(CharacterName.Ymir)?.runes ?? []).map((rune) => [rune.type, rune.count])
+        )
+        expect(counts).toEqual({ Water: 4, Wind: 2, Earth: 2, Fire: 2, Dark: 5, Wild: 0 })
+        expect(charMap.get(CharacterName.Ymir)?.heroClass).toBe('Vitner Weaver')
     })
 
     it('spells Hjalmar right', () => {

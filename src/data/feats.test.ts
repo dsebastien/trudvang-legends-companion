@@ -2120,6 +2120,113 @@ describe('feat catalog data', () => {
         })
     })
 
+    it('holds the 12 cards of Ymir as on the owner photos (batch 35 on #89)', () => {
+        const ymir = heroFeats(CharacterName.Ymir)
+        expect(ymir.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Natural Vitner', 'Natural Vitner II', 'Legendary Natural Vitner'],
+            ['Hawk Sight', 'Hawk Sight II', 'Legendary Hawk Sight'],
+            ['Feline Swiftness', 'Feline Swiftness II', 'Legendary Feline Swiftness'],
+            ['Heighten Senses', 'Heighten Senses II', 'Legendary Heighten Senses']
+        ])
+        const [vitner, hawk, feline, senses] = ymir
+        const heal = (health: number, cost: string) => [
+            `Gain ${health} health`,
+            `Pay ${cost}: remove 1 status token, whatever its side`
+        ]
+        const vitnerSlots = [[Water], [Wind]]
+        expect(vitner).toEqual({
+            I: {
+                name: 'Natural Vitner',
+                type: 'Skill',
+                slots: vitnerSlots,
+                values: { effects: heal(2, '2 Chronicle points') }
+            },
+            II: {
+                name: 'Natural Vitner II',
+                type: 'Skill',
+                slots: vitnerSlots,
+                values: { effects: heal(3, '1 Chronicle point') }
+            },
+            Legendary: {
+                name: 'Legendary Natural Vitner',
+                type: 'Skill',
+                slots: vitnerSlots,
+                values: { effects: heal(4, '1 Chronicle point') }
+            }
+        })
+        const hawkSlots = [[Wind], [Earth, Wind]]
+        const trigger = 'Gain 2 Chronicle points per card that shows an ability trigger'
+        expect(hawk).toEqual({
+            I: {
+                name: 'Hawk Sight',
+                type: 'Skill',
+                slots: hawkSlots,
+                values: {
+                    effects: [
+                        'Foretell 1 Enemy Attack card',
+                        'Gain 2 Chronicle points if it shows an ability trigger'
+                    ]
+                }
+            },
+            II: {
+                name: 'Hawk Sight II',
+                type: 'Skill',
+                slots: hawkSlots,
+                values: { effects: ['Foretell 2 Enemy Attack cards', trigger] }
+            },
+            Legendary: {
+                name: 'Legendary Hawk Sight',
+                type: 'Skill',
+                slots: hawkSlots,
+                values: { effects: ['Foretell 3 Enemy Attack cards', trigger] }
+            }
+        })
+        const fast = '2 Chronicle points: Fast, only while you have no status token'
+        const swiftSlots = [[Fire], [Water]]
+        expect(feline).toEqual({
+            I: {
+                name: 'Feline Swiftness',
+                type: 'Attack',
+                slots: swiftSlots,
+                values: { damage: 4, effects: [fast] }
+            },
+            II: {
+                name: 'Feline Swiftness II',
+                type: 'Attack',
+                slots: swiftSlots,
+                values: { damage: 5, effects: [fast] }
+            },
+            Legendary: {
+                name: 'Legendary Feline Swiftness',
+                type: 'Attack',
+                slots: swiftSlots,
+                values: { damage: 7, effects: [fast] }
+            }
+        })
+        const empty = '1 Chronicle point per free slot on your status track'
+        const sensesSlots = [[Water], [Water, Wind]]
+        expect(senses).toEqual({
+            I: {
+                name: 'Heighten Senses',
+                type: 'Skill',
+                slots: sensesSlots,
+                values: { effects: [empty] }
+            },
+            II: {
+                name: 'Heighten Senses II',
+                type: 'Skill',
+                slots: sensesSlots,
+                values: { effects: [empty, 'No status token: +1 Chronicle point'] }
+            },
+            Legendary: {
+                name: 'Legendary Heighten Senses',
+                type: 'Skill',
+                slots: sensesSlots,
+                values: { effects: [empty, 'No status token: +3 Chronicle points'] }
+            }
+        })
+    })
+
     it('holds the 12 cards of Valvoja as on the owner photos (batch 27 on #89)', () => {
         const valvoja = heroFeats(CharacterName.Valvoja)
         expect(valvoja.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([

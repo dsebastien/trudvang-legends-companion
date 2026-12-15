@@ -21,10 +21,10 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 25 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 26 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 34 on issue #89 (and the owner's Level
- * I photos for Crippling Shot), written here by hand, not copied from the catalog.
+ * the batches 1 to 14 on issue #30 and batches 15 to 35 on issue #89 (and the owner's
+ * Level I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
     // Volgr (batch 2; Level I from the photos).
@@ -346,6 +346,24 @@ const SAMPLE: Record<string, string[]> = {
         'Gain 3 Chronicle points',
         'Feat left unused: lose 2 Hum tokens',
         'Any 1 hero sheds 2 negative status tokens, if you hold 2 or more Hum tokens'
+    ],
+    // Ymir (batch 35 on #89): a heal with a token removal, a foretell with Chronicle points, a paid
+    // Fast and Chronicle points for the free slots of the status track.
+    'Natural Vitner': [
+        'Gain 2 health',
+        'Pay 2 Chronicle points: remove 1 status token, whatever its side'
+    ],
+    'Hawk Sight II': [
+        'Foretell 2 Enemy Attack cards',
+        'Gain 2 Chronicle points per card that shows an ability trigger'
+    ],
+    'Legendary Feline Swiftness': [
+        '7 damage',
+        '2 Chronicle points: Fast, only while you have no status token'
+    ],
+    'Legendary Heighten Senses': [
+        '1 Chronicle point per free slot on your status track',
+        'No status token: +3 Chronicle points'
     ],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
