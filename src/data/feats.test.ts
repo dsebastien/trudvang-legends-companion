@@ -2396,19 +2396,19 @@ describe('feat catalog data', () => {
                 name: 'Honor',
                 type: 'Skill',
                 slots: honorSlots,
-                values: { effects: ['+2 damage or +2 block'] }
+                values: { effects: ['Pick one: 2 more damage, or 2 more block'] }
             },
             II: {
                 name: 'Honor II',
                 type: 'Skill',
                 slots: honorSlots,
-                values: { effects: ['+3 damage or +3 block'] }
+                values: { effects: ['Pick one: 3 more damage, or 3 more block'] }
             },
             Legendary: {
                 name: 'Legendary Honor',
                 type: 'Skill',
                 slots: honorSlots,
-                values: { effects: ['+3 damage and +3 block'] }
+                values: { effects: ['Both: 3 more damage and 3 more block'] }
             }
         })
         const token = 'Or gain 1 positive attack token instead of the damage'
@@ -2439,19 +2439,19 @@ describe('feat catalog data', () => {
                 name: 'Chain Hit',
                 type: 'Block',
                 slots: chainSlots,
-                values: { block: 2, effects: ['Next Attack +2 damage'] }
+                values: { block: 2, effects: ["The hero's following Attack gets 2 more damage"] }
             },
             II: {
                 name: 'Chain Hit II',
                 type: 'Block',
                 slots: chainSlots,
-                values: { block: 3, effects: ['Next Attack +3 damage'] }
+                values: { block: 3, effects: ["The hero's following Attack gets 3 more damage"] }
             },
             Legendary: {
                 name: 'Legendary Chain Hit',
                 type: 'Block',
                 slots: [[Wind], [Earth], [Earth, Wind]],
-                values: { block: 4, effects: ['Next Attack +3 damage'] }
+                values: { block: 4, effects: ["The hero's following Attack gets 3 more damage"] }
             }
         })
     })

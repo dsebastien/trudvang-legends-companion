@@ -5,8 +5,8 @@ import { CharacterName } from '../enums'
  * the core box, photographed on 2026-12-13, and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories), photographed on
  * 2026-12-14, and of Alteric, Dorvid, Jharuk, Morkka and Yollannii (Muspelheim), Vorkal, Ymir
- * and Johrus (Darkwoods) and Didre (Westmark), photographed on 2026-12-15 (#88). A hero not in it (another expansion
- * hero, a custom hero) has no max health until the players set one, and a value the players set
+ * and Johrus (Darkwoods) and Didre (Westmark), photographed on 2026-12-15 (#88). A hero not in it
+ * (another expansion hero, a custom hero) has no max health until the players set one, and a value the players set
  * always wins over this catalog.
  */
 export const HERO_MAX_HEALTH: Partial<Record<CharacterName, number>> = {
