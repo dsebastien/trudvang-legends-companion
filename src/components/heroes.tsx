@@ -22,25 +22,26 @@ const LEVEL_LABELS: Record<FeatLevel, string> = {
     Legendary: 'Legendary'
 }
 
-type Column = { key: SortKey; label: string; title?: string }
+type Column = { key: SortKey; label: string; title?: string; name?: string }
 
 const COLUMNS: Column[] = [
     { key: 'hero', label: 'Hero' },
     { key: 'class', label: 'Class' },
+    { key: 'role', label: 'Role' },
+    { key: 'strongAt', label: 'Strong at' },
     { key: 'box', label: 'Box' },
     { key: 'health', label: 'Max health' },
     ...SHARE_RUNES.map((rune): Column => ({
         key: `share-${rune}`,
         label: rune,
+        name: `${rune} share`,
         title: `Share of ${rune} runes in the starting bag`
     })),
     { key: 'damage', label: 'Damage' },
     { key: 'block', label: 'Block' },
     { key: 'fast', label: 'Fast' },
     { key: 'healing', label: 'Healing' },
-    { key: 'chronicle', label: 'Chronicle' },
-    { key: 'role', label: 'Role' },
-    { key: 'strongAt', label: 'Strong at' }
+    { key: 'chronicle', label: 'Chronicle' }
 ]
 
 const percent = (share: number): string => `${Math.round(share * 100)}%`
@@ -58,13 +59,20 @@ const HeaderCell = ({
     return (
         <th
             scope='col'
-            className={column.key === 'hero' ? 'heroes-hero-column' : undefined}
+            className={
+                column.key === 'hero'
+                    ? 'heroes-hero-column'
+                    : column.key.startsWith('share-')
+                      ? 'heroes-share'
+                      : undefined
+            }
             aria-sort={direction ?? 'none'}
         >
             <button
                 type='button'
                 className='heroes-sort'
                 title={column.title}
+                aria-label={column.name}
                 onClick={() => {
                     onSort(column.key)
                 }}
@@ -104,27 +112,33 @@ const HeroRowView = ({ row }: { row: HeroRow }) => {
                     'None yet'
                 )}
             </td>
-            <td>{row.box}</td>
             {stats ? (
                 <>
+                    <td className='heroes-wrap'>
+                        <Scores stats={stats} />
+                    </td>
+                    <td className='heroes-wrap'>{stats.strongAt.join(', ')}</td>
+                    <td>{row.box}</td>
                     <td>{stats.maxHealth}</td>
                     {SHARE_RUNES.map((rune) => (
-                        <td key={rune}>{percent(stats.shares[rune])}</td>
+                        <td key={rune} className='heroes-share'>
+                            {percent(stats.shares[rune])}
+                        </td>
                     ))}
                     <td>{stats.damage}</td>
                     <td>{stats.block}</td>
                     <td>{stats.fast}</td>
                     <td>{stats.healing}</td>
                     <td>{stats.chronicle}</td>
-                    <td className='heroes-wrap'>
-                        <Scores stats={stats} />
-                    </td>
-                    <td className='heroes-wrap'>{stats.strongAt.join(', ')}</td>
                 </>
             ) : (
-                <td colSpan={COLUMNS.length - 3} className='heroes-no-data'>
-                    no data
-                </td>
+                <>
+                    <td colSpan={2} className='heroes-no-data'>
+                        no data
+                    </td>
+                    <td>{row.box}</td>
+                    <td colSpan={COLUMNS.length - 5} />
+                </>
             )}
         </tr>
     )
@@ -202,7 +216,8 @@ const Heroes = () => {
                 <p className='heroes-note'>
                     The numbers use the 4 hero feats of each hero at the chosen level. The class
                     feats, the Ultimates, the items and the story cards are not counted. The rune
-                    columns show the share of each rune type in the starting bag.
+                    columns show the share of each rune type in the starting bag. Every starting bag
+                    holds 5 Dark runes of 15, so the Dark share is the same for every hero.
                 </p>
             </section>
         </main>
