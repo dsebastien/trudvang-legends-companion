@@ -2,6 +2,12 @@
 
 Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0 is the last release of [Trudvang Legends Rune Draw](https://github.com/paoloiulita/trudvang-legends-rune-draw) by Paolo Iulita, which this project forks.
 
+## [3.3.1] - 2026-12-15
+
+### Fixes
+
+- A hero with an empty rune bag who takes a test now draws 0 runes and stays marked as having tested, with no hidden "test" state left on the bag. Before, the app kept that state in memory but an export file or a share link did not carry it, so the same hero was stored differently after a round trip. The test, its result and the bag look the same on screen, so most players will see no change.
+
 ## [3.3.0] - 2026-12-14
 
 ### Features
