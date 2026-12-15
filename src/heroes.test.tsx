@@ -306,10 +306,23 @@ describe('the party combos of the Heroes page', () => {
             const items = parties(size)
             expect(items).toHaveLength(5)
             for (const item of items) {
-                expect(item).toHaveTextContent(/\d rune types?, \d roles?, overall \d+\.\d/)
+                expect(item).toHaveTextContent(/\d rune types?, \d roles?, score \d+\.\d/)
             }
         }
         expect(parties(4)[0]?.textContent).toMatch(/4 rune types/)
+    })
+
+    it('exposes the class of each hero of a party', () => {
+        renderApp('/heroes')
+        const [first] = parties(2)
+        if (!first) throw new Error('No party of 2')
+        // Hjalmar is a Warrior and Johrus a Demon Hunter.
+        expect(first).toHaveTextContent('Hjalmar')
+        expect(within(first).getByRole('img', { name: 'Warrior class' })).toBeInTheDocument()
+        expect(within(first).getByRole('img', { name: 'Demon Hunter class' })).toBeInTheDocument()
+        for (const hero of first.querySelectorAll('.heroes-class')) {
+            expect(within(hero as HTMLElement).getByRole('img')).toBeInTheDocument()
+        }
     })
 
     it('follows the box filter and says when too few heroes are left', async () => {

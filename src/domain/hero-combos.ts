@@ -51,7 +51,7 @@ export const mainRuneOf = (shares: HeroStats['shares']): RuneType => {
 const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`
 
 const reasonOf = (runeTypes: number, roles: number, overall: number): string =>
-    `${plural(runeTypes, 'rune type')}, ${plural(roles, 'role')}, overall ${overall.toFixed(1)}`
+    `${plural(runeTypes, 'rune type')}, ${plural(roles, 'role')}, score ${overall.toFixed(1)}`
 
 /** Does the first party beat the second? The counts, then the sum of the scores. */
 const beats = (a: Party, b: Party): boolean =>
