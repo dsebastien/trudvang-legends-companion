@@ -45,9 +45,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 57 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 59 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(57)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(59)
         for (const feat of feats) {
             // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
             if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
@@ -1693,6 +1693,101 @@ describe('feat catalog data', () => {
                 values: { block: 3, effects: wallLine }
             }
         })
+    })
+
+    it('holds the 12 cards of Johrus as on the owner photos (batch 36 on #89)', () => {
+        const johrus = heroFeats(CharacterName.Johrus)
+        expect(johrus.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Demonic Flare', 'Demonic Flare II', 'Legendary Demonic Flare'],
+            ['Demonic Dance', 'Demonic Dance II', 'Legendary Demonic Dance'],
+            ['Punitive Flame', 'Punitive Flame II', 'Legendary Punitive Flame'],
+            ['Wrath', 'Wrath II', 'Legendary Wrath']
+        ])
+        const [flare, dance, flame, wrath] = johrus
+        const flareSlots = [
+            [Earth, Fire],
+            [Earth, Fire]
+        ]
+        // The first card with two types: used as an Attack or as a Block, one value for both.
+        const flareCard = (name: string, level: number) => ({
+            name,
+            type: 'Attack',
+            alsoType: 'Block',
+            slots: flareSlots,
+            values: { damage: level, block: level }
+        })
+        expect(flare).toEqual({
+            I: flareCard('Demonic Flare', 2),
+            II: flareCard('Demonic Flare II', 3),
+            Legendary: flareCard('Legendary Demonic Flare', 4)
+        })
+        const danceLine = 'Afterwards, each negative status token of the hero takes effect'
+        const danceSlots = [
+            [Fire, Water],
+            [Earth, Fire]
+        ]
+        const danceCard = (name: string, damage: number, slots: unknown) => ({
+            name,
+            type: 'Attack',
+            slots,
+            values: { damage, fast: true, effects: [danceLine] }
+        })
+        expect(dance).toEqual({
+            I: danceCard('Demonic Dance', 4, danceSlots),
+            II: danceCard('Demonic Dance II', 5, danceSlots),
+            // The Legendary card has other slots than Levels I and II: recorded as printed.
+            Legendary: danceCard('Legendary Demonic Dance', 6, [[Fire], [Earth], [Earth, Water]])
+        })
+        const flameSlots = [
+            [Earth, Wind],
+            [Earth, Wind]
+        ]
+        const flameLines = (who: string, tokens: number) => [
+            `${who} can lose 1 health to gain 1 positive attack token`,
+            `2 Chronicle points: gain ${tokens} positive defense token${tokens === 1 ? '' : 's'}`
+        ]
+        const flameCard = (name: string, effects: string[]) => ({
+            name,
+            type: 'Skill',
+            slots: flameSlots,
+            values: { effects }
+        })
+        expect(flame).toEqual({
+            I: flameCard('Punitive Flame', flameLines('Any 1 hero', 1)),
+            II: flameCard('Punitive Flame II', flameLines('Any 1 hero', 2)),
+            Legendary: flameCard('Legendary Punitive Flame', flameLines('Each hero', 2))
+        })
+        const wrathSlots = [[Fire], [Fire, Wind]]
+        const wrathLines = (who: string, health: number) => [
+            `${who} loses health equal to its attack value`,
+            `Set the health of the hero to ${health}`
+        ]
+        const wrathCard = (name: string, effects: string[], slots: unknown = wrathSlots) => ({
+            name,
+            type: 'Skill',
+            slots,
+            values: { effects }
+        })
+        expect(wrath).toEqual({
+            I: wrathCard('Wrath', wrathLines('Each of 2 enemies', 5)),
+            II: wrathCard('Wrath II', wrathLines('Each enemy', 5)),
+            Legendary: wrathCard('Legendary Wrath', wrathLines('Each enemy', 6), [
+                [Fire],
+                [Wind],
+                [Fire, Wind]
+            ])
+        })
+    })
+
+    it('gives a second type to Demonic Flare only', () => {
+        const dual = allFeats().flatMap((feat) =>
+            [feat.I, feat.II, feat.Legendary].filter((card) => card.alsoType !== undefined)
+        )
+        expect(dual.map((card) => [card.name, card.type, card.alsoType])).toEqual([
+            ['Demonic Flare', 'Attack', 'Block'],
+            ['Demonic Flare II', 'Attack', 'Block'],
+            ['Legendary Demonic Flare', 'Attack', 'Block']
+        ])
     })
 
     it('holds the 12 cards of Dorvid as on the owner photos (batch 30 on #89)', () => {

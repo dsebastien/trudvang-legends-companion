@@ -22,6 +22,7 @@ import {
     XP_PER_LEVEL
 } from '../domain/progress'
 import { isFullFeatDeck } from '../domain/feat-deck'
+import { typeLabel } from '../domain/feat-values'
 import { AppContext } from '../store/app-context'
 import type { CampaignCharacter, FeatSlot, Progress, UndoKind } from '../types'
 import ClassIcon from './class-icon'
@@ -309,9 +310,12 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
                                             {isHeroSlot(feat.slot)
                                                 ? 'Hero'
                                                 : (heroClass ?? 'Class')}
-                                            {card && ` · ${card.type}`}
+                                            {card && ` · ${typeLabel(card)}`}
                                         </span>
-                                        <FeatValuesText values={card?.values} />
+                                        <FeatValuesText
+                                            values={card?.values}
+                                            either={card?.alsoType !== undefined}
+                                        />
                                     </span>
                                     {card && <RuneSlots slots={card.slots} />}
                                     {canUpgrade && (
@@ -392,7 +396,10 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
                             {progress.ultimate}
                             {takenUltimate && (
                                 <>
-                                    <span className='feat-source'> · {takenUltimate.type}</span>{' '}
+                                    <span className='feat-source'>
+                                        {' '}
+                                        · {typeLabel(takenUltimate)}
+                                    </span>{' '}
                                     <RuneSlots slots={takenUltimate.slots} />{' '}
                                     <FeatValuesText values={takenUltimate.values} />
                                 </>
@@ -419,7 +426,7 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
                                         >
                                             {choice.name}
                                         </button>
-                                        <span className='feat-source'>{choice.type}</span>
+                                        <span className='feat-source'>{typeLabel(choice)}</span>
                                         <RuneSlots slots={choice.slots} />
                                         <FeatValuesText values={choice.values} />
                                     </div>

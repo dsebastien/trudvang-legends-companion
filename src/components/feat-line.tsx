@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { FeatValues, RuneSlot } from '../data/feats'
 import type { FeatCardView } from '../domain/feat-deck'
-import { describeValues } from '../domain/feat-values'
+import { describeValues, typeLabel } from '../domain/feat-values'
 import { isHeroSlot } from '../domain/progress'
 import ClassIcon from './class-icon'
 import DisplayedRune from './displayed-rune'
@@ -33,8 +33,15 @@ export const RuneSlots = ({ slots }: { slots: readonly RuneSlot[] }) => (
 )
 
 /** Every effect of a feat card, one line each: the numbers, then the costs, conditions and choices. */
-export const FeatValuesText = ({ values }: { values: FeatValues | undefined }) => {
-    const lines = describeValues(values)
+export const FeatValuesText = ({
+    values,
+    either = false
+}: {
+    values: FeatValues | undefined
+    /** True for a card with 2 types: its damage and its block are alternatives. */
+    either?: boolean
+}) => {
+    const lines = describeValues(values, either)
     if (lines.length === 0) return null
     return (
         <span className='feat-values'>
@@ -91,10 +98,13 @@ export const FeatLine = ({
                             <ClassIcon heroClass={heroClass} size={12} decorative />
                         )}
                         {source}
-                        {view.card && ` · ${view.card.type}`}
+                        {view.card && ` · ${typeLabel(view.card)}`}
                     </span>
                 )}
-                <FeatValuesText values={view.card?.values} />
+                <FeatValuesText
+                    values={view.card?.values}
+                    either={view.card?.alsoType !== undefined}
+                />
                 {note}
                 {action}
             </span>

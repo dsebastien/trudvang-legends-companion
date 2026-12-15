@@ -11,7 +11,7 @@ import type {
     StatusTotals
 } from '../types'
 import { featCardView, type FeatCardView } from './feat-deck'
-import { damageLine } from './feat-values'
+import { cardTypes, damageLine } from './feat-values'
 import { isActive } from './rune-slots'
 
 /** The attack total that an active Attack card of the hand fills in "Attack" on an enemy. */
@@ -143,7 +143,7 @@ export const attackPrefills = (
     const attack = statuses?.attack ?? 0
     const cards = hand.flatMap((view): AttackPrefill[] => {
         const card = view.card
-        if (card?.type !== 'Attack') return []
+        if (!card || !cardTypes(card).includes('Attack')) return []
         const values = card.values
         const damage = values?.damage
         const damageText = damageLine(values)
