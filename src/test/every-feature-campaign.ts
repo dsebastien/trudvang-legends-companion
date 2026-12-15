@@ -12,7 +12,7 @@ import { charMap } from '../k'
 import { reducer, type Action } from '../store/reducer'
 import type { AppData, Campaign, CampaignCharacter } from '../types'
 
-const { Lydana, Maelling, Ulf, Volgr, Vorkal } = CharacterName
+const { Dora, Lydana, Maelling, Ulf, Volgr, Vorkal } = CharacterName
 const { Dark, Earth, Fire, Water, Wild, Wind } = RuneType
 
 const hero = (name: CharacterName): CampaignCharacter => {
@@ -27,7 +27,8 @@ export const everyFeatureCampaign = (): Campaign => {
         hero(Volgr),
         hero(Vorkal),
         hero(Ulf),
-        hero(Maelling)
+        hero(Maelling),
+        hero(Dora)
     ])
     const campaignId = created.id
     let data: AppData = reducer({ campaigns: [] }, { type: 'campaign/create', campaign: created })
@@ -130,9 +131,10 @@ export const everyFeatureCampaign = (): Campaign => {
             )
         }
     }))
-    // Vorkal: Hum tokens. Ulf: a fallen guard and an exhausted guard. Maelling: hurt.
+    // Vorkal: Hum tokens. Dora: Sheik stance. Ulf: a fallen guard and an exhausted guard. Maelling: hurt.
     for (let tap = 0; tap < 3; tap++)
         act(Vorkal, (ids) => ({ type: 'character/hum-tokens', ...ids, delta: 1 }))
+    act(Dora, (ids) => ({ type: 'character/sheik-stance', ...ids, stance: 'Defensive' }))
     for (let tap = 0; tap < 5; tap++)
         act(Ulf, (ids) => ({ type: 'character/guard-health', ...ids, guard: 0, delta: -1 }))
     act(Ulf, (ids) => ({ type: 'character/guard-health', ...ids, guard: 1, delta: -1 }))

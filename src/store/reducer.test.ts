@@ -2145,6 +2145,83 @@ describe('reducer Hum tokens', () => {
     })
 })
 
+describe('reducer Sheik stance', () => {
+    /** Dora (Lost Stories) and Maelling of the roster. */
+    const doraParty = () => {
+        const dora = charMap.get(CharacterName.Dora)
+        const maelling = charMap.get(CharacterName.Maelling)
+        if (!dora || !maelling) throw new Error('Not in the roster')
+        const campaign = createCampaign('Lost Stories', [
+            characterFromTemplate(dora),
+            characterFromTemplate(maelling)
+        ])
+        const [hero, other] = campaign.characters
+        if (!hero || !other) throw new Error('No hero')
+        const state: AppData = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+        return { state, campaign, hero, other }
+    }
+    const heroOf = (state: AppData, id: string) =>
+        state.campaigns[0]?.characters.find((character) => character.id === id)
+
+    it('changes the stance in one undo step per tap, at any time', () => {
+        const { state, campaign, hero } = doraParty()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        expect(heroOf(state, hero.id)?.sheikStance).toBe('Vulnerable')
+        // The active stance again: nothing changes.
+        expect(
+            reducer(state, { type: 'character/sheik-stance', ...ids, stance: 'Vulnerable' })
+        ).toBe(state)
+        let next = reducer(state, { type: 'character/sheik-stance', ...ids, stance: 'Aggressive' })
+        next = reducer(next, { type: 'character/sheik-stance', ...ids, stance: 'Defensive' })
+        expect(heroOf(next, hero.id)?.sheikStance).toBe('Defensive')
+        expect(next.campaigns[0]?.undo.map((entry) => entry.kind)).toEqual([
+            'sheik-stance',
+            'sheik-stance'
+        ])
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)?.sheikStance).toBe('Aggressive')
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)?.sheikStance).toBe('Vulnerable')
+        expect(next.campaigns[0]?.undo).toEqual([])
+    })
+
+    it('gives no stance to another hero', () => {
+        const { state, campaign, other } = doraParty()
+        const ids = { campaignId: campaign.id, characterId: other.id }
+        expect(
+            reducer(state, { type: 'character/sheik-stance', ...ids, stance: 'Aggressive' })
+        ).toBe(state)
+    })
+
+    it('moves in a combat too', () => {
+        const { state, campaign, hero } = doraParty()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        let next = reducer(state, { type: 'combat/start', combatId: 'c1', ...ids })
+        next = reducer(next, { type: 'character/sheik-stance', ...ids, stance: 'Defensive' })
+        expect(heroOf(next, hero.id)?.sheikStance).toBe('Defensive')
+        expect(next.campaigns[0]?.combats).toHaveLength(1)
+    })
+
+    it('puts Sheik back on Vulnerable at the end of an adventure, in its undo step', () => {
+        const { state, campaign, hero } = doraParty()
+        const ids = { campaignId: campaign.id, characterId: hero.id }
+        const played = reducer(state, {
+            type: 'character/sheik-stance',
+            ...ids,
+            stance: 'Defensive'
+        })
+        // The stance alone makes the end of an adventure.
+        let next = reducer(played, { type: 'campaign/end-adventure', campaignId: campaign.id })
+        expect(heroOf(next, hero.id)?.sheikStance).toBe('Vulnerable')
+        expect(next.campaigns[0]?.undo.map((entry) => entry.kind)).toEqual([
+            'sheik-stance',
+            'end-adventure'
+        ])
+        next = reducer(next, { type: 'campaign/undo', campaignId: campaign.id })
+        expect(next.campaigns[0]?.characters).toEqual(played.campaigns[0]?.characters)
+    })
+})
+
 describe('reducer guards of the Warlord', () => {
     /** Ulf (Wildland, a Warlord) and Volgr of the roster. */
     const ulfParty = () => {

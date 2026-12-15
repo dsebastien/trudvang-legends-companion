@@ -17,6 +17,7 @@ import { fullFeatDeck } from './feat-deck'
 import { newGuards } from './guards'
 import { emptyLuck } from './luck'
 import { startingItem } from './items'
+import { DEFAULT_SHEIK_STANCE } from './sheik-stance'
 import { catalogClass, emptyProgress } from './progress'
 
 export const MAX_LOG_ENTRIES = 30
@@ -50,18 +51,19 @@ const copyRunes = (runes: Rune[]): Rune[] =>
 
 /**
  * The tracks of a new hero: no max health of its own (the catalog gives it, or the players set
- * it), at max health once it is known, 0 Chronicle points (R p.9), no status token, no Hum token,
+ * it), at max health once it is known, 0 Chronicle points (R p.9), no status token, no Hum token, Sheik on Vulnerable,
  * and 2 guards at 5 health, refreshed (WL p.4), shown only for a Warlord.
  */
 const newTracks = (): Pick<
     CampaignCharacter,
-    'maxHealth' | 'health' | 'chroniclePoints' | 'statuses' | 'humTokens' | 'guards'
+    'maxHealth' | 'health' | 'chroniclePoints' | 'statuses' | 'humTokens' | 'sheikStance' | 'guards'
 > => ({
     maxHealth: null,
     health: null,
     chroniclePoints: 0,
     statuses: [],
     humTokens: 0,
+    sheikStance: DEFAULT_SHEIK_STANCE,
     guards: newGuards()
 })
 

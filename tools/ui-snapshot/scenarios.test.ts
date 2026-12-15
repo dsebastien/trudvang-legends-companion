@@ -318,6 +318,14 @@ describe('UI snapshot scenarios', () => {
         expect(maelling).toMatchObject({ name: 'Maelling', humTokens: 0 })
     })
 
+    it('sheik-stance: Dora active with Sheik on Aggressive, Maelling on Vulnerable', () => {
+        const campaign = onlyCampaign('sheik-stance')
+        const [dora, maelling] = campaign.characters
+        expect(campaign.activeCharacterId).toBe(dora?.id)
+        expect(dora).toMatchObject({ name: 'Dora', sheikStance: 'Aggressive' })
+        expect(maelling).toMatchObject({ name: 'Maelling', sheikStance: 'Vulnerable' })
+    })
+
     it('warlord-guards: Ulf active with a fallen guard and an exhausted guard, Volgr', () => {
         const campaign = onlyCampaign('warlord-guards')
         const [ulf, volgr] = campaign.characters

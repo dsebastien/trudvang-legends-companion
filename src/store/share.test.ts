@@ -203,6 +203,20 @@ describe('share link', () => {
         expect((await shareOld(old)).characters[0]).toEqual({ ...hero, humTokens: 0 })
     })
 
+    it('keeps the Sheik stance of Dora, and opens an old link on Vulnerable', async () => {
+        const dora = charMap.get(CharacterName.Dora)
+        if (!dora) throw new Error('Not in the roster')
+        const campaign = createCampaign('Lost Stories', [characterFromTemplate(dora)])
+        const [hero] = campaign.characters
+        if (!hero) throw new Error('No hero')
+        const withStance = { ...campaign, characters: [{ ...hero, sheikStance: 'Aggressive' }] }
+        expect((await share(withStance as Campaign)).characters[0]?.sheikStance).toBe('Aggressive')
+        // A link made before the Sheik stance: no stance field on the hero.
+        const { sheikStance: _stance, ...before } = hero
+        const old = { ...campaign, characters: [before] } as unknown as Campaign
+        expect((await shareOld(old)).characters[0]).toEqual({ ...hero, sheikStance: 'Vulnerable' })
+    })
+
     it('keeps the guards of a Warlord, and opens an old link with 2 guards at 5', async () => {
         const ulf = charMap.get(CharacterName.Ulf)
         if (!ulf) throw new Error('Not in the roster')

@@ -69,6 +69,7 @@ import {
     setMaxHealth
 } from '../domain/health'
 import { changeHumTokens, clearHumTokens } from '../domain/hum-tokens'
+import { changeSheikStance, resetSheikStance } from '../domain/sheik-stance'
 import { changeGuardHealth, restoreGuards, toggleGuard, type GuardIndex } from '../domain/guards'
 import { exhaustHeroCard, refreshHeroCard } from '../domain/hero-card'
 import { setUpHero } from '../domain/hero-setup'
@@ -144,6 +145,7 @@ import type {
     PartyTest,
     Progress,
     Rune,
+    SheikStance,
     SlotRef,
     StatusMoves,
     StatusToken,
@@ -218,6 +220,13 @@ export type Action =
     | { type: 'character/chronicle'; campaignId: string; characterId: string; delta: 1 | -1 }
     /** A tap on the Hum tokens of Vorkal: 1 gains 1 token, -1 loses 1 (DW p.4). */
     | { type: 'character/hum-tokens'; campaignId: string; characterId: string; delta: 1 | -1 }
+    /** A tap on a stance of Sheik, Dora's companion (LS p.3). */
+    | {
+          type: 'character/sheik-stance'
+          campaignId: string
+          characterId: string
+          stance: SheikStance
+      }
     /** A tap on the health of a guard of a Warlord: 1 gains 1 health, -1 loses 1 (WL p.4). */
     | {
           type: 'character/guard-health'
@@ -568,6 +577,7 @@ const snapshot = (character: CampaignCharacter, kind: UndoKind, group?: string):
     chroniclePoints: character.chroniclePoints,
     statuses: character.statuses,
     humTokens: character.humTokens,
+    sheikStance: character.sheikStance,
     guards: character.guards
 })
 
@@ -594,6 +604,8 @@ const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacte
     statuses: entry.statuses ?? current.statuses,
     // A step saved before Hum tokens keeps the tokens the character has now.
     humTokens: entry.humTokens ?? current.humTokens,
+    // A step saved before the Sheik stance keeps the stance the character has now.
+    sheikStance: entry.sheikStance ?? current.sheikStance,
     // A step saved before guards keeps the guards the character has now.
     guards: entry.guards ?? current.guards,
     // Names and the class are not undo steps: keep the ones typed since the snapshot.
@@ -1312,6 +1324,14 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 'hum-tokens',
                 (character) => changeHumTokens(character, action.delta)
             )
+        case 'character/sheik-stance':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'sheik-stance',
+                (character) => changeSheikStance(character, action.stance)
+            )
         case 'character/guard-health':
             return updateCharacterWithUndo(
                 state,
@@ -1392,9 +1412,12 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     // to the box (R p.33), the Hum tokens leave (DW p.4), and the guards of a Warlord
                     // come back to 5 health, refreshed, hidden or not (the reading of the owner:
                     // WL p.4 does not say).
-                    const next = restoreGuards(
-                        clearHumTokens(
-                            clearStatuses(resetTracks(withFullDeck(endAdventure(character))))
+                    // Sheik goes back to Vulnerable (LS p.3).
+                    const next = resetSheikStance(
+                        restoreGuards(
+                            clearHumTokens(
+                                clearStatuses(resetTracks(withFullDeck(endAdventure(character))))
+                            )
                         )
                     )
                     if (next === character) return character
