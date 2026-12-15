@@ -8,8 +8,8 @@ import type { FeatLevel, StatusSide } from '../types'
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
  * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods) and Didre
- * (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter class (2026-12-15), and
- * of Lagertha, Njord and Omenspeaker (Westmark, 2026-12-15). The catalog holds the name, the
+ * (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter and Sentinel classes
+ * (2026-12-15), and of Lagertha, Njord and Omenspeaker (Westmark, 2026-12-15). The catalog holds the name, the
  * type, the rune slots and the values (numbers) of a card at each level, never its text. A null
  * entry is not confirmed by a source: the app shows a placeholder, and players can type the name
  * from their card.
@@ -187,6 +187,13 @@ const perRune = (rune: string): string => `1 Chronicle point per ${rune} rune`
 const orPaid = (rune: string, effect: string): string =>
     `Or 2 Chronicle points, or 3 ${rune} runes: ${effect}`
 
+/** The Thrust line: damage when the card is discarded, doubled if it was active at that time. */
+const thrustDiscard = (n: number): string =>
+    `When this card is discarded: ${n} damage, ${n} more if it was active`
+
+/** The Steadiness line, the same at every level: a paid discard of 1 feat card. */
+const PAID_DISCARD = '1 Chronicle point: discard 1 feat card'
+
 const crush = feat(
     'Crush',
     'Attack',
@@ -354,9 +361,31 @@ const bloodlust = feat(
     [[Fire], [Water], [Fire, Water]]
 )
 
+const thrust = feat(
+    'Thrust',
+    'Attack',
+    [[Wind], [Fire, Wind]],
+    [
+        { damage: 3, effects: [thrustDiscard(3)] },
+        { damage: 3, effects: [thrustDiscard(4)] },
+        { damage: 4, effects: [thrustDiscard(4)] }
+    ],
+    [[Fire], [Wind], [Fire, Wind]]
+)
+const steadiness = feat(
+    'Steadiness',
+    'Block',
+    [[Earth], [Earth, Wind]],
+    [
+        { block: 2, effects: [PAID_DISCARD] },
+        { block: 3, effects: [PAID_DISCARD] },
+        { block: 4, effects: [PAID_DISCARD] }
+    ]
+)
+
 /**
- * Class feats and Ultimate cards from the photographed cards: the 6 classes of the core box and
- * the Demon Hunter.
+ * Class feats and Ultimate cards from the photographed cards: the 6 classes of the core box, the
+ * Demon Hunter and the Sentinel.
  */
 export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
     'Bard': {
@@ -390,6 +419,23 @@ export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
             card('Ultimate Hunting', 'Attack', threeDual(Earth, Fire), {
                 inChoice: true,
                 effects: [perRune('Fire'), orPaid('Earth', 'damage = the health you have lost, +1')]
+            })
+        ]
+    },
+    'Sentinel': {
+        feats: [thrust, thrust, steadiness, steadiness],
+        ultimates: [
+            card('Ultimate Skillset', 'Skill', threeDual(Earth, Wind), {
+                effects: [
+                    'Gain 2 Chronicle points',
+                    '2 Chronicle points, or 3 Wind runes: every feat in hand triggers its discard bonus'
+                ]
+            }),
+            card('Ultimate Whirlwind', 'Skill', threeDual(Earth, Wind), {
+                effects: [
+                    'Gain 1 positive attack token',
+                    'When this card is discarded: 2 damage per Earth rune on it'
+                ]
             })
         ]
     },

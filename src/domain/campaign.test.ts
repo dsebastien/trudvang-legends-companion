@@ -29,6 +29,9 @@ describe('a new hero of the roster', () => {
         expect(classOf(johrus.progress, johrus.template)).toBe('Demon Hunter')
         expect(startingClasses(CharacterName.Johrus)).toEqual(['Demon Hunter'])
         expect(johrus.items).toHaveLength(1)
+        const luriele = fromRoster(CharacterName.Luriele)
+        expect(classOf(luriele.progress, luriele.template)).toBe('Sentinel')
+        expect(luriele.items).toHaveLength(1)
     })
 
     it('gives Morkka no class and no starting item', () => {

@@ -29,8 +29,8 @@ const linesOf = (key: string): string[] => {
 
 /**
  * The effect lines of a sample of cards: at least 1 card of each of the 31 heroes and of each of
- * the 7 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 40 on issue #89 (and the owner's
+ * the 8 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
+ * the batches 1 to 14 on issue #30 and batches 15 to 41 on issue #89 (and the owner's
  * Level I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -484,6 +484,13 @@ const SAMPLE: Record<string, string[]> = {
     'Ultimate Hunting': [
         '1 Chronicle point per Fire rune',
         'Or 2 Chronicle points, or 3 Earth runes: damage = the health you have lost, +1'
+    ],
+    // Sentinel class (batch 41 on #89): discard effects, a paid discard, an Ultimate on Wind runes.
+    'Thrust II': ['3 damage', 'When this card is discarded: 4 damage, 4 more if it was active'],
+    'Legendary Steadiness': ['Block 4', '1 Chronicle point: discard 1 feat card'],
+    'Ultimate Skillset': [
+        'Gain 2 Chronicle points',
+        '2 Chronicle points, or 3 Wind runes: every feat in hand triggers its discard bonus'
     ]
 }
 

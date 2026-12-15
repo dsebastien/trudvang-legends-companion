@@ -41,3 +41,13 @@ describe('starting item of the Demon Hunter (#90, 2026-12-15)', () => {
         expect(describeValues(item?.values)).toEqual(['Lose 2 health', 'Gain 2 Chronicle points'])
     })
 })
+
+describe('starting item of the Sentinel (#90, 2026-12-15)', () => {
+    it('costs 2 Chronicle points and discards 1 feat card', () => {
+        const item = STARTING_ITEMS['Sentinel']
+        expect(item?.name).toBe("Sentinel's Spear")
+        expect(item?.cost).toBe(2)
+        expect(item?.instant).toBe(false)
+        expect(describeValues(item?.values)).toEqual(['Discard 1 feat card'])
+    })
+})

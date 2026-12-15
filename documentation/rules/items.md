@@ -18,9 +18,9 @@ Items are weapons and objects that heroes find during the campaign. Each hero st
 - In resolution, after the Attacks, every hero in the combat may use the active item (R p.27, step 5).
 - Attack and defense statuses do not change the effects of items (FAQ p.1).
 
-## The starting items of the core box and the Demon Hunter
+## The starting items of the core box, the Demon Hunter and the Sentinel
 
-This table comes from the owner's photographs of the 6 starting item cards (Cards, see [Sources](sources.md)). Every starting item of the 6 core classes costs 2 Chronicle points. The starting item of the Demon Hunter (photographed on 2026-12-15, issue #90) has no cost line: it is free. The effects are in numbers and keywords, in our own words.
+This table comes from the owner's photographs of the 6 starting item cards (Cards, see [Sources](sources.md)). Every starting item of the 6 core classes costs 2 Chronicle points. The starting item of the Demon Hunter (photographed on 2026-12-15, issue #90) has no cost line: it is free. The starting item of the Sentinel (photographed on 2026-12-15, issue #90) also has no cost line, but its effect says to pay 2 Chronicle points, so the app records a cost of 2, as for a core item. The effects are in numbers and keywords, in our own words.
 
 | Item                   | Class         | Instant | Effect                                                |
 | ---------------------- | ------------- | ------- | ----------------------------------------------------- |
@@ -31,6 +31,7 @@ This table comes from the owner's photographs of the 6 starting item cards (Card
 | Dimwalker's Texts      | Dimwalker     | No      | 3 damage; 1 Chronicle point if the target is a Draugr |
 | Vitner Weaver's Spells | Vitner Weaver | No      | 1 damage, 2 times                                     |
 | Demon Hunter's Axe     | Demon Hunter  | No      | Lose 2 health; gain 2 Chronicle points (free)         |
+| Sentinel's Spear       | Sentinel      | No      | Discard 1 feat card (cost 2 Chronicle points)         |
 
 ## In the app
 
