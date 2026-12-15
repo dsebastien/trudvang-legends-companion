@@ -9,8 +9,8 @@ import type { FeatLevel, StatusSide } from '../types'
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
  * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods) and Didre
  * (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter and Sentinel classes
- * (2026-12-15), and of Lagertha, Njord, Omenspeaker and Luriele (Westmark, 2026-12-15) and Einar
- * and Hjordis (Wildland, 2026-12-15). The catalog holds the name, the type, the rune slots and the values
+ * (2026-12-15), and of Lagertha, Njord, Omenspeaker and Luriele (Westmark, 2026-12-15) and Einar,
+ * Hjordis and Nanna (Wildland, 2026-12-15). The catalog holds the name, the type, the rune slots and the values
  * (numbers) of a card at each level, never its text. A null entry is not confirmed by a source: the
  * app shows a placeholder, and players can type the name from their card.
  */
@@ -1243,11 +1243,33 @@ const razorStrike = (gain: number): string => `Gain ${gain} Chronicle point${gai
 const analyticalBlock = (cards: number): string =>
     `1 Chronicle point: foretell ${cards} Enemy Attack card${cards === 1 ? '' : 's'}`
 
+/*
+ * Nanna's cards: lines only, the app computes none of them (Thirst Strike and Close Strike still
+ * fill the base damage of the attack prefill, never the paid extra).
+ */
+
+/** The Burden line: a health cost for a damage bonus on the Attacks of the hero. */
+const burden = (damage: number): string => `Costs 1 health: Attacks +${damage} damage`
+
+/** The Thirst Strike line: a paid damage bonus that needs a health loss this round. */
+const thirstStrike = (damage: number): string =>
+    `Pay 1 Chronicle point: +${damage} damage after a health loss this round`
+
+/** The Teeming lines: Chronicle points, then a positive attack token against a negative health token. */
+const teeming = (points: number, attackTokens: number): readonly string[] => [
+    `Gain ${points} Chronicle point${points === 1 ? '' : 's'}`,
+    `Gain ${attackTokens} positive attack token${attackTokens === 1 ? '' : 's'} and 1 negative health token`
+]
+
+/** The Close Strike line, the same at every level: a paid swap of status tokens. */
+const CLOSE_SWAP =
+    'Pay 1 Chronicle point: trade 1 negative status token for 1 positive health token'
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric, Dorvid,
  * Jharuk, Morkka and Yollannii (Muspelheim), Vorkal, Ymir and Johrus (Darkwoods), Didre,
- * Lagertha, Njord, Omenspeaker and Luriele (Westmark) and Einar and Hjordis (Wildland) come
+ * Lagertha, Njord, Omenspeaker and Luriele (Westmark) and Einar, Hjordis and Nanna (Wildland) come
  * from the photographed cards. The other heroes of the expansions have no catalog yet, so their feats stay
  * null and players type them from their cards.
  */
@@ -1642,6 +1664,58 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { block: 2, effects: [analyticalBlock(1)] },
                     { block: 3, effects: [analyticalBlock(1)] },
                     { block: 3, effects: [analyticalBlock(2)] }
+                ]
+            )
+        ]
+    },
+    [CharacterName.Nanna]: {
+        feats: [
+            feat(
+                'Burden',
+                'Skill',
+                [
+                    [Earth, Water],
+                    [Earth, Water]
+                ],
+                [{ effects: [burden(1)] }, { effects: [burden(2)] }, { effects: [burden(3)] }],
+                [
+                    [Earth, Water],
+                    [Earth, Water],
+                    [Earth, Water]
+                ]
+            ),
+            feat(
+                'Thirst Strike',
+                'Attack',
+                [
+                    [Fire, Wind],
+                    [Fire, Wind]
+                ],
+                [
+                    { damage: 3, effects: [thirstStrike(3)] },
+                    { damage: 4, effects: [thirstStrike(4)] },
+                    { damage: 5, effects: [thirstStrike(5)] }
+                ],
+                [
+                    [Fire, Wind],
+                    [Fire, Wind],
+                    [Fire, Wind]
+                ]
+            ),
+            feat(
+                'Teeming',
+                'Skill',
+                [[Water], [Water, Wind]],
+                [{ effects: teeming(1, 1) }, { effects: teeming(2, 1) }, { effects: teeming(2, 2) }]
+            ),
+            feat(
+                'Close Strike',
+                'Attack',
+                [[Wind], [Fire, Wind]],
+                [
+                    { damage: 2, effects: [CLOSE_SWAP] },
+                    { damage: 3, effects: [CLOSE_SWAP] },
+                    { damage: 4, effects: [CLOSE_SWAP] }
                 ]
             )
         ]

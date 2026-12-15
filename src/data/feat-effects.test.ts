@@ -28,9 +28,9 @@ const linesOf = (key: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 34 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 35 heroes and of each of
  * the 8 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 42 and 44 on issue #89 (and the owner's
+ * the batches 1 to 14 on issue #30 and batches 15 to 42, 44 and 45 on issue #89 (and the owner's
  * Level I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -478,6 +478,21 @@ const SAMPLE: Record<string, string[]> = {
     'Wild Senses II': ['Foretell 1 Enemy Attack card', 'Ability trigger shown: gain 2 health'],
     'Legendary Razor Strike': ['5 damage', 'Gain 2 Chronicle points'],
     'Analytical Block': ['Block 2', '1 Chronicle point: foretell 1 Enemy Attack card'],
+    // Nanna (batch 45 on #89): a health cost for a damage bonus, a paid damage bonus, status tokens
+    // given, a paid swap of tokens.
+    'Burden II': ['Costs 1 health: Attacks +2 damage'],
+    'Legendary Thirst Strike': [
+        '5 damage',
+        'Pay 1 Chronicle point: +5 damage after a health loss this round'
+    ],
+    'Legendary Teeming': [
+        'Gain 2 Chronicle points',
+        'Gain 2 positive attack tokens and 1 negative health token'
+    ],
+    'Close Strike': [
+        '2 damage',
+        'Pay 1 Chronicle point: trade 1 negative status token for 1 positive health token'
+    ],
     // Rogue (batches 9 and 10).
     'Great Strike II': ['5 damage', '1 Chronicle point, or free if exhausted: +2 damage'],
     'Legendary Jump': ['Block 4', 'If all damage is blocked: next Attack +4 damage'],

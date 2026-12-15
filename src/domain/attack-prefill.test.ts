@@ -25,6 +25,7 @@ const {
     Didre,
     Dorvid,
     Einar,
+    Nanna,
     Hjalmar,
     Hjordis,
     Johrus,
@@ -281,6 +282,23 @@ describe('attackPrefills', () => {
             statuses(0)
         ).cards
         expect(cards.map((card) => [card.name, card.damage])).toEqual([['Razor Strike', 3]])
+    })
+
+    it('fills the base damage of Thirst Strike, not the paid extra', () => {
+        const hand = handOf(emptyProgress(), Nanna, [['hero-1']])
+        expect(attackPrefills(withActive(hand, ['hero-1']), hand, statuses(0)).cards).toEqual([
+            {
+                id: 'hero-1',
+                name: 'Thirst Strike',
+                damageText: '3 damage',
+                cost: null,
+                repeatCost: null,
+                damage: 3,
+                adjust: false,
+                hits: 1,
+                total: 3
+            }
+        ])
     })
 
     it('offers no prefill for a card of the Block type alone', () => {

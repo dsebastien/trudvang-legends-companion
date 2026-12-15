@@ -46,9 +46,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 73 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 75 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(73)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(75)
         for (const feat of feats) {
             // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
             if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
@@ -2772,6 +2772,136 @@ describe('feat catalog data', () => {
                 type: 'Skill',
                 slots: sensesSlots,
                 values: { effects: [empty, 'No status token: +3 Chronicle points'] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Nanna as on the owner photos (batch 45 on #89)', () => {
+        const nanna = heroFeats(CharacterName.Nanna)
+        expect(nanna.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Burden', 'Burden II', 'Legendary Burden'],
+            ['Thirst Strike', 'Thirst Strike II', 'Legendary Thirst Strike'],
+            ['Teeming', 'Teeming II', 'Legendary Teeming'],
+            ['Close Strike', 'Close Strike II', 'Legendary Close Strike']
+        ])
+        const [burden, thirst, teeming, close] = nanna
+        const burdenSlots = [
+            [Earth, Water],
+            [Earth, Water]
+        ]
+        const bonus = (damage: number) => `Costs 1 health: Attacks +${damage} damage`
+        expect(burden).toEqual({
+            I: {
+                name: 'Burden',
+                type: 'Skill',
+                slots: burdenSlots,
+                values: { effects: [bonus(1)] }
+            },
+            II: {
+                name: 'Burden II',
+                type: 'Skill',
+                slots: burdenSlots,
+                values: { effects: [bonus(2)] }
+            },
+            Legendary: {
+                name: 'Legendary Burden',
+                type: 'Skill',
+                slots: [
+                    [Earth, Water],
+                    [Earth, Water],
+                    [Earth, Water]
+                ],
+                values: { effects: [bonus(3)] }
+            }
+        })
+        const thirstSlots = [
+            [Fire, Wind],
+            [Fire, Wind]
+        ]
+        const extra = (damage: number) =>
+            `Pay 1 Chronicle point: +${damage} damage after a health loss this round`
+        expect(thirst).toEqual({
+            I: {
+                name: 'Thirst Strike',
+                type: 'Attack',
+                slots: thirstSlots,
+                values: { damage: 3, effects: [extra(3)] }
+            },
+            II: {
+                name: 'Thirst Strike II',
+                type: 'Attack',
+                slots: thirstSlots,
+                values: { damage: 4, effects: [extra(4)] }
+            },
+            Legendary: {
+                name: 'Legendary Thirst Strike',
+                type: 'Attack',
+                slots: [
+                    [Fire, Wind],
+                    [Fire, Wind],
+                    [Fire, Wind]
+                ],
+                values: { damage: 5, effects: [extra(5)] }
+            }
+        })
+        const teemSlots = [[Water], [Water, Wind]]
+        expect(teeming).toEqual({
+            I: {
+                name: 'Teeming',
+                type: 'Skill',
+                slots: teemSlots,
+                values: {
+                    effects: [
+                        'Gain 1 Chronicle point',
+                        'Gain 1 positive attack token and 1 negative health token'
+                    ]
+                }
+            },
+            II: {
+                name: 'Teeming II',
+                type: 'Skill',
+                slots: teemSlots,
+                values: {
+                    effects: [
+                        'Gain 2 Chronicle points',
+                        'Gain 1 positive attack token and 1 negative health token'
+                    ]
+                }
+            },
+            // Legendary Teeming keeps its 2 slots.
+            Legendary: {
+                name: 'Legendary Teeming',
+                type: 'Skill',
+                slots: teemSlots,
+                values: {
+                    effects: [
+                        'Gain 2 Chronicle points',
+                        'Gain 2 positive attack tokens and 1 negative health token'
+                    ]
+                }
+            }
+        })
+        const swap =
+            'Pay 1 Chronicle point: trade 1 negative status token for 1 positive health token'
+        const closeSlots = [[Wind], [Fire, Wind]]
+        expect(close).toEqual({
+            I: {
+                name: 'Close Strike',
+                type: 'Attack',
+                slots: closeSlots,
+                values: { damage: 2, effects: [swap] }
+            },
+            II: {
+                name: 'Close Strike II',
+                type: 'Attack',
+                slots: closeSlots,
+                values: { damage: 3, effects: [swap] }
+            },
+            Legendary: {
+                name: 'Legendary Close Strike',
+                type: 'Attack',
+                slots: closeSlots,
+                values: { damage: 4, effects: [swap] }
             }
         })
     })
