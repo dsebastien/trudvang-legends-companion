@@ -48,6 +48,6 @@ describe('starting item of the Sentinel (#90, 2026-12-15)', () => {
         expect(item?.name).toBe("Sentinel's Spear")
         expect(item?.cost).toBe(2)
         expect(item?.instant).toBe(false)
-        expect(describeValues(item?.values)).toEqual(['Discard 1 feat card'])
+        expect(describeValues(item?.values)).toEqual(['Discard a feat'])
     })
 })

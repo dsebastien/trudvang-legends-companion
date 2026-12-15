@@ -31,7 +31,7 @@ This table comes from the owner's photographs of the 6 starting item cards (Card
 | Dimwalker's Texts      | Dimwalker     | No      | 3 damage; 1 Chronicle point if the target is a Draugr |
 | Vitner Weaver's Spells | Vitner Weaver | No      | 1 damage, 2 times                                     |
 | Demon Hunter's Axe     | Demon Hunter  | No      | Lose 2 health; gain 2 Chronicle points (free)         |
-| Sentinel's Spear       | Sentinel      | No      | Discard 1 feat card (cost 2 Chronicle points)         |
+| Sentinel's Spear       | Sentinel      | No      | Discard a feat (cost 2 Chronicle points)              |
 
 ## In the app
 

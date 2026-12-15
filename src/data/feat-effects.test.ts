@@ -486,11 +486,11 @@ const SAMPLE: Record<string, string[]> = {
         'Or 2 Chronicle points, or 3 Earth runes: damage = the health you have lost, +1'
     ],
     // Sentinel class (batch 41 on #89): discard effects, a paid discard, an Ultimate on Wind runes.
-    'Thrust II': ['3 damage', 'When this card is discarded: 4 damage, 4 more if it was active'],
-    'Legendary Steadiness': ['Block 4', '1 Chronicle point: discard 1 feat card'],
+    'Thrust II': ['3 damage', 'Discard bonus: 4 damage, 8 if it was active'],
+    'Legendary Steadiness': ['Block 4', 'Spend 1 Chronicle point to discard a feat'],
     'Ultimate Skillset': [
         'Gain 2 Chronicle points',
-        '2 Chronicle points, or 3 Wind runes: every feat in hand triggers its discard bonus'
+        'Spend 2 Chronicle points, or put 3 Wind runes on it: every drawn feat applies its discard bonus'
     ]
 }
 
