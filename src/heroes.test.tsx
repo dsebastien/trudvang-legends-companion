@@ -1,8 +1,14 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
+import { HERO_BOXES_KEY } from './components/use-hero-boxes'
+import { characterFromTemplate, createCampaign } from './domain/campaign'
+import { Box } from './enums'
+import { DEFAULT_CHARACTERS } from './k'
+import { encodeShare } from './store/share'
+import { exportFile } from './store/storage'
 
 const renderApp = (path = '/') =>
     render(
@@ -31,6 +37,10 @@ const cell = (hero: string, column: string) => {
 }
 
 describe('the Heroes page', () => {
+    beforeEach(() => {
+        localStorage.clear()
+    })
+
     it('opens from the header with no campaign', async () => {
         const user = userEvent.setup()
         renderApp('/')
@@ -132,5 +142,125 @@ describe('the Heroes page', () => {
         expect(rank.closest('th')).toHaveAttribute('aria-sort', 'descending')
         const last = heroNames()[0] ?? ''
         expect(Number(cell(last, 'Rank'))).toBeGreaterThan(1)
+    })
+
+    describe('the box filter', () => {
+        const boxes = () => screen.getByRole('group', { name: 'Boxes' })
+        const chip = (name: string) => within(boxes()).getByRole('checkbox', { name })
+
+        it('has one chip per box, all on, and every hero shown', () => {
+            renderApp('/heroes')
+            const names = within(boxes())
+                .getAllByRole('checkbox')
+                .map((box) => box.closest('label')?.textContent)
+            expect(names).toEqual([
+                'Core box',
+                'Lost Stories',
+                'Westmark',
+                'Wildland',
+                'Darkwoods',
+                'Muspelheim'
+            ])
+            for (const box of within(boxes()).getAllByRole('checkbox')) expect(box).toBeChecked()
+            expect(heroNames()).toHaveLength(37)
+        })
+
+        it('shows only the heroes of the boxes that are on', async () => {
+            const user = userEvent.setup()
+            renderApp('/heroes')
+            for (const name of ['Lost Stories', 'Westmark', 'Wildland', 'Darkwoods', 'Muspelheim'])
+                await user.click(chip(name))
+            const shown = DEFAULT_CHARACTERS.filter((hero) => hero.box === Box.Core).map(
+                (hero) => hero.name
+            )
+            expect(heroNames()).toEqual(shown)
+            await user.click(chip('Westmark'))
+            expect(heroNames()).toHaveLength(
+                DEFAULT_CHARACTERS.filter((h) => h.box === Box.Core || h.box === Box.Westmark)
+                    .length
+            )
+        })
+
+        it('keeps the last box on, and says why', async () => {
+            const user = userEvent.setup()
+            renderApp('/heroes')
+            for (const name of ['Lost Stories', 'Westmark', 'Wildland', 'Darkwoods', 'Muspelheim'])
+                await user.click(chip(name))
+            expect(chip('Core box')).toBeChecked()
+            expect(chip('Core box')).toBeDisabled()
+            expect(screen.getByText(/at least one box stays on/i)).toBeInTheDocument()
+            await user.click(chip('Wildland'))
+            expect(chip('Core box')).toBeEnabled()
+            expect(screen.queryByText(/at least one box stays on/i)).not.toBeInTheDocument()
+        })
+
+        it('scales the scores over the heroes shown', async () => {
+            const user = userEvent.setup()
+            renderApp('/heroes')
+            for (const name of ['Lost Stories', 'Westmark', 'Wildland', 'Darkwoods', 'Muspelheim'])
+                await user.click(chip(name))
+            // The scores shown run from 0 to 100 in the filtered list, whatever the whole roster.
+            const scores = heroNames().map((hero) => cell(hero, 'Role') ?? '')
+            const damage = scores.map((text) => Number(/damage (\d+)/.exec(text)?.[1]))
+            expect(Math.max(...damage)).toBe(100)
+            expect(Math.min(...damage)).toBe(0)
+        })
+
+        it('ranks the heroes shown from 1, over the filtered heroes only', async () => {
+            const user = userEvent.setup()
+            renderApp('/heroes')
+            for (const name of ['Lost Stories', 'Westmark', 'Wildland', 'Darkwoods', 'Muspelheim'])
+                await user.click(chip(name))
+            const shown = heroNames().length
+            expect(shown).toBeLessThan(37)
+            const ranks = heroNames().map((hero) => Number(cell(hero, 'Rank')))
+            expect(Math.min(...ranks)).toBe(1)
+            expect(Math.max(...ranks)).toBeLessThanOrEqual(shown)
+            // Sorted on the rank, the first row has rank 1 and no rank passes the heroes shown.
+            await user.click(table().getByRole('button', { name: 'Rank' }))
+            expect(cell(heroNames()[0] ?? '', 'Rank')).toBe('1')
+        })
+
+        it('keeps the choice after a reload, in a key of its own', async () => {
+            const user = userEvent.setup()
+            const first = renderApp('/heroes')
+            await user.click(chip('Core box'))
+            await user.click(chip('Darkwoods'))
+            first.unmount()
+            renderApp('/heroes')
+            expect(chip('Core box')).not.toBeChecked()
+            expect(chip('Darkwoods')).not.toBeChecked()
+            expect(chip('Westmark')).toBeChecked()
+            expect(heroNames().length).toBeLessThan(37)
+            expect(JSON.parse(localStorage.getItem(HERO_BOXES_KEY) ?? '')).toEqual({
+                version: 1,
+                boxes: ['Lost Stories', 'Westmark', 'Wildland', 'Muspelheim']
+            })
+        })
+
+        it('starts with every box when the saved value is damaged', () => {
+            localStorage.setItem(HERO_BOXES_KEY, '{"version":9,')
+            renderApp('/heroes')
+            expect(heroNames()).toHaveLength(37)
+        })
+
+        it('leaves the campaign exports and the share links unchanged', async () => {
+            const user = userEvent.setup()
+            const [first] = DEFAULT_CHARACTERS
+            if (!first) throw new Error('The roster is empty')
+            const campaign = createCampaign('Winter', [characterFromTemplate(first)])
+            const at = new Date('2026-12-01T10:00:00Z')
+            const exported = JSON.stringify(exportFile([campaign], at))
+            const shared = await encodeShare(campaign)
+            renderApp('/heroes')
+            const saved = JSON.stringify(Object.entries(localStorage))
+            await user.click(chip('Core box'))
+            expect(localStorage.getItem(HERO_BOXES_KEY)).not.toBeNull()
+            expect(JSON.stringify(exportFile([campaign], at))).toBe(exported)
+            expect(await encodeShare(campaign)).toBe(shared)
+            // Nothing else was written: the choice has its own key.
+            const rest = Object.entries(localStorage).filter(([key]) => key !== HERO_BOXES_KEY)
+            expect(JSON.stringify(rest)).toBe(saved)
+        })
     })
 })

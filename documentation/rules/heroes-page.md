@@ -35,3 +35,9 @@ A hero with no card data (no feats, no max health or no bag) shows "no data" and
 ## Sorting
 
 Each column sorts both ways from the button in its header, and the header says its state (`aria-sort`). A text column goes from A to Z first, a number from high to low. The box sorts in the order of the roster and the role as damage, defense, support. Equal heroes keep the order of the roster, and a hero with no data stays at the end.
+
+## Box filter
+
+A row of chips above the table, one per box (Core box, Lost Stories, Westmark, Wildland, Darkwoods, Muspelheim), all on at the start. The table shows only the heroes of the boxes that are on, for a player who owns some of the boxes. The scaled scores, the role and "Strong at" rank the heroes shown only, so they change with the filter. At least one box stays on: the last chip that is on cannot turn off, and the page says why.
+
+The choice is saved on the device, in one local storage key of its own (`trudvang-legends-companion:heroes-boxes`, with a version). It is never in a campaign, an export file or a share link. A value that is missing, damaged or of another version gives every box.

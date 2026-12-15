@@ -226,9 +226,22 @@ export const overallOf = (scaled: Record<Measure, number>): number =>
             1e9
     ) / 1e9
 
-/** The rows of the table at one level, in the order of the roster. */
-export const heroRows = (level: FeatLevel, catalog: HeroCatalog = CATALOG): HeroRow[] => {
-    const raws = catalog.roster.map((hero) => rawStats(hero, level, catalog))
+/** The heroes of the chosen boxes, in the order of the roster. */
+export const heroesOfBoxes = (
+    boxes: readonly Box[],
+    roster: readonly Character[] = DEFAULT_CHARACTERS
+): Character[] => roster.filter((hero) => boxes.includes(hero.box))
+
+/**
+ * The rows of the table at one level, in the order of `heroes`. The scaled scores and "Strong at"
+ * rank the heroes of that list only (the roster of the catalog when none is given).
+ */
+export const heroRows = (
+    level: FeatLevel,
+    catalog: HeroCatalog = CATALOG,
+    heroes: readonly Character[] = catalog.roster
+): HeroRow[] => {
+    const raws = heroes.map((hero) => rawStats(hero, level, catalog))
     const known = raws.filter((raw): raw is Raw => raw !== null)
     const scale = {
         damage: scaler(known.map((raw) => rawScores(raw).damage)),
@@ -245,7 +258,7 @@ export const heroRows = (level: FeatLevel, catalog: HeroCatalog = CATALOG): Hero
             ) as Record<Measure, number>
         )
     const overalls = known.map(overallOfRaw)
-    return catalog.roster.map((hero, index): HeroRow => {
+    return heroes.map((hero, index): HeroRow => {
         const raw = raws[index]
         const base = { name: hero.name, box: hero.box, heroClass: hero.heroClass }
         if (!raw) return { ...base, stats: null }
