@@ -3126,8 +3126,10 @@ describe('feat catalog data', () => {
             ['Leadership', 'Leadership II', 'Legendary Leadership']
         ])
         const [supply, speed, swap, leadership] = ulf
-        const choose = (refresh: number, exhaust: number) =>
-            `Choose: +${refresh} Chronicle point${refresh === 1 ? '' : 's'} and a guard refreshed, or a guard exhausted for +${exhaust} Chronicle point${exhaust === 1 ? '' : 's'}`
+        const choose = (refresh: number, exhaust: number) => [
+            `+${refresh} Chronicle point${refresh === 1 ? '' : 's'} and a guard refreshed`,
+            `Or exhaust a guard: +${exhaust} Chronicle point${exhaust === 1 ? '' : 's'}`
+        ]
         const supplySlots = [
             [Earth, Wind],
             [Earth, Wind]
@@ -3137,22 +3139,22 @@ describe('feat catalog data', () => {
                 name: 'Supply',
                 type: 'Skill',
                 slots: supplySlots,
-                values: { effects: [choose(1, 1)] }
+                values: { effects: choose(1, 1) }
             },
             II: {
                 name: 'Supply II',
                 type: 'Skill',
                 slots: supplySlots,
-                values: { effects: [choose(2, 1)] }
+                values: { effects: choose(2, 1) }
             },
             Legendary: {
                 name: 'Legendary Supply',
                 type: 'Skill',
                 slots: supplySlots,
-                values: { effects: [choose(3, 2)] }
+                values: { effects: choose(3, 2) }
             }
         })
-        const fast = 'Fast if a guard is exhausted'
+        const fast = 'Exhaust a guard: this attack is Fast'
         const speedSlots = [[Fire], [Fire, Wind]]
         expect(speed).toEqual({
             I: {
