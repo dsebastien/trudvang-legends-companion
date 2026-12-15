@@ -1300,12 +1300,16 @@ const parseGuards = (value: unknown): Guard[] =>
  * Reads the Hexes of a Warlock (WM p.5), for every hero: a hero of another class keeps them,
  * hidden. A save from before Hexes, or a value that is not an object: the 12 Hexes in the pool. A
  * Hex that is not one of the 12 tokens, or that is already on the card, is dropped (it goes back to
- * the pool); `used` is true or false, `uses` is 1 or 2, `battlecry` is on only when true; a revealed Hex must be in the pool; the runes added to the
- * next planning draw are 0 to 2.
+ * the pool). `battlecry` is on only when true. The uses of a Hex are capped at the limit of the
+ * toggle (2 with it on, 1 with it off) and face down means the limit is reached, so the face
+ * follows the count; a count that the face already says is dropped. A revealed Hex must be in
+ * the pool; the runes added to the next planning draw are 0 to 2.
  */
 const parseHexes = (value: unknown): Hexes => {
     if (!isRecord(value)) return newHexes()
     const seen = new Set<number>()
+    const battlecry = value.battlecry === true
+    const limit = battlecry ? 2 : 1
     const isToken = (token: unknown): token is number =>
         typeof token === 'number' && Number.isInteger(token) && token >= 0 && token < HEX_COUNT
     const column = (list: unknown): HexInPlay[] =>
@@ -1313,14 +1317,18 @@ const parseHexes = (value: unknown): Hexes => {
             ? list.flatMap((item: unknown): HexInPlay[] => {
                   if (!isRecord(item) || !isToken(item.token) || seen.has(item.token)) return []
                   seen.add(item.token)
-                  const uses = intoRange(item.uses, 2)
-                  const used = item.used === true
+                  const given = intoRange(item.uses, 2)
+                  const uses = Math.min(
+                      given !== null && given > 0 ? given : item.used === true ? 1 : 0,
+                      limit
+                  )
+                  const used = uses >= limit
                   return [
                       {
                           token: item.token,
                           used,
                           // A count that is the default of the face (down: 1, up: 0) is dropped.
-                          ...(uses !== null && uses > 0 && uses !== (used ? 1 : 0) ? { uses } : {})
+                          ...(uses !== (used ? 1 : 0) ? { uses } : {})
                       }
                   ]
               })
@@ -1335,7 +1343,7 @@ const parseHexes = (value: unknown): Hexes => {
         second,
         revealed,
         bonusRunes: intoRange(value.bonusRunes, 2) ?? 0,
-        battlecry: value.battlecry === true
+        battlecry
     }
 }
 
