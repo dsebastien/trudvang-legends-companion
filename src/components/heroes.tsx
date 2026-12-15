@@ -118,7 +118,16 @@ const HeroRowView = ({ row }: { row: HeroRow }) => {
             <th scope='row' className='heroes-hero-column'>
                 {row.name}
             </th>
-            <td className='heroes-rank'>{stats?.rank}</td>
+            <td className='heroes-rank'>
+                {stats ? (
+                    stats.rank
+                ) : (
+                    <>
+                        <span aria-hidden='true'>–</span>
+                        <span className='visually-hidden'>no rank</span>
+                    </>
+                )}
+            </td>
             <td>
                 {row.heroClass ? (
                     <span className='heroes-class'>

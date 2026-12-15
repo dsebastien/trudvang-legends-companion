@@ -220,7 +220,11 @@ export const OVERALL_WEIGHTS: Readonly<Record<Measure, number>> = {
 
 /** The overall score: the measures, each scaled from 0 to 1 over the roster, times the weights. */
 export const overallOf = (scaled: Record<Measure, number>): number =>
-    MEASURES.reduce((total, measure) => total + OVERALL_WEIGHTS[measure] * scaled[measure], 0)
+    // Rounded to 9 decimals, so that equal scores reached from different measures are equal.
+    Math.round(
+        MEASURES.reduce((total, measure) => total + OVERALL_WEIGHTS[measure] * scaled[measure], 0) *
+            1e9
+    ) / 1e9
 
 /** The rows of the table at one level, in the order of the roster. */
 export const heroRows = (level: FeatLevel, catalog: HeroCatalog = CATALOG): HeroRow[] => {
