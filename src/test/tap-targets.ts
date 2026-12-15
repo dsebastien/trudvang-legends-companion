@@ -17,6 +17,7 @@ export const TAP_TARGETS: TapTarget[] = [
     { selector: '.button' },
     { selector: '.button-small' },
     { selector: '.rune-adjust-button', square: true },
+    { selector: '.rune-slot.is-button', square: true },
     { selector: '.stepper-button', square: true },
     { selector: '.stepper-number' },
     { selector: '.choice-chip' },

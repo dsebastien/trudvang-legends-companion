@@ -3278,8 +3278,8 @@ kbd {
 
 /* Rune slots in planning: a rune on a slot, a free slot to tap, the runes to place. */
 .rune-slot.is-button {
-    min-width: 40px;
-    min-height: 40px;
+    min-width: 44px;
+    min-height: 44px;
     justify-content: center;
     color: inherit;
     font: inherit;
