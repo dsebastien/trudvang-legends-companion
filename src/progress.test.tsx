@@ -464,7 +464,7 @@ describe('experience and feats', () => {
         expect(slotsOf(rowOf('Close Strike'))).toEqual(['Wind', 'Fire or Wind'])
     })
 
-    it('shows the hero feats of Ulf', async () => {
+    it('shows the hero feats of Ulf and keeps the class feats of the Warlord', async () => {
         await start('Ulf')
         const names = featRows().map(
             (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
@@ -475,6 +475,8 @@ describe('experience and feats', () => {
             'Synchronized Swap',
             'Leadership'
         ])
+        expect(names.slice(4)).toEqual(['Combined Hit', 'Combined Hit', 'Safeguard', 'Safeguard'])
+        expect(names).toHaveLength(8)
         const speed = rowOf('Combined Speed')
         expect(within(speed).getByText('Hero · Attack')).toBeInTheDocument()
         expect(slotsOf(speed)).toEqual(['Fire', 'Fire or Wind'])
