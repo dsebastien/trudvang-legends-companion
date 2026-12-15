@@ -1052,8 +1052,9 @@ const inquisition = (cards: number, more: number): readonly string[] => [
     `Companion used this round: foretell ${more} instead`
 ]
 
-/** The Relief line: Fast and extra damage once a Companion was used this round. */
-const relief = (bonus: number): string => `Companion used this round: Fast and +${bonus} damage`
+/** The Relief line: Fast, with extra damage, once a Companion was used this round. */
+const relief = (bonus: number): string =>
+    `Companion used this round: Fast, with ${bonus} extra damage`
 
 /** The Companionship lines: Chronicle points, and a bonus for turning a Companion as used. */
 const companionship = (gain: number, bonus: number): readonly string[] => [
