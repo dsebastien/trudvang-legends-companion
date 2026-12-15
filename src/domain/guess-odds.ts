@@ -32,10 +32,11 @@ export const runeGuessOdds = (inBag: readonly RuneType[]): RuneGuessOdds[] =>
                   chance: count / inBag.length
               }))
 
+// A no-break space keeps each entry whole when the line wraps on a narrow card.
 const line = (odds: readonly GuessOdds[]): string | null =>
     odds.length === 0
         ? null
-        : `Guess odds: ${odds.map((item) => `${item.label} ${formatPercent(item.chance)}`).join(' · ')}`
+        : `Guess odds: ${odds.map((item) => `${item.label}\u00a0${formatPercent(item.chance)}`).join(' · ')}`
 
 /** "Guess odds: Fire 33% · Water 20%": the chances of the rune types, or null with no rune. */
 export const runeGuessLine = (inBag: readonly RuneType[]): string | null =>
