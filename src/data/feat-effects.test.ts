@@ -28,9 +28,9 @@ const linesOf = (key: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 33 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 34 heroes and of each of
  * the 8 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 41 and 42 on issue #89 (and the owner's
+ * the batches 1 to 14 on issue #30 and batches 15 to 42 and 44 on issue #89 (and the owner's
  * Level I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -474,6 +474,10 @@ const SAMPLE: Record<string, string[]> = {
     'Reflection': ['Each attack on this hero hurts the attacker for 1'],
     'Legendary Reflection': ['Each attack on any hero hurts the attacker for 2'],
     'Strategic Block II': ['Block 3', 'Spend 1 Chronicle point for 1 positive attack token'],
+    // Hjordis (batch 44 on #89): foretold enemy attack cards, a Chronicle gain, a paid foretell.
+    'Wild Senses II': ['Foretell 1 Enemy Attack card', 'Ability trigger shown: gain 2 health'],
+    'Legendary Razor Strike': ['5 damage', 'Gain 2 Chronicle points'],
+    'Analytical Block': ['Block 2', '1 Chronicle point: foretell 1 Enemy Attack card'],
     // Rogue (batches 9 and 10).
     'Great Strike II': ['5 damage', '1 Chronicle point, or free if exhausted: +2 damage'],
     'Legendary Jump': ['Block 4', 'If all damage is blocked: next Attack +4 damage'],
