@@ -365,12 +365,12 @@ const SAMPLE: Record<string, string[]> = {
         '1 Chronicle point per free slot on your status track',
         'No status token: +3 Chronicle points'
     ],
-    // Didre (batch 37 on #89): a paid doubling, a damage or block choice, a token as the other option
-    // and a bonus for the next Attack.
+    // Didre (batch 37 on #89): a paid doubling, a damage or block choice, a token as the other
+    // option and a bonus for the next Attack.
     'Blunt Strike II': ['4 damage', '2 Chronicle points: extra damage counts twice'],
-    'Honor II': ['+3 damage or +3 block'],
+    'Honor II': ['Pick one: 3 more damage, or 3 more block'],
     'Legendary Embattle': ['4 damage', 'Or gain 1 positive attack token instead of the damage'],
-    'Legendary Chain Hit': ['Block 4', 'Next Attack +3 damage'],
+    'Legendary Chain Hit': ['Block 4', "The hero's following Attack gets 3 more damage"],
     // Johrus (batch 36 on #89): a card of two types, status tokens and a health trade.
     'Demonic Flare II': ['3 damage or Block 3'],
     'Legendary Demonic Dance': [

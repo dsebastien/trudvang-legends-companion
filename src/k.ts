@@ -13,7 +13,8 @@ import type { Character } from './types'
  * Lost Stories heroes come from the original Rune Draw app; the hero cards of all 13 (photographed
  * on 2026-12-14) confirm every one of them. The hero cards of Alteric, Dorvid, Jharuk, Morkka and
  * Yollannii (Muspelheim), of Vorkal, Ymir and Johrus (Darkwoods) and of Didre (Westmark),
- * photographed on 2026-12-15, give their bags, and the classes of all but Morkka. The other expansion heroes have no bag yet:
+ * photographed on 2026-12-15, give their bags, and the classes of all but Morkka. The other
+ * expansion heroes have no bag yet:
  * their cards are needed (#88).
  */
 

@@ -22,6 +22,7 @@ import { emptyProgress } from './progress'
 const {
     Agnarbork,
     Dora,
+    Didre,
     Dorvid,
     Hjalmar,
     Johrus,
@@ -234,6 +235,23 @@ describe('attackPrefills', () => {
             // Not active: no prefill, as for any Attack card.
             expect(attackPrefills(withActive(hand, []), hand, statuses(1)).cards).toEqual([])
         }
+    })
+
+    it('fills the damage of Embattle, whose other option is a token, with no cost', () => {
+        const hand = handOf(emptyProgress(), Didre, [['hero-2']])
+        expect(attackPrefills(withActive(hand, ['hero-2']), hand, statuses(0)).cards).toEqual([
+            {
+                id: 'hero-2',
+                name: 'Embattle',
+                damageText: '3 damage',
+                cost: null,
+                repeatCost: null,
+                damage: 3,
+                adjust: false,
+                hits: 1,
+                total: 3
+            }
+        ])
     })
 
     it('offers no prefill for a card of the Block type alone', () => {
