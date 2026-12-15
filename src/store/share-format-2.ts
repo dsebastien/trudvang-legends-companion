@@ -142,7 +142,8 @@ export const SHARE_KEYS: readonly string[] = [
     'stays',
     'discarded',
     'fromMap',
-    'sheikStance'
+    'sheikStance',
+    'rotTokens'
 ]
 
 const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'

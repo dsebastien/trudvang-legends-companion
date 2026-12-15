@@ -189,6 +189,20 @@ describe('share link', () => {
         expect(others).toEqual(rest.map((item) => ({ ...item, log: [] })))
     })
 
+    it('keeps the Rot tokens of Yrvvi, and opens an old link with 0', async () => {
+        const yrvvi = charMap.get(CharacterName.Yrvvi)
+        if (!yrvvi) throw new Error('Not in the roster')
+        const campaign = createCampaign('Lost Stories', [characterFromTemplate(yrvvi)])
+        const [hero] = campaign.characters
+        if (!hero) throw new Error('No hero')
+        const withTokens = { ...campaign, characters: [{ ...hero, rotTokens: 3 }] }
+        expect((await share(withTokens)).characters[0]?.rotTokens).toBe(3)
+        // A link made before Rot tokens: no Rot token field on the hero.
+        const { rotTokens: _rot, ...before } = hero
+        const old = { ...campaign, characters: [before] } as unknown as Campaign
+        expect((await shareOld(old)).characters[0]).toEqual({ ...hero, rotTokens: 0 })
+    })
+
     it('keeps the Hum tokens of Vorkal, and opens an old link with 0', async () => {
         const vorkal = charMap.get(CharacterName.Vorkal)
         if (!vorkal) throw new Error('Not in the roster')

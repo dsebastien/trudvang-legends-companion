@@ -128,6 +128,8 @@ export type CampaignCharacter = {
     humTokens: number
     /** The active stance of Sheik, Dora's companion (LS p.3): only Dora uses it. Vulnerable for the others. */
     sheikStance: SheikStance
+    /** The Rot tokens on the hero card, from 0 to 4: only Yrvvi has them (LS p.3). 0 for the others. */
+    rotTokens: number
     /** The status tokens on the status track, from the leftmost slot: 3 at most (R p.20). */
     statuses: StatusToken[]
     /**
@@ -492,6 +494,7 @@ export type UndoKind =
     | 'chronicle'
     | 'hum-tokens'
     | 'sheik-stance'
+    | 'rot-tokens'
     | 'guard-1-health'
     | 'guard-2-health'
     | 'guard-1-state'
@@ -555,6 +558,8 @@ export type UndoEntry = {
     humTokens?: number
     /** The Sheik stance before the action. Absent in a step saved before it: kept as it is. */
     sheikStance?: SheikStance
+    /** The Rot tokens before the action. Absent in a step saved before them: kept as they are. */
+    rotTokens?: number
     /** The guards before the action. Absent in a step saved before them: kept as they are. */
     guards?: Guard[]
     /** The combats of the campaign before the action. Absent: the action changed no combat. */

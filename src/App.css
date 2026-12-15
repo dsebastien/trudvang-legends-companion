@@ -2602,6 +2602,12 @@ kbd {
     gap: 8px;
 }
 
+.track-pool {
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+}
+
 .track-value {
     min-width: 64px;
     color: var(--color-gold-bright);

@@ -132,8 +132,19 @@ const {
     Waldkarl
 } = CharacterName
 const { Dark, Earth, Fire, Water, Wild, Wind } = RuneType
+const { Yrvvi } = CharacterName
 
 const party = () => new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
+
+/** Yrvvi (Lost Stories) with 3 Rot tokens and 2 Chronicle points, active, and Maelling. */
+const rotTokens = (): Table => {
+    const table = new Table('The Rotting Road', [hero(Yrvvi), hero(Maelling)])
+    for (let i = 0; i < 3; i++)
+        table.act(Yrvvi, (ids) => ({ type: 'character/rot-tokens', ...ids, delta: 1 }))
+    for (let i = 0; i < 2; i++)
+        table.act(Yrvvi, (ids) => ({ type: 'character/chronicle', ...ids, delta: 1 }))
+    return table
+}
 
 /**
  * Two combats: Lydana and Volgr in one region, Lydana stopped and Volgr with a full Miss track,
@@ -1084,6 +1095,11 @@ export const SCENARIOS: Record<string, Scenario> = {
     'sheik-stance': {
         description: 'Sheik stance: Dora, active, with Sheik on Aggressive; Maelling.',
         build: () => sheikStance().state()
+    },
+    'rot-tokens': {
+        description:
+            'Rot tokens: Yrvvi, active, with 3 Rot tokens and 2 Chronicle points; Maelling.',
+        build: () => rotTokens().state()
     },
     'warlord-guards': {
         description:

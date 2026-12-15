@@ -89,6 +89,7 @@ import {
 } from '../domain/health'
 import { hasHumTokens, MAX_HUM_TOKENS } from '../domain/hum-tokens'
 import { parseSheikStance } from '../domain/sheik-stance'
+import { hasRotTokens, MAX_ROT_TOKENS } from '../domain/rot-tokens'
 import { GUARD_HEALTH, newGuards } from '../domain/guards'
 import { isStatusToken, STATUS_ASPECTS, STATUS_SLOTS, STATUS_TOTAL_LIMIT } from '../domain/statuses'
 
@@ -194,6 +195,7 @@ type FieldName =
     | 'chroniclePoints'
     | 'humTokens'
     | 'sheikStance'
+    | 'rotTokens'
     | 'guards'
     | 'statuses'
     | 'aspect'
@@ -270,6 +272,7 @@ const UNDO_KINDS: UndoKind[] = [
     'chronicle',
     'hum-tokens',
     'sheik-stance',
+    'rot-tokens',
     'guard-1-health',
     'guard-2-health',
     'guard-1-state',
@@ -1077,6 +1080,10 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                     ...('sheikStance' in item
                         ? { sheikStance: parseSheikStance(item.sheikStance, current.template) }
                         : {}),
+                    // A step saved before Rot tokens keeps the tokens the hero has then.
+                    ...('rotTokens' in item
+                        ? { rotTokens: parseRotTokens(item.rotTokens, current.template) }
+                        : {}),
                     // A step saved before guards keeps the guards the hero has then.
                     ...('guards' in item ? { guards: parseGuards(item.guards) } : {}),
                     // A step that changed the attack deck keeps the deck before the action.
@@ -1202,6 +1209,13 @@ const parseHumTokens = (value: unknown, template: CampaignCharacter['template'])
     hasHumTokens({ template }) ? (intoRange(value, MAX_HUM_TOKENS) ?? 0) : 0
 
 /**
+ * Reads the Rot tokens of Yrvvi (LS p.3): a whole number brought into 0 to 4. A save from before
+ * Rot tokens, a value that is not a whole number, or another hero: 0.
+ */
+const parseRotTokens = (value: unknown, template: CampaignCharacter['template']): number =>
+    hasRotTokens({ template }) ? (intoRange(value, MAX_ROT_TOKENS) ?? 0) : 0
+
+/**
  * Reads the 2 guards of a Warlord (WL p.4), for every hero: a hero of another class keeps them,
  * hidden. A save from before guards, or a value that is not a list: 2 guards at 5 health,
  * refreshed. A guard that is not an object is a new guard; a health that is not a whole number is
@@ -1262,6 +1276,7 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
         statuses: parseStatuses(value.statuses),
         humTokens: parseHumTokens(value.humTokens, template),
         sheikStance: parseSheikStance(value.sheikStance, template),
+        rotTokens: parseRotTokens(value.rotTokens, template),
         guards: parseGuards(value.guards)
     }
 }

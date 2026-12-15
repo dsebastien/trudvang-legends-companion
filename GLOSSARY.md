@@ -242,6 +242,10 @@ _Avoid_: Minion, companion
 **Hum token**:
 A token that only Vorkal gains and spends through his feats. He holds 6 at most, and they leave at the end of the adventure.
 
+**Rot token**:
+A token that only Yrvvi gains and discards through her feats. The box has 4: those not on her hero card stay in the pool, and a gain with the pool empty does nothing. They go back to the pool at the end of the adventure.
+_Avoid_: Skull token
+
 **Sheik stance**:
 The stance of Sheik, the companion of Dora: Vulnerable, Aggressive or Defensive. Exactly 1 is active, and it starts on Vulnerable in each adventure.
 

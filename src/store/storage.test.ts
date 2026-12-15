@@ -1820,6 +1820,95 @@ describe('storage', () => {
         })
     })
 
+    describe('Rot tokens', () => {
+        /** A campaign of the app before Rot tokens: no Rot token field on the heroes and steps. */
+        const beforeRot = (campaign: Campaign) => ({
+            ...campaign,
+            characters: campaign.characters.map(({ rotTokens: _rot, ...character }) => character),
+            undo: campaign.undo.map(({ rotTokens: _rot, ...entry }) => entry)
+        })
+
+        /** Yrvvi with 3 Rot tokens, and Maelling. */
+        const played = () => {
+            const yrvvi = charMap.get(CharacterName.Yrvvi)
+            const maelling = charMap.get(CharacterName.Maelling)
+            if (!yrvvi || !maelling) throw new Error('Not in the roster')
+            const campaign = createCampaign('Lost Stories', [
+                characterFromTemplate(yrvvi),
+                characterFromTemplate(maelling)
+            ])
+            const [hero] = campaign.characters
+            if (!hero) throw new Error('No hero')
+            let state = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
+            for (let tap = 0; tap < 3; tap++)
+                state = reducer(state, {
+                    type: 'character/rot-tokens',
+                    campaignId: campaign.id,
+                    characterId: hero.id,
+                    delta: 1
+                })
+            const [result] = state.campaigns
+            if (!result) throw new Error('No campaign')
+            return result
+        }
+
+        it('keeps the Rot tokens and their undo step through a reload and an export', () => {
+            const campaign = played()
+            expect(campaign.characters[0]?.rotTokens).toBe(3)
+            saveAppData({ campaigns: [campaign] })
+            const [loaded] = loadAppData().campaigns
+            expect(loaded).toEqual(campaign)
+            expect(loaded?.undo.map((entry) => [entry.kind, entry.rotTokens])).toEqual([
+                ['rot-tokens', 0]
+            ])
+            const [imported] = parseImport(JSON.stringify(exportFile([campaign])), [])
+            expect(imported?.characters).toEqual(campaign.characters)
+        })
+
+        it('loads an old save and an old export file with 0 Rot tokens', () => {
+            const old = beforeRot(played())
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            for (const hero of loaded?.characters ?? []) expect(hero.rotTokens).toBe(0)
+            for (const entry of loaded?.undo ?? []) expect(entry.rotTokens).toBeUndefined()
+            const [imported] = parseImport(
+                JSON.stringify({ ...exportFile([played()]), campaigns: [old] }),
+                []
+            )
+            expect(imported?.characters.map((hero) => hero.rotTokens)).toEqual([0, 0])
+        })
+
+        it('undoes a step saved before Rot tokens and keeps the tokens the hero has now', () => {
+            const campaign = played()
+            const old = { ...beforeRot(campaign), characters: campaign.characters }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [old] }))
+            const [loaded] = loadAppData().campaigns
+            if (!loaded) throw new Error('No campaign')
+            const state = reducer(
+                { campaigns: [loaded] },
+                { type: 'campaign/undo', campaignId: loaded.id }
+            )
+            expect(state.campaigns[0]?.characters[0]?.rotTokens).toBe(3)
+        })
+
+        it('brings Rot tokens into 0 to 4, and gives none to another hero', () => {
+            const campaign = played()
+            const odd = (rotTokens: unknown) =>
+                parseImport(
+                    JSON.stringify({
+                        ...campaign,
+                        characters: campaign.characters.map((hero) => ({ ...hero, rotTokens }))
+                    }),
+                    []
+                )[0]?.characters.map((hero) => hero.rotTokens)
+            expect(odd(7)).toEqual([4, 0])
+            expect(odd(-1)).toEqual([0, 0])
+            expect(odd(2.5)).toEqual([0, 0])
+            expect(odd('2')).toEqual([0, 0])
+            expect(odd(4)).toEqual([4, 0])
+        })
+    })
+
     describe('guards of the Warlord', () => {
         /** A campaign of the app before guards: no guard field on the heroes and steps. */
         const beforeGuards = (campaign: Campaign) => ({
