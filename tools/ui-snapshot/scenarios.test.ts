@@ -521,6 +521,20 @@ describe('UI snapshot scenarios', () => {
         ])
     })
 
+    it('combat-attack-prefill-rune-bonus-wild: Gust Strike holds a Wind and a Wild rune', () => {
+        const campaign = onlyCampaign('combat-attack-prefill-rune-bonus-wild')
+        const [combat] = campaign.combats
+        const [planning] = combat?.heroes ?? []
+        const mell = campaign.characters[0]
+        if (!combat || !planning || !mell) throw new Error('No combat')
+        const hand = planning.featCards.map((card) =>
+            featCardView(card, mell.progress, mell.template)
+        )
+        const [gust] = attackPrefills(planning, hand, combat.resolution?.[0]?.statuses).cards
+        expect(gust?.bonus).toEqual({ kind: 'rune', rune: 'Wind', runes: 1, wild: 1, damage: 2 })
+        expect(gust?.total).toBe(5)
+    })
+
     it('combat-enemy-attacks: Draugr 1 attacked Volgr in resolution, the chief still attacks', () => {
         const campaign = onlyCampaign('combat-enemy-attacks')
         const [combat] = campaign.combats

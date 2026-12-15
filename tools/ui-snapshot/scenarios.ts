@@ -586,9 +586,11 @@ const attackPrefillRepeat = (): Table => {
  * 2 Fire runes fill Crush. Her positive attack token triggers: Deal +1 attack. "Attack" offers
  * Gust Strike (2 damage, +2 for its 2 Wind runes: total 5) and Crush (total 5).
  */
-const attackPrefillRuneBonus = (): Table => {
+const attackPrefillRuneBonus = (wild = false): Table => {
     const table = new Table('Winter of Giants', [hero(Mell)])
     const mell = table.character(Mell).id
+    // Mell has no Wild rune: a gained one goes in her bag (the owner's ruling: it counts as Wind).
+    if (wild) table.act(Mell, (ids) => ({ type: 'character/rune', ...ids, rune: Wild, delta: 1 }))
     addTokens(table, Mell, [{ aspect: 'attack', side: 'positive' }])
     table.dispatch({
         type: 'enemy-kind/add',
@@ -622,7 +624,7 @@ const attackPrefillRuneBonus = (): Table => {
     }))
     for (const card of ['hero-3', 'class-0'] as const)
         table.act(Mell, (ids) => ({ type: 'combat/pick-feat', ...ids, card }))
-    table.placeGroup(Mell, [Wind, Wind, Dark])
+    table.placeGroup(Mell, [Wind, wild ? Wild : Wind, Dark])
     place('hero-3', 0)
     place('hero-3', 1)
     table.placeGroup(Mell, [Fire, Fire, Dark])
@@ -1239,6 +1241,11 @@ export const SCENARIOS: Record<string, Scenario> = {
         description:
             'Mell after Start resolution against a Draugr, Gust Strike (2 Wind runes) and Crush active, attack +1: the bonus per Wind rune of Gust Strike (use --click "Attack Draugr").',
         build: () => attackPrefillRuneBonus().state()
+    },
+    'combat-attack-prefill-rune-bonus-wild': {
+        description:
+            'Mell after Start resolution against a Draugr, Gust Strike (1 Wind rune and 1 Wild rune) and Crush active, attack +1: a Wild rune counts for the bonus of Gust Strike (use --click "Attack Draugr").',
+        build: () => attackPrefillRuneBonus(true).state()
     },
     'combat-enemy-attacks': {
         description:
