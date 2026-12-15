@@ -53,6 +53,7 @@ const BAG_FROM_CARD = [
     CharacterName.Dorvid,
     CharacterName.Jharuk,
     CharacterName.Johrus,
+    CharacterName.Lagertha,
     CharacterName.Morkka,
     CharacterName.Vorkal,
     CharacterName.Yollannii,
@@ -242,6 +243,17 @@ describe('roster', () => {
         )
         expect(counts).toEqual({ Water: 4, Wind: 2, Earth: 2, Fire: 2, Dark: 5, Wild: 0 })
         expect(charMap.get(CharacterName.Ymir)?.heroClass).toBe('Vitner Weaver')
+    })
+
+    it('gives Lagertha the starting runes of her hero card (#88)', () => {
+        const counts = Object.fromEntries(
+            (charMap.get(CharacterName.Lagertha)?.runes ?? []).map((rune) => [
+                rune.type,
+                rune.count
+            ])
+        )
+        expect(counts).toEqual({ Water: 1, Wind: 3, Earth: 4, Fire: 2, Dark: 5, Wild: 0 })
+        expect(charMap.get(CharacterName.Lagertha)?.heroClass).toBe('Ranger')
     })
 
     it('spells Hjalmar right', () => {

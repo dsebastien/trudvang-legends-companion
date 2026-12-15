@@ -21,9 +21,9 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 28 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 29 heroes and of each of
  * the 7 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 37 on issue #89 (and the owner's
+ * the batches 1 to 14 on issue #30 and batches 15 to 38 on issue #89 (and the owner's
  * Level I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -384,6 +384,21 @@ const SAMPLE: Record<string, string[]> = {
     'Wrath II': [
         'Each enemy loses health equal to its attack value',
         'Set the health of the hero to 5'
+    ],
+    // Lagertha (batch 38 on #89): Companion lines, a paid ready, a conditional Fast.
+    'Legendary Restoration': [
+        'Refresh',
+        '2 Chronicle points: ready 1 Companion again',
+        'Or 5 Chronicle points: ready 2 Companions again'
+    ],
+    'Inquisition II': [
+        'Foretell 1 Enemy Attack card',
+        'Companion used this round: foretell 3 instead'
+    ],
+    'Legendary Relief': ['4 damage', 'Companion used this round: Fast and +3 damage'],
+    'Companionship II': [
+        'Gain 2 Chronicle points',
+        'Turn a Companion as used, with no effect: +4 Chronicle points'
     ],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],

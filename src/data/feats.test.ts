@@ -45,9 +45,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 61 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 63 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(61)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(63)
         for (const feat of feats) {
             // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
             if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
@@ -2245,6 +2245,117 @@ describe('feat catalog data', () => {
                 values: {
                     effects: mightLines('Gain 3 Chronicle points', '2 negative status tokens')
                 }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Lagertha as on the owner photos (batch 38 on #89)', () => {
+        const lagertha = heroFeats(CharacterName.Lagertha)
+        expect(lagertha.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Restoration', 'Restoration II', 'Legendary Restoration'],
+            ['Inquisition', 'Inquisition II', 'Legendary Inquisition'],
+            ['Relief', 'Relief II', 'Legendary Relief'],
+            ['Companionship', 'Companionship II', 'Legendary Companionship']
+        ])
+        const [restoration, inquisition, relief, companionship] = lagertha
+        const ready = (cost: number) => `${cost} Chronicle points: ready 1 Companion again`
+        const restSlots = [[Water], [Fire, Water]]
+        expect(restoration).toEqual({
+            I: {
+                name: 'Restoration',
+                type: 'Skill',
+                slots: restSlots,
+                values: { effects: ['Refresh', ready(3)] }
+            },
+            II: {
+                name: 'Restoration II',
+                type: 'Skill',
+                slots: restSlots,
+                values: { effects: ['Refresh', ready(2)] }
+            },
+            Legendary: {
+                name: 'Legendary Restoration',
+                type: 'Skill',
+                slots: restSlots,
+                values: {
+                    effects: [
+                        'Refresh',
+                        ready(2),
+                        'Or 5 Chronicle points: ready 2 Companions again'
+                    ]
+                }
+            }
+        })
+        const inqSlots = [
+            [Earth, Wind],
+            [Earth, Wind]
+        ]
+        const used = (cards: number) => `Companion used this round: foretell ${cards} instead`
+        expect(inquisition).toEqual({
+            I: {
+                name: 'Inquisition',
+                type: 'Skill',
+                slots: inqSlots,
+                values: { effects: ['Foretell 1 Enemy Attack card', used(2)] }
+            },
+            II: {
+                name: 'Inquisition II',
+                type: 'Skill',
+                slots: inqSlots,
+                values: { effects: ['Foretell 1 Enemy Attack card', used(3)] }
+            },
+            Legendary: {
+                name: 'Legendary Inquisition',
+                type: 'Skill',
+                slots: inqSlots,
+                values: { effects: ['Foretell 2 Enemy Attack cards', used(4)] }
+            }
+        })
+        const fast = (bonus: number) => `Companion used this round: Fast and +${bonus} damage`
+        const reliefSlots = [[Wind], [Fire, Wind]]
+        expect(relief).toEqual({
+            I: {
+                name: 'Relief',
+                type: 'Attack',
+                slots: reliefSlots,
+                values: { damage: 3, effects: [fast(1)] }
+            },
+            II: {
+                name: 'Relief II',
+                type: 'Attack',
+                slots: reliefSlots,
+                values: { damage: 4, effects: [fast(1)] }
+            },
+            // The Legendary card prints other slots than Levels I and II, as on the card.
+            Legendary: {
+                name: 'Legendary Relief',
+                type: 'Attack',
+                slots: [[Wind], [Earth, Wind], [Earth, Wind]],
+                values: { damage: 4, effects: [fast(3)] }
+            }
+        })
+        const turn = (bonus: number) =>
+            `Turn a Companion as used, with no effect: +${bonus} Chronicle points`
+        const compSlots = [[Earth], [Earth, Wind]]
+        expect(companionship).toEqual({
+            I: {
+                name: 'Companionship',
+                type: 'Skill',
+                slots: compSlots,
+                values: { effects: ['Gain 1 Chronicle point', turn(3)] }
+            },
+            // The card photographed as "Companionship I" with these values is Level II.
+            II: {
+                name: 'Companionship II',
+                type: 'Skill',
+                slots: compSlots,
+                values: { effects: ['Gain 2 Chronicle points', turn(4)] }
+            },
+            Legendary: {
+                name: 'Legendary Companionship',
+                type: 'Skill',
+                slots: [[Earth], [Earth, Wind], [Earth, Wind]],
+                values: { effects: ['Gain 3 Chronicle points', turn(4)] }
             }
         })
     })

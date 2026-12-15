@@ -7,11 +7,11 @@ import type { FeatLevel, StatusSide } from '../types'
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
- * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods)
- * and Didre (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter class
- * (2026-12-15). The catalog holds the name, the type, the rune slots and the values (numbers) of a card at each level, never
- * its text. A null entry is not confirmed by a source: the app shows a placeholder, and players
- * can type the name from their card.
+ * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods) and Didre
+ * (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter class (2026-12-15), and
+ * of Lagertha (Westmark, 2026-12-15). The catalog holds the name, the type, the rune slots and
+ * the values (numbers) of a card at each level, never its text. A null entry is not confirmed by
+ * a source: the app shows a placeholder, and players can type the name from their card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -1034,12 +1034,39 @@ const EMBATTLE_TOKEN = 'Or gain 1 positive attack token instead of the damage'
 /** The Chain Hit line: a damage bonus that waits for the next Attack of the hero. */
 const chainHit = (n: number): string => `The hero's following Attack gets ${n} more damage`
 
+/*
+ * Lagertha's cards: lines only, the app computes none of them. Her cards are about Companions (R
+ * p.13), which the app does not track: a card says what to do at the table.
+ */
+
+/** The Restoration lines: refresh, and Chronicle points to ready Companions again. */
+const restoration = (cost: number, both?: number): readonly string[] => [
+    'Refresh',
+    `${cost} Chronicle points: ready 1 Companion again`,
+    ...(both === undefined ? [] : [`Or ${both} Chronicle points: ready 2 Companions again`])
+]
+
+/** The Inquisition lines: enemy attack cards to foretell, and more after a Companion was used. */
+const inquisition = (cards: number, more: number): readonly string[] => [
+    `Foretell ${cards} Enemy Attack card${cards === 1 ? '' : 's'}`,
+    `Companion used this round: foretell ${more} instead`
+]
+
+/** The Relief line: Fast and extra damage once a Companion was used this round. */
+const relief = (bonus: number): string => `Companion used this round: Fast and +${bonus} damage`
+
+/** The Companionship lines: Chronicle points, and a bonus for turning a Companion as used. */
+const companionship = (gain: number, bonus: number): readonly string[] => [
+    `Gain ${gain} Chronicle point${gain === 1 ? '' : 's'}`,
+    `Turn a Companion as used, with no effect: +${bonus} Chronicle points`
+]
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric, Dorvid,
- * Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal, Ymir and Johrus (Darkwoods) and Didre
- * (Westmark) come from the photographed cards. The other heroes of the expansions have no catalog
- * yet, so their feats stay null and players type them from their cards.
+ * Jharuk, Morkka and Yollannii (Muspelheim), Vorkal, Ymir and Johrus (Darkwoods), Didre and
+ * Lagertha (Westmark) come from the photographed cards. The other heroes of the expansions have no
+ * catalog yet, so their feats stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Yollannii]: {
@@ -1339,6 +1366,55 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { effects: whistleOfMight(2, 1) },
                     { effects: whistleOfMight(3, 2) }
                 ]
+            )
+        ]
+    },
+    [CharacterName.Lagertha]: {
+        feats: [
+            feat(
+                'Restoration',
+                'Skill',
+                [[Water], [Fire, Water]],
+                [
+                    { effects: restoration(3) },
+                    { effects: restoration(2) },
+                    { effects: restoration(2, 5) }
+                ]
+            ),
+            feat(
+                'Inquisition',
+                'Skill',
+                [
+                    [Earth, Wind],
+                    [Earth, Wind]
+                ],
+                [
+                    { effects: inquisition(1, 2) },
+                    { effects: inquisition(1, 3) },
+                    { effects: inquisition(2, 4) }
+                ]
+            ),
+            feat(
+                'Relief',
+                'Attack',
+                [[Wind], [Fire, Wind]],
+                [
+                    { damage: 3, effects: [relief(1)] },
+                    { damage: 4, effects: [relief(1)] },
+                    { damage: 4, effects: [relief(3)] }
+                ],
+                [[Wind], [Earth, Wind], [Earth, Wind]]
+            ),
+            feat(
+                'Companionship',
+                'Skill',
+                [[Earth], [Earth, Wind]],
+                [
+                    { effects: companionship(1, 3) },
+                    { effects: companionship(2, 4) },
+                    { effects: companionship(3, 4) }
+                ],
+                [[Earth], [Earth, Wind], [Earth, Wind]]
             )
         ]
     },
