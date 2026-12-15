@@ -214,6 +214,26 @@ describe('progress', () => {
         expect(ultimateCard(chosen, null)?.name).toBe('Ultimate Whirlwind')
     })
 
+    it('gives Ulf and a custom Warlord the class feats and the Ultimate choice', () => {
+        const progress = emptyProgress()
+        const classFeats = progress.feats.slice(4)
+        expect(classFeats.map((feat) => featName(feat, progress, CharacterName.Ulf))).toEqual([
+            'Combined Hit',
+            'Combined Hit',
+            'Safeguard',
+            'Safeguard'
+        ])
+        expect(ultimateCards(progress, CharacterName.Ulf).map((card) => card.name)).toEqual([
+            'Ultimate Combo',
+            'Ultimate Preparation'
+        ])
+        const custom = { ...progress, heroClass: 'Warlord' }
+        expect(featName(must(custom.feats[4]), custom, null)).toBe('Combined Hit')
+        expect(ultimateCards(custom, null)).toHaveLength(2)
+        const chosen = { ...custom, ultimate: 'Ultimate Preparation' }
+        expect(ultimateCard(chosen, null)?.name).toBe('Ultimate Preparation')
+    })
+
     describe('feat catalog', () => {
         const { Earth, Fire, Water, Wind } = RuneType
         const names = (progress: Progress, template: CharacterName | null) =>

@@ -1,7 +1,7 @@
 import type { FeatValues } from './feats'
 
 /**
- * The starting items of the core classes, the Demon Hunter and the Sentinel (R p.8, p.14): the
+ * The starting items of the core classes, the Demon Hunter, the Sentinel and the Warlord (R p.8, p.14): the
  * owner's item cards, photographed on 2026-12-13 and recorded on issue #30. The catalog holds the
  * name, the cost in Chronicle points, the Instant flag and the effects in numbers and keywords (as
  * the feat catalog), never the text of a card. Other items are typed by the players.
@@ -61,5 +61,12 @@ export const STARTING_ITEMS: Partial<Record<string, ItemCard>> = {
         cost: 2,
         instant: false,
         values: { effects: ['Discard a feat'] }
+    },
+    // The 2 Chronicle points pay for the 2 damage, as the cost of the use of a core item.
+    'Warlord': {
+        name: "Warlord's Gear",
+        cost: 2,
+        instant: false,
+        values: { effects: ['2 damage', 'A guard turned to either side adds 2 damage'] }
     }
 }

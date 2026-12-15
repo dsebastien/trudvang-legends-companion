@@ -32,6 +32,7 @@ describe('a new hero of the roster', () => {
         const luriele = fromRoster(CharacterName.Luriele)
         expect(classOf(luriele.progress, luriele.template)).toBe('Sentinel')
         expect(luriele.items).toHaveLength(1)
+        expect(fromRoster(CharacterName.Ulf).items).toHaveLength(1)
     })
 
     it('gives Morkka no class and no starting item', () => {
