@@ -37,6 +37,7 @@ const start = async (
         | 'Dorvid'
         | 'Jharuk'
         | 'Yollannii'
+        | 'Vorkal'
         | 'Sigge'
         | 'Morkka'
         | { custom: string } = 'Maelling',
@@ -314,6 +315,24 @@ describe('experience and feats', () => {
         expect(within(mold).getByText('Hero · Attack')).toBeInTheDocument()
         expect(slotsOf(mold)).toEqual(['Earth or Wind', 'Earth or Water'])
         expect(slotsOf(rowOf('Mire'))).toEqual(['Earth or Wind', 'Earth or Wind'])
+    })
+
+    it('shows the hero feats of Vorkal and keeps the class feats of the Dimwalker', async () => {
+        await start('Vorkal')
+        const names = featRows().map(
+            (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+        )
+        expect(names.slice(0, 4)).toEqual([
+            'Hum Along',
+            'Whistle of Strength',
+            'Humming Solo',
+            'Whistle of Might'
+        ])
+        expect(names).toHaveLength(8)
+        const solo = rowOf('Humming Solo')
+        expect(within(solo).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(solo)).toEqual(['Earth', 'Earth or Water'])
+        expect(slotsOf(rowOf('Whistle of Strength'))).toEqual(['Wind', 'Fire or Wind'])
     })
 
     it('shows the hero feats of Alteric and keeps the class feats of the Bard', async () => {
