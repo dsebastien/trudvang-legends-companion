@@ -770,8 +770,7 @@ const GLASS_PAID = 'Gain 1 negative defense token: +3 block'
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric
  * (Muspelheim) come from the photographed cards. The other heroes of the expansions have no
- * catalog yet, so their feats stay null
- * and players type them from their cards.
+ * catalog yet, so their feats stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Alteric]: {
