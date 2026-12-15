@@ -237,8 +237,8 @@ const HealthPanel = ({ campaignId, character, setupShown = false, thornroot = nu
                     />
                     <span className='track-pool'>
                         {thornroot.left > 0
-                            ? `Box: ${String(thornroot.left)} left`
-                            : 'Box empty: the party holds all 12'}
+                            ? `The party can take ${String(thornroot.left)} more`
+                            : 'The party holds all 12'}
                     </span>
                 </div>
             )}

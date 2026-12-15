@@ -1600,8 +1600,8 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     // Every feat card goes back in the deck pile too (R p.10), health goes back to
                     // the max, Chronicle points to 0 (R p.9, p.33), every status token goes back
                     // to the box (R p.33), the Hum tokens leave (DW p.4), the Rot tokens go back
-                    // to the pool (LS p.3), the Thornroot tokens go back to the box, and the guards of a Warlord come back to 5 health,
-                    // refreshed, hidden or not (the reading of the owner: WL p.4 does not say),
+                    // to the pool (LS p.3), the Thornroot tokens go back to the box (R p.33), and
+                    // the guards of a Warlord come back to 5 health, refreshed, hidden or not (the reading of the owner: WL p.4 does not say),
                     // and every Hex goes back to the pool, face down (the same reading: WM p.5
                     // does not say).
                     // Sheik goes back to Vulnerable (LS p.3). Every Companion is ready again (R p.13).
