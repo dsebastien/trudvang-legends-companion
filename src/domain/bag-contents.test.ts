@@ -122,6 +122,19 @@ describe('bag contents', () => {
         expect(isBagConsistent(next.bag, next.runes)).toBe(true)
     })
 
+    it('keeps the starting Wild runes of Morkka at the end of an adventure', () => {
+        const wild = hero({ Dark: 5, Water: 2, Wild: 2 }, { Wild: 1 })
+        const next = endAdventure<HeroRunes>({
+            ...wild,
+            bag: { inBag: [RuneType.Dark], drawn: [RuneType.Wild, RuneType.Wild], mode: 'draw' }
+        })
+        expect(counts(next.runes)).toEqual({ Dark: 5, Water: 2, Wild: 2 })
+        expect(counts(next.gained)).toEqual({})
+        expect(next.bag.inBag.filter((rune) => rune === RuneType.Wild)).toHaveLength(2)
+        expect(next.bag.inBag).toHaveLength(9)
+        expect(isBagConsistent(next.bag, next.runes)).toBe(true)
+    })
+
     it('leaves a hero with no gained rune and nothing on the table as it is', () => {
         const start = hero({ Fire: 2 })
         expect(canEndAdventure(start)).toBe(false)

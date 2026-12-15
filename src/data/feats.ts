@@ -7,7 +7,7 @@ import type { FeatLevel, StatusSide } from '../types'
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
- * Dorvid and Jharuk (2026-12-15). The catalog holds
+ * Dorvid, Jharuk and Morkka (2026-12-15). The catalog holds
  * the name, the type, the rune slots and the values (numbers) of a card at each level, never its
  * text. A null entry is not confirmed by a source: the app shows a placeholder, and players can
  * type the name from their card.
@@ -812,14 +812,95 @@ const preemptive = (bonus: number): string =>
 /** The Frozen Block line: a positive defense token if the enemy activated an ability. */
 const FROZEN_GAIN = 'if the enemy activated an ability, gain 1 positive defense token'
 
+/*
+ * Morkka's cards: lines only, the app computes none of them (the doubled or shared bonuses of
+ * Improvement, the Accurate Blow bonus with no Wild rune on the card or for a Chronicle point, the
+ * Wild rune bonus of Growth and Protection, the token discard and gain).
+ */
+
+/** The Improvement lines of Levels I and II: a bonus to one Attack or one Block, then a price. */
+const improvement = (bonus: number): readonly string[] => [
+    `+${bonus} to one Attack or one Block`,
+    'Pay 2 Chronicle points for twice the bonus'
+]
+
+/** The Improvement lines of the Legendary card: a bonus, then a larger one for a price. */
+const IMPROVEMENT_LEGENDARY: readonly string[] = [
+    '+3 to one Attack or one Block',
+    'Pay 2 Chronicle points: +6 to two Attacks and two Blocks'
+]
+
+/** The Accurate Blow line: more damage for a Chronicle point, or with no Wild rune on the card. */
+const accurateBlow = (bonus: number): string =>
+    `+${bonus} damage when you pay 1 Chronicle point or place no Wild rune here`
+
+/** The Growth lines: a gain of Chronicle points, and one more with a Wild rune on the card. */
+const growth = (gain: number): readonly string[] => [
+    `Gain ${gain} Chronicle point${gain === 1 ? '' : 's'}`,
+    'Wild rune placed here: 1 extra Chronicle point'
+]
+
+/** The Protection line: a Chronicle point payment that clears a negative token. */
+const PROTECTION_PAID = '2 Chronicle points: discard 1 negative status token'
+
+/** The Protection line of the cards above Level I: a positive token for a Wild rune on the card. */
+const PROTECTION_WILD = 'Wild rune placed here: 1 positive status token too'
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
- * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric,
- * Dorvid and Jharuk (Muspelheim) come from the photographed cards. The other heroes of the
- * expansions have no catalog yet, so their feats stay null and players type them from their
- * cards.
+ * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric, Dorvid,
+ * Jharuk and Morkka (Muspelheim) come from the photographed cards. The other heroes of the
+ * expansions have no catalog yet, so their feats stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
+    [CharacterName.Morkka]: {
+        feats: [
+            feat(
+                'Improvement',
+                'Skill',
+                [[Water], [Earth]],
+                [
+                    { effects: improvement(2) },
+                    { effects: improvement(3) },
+                    { effects: IMPROVEMENT_LEGENDARY }
+                ],
+                [[Water], [Earth], [Earth, Water]]
+            ),
+            // The Legendary card has the same slots as Level II.
+            feat(
+                'Accurate Blow',
+                'Attack',
+                [[Fire], [Fire]],
+                [
+                    { damage: 2, effects: [accurateBlow(2)] },
+                    { damage: 3, effects: [accurateBlow(3)] },
+                    { damage: 3, effects: [accurateBlow(3)] }
+                ]
+            ),
+            // Misprint: the Level II card is titled "Growth I" on the owner's copy, but its gain
+            // sits above the true Level I card. The catalog names it "Growth II" (batch 32 on #89).
+            feat(
+                'Growth',
+                'Skill',
+                [[Water], [Wind]],
+                [{ effects: growth(1) }, { effects: growth(2) }, { effects: growth(3) }],
+                [[Water], [Wind], [Water, Wind]]
+            ),
+            // Misprint: the Level II card is titled "Protection I" on the owner's copy, but its
+            // block sits above the true Level I card. The catalog names it "Protection II"
+            // (batch 32 on #89). The Legendary card has the same slots and values as Level II.
+            feat(
+                'Protection',
+                'Block',
+                [[Earth], [Wind]],
+                [
+                    { block: 2, effects: [PROTECTION_PAID] },
+                    { block: 3, effects: [PROTECTION_PAID, PROTECTION_WILD] },
+                    { block: 3, effects: [PROTECTION_PAID, PROTECTION_WILD] }
+                ]
+            )
+        ]
+    },
     [CharacterName.Jharuk]: {
         feats: [
             feat(

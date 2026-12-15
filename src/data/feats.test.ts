@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 50 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 52 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(50)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(52)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -1777,6 +1777,115 @@ describe('feat catalog data', () => {
                     block: 4,
                     effects: ['1 Chronicle point: the enemy attack does nothing instead']
                 }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Morkka as on the owner photos (batch 32 on #89)', () => {
+        const morkka = heroFeats(CharacterName.Morkka)
+        expect(morkka.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Improvement', 'Improvement II', 'Legendary Improvement'],
+            ['Accurate Blow', 'Accurate Blow II', 'Legendary Accurate Blow'],
+            ['Growth', 'Growth II', 'Legendary Growth'],
+            ['Protection', 'Protection II', 'Legendary Protection']
+        ])
+        const [improvement, blow, growth, protection] = morkka
+        const improve = (n: number) => [
+            `+${n} to one Attack or one Block`,
+            'Pay 2 Chronicle points for twice the bonus'
+        ]
+        const improveSlots = [[Water], [Earth]]
+        expect(improvement).toEqual({
+            I: {
+                name: 'Improvement',
+                type: 'Skill',
+                slots: improveSlots,
+                values: { effects: improve(2) }
+            },
+            II: {
+                name: 'Improvement II',
+                type: 'Skill',
+                slots: improveSlots,
+                values: { effects: improve(3) }
+            },
+            Legendary: {
+                name: 'Legendary Improvement',
+                type: 'Skill',
+                slots: [[Water], [Earth], [Earth, Water]],
+                values: {
+                    effects: [
+                        '+3 to one Attack or one Block',
+                        'Pay 2 Chronicle points: +6 to two Attacks and two Blocks'
+                    ]
+                }
+            }
+        })
+        const bonus = (n: number) =>
+            `+${n} damage when you pay 1 Chronicle point or place no Wild rune here`
+        const blowSlots = [[Fire], [Fire]]
+        expect(blow).toEqual({
+            I: {
+                name: 'Accurate Blow',
+                type: 'Attack',
+                slots: blowSlots,
+                values: { damage: 2, effects: [bonus(2)] }
+            },
+            II: {
+                name: 'Accurate Blow II',
+                type: 'Attack',
+                slots: blowSlots,
+                values: { damage: 3, effects: [bonus(3)] }
+            },
+            Legendary: {
+                name: 'Legendary Accurate Blow',
+                type: 'Attack',
+                slots: blowSlots,
+                values: { damage: 3, effects: [bonus(3)] }
+            }
+        })
+        const wildMore = 'Wild rune placed here: 1 extra Chronicle point'
+        const growthSlots = [[Water], [Wind]]
+        expect(growth).toEqual({
+            I: {
+                name: 'Growth',
+                type: 'Skill',
+                slots: growthSlots,
+                values: { effects: ['Gain 1 Chronicle point', wildMore] }
+            },
+            II: {
+                name: 'Growth II',
+                type: 'Skill',
+                slots: growthSlots,
+                values: { effects: ['Gain 2 Chronicle points', wildMore] }
+            },
+            Legendary: {
+                name: 'Legendary Growth',
+                type: 'Skill',
+                slots: [[Water], [Wind], [Water, Wind]],
+                values: { effects: ['Gain 3 Chronicle points', wildMore] }
+            }
+        })
+        const paid = '2 Chronicle points: discard 1 negative status token'
+        const wildToken = 'Wild rune placed here: 1 positive status token too'
+        const protectionSlots = [[Earth], [Wind]]
+        expect(protection).toEqual({
+            I: {
+                name: 'Protection',
+                type: 'Block',
+                slots: protectionSlots,
+                values: { block: 2, effects: [paid] }
+            },
+            II: {
+                name: 'Protection II',
+                type: 'Block',
+                slots: protectionSlots,
+                values: { block: 3, effects: [paid, wildToken] }
+            },
+            Legendary: {
+                name: 'Legendary Protection',
+                type: 'Block',
+                slots: protectionSlots,
+                values: { block: 3, effects: [paid, wildToken] }
             }
         })
     })
