@@ -8,10 +8,10 @@ import type { FeatLevel, StatusSide } from '../types'
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
  * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods)
- * (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter class (2026-12-15). The catalog holds the name, the type,
- * the rune slots and the values (numbers) of a card at each level, never its text. A null entry is
- * not confirmed by a source: the app shows a placeholder, and players can type the name from their
- * card.
+ * (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter class (2026-12-15). The catalog
+ * holds the name, the type, the rune slots and the values (numbers) of a card at each level, never
+ * its text. A null entry is not confirmed by a source: the app shows a placeholder, and players
+ * can type the name from their card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -993,12 +993,33 @@ const heightenSenses = (bonus: number): readonly string[] => [
     ...(bonus > 0 ? [`No status token: +${bonus} Chronicle point${bonus === 1 ? '' : 's'}`] : [])
 ]
 
+/*
+ * Johrus's cards: lines only, except for the numbers of Demonic Flare and Demonic Dance (the app
+ * computes no other effect: the negative tokens, the health trade, the health set to a number and
+ * the enemies that lose health).
+ */
+
+/** The Demonic Dance line: what follows the damage. */
+const DANCE_LINE = 'Afterwards, each negative status token of the hero takes effect'
+
+/** The Punitive Flame lines: a health trade for an attack token, and defense tokens for points. */
+const punitiveFlame = (who: string, tokens: number): readonly string[] => [
+    `${who} can lose 1 health to gain 1 positive attack token`,
+    `2 Chronicle points: gain ${tokens} positive defense token${tokens === 1 ? '' : 's'}`
+]
+
+/** The Wrath lines: enemies that lose health, and the health of the hero set to a number. */
+const wrath = (who: string, health: number): readonly string[] => [
+    `${who} loses health equal to its attack value`,
+    `Set the health of the hero to ${health}`
+]
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric, Dorvid,
- * Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods) come from the
- * photographed cards. The other heroes of the expansions have no catalog yet, so their feats stay null and
- * players type them from their cards.
+ * Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal, Ymir and Johrus (Darkwoods) come from
+ * the photographed cards. The other heroes of the expansions have no catalog yet, so their feats
+ * stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Yollannii]: {
@@ -1338,6 +1359,64 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { effects: heightenSenses(1) },
                     { effects: heightenSenses(3) }
                 ]
+            )
+        ]
+    },
+    [CharacterName.Johrus]: {
+        feats: [
+            alsoType(
+                feat(
+                    'Demonic Flare',
+                    'Attack',
+                    [
+                        [Earth, Fire],
+                        [Earth, Fire]
+                    ],
+                    [
+                        { damage: 2, block: 2 },
+                        { damage: 3, block: 3 },
+                        { damage: 4, block: 4 }
+                    ]
+                ),
+                'Block'
+            ),
+            feat(
+                'Demonic Dance',
+                'Attack',
+                [
+                    [Fire, Water],
+                    [Earth, Fire]
+                ],
+                [
+                    { damage: 4, fast: true, effects: [DANCE_LINE] },
+                    { damage: 5, fast: true, effects: [DANCE_LINE] },
+                    { damage: 6, fast: true, effects: [DANCE_LINE] }
+                ],
+                [[Fire], [Earth], [Earth, Water]]
+            ),
+            feat(
+                'Punitive Flame',
+                'Skill',
+                [
+                    [Earth, Wind],
+                    [Earth, Wind]
+                ],
+                [
+                    { effects: punitiveFlame('Any 1 hero', 1) },
+                    { effects: punitiveFlame('Any 1 hero', 2) },
+                    { effects: punitiveFlame('Each hero', 2) }
+                ]
+            ),
+            feat(
+                'Wrath',
+                'Skill',
+                [[Fire], [Fire, Wind]],
+                [
+                    { effects: wrath('Each of 2 enemies', 5) },
+                    { effects: wrath('Each enemy', 5) },
+                    { effects: wrath('Each enemy', 6) }
+                ],
+                [[Fire], [Wind], [Fire, Wind]]
             )
         ]
     },
