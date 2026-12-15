@@ -2,6 +2,13 @@
 
 Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0 is the last release of [Trudvang Legends Rune Draw](https://github.com/paoloiulita/trudvang-legends-rune-draw) by Paolo Iulita, which this project forks.
 
+## [3.8.0] - 2026-12-15
+
+### Features
+
+- Party combos on the Heroes page: a new section, "Party combos", under the table shows the top 5 parties for 2, 3 and 4 players. It helps the players choose a party. It is not a rule of the game, and the page says so. The section uses only the heroes of the boxes that are on in the box filter, at the level chosen on the page (Level I, Level II, Legendary). The app never picks a hero that the box filter hides. A legal party has no 2 heroes of one class (rulebook p.8), at least 1 hero whose role is damage, and at least 1 hero whose role is defense or support. The roles are the roles of the table, so they change with the level and the filter. Morkka has no fixed class on this page, so Morkka never clashes with another hero. The page ignores the class that the players choose for Morkka in a campaign. The app sorts the parties first by the count of different main rune types, then by the count of different roles, then by the sum of the overall scores. The main rune type of a hero is the largest share of the starting bag that is not Dark. Wild is a type of its own.
+- Party lists: a hero shows in at most 2 of the 5 parties of a size, so the 5 parties are not near copies. When the box filter leaves too few heroes for 5 such parties, the best skipped parties fill the list. The first party is always the best legal party. The page says this rule in one line. Each party shows its heroes, with the class icon of each hero that has a class, and a reason line with the 3 numbers, for example "4 rune types, 3 roles, score 14.2". When the box filter leaves fewer heroes than a size needs, that size says "Turn on more boxes: N heroes are needed, N shown." When no legal party exists, it says "No legal party of N among the heroes shown." The page changes nothing and saves nothing new: the parties come from the table, the level picker and the box filter, and the box filter stays saved on the device only.
+
 ## [3.7.0] - 2026-12-15
 
 ### Features
