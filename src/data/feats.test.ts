@@ -18,7 +18,7 @@ const allFeats = (): FeatLevels[] => [
 const { Earth, Fire, Water, Wind } = RuneType
 
 describe('feat catalog data', () => {
-    it('holds 4 feats at 3 levels for each hero of the core box, and for the 7 classes', () => {
+    it('holds 4 feats at 3 levels for each hero of the core box, and for the 8 classes', () => {
         const core = ['Volgr', 'Maelling', 'Lydana', 'Kattly', 'Briya', 'Felerion'] as const
         for (const hero of core) expect(heroFeats(CharacterName[hero])).toHaveLength(4)
         expect(Object.keys(CLASS_FEATS).sort()).toEqual([
@@ -27,6 +27,7 @@ describe('feat catalog data', () => {
             'Dimwalker',
             'Ranger',
             'Rogue',
+            'Sentinel',
             'Vitner Weaver',
             'Warrior'
         ])
@@ -45,9 +46,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 67 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 68 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(67)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(68)
         for (const feat of feats) {
             // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
             if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
@@ -91,6 +92,38 @@ describe('feat catalog data', () => {
                 [Earth, Fire],
                 [Earth, Fire],
                 [Earth, Fire]
+            ])
+    })
+
+    it('holds the Sentinel cards as on the owner photos', () => {
+        const sentinel = CLASS_FEATS['Sentinel']
+        const [thrust, , steadiness] = sentinel?.feats ?? []
+        expect(sentinel?.feats.map((item) => item?.I.name)).toEqual([
+            'Thrust',
+            'Thrust',
+            'Steadiness',
+            'Steadiness'
+        ])
+        expect(thrust?.I).toMatchObject({ type: 'Attack', slots: [[Wind], [Fire, Wind]] })
+        expect([thrust?.I, thrust?.II, thrust?.Legendary].map((c) => c?.values?.damage)).toEqual([
+            3, 3, 4
+        ])
+        expect(thrust?.Legendary.slots).toEqual([[Fire], [Wind], [Fire, Wind]])
+        expect(steadiness?.Legendary).toMatchObject({
+            name: 'Legendary Steadiness',
+            type: 'Block',
+            slots: [[Earth], [Earth, Wind]],
+            values: { block: 4 }
+        })
+        expect(sentinel?.ultimates.map((item) => item?.name)).toEqual([
+            'Ultimate Skillset',
+            'Ultimate Whirlwind'
+        ])
+        for (const ultimate of sentinel?.ultimates ?? [])
+            expect(ultimate?.slots).toEqual([
+                [Earth, Wind],
+                [Earth, Wind],
+                [Earth, Wind]
             ])
     })
 

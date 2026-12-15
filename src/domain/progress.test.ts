@@ -194,6 +194,26 @@ describe('progress', () => {
         expect(ultimateCard(chosen, null)?.name).toBe('Ultimate Hunting')
     })
 
+    it('gives Luriele and a custom Sentinel the class feats and the Ultimate choice', () => {
+        const progress = emptyProgress()
+        const classFeats = progress.feats.slice(4)
+        expect(classFeats.map((feat) => featName(feat, progress, CharacterName.Luriele))).toEqual([
+            'Thrust',
+            'Thrust',
+            'Steadiness',
+            'Steadiness'
+        ])
+        expect(ultimateCards(progress, CharacterName.Luriele).map((card) => card.name)).toEqual([
+            'Ultimate Skillset',
+            'Ultimate Whirlwind'
+        ])
+        const custom = { ...progress, heroClass: 'Sentinel' }
+        expect(featName(must(custom.feats[4]), custom, null)).toBe('Thrust')
+        expect(ultimateCards(custom, null)).toHaveLength(2)
+        const chosen = { ...custom, ultimate: 'Ultimate Whirlwind' }
+        expect(ultimateCard(chosen, null)?.name).toBe('Ultimate Whirlwind')
+    })
+
     describe('feat catalog', () => {
         const { Earth, Fire, Water, Wind } = RuneType
         const names = (progress: Progress, template: CharacterName | null) =>

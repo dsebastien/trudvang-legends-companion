@@ -53,6 +53,12 @@ describe('the starting item of a new hero', () => {
         expect(view.cost).toBe(0)
     })
 
+    it('gives Luriele the starting item of the Sentinel', () => {
+        expect(names(fromRoster(CharacterName.Luriele))).toEqual(["Sentinel's Spear"])
+        const view = itemView(must(fromRoster(CharacterName.Luriele).items[0]))
+        expect(view.cost).toBe(2)
+    })
+
     it('gives a custom hero with no class no item', () => {
         expect(customCharacter('Ylva').items).toEqual([])
     })
