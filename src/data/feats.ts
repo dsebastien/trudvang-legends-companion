@@ -1062,11 +1062,40 @@ const companionship = (gain: number, bonus: number): readonly string[] => [
     `Turn a Companion as used, with no effect: +${bonus} Chronicle points`
 ]
 
+/*
+ * Njord's cards: lines only, except for the damage of Foresight Aid (a Fast Attack). The app
+ * computes none of the other effects (the paid Fast, the boosts, the tokens, the heal, the
+ * Chronicle points and the status discard).
+ */
+
+/** The Foresight Aid line: Fast for 2 Chronicle points, for an Attack of any hero. */
+const FORESIGHT_FAST = '2 Chronicle points: 1 Attack of any 1 hero becomes Fast'
+
+/** The Complete Aid lines: 1 Attack, 1 Block and 1 Skill, each boosted by the same amount. */
+const completeAid = (n: number): readonly string[] => [
+    `Boost 1 Attack (${n} more damage), 1 Block (${n} more block) and 1 Skill (${n} more health)`
+]
+
+/** The Grace lines: positive Chronicle tokens for heroes, and a token more for Chronicle points. */
+const grace = (heroes: number, cost: number): readonly string[] => [
+    heroes === 1
+        ? 'Any 1 hero gains 1 positive Chronicle token'
+        : `Any ${heroes} heroes gain 1 positive Chronicle token each`,
+    `${cost} Chronicle points: 1 more token for the hero`
+]
+
+/** The Cleanse lines: a heal, Chronicle points, and the oldest status token off every hero. */
+const cleanse = (n: number): readonly string[] => [
+    `Any 1 hero gains ${n} health`,
+    `Any 1 hero gains ${n} Chronicle point${n === 1 ? '' : 's'}`,
+    'Each hero drops the oldest status token of the track, whatever its side'
+]
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric, Dorvid,
- * Jharuk, Morkka and Yollannii (Muspelheim), Vorkal, Ymir and Johrus (Darkwoods), Didre and
- * Lagertha (Westmark) come from the photographed cards. The other heroes of the expansions have no
+ * Jharuk, Morkka and Yollannii (Muspelheim), Vorkal, Ymir and Johrus (Darkwoods), Didre,
+ * Lagertha and Njord (Westmark) come from the photographed cards. The other heroes of the expansions have no
  * catalog yet, so their feats stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
@@ -1416,6 +1445,48 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { effects: companionship(3, 4) }
                 ],
                 [[Earth], [Earth, Wind], [Earth, Wind]]
+            )
+        ]
+    },
+    [CharacterName.Njord]: {
+        feats: [
+            feat(
+                'Foresight Aid',
+                'Attack',
+                [[Earth], [Water]],
+                [
+                    { damage: 2, fast: true, effects: [FORESIGHT_FAST] },
+                    { damage: 3, fast: true, effects: [FORESIGHT_FAST] },
+                    { damage: 4, fast: true, effects: [FORESIGHT_FAST] }
+                ]
+            ),
+            feat(
+                'Complete Aid',
+                'Skill',
+                [[Wind], [Earth]],
+                [
+                    { effects: completeAid(1) },
+                    { effects: completeAid(2) },
+                    { effects: completeAid(3) }
+                ],
+                [[Wind], [Earth], [Water]]
+            ),
+            feat(
+                'Grace',
+                'Skill',
+                [[Wind], [Fire, Wind]],
+                [{ effects: grace(1, 3) }, { effects: grace(1, 2) }, { effects: grace(2, 2) }]
+            ),
+            feat(
+                'Cleanse',
+                'Skill',
+                [[Water], [Wind]],
+                [{ effects: cleanse(1) }, { effects: cleanse(2) }, { effects: cleanse(3) }],
+                [
+                    [Water, Wind],
+                    [Water, Wind],
+                    [Water, Wind]
+                ]
             )
         ]
     },

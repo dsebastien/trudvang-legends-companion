@@ -57,7 +57,8 @@ const BAG_FROM_CARD = [
     CharacterName.Morkka,
     CharacterName.Vorkal,
     CharacterName.Yollannii,
-    CharacterName.Ymir
+    CharacterName.Ymir,
+    CharacterName.Njord
 ]
 
 describe('character lookup', () => {
@@ -254,6 +255,14 @@ describe('roster', () => {
         )
         expect(counts).toEqual({ Water: 1, Wind: 3, Earth: 4, Fire: 2, Dark: 5, Wild: 0 })
         expect(charMap.get(CharacterName.Lagertha)?.heroClass).toBe('Ranger')
+    })
+
+    it('gives Njord the starting runes of his hero card (#88)', () => {
+        const counts = Object.fromEntries(
+            (charMap.get(CharacterName.Njord)?.runes ?? []).map((rune) => [rune.type, rune.count])
+        )
+        expect(counts).toEqual({ Water: 3, Wind: 3, Earth: 2, Fire: 2, Dark: 5, Wild: 0 })
+        expect(charMap.get(CharacterName.Njord)?.heroClass).toBe('Dimwalker')
     })
 
     it('spells Hjalmar right', () => {

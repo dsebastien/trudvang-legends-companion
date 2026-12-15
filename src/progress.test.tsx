@@ -41,6 +41,7 @@ const start = async (
         | 'Ymir'
         | 'Didre'
         | 'Lagertha'
+        | 'Njord'
         | 'Johrus'
         | 'Sigge'
         | 'Morkka'
@@ -350,6 +351,19 @@ describe('experience and feats', () => {
         expect(within(relief).getByText('Hero · Attack')).toBeInTheDocument()
         expect(slotsOf(relief)).toEqual(['Wind', 'Fire or Wind'])
         expect(slotsOf(rowOf('Restoration'))).toEqual(['Water', 'Fire or Water'])
+    })
+
+    it('shows the hero feats of Njord and keeps the class feats of the Dimwalker', async () => {
+        await start('Njord')
+        const names = featRows().map(
+            (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+        )
+        expect(names.slice(0, 4)).toEqual(['Foresight Aid', 'Complete Aid', 'Grace', 'Cleanse'])
+        expect(names).toHaveLength(8)
+        const aid = rowOf('Foresight Aid')
+        expect(within(aid).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(aid)).toEqual(['Earth', 'Water'])
+        expect(slotsOf(rowOf('Grace'))).toEqual(['Wind', 'Fire or Wind'])
     })
 
     it('shows the hero feats of Ymir and keeps the class feats of the Vitner Weaver', async () => {

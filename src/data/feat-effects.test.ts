@@ -21,9 +21,9 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 29 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 30 heroes and of each of
  * the 7 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 38 on issue #89 (and the owner's
+ * the batches 1 to 14 on issue #30 and batches 15 to 39 on issue #89 (and the owner's
  * Level I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -399,6 +399,23 @@ const SAMPLE: Record<string, string[]> = {
     'Companionship II': [
         'Gain 2 Chronicle points',
         'Turn a Companion as used, with no effect: +4 Chronicle points'
+    ],
+    // Njord (batch 39 on #89): a boost of 3 card types, tokens for heroes, a heal and a discard.
+    'Complete Aid II': [
+        'Boost 1 Attack (2 more damage), 1 Block (2 more block) and 1 Skill (2 more health)'
+    ],
+    'Legendary Grace': [
+        'Any 2 heroes gain 1 positive Chronicle token each',
+        '2 Chronicle points: 1 more token for the hero'
+    ],
+    'Cleanse II': [
+        'Any 1 hero gains 2 health',
+        'Any 1 hero gains 2 Chronicle points',
+        'Each hero drops the oldest status token of the track, whatever its side'
+    ],
+    'Foresight Aid II': [
+        'Fast · 3 damage',
+        '2 Chronicle points: 1 Attack of any 1 hero becomes Fast'
     ],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
