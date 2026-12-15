@@ -6,7 +6,7 @@ import { CharacterName } from '../enums'
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories), photographed on
  * 2026-12-14, and of Alteric, Dorvid, Jharuk, Morkka and Yollannii (Muspelheim), Vorkal, Ymir and
  * Johrus (Darkwoods), Didre, Lagertha, Njord, Omenspeaker and Luriele (Westmark) and Einar,
- * Hjordis and Nanna (Wildland), photographed on 2026-12-15 (#88). A hero not in it (another expansion hero, a custom
+ * Hjordis, Nanna and Ulf (Wildland), photographed on 2026-12-15 (#88). A hero not in it (another expansion hero, a custom
  * hero) has no max health until the players set one, and a value the players set always wins over
  * this catalog.
  */
@@ -45,5 +45,6 @@ export const HERO_MAX_HEALTH: Partial<Record<CharacterName, number>> = {
     [CharacterName.Waldkarl]: 10,
     [CharacterName.Yollannii]: 9,
     [CharacterName.Ymir]: 9,
+    [CharacterName.Ulf]: 9,
     [CharacterName.Yrvvi]: 10
 }

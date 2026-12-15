@@ -47,6 +47,7 @@ const start = async (
         | 'Einar'
         | 'Hjordis'
         | 'Nanna'
+        | 'Ulf'
         | 'Johrus'
         | 'Sigge'
         | 'Morkka'
@@ -461,6 +462,23 @@ describe('experience and feats', () => {
         expect(within(thirst).getByText('Hero · Attack')).toBeInTheDocument()
         expect(slotsOf(thirst)).toEqual(['Fire or Wind', 'Fire or Wind'])
         expect(slotsOf(rowOf('Close Strike'))).toEqual(['Wind', 'Fire or Wind'])
+    })
+
+    it('shows the hero feats of Ulf', async () => {
+        await start('Ulf')
+        const names = featRows().map(
+            (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+        )
+        expect(names.slice(0, 4)).toEqual([
+            'Supply',
+            'Combined Speed',
+            'Synchronized Swap',
+            'Leadership'
+        ])
+        const speed = rowOf('Combined Speed')
+        expect(within(speed).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(speed)).toEqual(['Fire', 'Fire or Wind'])
+        expect(slotsOf(rowOf('Supply'))).toEqual(['Earth or Wind', 'Earth or Wind'])
     })
 
     it('shows the hero feats of Didre and keeps the class feats of the Warrior', async () => {

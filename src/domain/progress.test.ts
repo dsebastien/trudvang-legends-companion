@@ -295,6 +295,15 @@ describe('progress', () => {
             expect(names0).toHaveLength(8)
         })
 
+        it('names the 4 Level I hero feats of Ulf first', () => {
+            expect(names(emptyProgress(), CharacterName.Ulf).slice(0, 4)).toEqual([
+                'Supply',
+                'Combined Speed',
+                'Synchronized Swap',
+                'Leadership'
+            ])
+        })
+
         it('names the Level I feats of Lagertha and keeps the feats of the Ranger class', () => {
             const names0 = names(emptyProgress(), CharacterName.Lagertha)
             expect(names0.slice(0, 4)).toEqual([

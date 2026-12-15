@@ -41,13 +41,13 @@ describe('a new hero of the roster', () => {
     })
 
     it('starts a hero with no known bag with an empty bag, no max health and no default runes', () => {
-        const ulf = fromRoster(CharacterName.Ulf)
-        expect(ulf.template).toBe(CharacterName.Ulf)
-        expect(ulf.runes).toEqual(emptyRunes())
-        expect(ulf.bag.inBag).toEqual([])
-        expect(ulf.maxHealth).toBeNull()
-        expect(ulf.health).toBeNull()
-        expect(defaultRunesFor(ulf)).toBeNull()
+        const sigge = fromRoster(CharacterName.Sigge)
+        expect(sigge.template).toBe(CharacterName.Sigge)
+        expect(sigge.runes).toEqual(emptyRunes())
+        expect(sigge.bag.inBag).toEqual([])
+        expect(sigge.maxHealth).toBeNull()
+        expect(sigge.health).toBeNull()
+        expect(defaultRunesFor(sigge)).toBeNull()
     })
 
     it('keeps the bag of a Lost Stories hero', () => {

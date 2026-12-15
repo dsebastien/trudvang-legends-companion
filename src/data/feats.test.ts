@@ -46,9 +46,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 75 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 76 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(75)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(76)
         for (const feat of feats) {
             // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
             if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
@@ -3113,6 +3113,124 @@ describe('feat catalog data', () => {
                 type: 'Block',
                 slots: blockSlots,
                 values: { block: 3, effects: [paid(2)] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Ulf as on the owner photos (batch 46 on #89)', () => {
+        const ulf = heroFeats(CharacterName.Ulf)
+        expect(ulf.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Supply', 'Supply II', 'Legendary Supply'],
+            ['Combined Speed', 'Combined Speed II', 'Legendary Combined Speed'],
+            ['Synchronized Swap', 'Synchronized Swap II', 'Legendary Synchronized Swap'],
+            ['Leadership', 'Leadership II', 'Legendary Leadership']
+        ])
+        const [supply, speed, swap, leadership] = ulf
+        const choose = (refresh: number, exhaust: number) =>
+            `Choose: +${refresh} Chronicle point${refresh === 1 ? '' : 's'} and a guard refreshed, or a guard exhausted for +${exhaust} Chronicle point${exhaust === 1 ? '' : 's'}`
+        const supplySlots = [
+            [Earth, Wind],
+            [Earth, Wind]
+        ]
+        expect(supply).toEqual({
+            I: {
+                name: 'Supply',
+                type: 'Skill',
+                slots: supplySlots,
+                values: { effects: [choose(1, 1)] }
+            },
+            II: {
+                name: 'Supply II',
+                type: 'Skill',
+                slots: supplySlots,
+                values: { effects: [choose(2, 1)] }
+            },
+            Legendary: {
+                name: 'Legendary Supply',
+                type: 'Skill',
+                slots: supplySlots,
+                values: { effects: [choose(3, 2)] }
+            }
+        })
+        const fast = 'Fast if a guard is exhausted'
+        const speedSlots = [[Fire], [Fire, Wind]]
+        expect(speed).toEqual({
+            I: {
+                name: 'Combined Speed',
+                type: 'Attack',
+                slots: speedSlots,
+                values: { damage: 3, effects: [fast] }
+            },
+            II: {
+                name: 'Combined Speed II',
+                type: 'Attack',
+                slots: speedSlots,
+                values: { damage: 4, effects: [fast] }
+            },
+            Legendary: {
+                name: 'Legendary Combined Speed',
+                type: 'Attack',
+                slots: [[Fire], [Fire, Wind], [Fire, Wind]],
+                values: { damage: 5, effects: [fast] }
+            }
+        })
+        const token = 'Pay 1 Chronicle point and exhaust a guard: 1 positive attack token'
+        const swapSlots = [[Earth], [Earth, Wind]]
+        expect(swap).toEqual({
+            I: {
+                name: 'Synchronized Swap',
+                type: 'Block',
+                slots: swapSlots,
+                values: { block: 2, effects: [token] }
+            },
+            II: {
+                name: 'Synchronized Swap II',
+                type: 'Block',
+                slots: swapSlots,
+                values: { block: 3, effects: [token] }
+            },
+            Legendary: {
+                name: 'Legendary Synchronized Swap',
+                type: 'Block',
+                slots: swapSlots,
+                values: {
+                    block: 4,
+                    effects: [
+                        token,
+                        'Or pay 2 Chronicle points and exhaust both guards: 2 positive attack tokens'
+                    ]
+                }
+            }
+        })
+        const gain = 'Gain 1 positive Chronicle token'
+        const revive = 'Pay 1 Chronicle point: a fallen guard comes back'
+        const leadSlots = [
+            [Fire, Water],
+            [Fire, Water]
+        ]
+        expect(leadership).toEqual({
+            I: {
+                name: 'Leadership',
+                type: 'Skill',
+                slots: leadSlots,
+                values: { effects: [gain, revive, 'Pay 1 Chronicle point: a guard is refreshed'] }
+            },
+            II: {
+                name: 'Leadership II',
+                type: 'Skill',
+                slots: leadSlots,
+                values: {
+                    effects: [
+                        `${gain} and refresh a guard (pay 1 Chronicle point more to refresh both)`,
+                        revive
+                    ]
+                }
+            },
+            Legendary: {
+                name: 'Legendary Leadership',
+                type: 'Skill',
+                slots: leadSlots,
+                values: { effects: [`${gain} and refresh both guards`, revive] }
             }
         })
     })
