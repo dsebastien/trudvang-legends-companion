@@ -77,11 +77,11 @@ describe('reducer', () => {
     })
 
     it('lets the players fill the bag and set the max health of a roster hero with no known card', () => {
-        const template = DEFAULT_CHARACTERS.find((item) => item.name === CharacterName.Ulf)
-        if (!template) throw new Error('Ulf is not in the roster')
-        const ulf = characterFromTemplate(template)
-        const campaign = createCampaign('Wildland', [ulf])
-        const ids = { campaignId: campaign.id, characterId: ulf.id }
+        const template = DEFAULT_CHARACTERS.find((item) => item.name === CharacterName.Sigge)
+        if (!template) throw new Error('Sigge is not in the roster')
+        const sigge = characterFromTemplate(template)
+        const campaign = createCampaign('Westmark', [sigge])
+        const ids = { campaignId: campaign.id, characterId: sigge.id }
         let next = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
         for (const rune of [RuneType.Dark, RuneType.Dark, RuneType.Fire])
             next = reducer(next, { type: 'character/rune', ...ids, rune, delta: 1, starting: true })

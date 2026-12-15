@@ -10,7 +10,7 @@ import type { FeatLevel, StatusSide } from '../types'
  * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods) and Didre
  * (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter and Sentinel classes
  * (2026-12-15), and of Lagertha, Njord, Omenspeaker and Luriele (Westmark, 2026-12-15) and Einar,
- * Hjordis and Nanna (Wildland, 2026-12-15). The catalog holds the name, the type, the rune slots and the values
+ * Hjordis, Nanna and Ulf (Wildland, 2026-12-15). The catalog holds the name, the type, the rune slots and the values
  * (numbers) of a card at each level, never its text. A null entry is not confirmed by a source: the
  * app shows a placeholder, and players can type the name from their card.
  */
@@ -1265,11 +1265,36 @@ const teeming = (points: number, attackTokens: number): readonly string[] => [
 const CLOSE_SWAP =
     'Pay 1 Chronicle point: trade 1 negative status token for 1 positive health token'
 
+
+/*
+ * Ulf's cards: lines only. The Guards panel holds the guards, and no card refreshes, exhausts or
+ * revives one in the app.
+ */
+
+/** The Supply lines: a choice between two uses of the guards, with the Chronicle points of the level. */
+const supply = (refreshGain: number, exhaustGain: number): readonly string[] => [
+    `Choose: +${refreshGain} Chronicle point${refreshGain === 1 ? '' : 's'} and a guard refreshed, or a guard exhausted for +${exhaustGain} Chronicle point${exhaustGain === 1 ? '' : 's'}`
+]
+
+/** The Combined Speed line, the same at every level: Fast for an exhausted guard. */
+const COMBINED_SPEED = 'Fast if a guard is exhausted'
+
+/** The Synchronized Swap lines: a paid token, and at Legendary a second, bigger option. */
+const synchronizedSwap = (legendary: boolean): readonly string[] => [
+    'Pay 1 Chronicle point and exhaust a guard: 1 positive attack token',
+    ...(legendary
+        ? ['Or pay 2 Chronicle points and exhaust both guards: 2 positive attack tokens']
+        : [])
+]
+
+/** The Leadership lines: a positive Chronicle token, a refresh and a paid revival. */
+const LEADERSHIP_TOKEN = 'Gain 1 positive Chronicle token'
+const LEADERSHIP_REVIVE = 'Pay 1 Chronicle point: a fallen guard comes back'
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric, Dorvid,
  * Jharuk, Morkka and Yollannii (Muspelheim), Vorkal, Ymir and Johrus (Darkwoods), Didre,
- * Lagertha, Njord, Omenspeaker and Luriele (Westmark) and Einar, Hjordis and Nanna (Wildland) come
+ * Lagertha, Njord, Omenspeaker and Luriele (Westmark) and Einar, Hjordis, Nanna and Ulf (Wildland) come
  * from the photographed cards. The other heroes of the expansions have no catalog yet, so their feats stay
  * null and players type them from their cards.
  */
@@ -1716,6 +1741,66 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { damage: 2, effects: [CLOSE_SWAP] },
                     { damage: 3, effects: [CLOSE_SWAP] },
                     { damage: 4, effects: [CLOSE_SWAP] }
+                ]
+            )
+        ]
+    },
+    [CharacterName.Ulf]: {
+        feats: [
+            feat(
+                'Supply',
+                'Skill',
+                [
+                    [Earth, Wind],
+                    [Earth, Wind]
+                ],
+                [{ effects: supply(1, 1) }, { effects: supply(2, 1) }, { effects: supply(3, 2) }]
+            ),
+            feat(
+                'Combined Speed',
+                'Attack',
+                [[Fire], [Fire, Wind]],
+                [
+                    { damage: 3, effects: [COMBINED_SPEED] },
+                    { damage: 4, effects: [COMBINED_SPEED] },
+                    { damage: 5, effects: [COMBINED_SPEED] }
+                ],
+                [[Fire], [Fire, Wind], [Fire, Wind]]
+            ),
+            feat(
+                'Synchronized Swap',
+                'Block',
+                [[Earth], [Earth, Wind]],
+                [
+                    { block: 2, effects: synchronizedSwap(false) },
+                    { block: 3, effects: synchronizedSwap(false) },
+                    { block: 4, effects: synchronizedSwap(true) }
+                ]
+            ),
+            feat(
+                'Leadership',
+                'Skill',
+                [
+                    [Fire, Water],
+                    [Fire, Water]
+                ],
+                [
+                    {
+                        effects: [
+                            LEADERSHIP_TOKEN,
+                            LEADERSHIP_REVIVE,
+                            'Pay 1 Chronicle point: a guard is refreshed'
+                        ]
+                    },
+                    {
+                        effects: [
+                            `${LEADERSHIP_TOKEN} and refresh a guard (pay 1 Chronicle point more to refresh both)`,
+                            LEADERSHIP_REVIVE
+                        ]
+                    },
+                    {
+                        effects: [`${LEADERSHIP_TOKEN} and refresh both guards`, LEADERSHIP_REVIVE]
+                    }
                 ]
             )
         ]

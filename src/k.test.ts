@@ -63,7 +63,8 @@ const BAG_FROM_CARD = [
     CharacterName.Vorkal,
     CharacterName.Yollannii,
     CharacterName.Ymir,
-    CharacterName.Njord
+    CharacterName.Njord,
+    CharacterName.Ulf
 ]
 
 describe('character lookup', () => {
@@ -273,6 +274,14 @@ describe('roster', () => {
         )
         expect(counts).toEqual({ Water: 2, Wind: 2, Earth: 3, Fire: 3, Dark: 5, Wild: 0 })
         expect(charMap.get(CharacterName.Nanna)?.heroClass).toBe('Rogue')
+    })
+
+    it('gives Ulf the starting runes of his hero card (#88)', () => {
+        const counts = Object.fromEntries(
+            (charMap.get(CharacterName.Ulf)?.runes ?? []).map((rune) => [rune.type, rune.count])
+        )
+        expect(counts).toEqual({ Water: 1, Wind: 3, Earth: 3, Fire: 3, Dark: 5, Wild: 0 })
+        expect(charMap.get(CharacterName.Ulf)?.heroClass).toBe('Warlord')
     })
 
     it('gives Lagertha the starting runes of her hero card (#88)', () => {

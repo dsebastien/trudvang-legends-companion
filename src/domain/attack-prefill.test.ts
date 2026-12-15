@@ -33,6 +33,7 @@ const {
     Mell,
     Snorri,
     Tolgjar,
+    Ulf,
     Valvoja,
     Volgr,
     Waldkarl,
@@ -299,6 +300,12 @@ describe('attackPrefills', () => {
                 total: 3
             }
         ])
+    })
+
+    it('fills the damage of Combined Speed, whose Fast is an effect line, with no cost', () => {
+        const hand = handOf(emptyProgress(), Ulf, [['hero-1']])
+        const [card] = attackPrefills(withActive(hand, ['hero-1']), hand, statuses(0)).cards
+        expect(card).toMatchObject({ name: 'Combined Speed', damage: 3, cost: null, total: 3 })
     })
 
     it('offers no prefill for a card of the Block type alone', () => {

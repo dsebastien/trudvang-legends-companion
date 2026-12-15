@@ -13,7 +13,7 @@ import type { Character } from './types'
  * Lost Stories heroes come from the original Rune Draw app; the hero cards of all 13 (photographed
  * on 2026-12-14) confirm every one of them. The hero cards of Alteric, Dorvid, Jharuk, Morkka and
  * Yollannii (Muspelheim), of Vorkal, Ymir and Johrus (Darkwoods), of Didre, of Lagertha, of Njord,
- * of Omenspeaker and of Luriele (Westmark) and of Einar, of Hjordis and of Nanna (Wildland), photographed on 2026-12-15,
+ * of Omenspeaker and of Luriele (Westmark) and of Einar, of Hjordis, of Nanna and of Ulf (Wildland), photographed on 2026-12-15,
  * give their bags, and the classes of all but Morkka. The other expansion heroes have no bag yet:
  * their cards are needed (#88).
  */
@@ -462,8 +462,24 @@ const nanna: Character = {
     ]
 }
 
+/** The class and the starting runes match his hero card (#88). */
+const ulf: Character = {
+    name: CharacterName.Ulf,
+    slug: CharacterName.Ulf.toLowerCase(),
+    box: Box.Wildland,
+    heroClass: 'Warlord',
+    runes: [
+        { type: RuneType.Dark, count: 5 },
+        { type: RuneType.Water, count: 1 },
+        { type: RuneType.Earth, count: 3 },
+        { type: RuneType.Wind, count: 3 },
+        { type: RuneType.Fire, count: 3 },
+        { type: RuneType.Wild, count: 0 }
+    ]
+}
+
 const wildland: Character[] = [
-    fromBox(CharacterName.Ulf, Box.Wildland, 'Warlord'),
+    ulf,
     einar,
     nanna,
     hjordis
