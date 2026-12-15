@@ -4752,7 +4752,7 @@ kbd {
 
 .heroes-table th,
 .heroes-table td {
-    padding: 4px 8px;
+    padding: 4px 6px;
     border-bottom: 1px solid var(--color-border);
     text-align: left;
     vertical-align: middle;
@@ -4779,7 +4779,7 @@ kbd {
     min-height: 44px;
     align-items: center;
     gap: 4px;
-    padding: 0 8px;
+    padding: 0 6px;
     border: 0;
     background: transparent;
     color: var(--color-gold);
@@ -4842,6 +4842,6 @@ kbd {
 }
 
 .heroes-table td.heroes-wrap {
-    min-width: 8.5rem;
+    min-width: 7.5rem;
     white-space: normal;
 }

@@ -57,12 +57,12 @@ describe('the Heroes page', () => {
         expect(cell('Njord', 'Role')).toMatch(/^support/)
     })
 
-    it('puts Role and Strong at right after Class, and names the rune buttons as shares', () => {
+    it('puts Rank right after Hero, Role and Strong at right after Class, and names the rune buttons as shares', () => {
         renderApp('/heroes')
         const headers = table()
             .getAllByRole('columnheader')
             .map((header) => header.textContent.replace(/[▲▼]/g, ''))
-        expect(headers.slice(0, 5)).toEqual(['Hero', 'Class', 'Role', 'Strong at', 'Box'])
+        expect(headers.slice(0, 6)).toEqual(['Hero', 'Rank', 'Class', 'Role', 'Strong at', 'Box'])
         expect(table().getByRole('button', { name: 'Fire share' })).toBeInTheDocument()
         expect(table().getByRole('button', { name: 'Dark share' })).toBeInTheDocument()
         expect(screen.getByText(/every starting bag holds 5 Dark runes of 15/i)).toBeInTheDocument()
@@ -108,5 +108,29 @@ describe('the Heroes page', () => {
         await user.click(within(levels).getByRole('radio', { name: 'Legendary' }))
         expect(cell('Hjalmar', 'Damage')).toBe('6')
         expect(cell('Hjalmar', 'Block')).toBe('4')
+    })
+
+    it('shows the weights of the overall rank under the table', () => {
+        renderApp('/heroes')
+        expect(
+            screen.getByText(
+                /Overall = 2 × damage \+ 2 × block \+ 1 × max health \+ 1 × healing \+ 1 × Chronicle \+ 1 × Fast, each scaled 0 to 1/
+            )
+        ).toBeInTheDocument()
+    })
+
+    it('sorts the overall rank both ways, 1 first', async () => {
+        const user = userEvent.setup()
+        renderApp('/heroes')
+        expect(cell('Hjalmar', 'Rank')).toMatch(/^\d+$/)
+        const rank = table().getByRole('button', { name: 'Rank' })
+        await user.click(rank)
+        expect(rank.closest('th')).toHaveAttribute('aria-sort', 'ascending')
+        const first = heroNames()[0] ?? ''
+        expect(cell(first, 'Rank')).toBe('1')
+        await user.click(rank)
+        expect(rank.closest('th')).toHaveAttribute('aria-sort', 'descending')
+        const last = heroNames()[0] ?? ''
+        expect(Number(cell(last, 'Rank'))).toBeGreaterThan(1)
     })
 })
