@@ -388,11 +388,7 @@ const ymir: Character = {
     ]
 }
 
-const darkwoods: Character[] = [
-    johrus,
-    vorkal,
-    ymir
-]
+const darkwoods: Character[] = [johrus, vorkal, ymir]
 
 /** The class and the starting runes match his hero card (#88). */
 const alteric: Character = {

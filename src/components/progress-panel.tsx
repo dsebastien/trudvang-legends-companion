@@ -401,7 +401,10 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
                                         · {typeLabel(takenUltimate)}
                                     </span>{' '}
                                     <RuneSlots slots={takenUltimate.slots} />{' '}
-                                    <FeatValuesText values={takenUltimate.values} />
+                                    <FeatValuesText
+                                        values={takenUltimate.values}
+                                        either={takenUltimate.alsoType !== undefined}
+                                    />
                                 </>
                             )}
                         </p>
@@ -428,7 +431,10 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
                                         </button>
                                         <span className='feat-source'>{typeLabel(choice)}</span>
                                         <RuneSlots slots={choice.slots} />
-                                        <FeatValuesText values={choice.values} />
+                                        <FeatValuesText
+                                            values={choice.values}
+                                            either={choice.alsoType !== undefined}
+                                        />
                                     </div>
                                 ))}
                             </div>
