@@ -828,11 +828,11 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                 [[Water], [Fire]],
                 [
                     { effects: [SLOWDOWN_LATE] },
-                    { effects: [SLOWDOWN_LATE, 'That enemy deals 1 less'] },
+                    { effects: [SLOWDOWN_LATE, 'That enemy deals 1 less damage'] },
                     {
                         effects: [
                             'The attacks of any 2 enemies are resolved after the heroes combat resolution',
-                            'Those enemies deal 1 less each'
+                            'Those enemies deal 1 less damage each'
                         ]
                     }
                 ],

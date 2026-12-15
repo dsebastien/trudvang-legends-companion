@@ -1451,7 +1451,7 @@ describe('feat catalog data', () => {
                 name: 'Slowdown II',
                 type: 'Skill',
                 slots: slowdownSlots,
-                values: { effects: [later, 'That enemy deals 1 less'] }
+                values: { effects: [later, 'That enemy deals 1 less damage'] }
             },
             Legendary: {
                 name: 'Legendary Slowdown',
@@ -1460,7 +1460,7 @@ describe('feat catalog data', () => {
                 values: {
                     effects: [
                         'The attacks of any 2 enemies are resolved after the heroes combat resolution',
-                        'Those enemies deal 1 less each'
+                        'Those enemies deal 1 less damage each'
                     ]
                 }
             }
