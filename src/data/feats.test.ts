@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 54 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 56 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(54)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(56)
         for (const feat of feats) {
             // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
             if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
@@ -1999,6 +1999,123 @@ describe('feat catalog data', () => {
                 type: 'Attack',
                 slots: boltSlots,
                 values: { damage: 3, effects: boltLine }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Vorkal as on the owner photos (batch 34 on #89)', () => {
+        const vorkal = heroFeats(CharacterName.Vorkal)
+        expect(vorkal.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Hum Along', 'Hum Along II', 'Legendary Hum Along'],
+            ['Whistle of Strength', 'Whistle of Strength II', 'Legendary Whistle of Strength'],
+            ['Humming Solo', 'Humming Solo II', 'Legendary Humming Solo'],
+            ['Whistle of Might', 'Whistle of Might II', 'Legendary Whistle of Might']
+        ])
+        const [along, strength, solo, might] = vorkal
+        const alongLines = (gain: string, more: string) => [
+            gain,
+            `2 Chronicle points: gain ${more}`,
+            'Or any 1 hero loses 1 Chronicle point for the same gain'
+        ]
+        const alongSlots = [[Water], [Wind]]
+        expect(along).toEqual({
+            I: {
+                name: 'Hum Along',
+                type: 'Skill',
+                slots: alongSlots,
+                values: { effects: alongLines('Gain 1 Hum token', '1 more Hum token') }
+            },
+            II: {
+                name: 'Hum Along II',
+                type: 'Skill',
+                slots: alongSlots,
+                values: { effects: alongLines('Gain 1 Hum token', '2 more Hum tokens') }
+            },
+            Legendary: {
+                name: 'Legendary Hum Along',
+                type: 'Skill',
+                slots: [[Water], [Wind], [Water, Wind]],
+                values: { effects: alongLines('Gain 2 Hum tokens', '2 more Hum tokens') }
+            }
+        })
+        const strengthLines = (condition: string, bonus: number) => [
+            'Any 1 hero activates 1 of their Attack cards a second time',
+            `With ${condition} Hum tokens: +${bonus} damage on that attack`
+        ]
+        const strengthSlots = [[Wind], [Fire, Wind]]
+        expect(strength).toEqual({
+            I: {
+                name: 'Whistle of Strength',
+                type: 'Skill',
+                slots: strengthSlots,
+                values: { effects: strengthLines('4 or more', 2) }
+            },
+            II: {
+                name: 'Whistle of Strength II',
+                type: 'Skill',
+                slots: strengthSlots,
+                values: { effects: strengthLines('4 or more', 4) }
+            },
+            Legendary: {
+                name: 'Legendary Whistle of Strength',
+                type: 'Skill',
+                slots: strengthSlots,
+                values: { effects: strengthLines('5 or 6', 6) }
+            }
+        })
+        const soloLines = [
+            'With 2 or 3 Hum tokens: deal the damage 2 times',
+            'With 4 or more Hum tokens: deal the damage 3 times'
+        ]
+        const soloSlots = [[Earth], [Earth, Water]]
+        expect(solo).toEqual({
+            I: {
+                name: 'Humming Solo',
+                type: 'Attack',
+                slots: soloSlots,
+                values: { damage: 2, effects: soloLines }
+            },
+            II: {
+                name: 'Humming Solo II',
+                type: 'Attack',
+                slots: soloSlots,
+                values: { damage: 3, effects: soloLines }
+            },
+            Legendary: {
+                name: 'Legendary Humming Solo',
+                type: 'Attack',
+                slots: [[Earth], [Earth, Water], [Earth, Water]],
+                values: { damage: 4, effects: soloLines }
+            }
+        })
+        const mightLines = (points: string, tokens: string) => [
+            points,
+            'Feat left unused: lose 2 Hum tokens',
+            `Any 1 hero sheds ${tokens}, if you hold 2 or more Hum tokens`
+        ]
+        const mightSlots = [[Water], [Water, Wind]]
+        expect(might).toEqual({
+            I: {
+                name: 'Whistle of Might',
+                type: 'Skill',
+                slots: mightSlots,
+                values: { effects: mightLines('Gain 1 Chronicle point', '1 negative status token') }
+            },
+            II: {
+                name: 'Whistle of Might II',
+                type: 'Skill',
+                slots: mightSlots,
+                values: {
+                    effects: mightLines('Gain 2 Chronicle points', '1 negative status token')
+                }
+            },
+            Legendary: {
+                name: 'Legendary Whistle of Might',
+                type: 'Skill',
+                slots: mightSlots,
+                values: {
+                    effects: mightLines('Gain 3 Chronicle points', '2 negative status tokens')
+                }
             }
         })
     })

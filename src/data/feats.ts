@@ -7,10 +7,10 @@ import type { FeatLevel, StatusSide } from '../types'
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
- * Dorvid, Jharuk, Morkka and Yollannii (2026-12-15). The catalog holds
- * the name, the type, the rune slots and the values (numbers) of a card at each level, never its
- * text. A null entry is not confirmed by a source: the app shows a placeholder, and players can
- * type the name from their card.
+ * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal (Darkwoods) (2026-12-15). The
+ * catalog holds the name, the type, the rune slots and the values (numbers) of a card at each
+ * level, never its text. A null entry is not confirmed by a source: the app shows a placeholder,
+ * and players can type the name from their card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -882,12 +882,43 @@ const clairvoyance = (gain: number, moved: string): readonly string[] => [
 /** The Bolt line: a paid move of 1 rune to another card. */
 const BOLT_MOVE = '1 Chronicle point: move 1 rune from this card to another card'
 
+/*
+ * Vorkal's cards: lines only, the app computes none of them (the Hum token gains and discards, the
+ * attack that repeats, the hits that depend on the Hum tokens).
+ */
+
+/** The Hum Along lines: a Hum token gain, then more for Chronicle points or from another hero. */
+const humAlong = (gain: number, more: number): readonly string[] => [
+    `Gain ${gain} Hum token${gain === 1 ? '' : 's'}`,
+    `2 Chronicle points: gain ${more} more Hum token${more === 1 ? '' : 's'}`,
+    'Or any 1 hero loses 1 Chronicle point for the same gain'
+]
+
+/** The Whistle of Strength lines: an Attack card of any hero again, and a bonus with Hum tokens. */
+const whistleOfStrength = (condition: string, bonus: number): readonly string[] => [
+    'Any 1 hero activates 1 of their Attack cards a second time',
+    `With ${condition} Hum tokens: +${bonus} damage on that attack`
+]
+
+/** The Humming Solo lines: the damage is dealt more than once by the number of Hum tokens. */
+const HUMMING_SOLO: readonly string[] = [
+    'With 2 or 3 Hum tokens: deal the damage 2 times',
+    'With 4 or more Hum tokens: deal the damage 3 times'
+]
+
+/** The Whistle of Might lines: Chronicle points, a Hum token cost and a discard of tokens. */
+const whistleOfMight = (points: number, tokens: number): readonly string[] => [
+    `Gain ${points} Chronicle point${points === 1 ? '' : 's'}`,
+    'Feat left unused: lose 2 Hum tokens',
+    `Any 1 hero sheds ${tokens} negative status token${tokens === 1 ? '' : 's'}, if you hold 2 or more Hum tokens`
+]
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric, Dorvid,
- * Jharuk, Morkka and Yollannii (Muspelheim) come from the photographed cards. The other heroes of
- * the expansions have no catalog yet, so their feats stay null and players type them from their
- * cards.
+ * Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal (Darkwoods) come from the photographed
+ * cards. The other heroes of the expansions have no catalog yet, so their feats stay null and
+ * players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
     [CharacterName.Yollannii]: {
@@ -1140,6 +1171,52 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { block: 2, effects: [holdCancel(2)] },
                     { block: 3, effects: [holdCancel(2)] },
                     { block: 4, effects: [holdCancel(1)] }
+                ]
+            )
+        ]
+    },
+    [CharacterName.Vorkal]: {
+        feats: [
+            feat(
+                'Hum Along',
+                'Skill',
+                [[Water], [Wind]],
+                [
+                    { effects: humAlong(1, 1) },
+                    { effects: humAlong(1, 2) },
+                    { effects: humAlong(2, 2) }
+                ],
+                [[Water], [Wind], [Water, Wind]]
+            ),
+            feat(
+                'Whistle of Strength',
+                'Skill',
+                [[Wind], [Fire, Wind]],
+                [
+                    { effects: whistleOfStrength('4 or more', 2) },
+                    { effects: whistleOfStrength('4 or more', 4) },
+                    { effects: whistleOfStrength('5 or 6', 6) }
+                ]
+            ),
+            feat(
+                'Humming Solo',
+                'Attack',
+                [[Earth], [Earth, Water]],
+                [
+                    { damage: 2, effects: HUMMING_SOLO },
+                    { damage: 3, effects: HUMMING_SOLO },
+                    { damage: 4, effects: HUMMING_SOLO }
+                ],
+                [[Earth], [Earth, Water], [Earth, Water]]
+            ),
+            feat(
+                'Whistle of Might',
+                'Skill',
+                [[Water], [Water, Wind]],
+                [
+                    { effects: whistleOfMight(1, 1) },
+                    { effects: whistleOfMight(2, 1) },
+                    { effects: whistleOfMight(3, 2) }
                 ]
             )
         ]

@@ -52,6 +52,7 @@ const BAG_FROM_CARD = [
     CharacterName.Dorvid,
     CharacterName.Jharuk,
     CharacterName.Morkka,
+    CharacterName.Vorkal,
     CharacterName.Yollannii
 ]
 
@@ -208,6 +209,13 @@ describe('roster', () => {
             ])
         )
         expect(counts).toEqual({ Water: 4, Wind: 2, Earth: 2, Fire: 2, Dark: 5, Wild: 0 })
+    })
+
+    it('gives Vorkal the starting runes of his hero card (#88)', () => {
+        const counts = Object.fromEntries(
+            (charMap.get(CharacterName.Vorkal)?.runes ?? []).map((rune) => [rune.type, rune.count])
+        )
+        expect(counts).toEqual({ Water: 3, Wind: 3, Earth: 2, Fire: 2, Dark: 5, Wild: 0 })
     })
 
     it('spells Hjalmar right', () => {

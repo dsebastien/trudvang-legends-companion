@@ -21,9 +21,9 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 24 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 25 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 33 on issue #89 (and the owner's Level
+ * the batches 1 to 14 on issue #30 and batches 15 to 34 on issue #89 (and the owner's Level
  * I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -326,6 +326,27 @@ const SAMPLE: Record<string, string[]> = {
         '1 Chronicle point: move up to 2 runes from this card to another card'
     ],
     'Bolt': ['2 damage', '1 Chronicle point: move 1 rune from this card to another card'],
+    // Vorkal (batch 34 on #89): Hum token gains, an attack that repeats and hits that depend on
+    // the Hum tokens, in lines only.
+    'Legendary Hum Along': [
+        'Gain 2 Hum tokens',
+        '2 Chronicle points: gain 2 more Hum tokens',
+        'Or any 1 hero loses 1 Chronicle point for the same gain'
+    ],
+    'Whistle of Strength II': [
+        'Any 1 hero activates 1 of their Attack cards a second time',
+        'With 4 or more Hum tokens: +4 damage on that attack'
+    ],
+    'Humming Solo': [
+        '2 damage',
+        'With 2 or 3 Hum tokens: deal the damage 2 times',
+        'With 4 or more Hum tokens: deal the damage 3 times'
+    ],
+    'Legendary Whistle of Might': [
+        'Gain 3 Chronicle points',
+        'Feat left unused: lose 2 Hum tokens',
+        'Any 1 hero sheds 2 negative status tokens, if you hold 2 or more Hum tokens'
+    ],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
     'Defense II': ['Block 3', 'If all damage is blocked: gain 1 Chronicle point and 1 health'],

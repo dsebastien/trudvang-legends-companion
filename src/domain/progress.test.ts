@@ -200,6 +200,17 @@ describe('progress', () => {
             ])
         })
 
+        it('names the Level I feats of Vorkal and keeps the feats of the Dimwalker class', () => {
+            const names0 = names(emptyProgress(), CharacterName.Vorkal)
+            expect(names0.slice(0, 4)).toEqual([
+                'Hum Along',
+                'Whistle of Strength',
+                'Humming Solo',
+                'Whistle of Might'
+            ])
+            expect(names0).toHaveLength(8)
+        })
+
         it('names the Level I feats of Ivor and keeps the feats of the Ranger class', () => {
             const progress = emptyProgress()
             expect(names(progress, CharacterName.Ivor)).toEqual([
