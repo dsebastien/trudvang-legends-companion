@@ -52,6 +52,7 @@ import DisplayedRune from './displayed-rune'
 import OddsPanel from './odds-panel'
 import BagContents from './bag-contents'
 import TitlesPanel from './titles-panel'
+import CompanionsPanel, { CombatCompanions } from './companions-panel'
 import ItemsPanel, { CombatItems } from './items-panel'
 import RuneList from './rune-list'
 import { isTyping } from './keyboard'
@@ -350,12 +351,15 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     onDiscardFeat={discardFeat}
                     onMoreFeat={moreFeat}
                     items={
-                        <CombatItems
-                            campaignId={campaignId}
-                            character={character}
-                            planning={planning}
-                            resolution={party.phase === 'resolution'}
-                        />
+                        <>
+                            <CombatItems
+                                campaignId={campaignId}
+                                character={character}
+                                planning={planning}
+                                resolution={party.phase === 'resolution'}
+                            />
+                            <CombatCompanions campaignId={campaignId} character={character} />
+                        </>
                     }
                     enemies={
                         campaign && (
@@ -657,6 +661,11 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                 campaignId={campaignId}
                 character={character}
                 lockedBy={planning ? 'combat' : inTest ? 'test' : undefined}
+            />
+            <CompanionsPanel
+                key={`companions-${character.id}`}
+                campaignId={campaignId}
+                character={character}
             />
             <ItemsPanel
                 key={`items-${character.id}`}

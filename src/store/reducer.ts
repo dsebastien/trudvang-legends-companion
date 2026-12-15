@@ -7,6 +7,13 @@ import {
     removeStartingRune,
     resetStartingRunes
 } from '../domain/bag-contents'
+import {
+    addCompanion,
+    readyCompanions,
+    removeCompanion,
+    renameCompanion,
+    setCompanionUsed
+} from '../domain/companions'
 import { addTitle, canToggleTitle, removeTitle, toggleTitle } from '../domain/titles'
 import { classOf } from '../domain/progress'
 import {
@@ -197,6 +204,24 @@ export type Action =
           mandatory: boolean
           fromGained: boolean
       }
+    /** A Companion for a hero (R p.13): the name the players typed. It starts ready. */
+    | { type: 'companion/add'; campaignId: string; characterId: string; name: string }
+    | {
+          type: 'companion/rename'
+          campaignId: string
+          characterId: string
+          companionId: string
+          name: string
+      }
+    /** Marks a Companion used (R p.13) or ready again: at any time, the players check the rules. */
+    | {
+          type: 'companion/set-used'
+          campaignId: string
+          characterId: string
+          companionId: string
+          used: boolean
+      }
+    | { type: 'companion/remove'; campaignId: string; characterId: string; companionId: string }
     /** Turns a Title on or off: in no combat, no test and with no rune on the table. */
     | { type: 'title/toggle'; campaignId: string; characterId: string; titleId: string }
     /** Removes a Title. An active Title also takes its runes out of the bag. */
@@ -567,6 +592,7 @@ const snapshot = (character: CampaignCharacter, kind: UndoKind, group?: string):
     runes: character.runes,
     gained: character.gained,
     titles: character.titles,
+    companions: character.companions,
     items: character.items,
     bag: character.bag,
     log: character.log,
@@ -592,6 +618,8 @@ const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacte
     gained: entry.gained,
     // A step saved before Titles keeps the Titles the character has now.
     titles: entry.titles ?? current.titles,
+    // A step saved before Companions keeps the Companions the character has now.
+    companions: entry.companions ?? current.companions,
     // A step saved before items keeps the Items deck the character has now.
     items: entry.items ?? current.items,
     bag: entry.bag,
@@ -1258,6 +1286,38 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     toggle ? toggleTitle(hero, action.titleId) : removeTitle(hero, action.titleId)
             )
         }
+        case 'companion/add':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'companion-add',
+                (character) => addCompanion(character, newId(), action.name)
+            )
+        case 'companion/rename':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'companion-rename',
+                (character) => renameCompanion(character, action.companionId, action.name)
+            )
+        case 'companion/set-used':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                action.used ? 'companion-use' : 'companion-ready',
+                (character) => setCompanionUsed(character, action.companionId, action.used)
+            )
+        case 'companion/remove':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'companion-remove',
+                (character) => removeCompanion(character, action.companionId)
+            )
         case 'item/add':
             return updateItems(state, action, 'item-add', (character) =>
                 addNewItem(character, action.item, action.at)
@@ -1427,13 +1487,15 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     // to the box (R p.33), the Hum tokens leave (DW p.4), the Rot tokens go back
                     // to the pool (LS p.3), and the guards of a Warlord come back to 5 health,
                     // refreshed, hidden or not (the reading of the owner: WL p.4 does not say).
-                    // Sheik goes back to Vulnerable (LS p.3).
-                    const next = resetSheikStance(
-                        restoreGuards(
-                            clearRotTokens(
-                                clearHumTokens(
-                                    clearStatuses(
-                                        resetTracks(withFullDeck(endAdventure(character)))
+                    // Sheik goes back to Vulnerable (LS p.3). Every Companion is ready again (R p.13).
+                    const next = readyCompanions(
+                        resetSheikStance(
+                            restoreGuards(
+                                clearRotTokens(
+                                    clearHumTokens(
+                                        clearStatuses(
+                                            resetTracks(withFullDeck(endAdventure(character)))
+                                        )
                                     )
                                 )
                             )

@@ -49,6 +49,14 @@ export type LogEntry = {
     runes: RuneType[]
 }
 
+/** A Companion of a hero (R p.13): a name the players type, ready or used in this adventure. */
+export type Companion = {
+    id: string
+    name: string
+    /** Used: the card is turned 90 degrees. A used Companion is ready again at the end of the adventure. */
+    used: boolean
+}
+
 /** A Title of a hero (R p.15): a name the players type, its extra runes, and two flags. */
 export type Title = {
     id: string
@@ -94,6 +102,8 @@ export type CampaignCharacter = {
     gained: Rune[]
     /** The Titles of the hero. The runes of the active ones are in the bag and stay across adventures. */
     titles: Title[]
+    /** The Companions of the hero (R p.13), each ready or used. Empty for a hero with none. */
+    companions: Companion[]
     /**
      * The Items deck of the hero, top first: the top item is the active item (R p.14). It stays
      * across adventures.
@@ -509,6 +519,11 @@ export type UndoKind =
     | 'title-add'
     | 'title-toggle'
     | 'title-remove'
+    | 'companion-add'
+    | 'companion-rename'
+    | 'companion-use'
+    | 'companion-ready'
+    | 'companion-remove'
     | 'item-add'
     | 'item-move'
     | 'item-use'
@@ -534,6 +549,8 @@ export type UndoEntry = {
     gained: Rune[]
     /** The Titles before the action. Absent in a step saved before Titles: kept as they are. */
     titles?: Title[]
+    /** The Companions before the action. Absent in a step saved before Companions: kept as they are. */
+    companions?: Companion[]
     /** The Items deck before the action. Absent in a step saved before items: kept as it is. */
     items?: Item[]
     bag: BagState

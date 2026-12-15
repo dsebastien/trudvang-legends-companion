@@ -142,6 +142,18 @@ The top item of the Items deck, the only one a hero can use. Once used, it goes 
 **Instant item**:
 An item with the Instant keyword: a hero can use it in planning, before the feat cards are drawn. The other items wait for resolution.
 
+## Companions
+
+**Companion**:
+A story card of a non-playable character who joins one hero for the rest of the campaign. A player holds it and never trades it. Its effect can be used once per adventure. The app knows only the name the players type and the state: ready or used. It does not know the effect.
+_Avoid_: Sidekick, ally
+
+**Used**:
+The state of a Companion whose effect was used in this adventure: its card is turned 90 degrees. A used Companion is ready again at the end of the adventure, or when an effect restores it.
+
+**Ready**:
+The state of a Companion that can be used in this adventure: its card stands upright.
+
 ## Health and Chronicle points
 
 **Health**:

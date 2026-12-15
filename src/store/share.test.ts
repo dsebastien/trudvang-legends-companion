@@ -203,6 +203,25 @@ describe('share link', () => {
         expect((await shareOld(old)).characters[0]).toEqual({ ...hero, rotTokens: 0 })
     })
 
+    it('keeps the Companions of a hero, and opens an old link with none', async () => {
+        const campaign = played()
+        const [hero] = campaign.characters
+        if (!hero) throw new Error('No hero')
+        const companions = [
+            { id: 'a', name: 'Ox', used: true },
+            { id: 'b', name: '~Wulterfish', used: false }
+        ]
+        const shared = await share({ ...campaign, characters: [{ ...hero, companions }] })
+        expect(shared.characters[0]?.companions.map(({ name, used }) => ({ name, used }))).toEqual([
+            { name: 'Ox', used: true },
+            { name: '~Wulterfish', used: false }
+        ])
+        // A link made before Companions: no Companions field on the hero.
+        const { companions: _none, ...before } = hero
+        const old = { ...campaign, characters: [before] } as unknown as Campaign
+        expect((await shareOld(old)).characters[0]?.companions).toEqual([])
+    })
+
     it('keeps the Hum tokens of Vorkal, and opens an old link with 0', async () => {
         const vorkal = charMap.get(CharacterName.Vorkal)
         if (!vorkal) throw new Error('Not in the roster')

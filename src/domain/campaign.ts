@@ -95,6 +95,7 @@ export const characterFromTemplate = (template: Character): CampaignCharacter =>
         runes,
         gained: emptyRunes(),
         titles: [],
+        companions: [],
         items: startingDeck(catalogClass(template.name)),
         bag: freshBag(runes),
         notes: '',
@@ -118,6 +119,7 @@ export const customCharacter = (name: string, runes: Rune[] = emptyRunes()): Cam
         runes: copied,
         gained: emptyRunes(),
         titles: [],
+        companions: [],
         // A custom hero has no class yet, so no starting item: the players add it once they choose one.
         items: [],
         bag: freshBag(copied),
