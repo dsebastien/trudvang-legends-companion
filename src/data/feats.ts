@@ -8,7 +8,7 @@ import type { FeatLevel, StatusSide } from '../types'
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
  * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods)
- * (2026-12-15), and of the Demon Hunter class (2026-12-15). The catalog holds the name, the type,
+ * (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter class (2026-12-15). The catalog holds the name, the type,
  * the rune slots and the values (numbers) of a card at each level, never its text. A null entry is
  * not confirmed by a source: the app shows a placeholder, and players can type the name from their
  * card.
@@ -77,10 +77,15 @@ export type TokenBonus = {
     damage: number
 }
 
-/** A feat card at one level: its name, its type, its rune slots and its values. */
+/**
+ * A feat card at one level: its name, its type, its rune slots and its values. A card with 2 types
+ * (Demonic Flare is an Attack and a Block) has the second in `alsoType`: it is used as one or the
+ * other. `type` stays the first type, so a card with one type has no `alsoType`.
+ */
 export type FeatCard = {
     name: string
     type: FeatType
+    alsoType?: FeatType
     slots: readonly RuneSlot[]
     values?: FeatValues
 }
@@ -116,6 +121,13 @@ const card = (
     slots: readonly RuneSlot[],
     values: FeatValues = {}
 ): FeatCard => ({ name, type, slots: slots.map(ordered), values })
+
+/** The 3 cards of a feat with a second type. */
+const alsoType = (levels: FeatLevels, second: FeatType): FeatLevels => ({
+    I: { ...levels.I, alsoType: second },
+    II: { ...levels.II, alsoType: second },
+    Legendary: { ...levels.Legendary, alsoType: second }
+})
 
 /**
  * The feats whose Level I card has other slots than their Level II card, as printed. The test of

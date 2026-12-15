@@ -22,7 +22,9 @@ import { emptyProgress } from './progress'
 const {
     Agnarbork,
     Dora,
+    Dorvid,
     Hjalmar,
+    Johrus,
     Maelling,
     Mell,
     Snorri,
@@ -205,6 +207,38 @@ describe('attackPrefills', () => {
         expect(
             attackPrefills(withActive(hand, ['ultimate']), hand, undefined).cards[0]?.total
         ).toBe(2)
+    })
+
+    it('fills the damage of Demonic Flare, a card of 2 types, when it is used as an Attack', () => {
+        const levels: [FeatLevel, string, number][] = [
+            ['I', 'Demonic Flare', 2],
+            ['II', 'Demonic Flare II', 3],
+            ['Legendary', 'Legendary Demonic Flare', 4]
+        ]
+        for (const [level, name, damage] of levels) {
+            const hand = handOf(leveled('hero-0', level), Johrus, [['hero-0']])
+            const planning = withActive(hand, ['hero-0'])
+            expect(attackPrefills(planning, hand, statuses(1)).cards).toEqual([
+                {
+                    id: 'hero-0',
+                    name,
+                    damageText: `${damage} damage`,
+                    cost: null,
+                    repeatCost: null,
+                    damage,
+                    adjust: false,
+                    hits: 1,
+                    total: damage + 1
+                }
+            ])
+            // Not active: no prefill, as for any Attack card.
+            expect(attackPrefills(withActive(hand, []), hand, statuses(1)).cards).toEqual([])
+        }
+    })
+
+    it('offers no prefill for a card of the Block type alone', () => {
+        const hand = handOf(emptyProgress(), Dorvid, [['hero-3']])
+        expect(attackPrefills(withActive(hand, ['hero-3']), hand, undefined).cards).toEqual([])
     })
 
     it('shows the repeat cost of Frenzy Strike at each level: 1 use fills the total', () => {

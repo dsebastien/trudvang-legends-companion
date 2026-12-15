@@ -1,4 +1,4 @@
-import type { FeatValues } from '../data/feats'
+import type { FeatCard, FeatType, FeatValues } from '../data/feats'
 
 /**
  * The damage of a card with its unit, its cap and its repeat: "4 damage", "3 damage per health
@@ -12,13 +12,28 @@ export const damageLine = (values: FeatValues | undefined): string | null => {
     return `${values.damage} damage${per}${max}${times}`
 }
 
-/** The line of the numbers of a card: Fast, the damage, the block, the damage to the attacker. */
-const numbersLine = (values: FeatValues): string | null => {
+/** The types of a card: 1, or 2 when the card has a second type (Demonic Flare). */
+export const cardTypes = (card: Pick<FeatCard, 'type' | 'alsoType'>): FeatType[] =>
+    card.alsoType === undefined ? [card.type] : [card.type, card.alsoType]
+
+/** The types of a card as shown: "Attack", or "Attack and Block" for a card with 2 types. */
+export const typeLabel = (card: Pick<FeatCard, 'type' | 'alsoType'>): string =>
+    cardTypes(card).join(' and ')
+
+/**
+ * The line of the numbers of a card: Fast, the damage, the block, the damage to the attacker. For a
+ * card with 2 types, the damage and the block are alternatives: "2 damage or Block 2".
+ */
+const numbersLine = (values: FeatValues, either: boolean): string | null => {
     const parts: string[] = []
     if (values.fast) parts.push('Fast')
     const damage = damageLine(values)
-    if (damage) parts.push(damage)
-    if (values.block !== undefined) parts.push(`Block ${values.block}`)
+    const block = values.block === undefined ? null : `Block ${values.block}`
+    if (damage && block && either) parts.push(`${damage} or ${block}`)
+    else {
+        if (damage) parts.push(damage)
+        if (block) parts.push(block)
+    }
     if (values.thorns !== undefined) parts.push(`${values.thorns} damage to the attacker`)
     return parts.length > 0 ? parts.join(' · ') : null
 }
@@ -27,12 +42,12 @@ const numbersLine = (values: FeatValues): string | null => {
  * Every effect of a card, as short lines in order: first the numbers (Fast, damage, block, damage
  * to the attacker), then the other effect lines of the catalog. The numbers are left out when they
  * belong to one alternative of the effect lines (an Ultimate card). Empty when the card has
- * nothing to show.
+ * nothing to show. `either` is true for a card with 2 types.
  */
-export const describeValues = (values: FeatValues | undefined): string[] => {
+export const describeValues = (values: FeatValues | undefined, either = false): string[] => {
     if (!values) return []
     const lines: string[] = []
-    const numbers = values.inChoice ? null : numbersLine(values)
+    const numbers = values.inChoice ? null : numbersLine(values, either)
     if (numbers) lines.push(numbers)
     if (values.effects) lines.push(...values.effects)
     return lines

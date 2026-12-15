@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { damageLine, describeValues } from './feat-values'
+import { RuneType } from '../enums'
+import { cardTypes, damageLine, describeValues, typeLabel } from './feat-values'
 
 describe('describeValues', () => {
     it('gives no line for a card without values', () => {
@@ -44,5 +45,28 @@ describe('damageLine', () => {
     it('gives nothing for a card with no damage', () => {
         expect(damageLine(undefined)).toBeNull()
         expect(damageLine({ block: 2 })).toBeNull()
+    })
+})
+
+describe('card types', () => {
+    const slots = [[RuneType.Fire]] as const
+
+    it('gives one type to a card, and two to a card with an also-type', () => {
+        const strike = { name: 'Strike', type: 'Attack', slots } as const
+        const flare = { name: 'Flare', type: 'Attack', alsoType: 'Block', slots } as const
+        expect(cardTypes(strike)).toEqual(['Attack'])
+        expect(typeLabel(strike)).toBe('Attack')
+        expect(cardTypes(flare)).toEqual(['Attack', 'Block'])
+        expect(typeLabel(flare)).toBe('Attack and Block')
+    })
+})
+
+describe('describeValues for a card of two types', () => {
+    it('puts the damage and the block as alternatives', () => {
+        expect(describeValues({ damage: 2, block: 2 }, true)).toEqual(['2 damage or Block 2'])
+        expect(describeValues({ damage: 2, block: 2, fast: true }, true)).toEqual([
+            'Fast · 2 damage or Block 2'
+        ])
+        expect(describeValues({ damage: 2, block: 2 })).toEqual(['2 damage · Block 2'])
     })
 })
