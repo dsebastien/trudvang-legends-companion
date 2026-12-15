@@ -41,3 +41,14 @@ Each column sorts both ways from the button in its header, and the header says i
 A row of chips above the table, one per box (Core box, Lost Stories, Westmark, Wildland, Darkwoods, Muspelheim), all on at the start. The table shows only the heroes of the boxes that are on, for a player who owns some of the boxes. The scaled scores, the role, "Strong at", the overall score and the overall rank use the heroes shown only, so they change with the filter. At least one box stays on: the last chip that is on cannot turn off, and the page says why.
 
 The choice is saved on the device, in one local storage key of its own (`trudvang-legends-companion:heroes-boxes`, with a version). It is never in a campaign, an export file or a share link. A value that is missing, damaged or of another version gives every box.
+
+## Party combos
+
+Under the table, the page proposes the top 5 parties for 2, 3 and 4 players. It is a help, not a rule of the game. The one rule it uses is R p.8: no 2 heroes of a party share a class. A hero with no class (Morkka) never clashes.
+
+- **Which heroes**: only the heroes of the boxes that are on and that have card data, at the level chosen on the page. The app never picks a hero the box filter hides. When the filter leaves fewer heroes than a size needs, that size says so in one line.
+- **A legal party**: no 2 heroes of one class, at least 1 hero whose role is damage, and at least 1 hero whose role is defense or support. The roles are the roles of the table, so they change with the level and the filter.
+- **The order**: the count of distinct main rune types first, then the count of distinct roles, then the sum of the overall scores. The main rune type of a hero is the largest share of its starting bag that is not Dark; a tie goes to the first in the rune order of the app (Wild, Earth, Fire, Water, Wind). Wild counts as a type of its own. Equal parties keep the order of the roster.
+- **The reason line** gives the same 3 numbers, for example "4 rune types, 3 roles, overall 14.2". It says no more than the numbers.
+
+The sets are walked once for each level and filter, and a test bounds the time on the full roster, so the page stays fast on a phone. `partyCombos` in `src/domain/hero-combos.ts` does the work.
