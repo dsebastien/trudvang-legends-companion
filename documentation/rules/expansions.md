@@ -121,14 +121,36 @@ The owner's photo of the rules page (printed "Rules 3", 2026-12-15, #93, #153) g
 - From the 2nd adventure, the ongoing game follows the core steps without the core Map board (MU p.4). Not modeled: the app has no map.
 - Mist is a Muspelheim mechanic. Mist effects are printed on cards that come up during play; tokens track the spread. The tokens go only in Muspelheim regions, never on the Trudvang board (MU p.4). Not modeled: the app keeps no Mist token and no region.
 
-## Thorn Beast (cards)
+## Thorn Beast (rules sheet and cards)
 
-No rules page of the Thorn Beast is online. This section sums up the 12 cards that the owner photographed on 2026-12-15 (#95), in our own words. The rules sheet is not known: the rules may say more, and the issue stays open until the owner confirms that there is none.
+The rules sheet is summed up from the owner's photo (2026-12-15, batch 43, #95); the 12 cards are summed up from the owner's photos of the same day (batch 28). All in our own words. The sheet and the cards agree.
 
-- 9 Growing Roots Events, one for each region (Arkland, Visentia, Sylvan, Hellack, Samia, Manjord, Dranvelt, Wildland, Ejdland). Each puts 1 thorn token in its region, moves the beast 1 region toward the closest thorn token if the beast is untamed, and draws another Event. Not modeled: the app has no Event deck, no map and no thorn token (#83, #84).
-- The Untamed Thorn Beast card sets up the beast 3 regions from the starting region of the heroes. The beast eats 1 thorn token of its region. When at least half of its health is gone, the players can tame it for 2 thorn tokens and flip the card. Not modeled: the app has no map, no thorn token and no tamed side.
-- The Thorn Beast Enemy card is a Boss with health 10 for each hero, attack 2 for each hero and defense 0. It takes 1 more damage for each thorn token on the card. The 2 ability icons share one text; which slot the text belongs to is not known. The app already tracks a Boss with these stats: health multiplied by the heroes, one attack per hero (see [Enemies](enemies.md)). Not modeled: the extra damage per thorn token; the players apply it at the table.
-- The Thorn Beast Companion card spends thorn tokens: 1 token deals 5 damage to 1 enemy in the region of the hero; 2 tokens add 1 region of travel in the next Travel phase, with any heroes of the party. Not modeled: the app tracks Companions (#213), but not the thorn tokens; the Companion's effects are applied at the table.
+Setup (TB sheet):
+
+- The Untamed Thorn Beast World card goes in the stories area of the Adventure board.
+- The Thorn Beast Event cards are shuffled into the Event deck of the campaign, so there is one deck.
+- The Thorn Beast Enemy card is revealed.
+- The 12 Thornroot tokens wait within reach of all players.
+
+Not modeled: the app has no World card and no Event deck (#83). The Boss support of the app covers the Enemy card.
+
+Rules (TB sheet):
+
+- The beast starts as an Enemy. To get it as a Companion and a mount, the heroes first lower its health, then give it Thornroot tokens.
+- New Event cards put Thornroot tokens in regions. A hero or the beast takes a token at once when they share its region, by travel or because the token appears there.
+- A hero keeps the tokens taken next to the hero dashboard. The tokens of the beast go on its Enemy card.
+- While the beast is an Enemy, the heroes spend tokens to tame it and take its Companion card. Once it is tamed, tokens pay for the abilities of the Companion card.
+- Only 1 hero rides it and holds the Companion card. When its travel ability is used, any heroes in its region may travel 1 more region with the rider.
+- If the rider has no token left and no other hero can tame the beast, it turns back to its Untamed side (the World card flips) with full health.
+
+Not modeled: the map and the token spawns. The app tracks Companions (#213), so the rider holds the Thorn Beast Companion card in the app. The Boss uses the Boss support. Thornroot tokens are not tracked (a question for the owner: a count for each hero, like the Rot tokens?).
+
+Cards:
+
+- 9 Growing Roots Events, one for each region (Arkland, Visentia, Sylvan, Hellack, Samia, Manjord, Dranvelt, Wildland, Ejdland). Each puts 1 Thornroot token in its region, moves the beast 1 region toward the closest Thornroot token if the beast is untamed, and draws another Event. Not modeled: the app has no Event deck, no map and no Thornroot token (#83, #84).
+- The Untamed Thorn Beast card sets up the beast 3 regions from the starting region of the heroes. The beast eats 1 Thornroot token of its region. When at least half of its health is gone, the players can tame it for 2 Thornroot tokens and flip the card. Not modeled: the app has no map, no Thornroot token and no tamed side.
+- The Thorn Beast Enemy card is a Boss with health 10 for each hero, attack 2 for each hero and defense 0. It takes 1 more damage for each Thornroot token on the card. The 2 ability icons share one text; which slot the text belongs to is not known. The app already tracks a Boss with these stats: health multiplied by the heroes, one attack per hero (see [Enemies](enemies.md)). Not modeled: the extra damage per Thornroot token; the players apply it at the table.
+- The Thorn Beast Companion card spends Thornroot tokens: 1 token deals 5 damage to 1 enemy in the region of the hero; 2 tokens add 1 region of travel in the next Travel phase, with any heroes of the party. Not modeled: the app tracks Companions (#213), but not the Thornroot tokens; the Companion's effects are applied at the table.
 
 ## Expansions with no rules online
 
