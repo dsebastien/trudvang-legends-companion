@@ -45,9 +45,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 59 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 61 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(59)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(61)
         for (const feat of feats) {
             // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
             if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
@@ -2352,6 +2352,106 @@ describe('feat catalog data', () => {
                 type: 'Skill',
                 slots: sensesSlots,
                 values: { effects: [empty, 'No status token: +3 Chronicle points'] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Didre as on the owner photos (batch 37 on #89)', () => {
+        const didre = heroFeats(CharacterName.Didre)
+        expect(didre.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Blunt Strike', 'Blunt Strike II', 'Legendary Blunt Strike'],
+            ['Honor', 'Honor II', 'Legendary Honor'],
+            ['Embattle', 'Embattle II', 'Legendary Embattle'],
+            ['Chain Hit', 'Chain Hit II', 'Legendary Chain Hit']
+        ])
+        const [blunt, honor, embattle, chain] = didre
+        const double = '2 Chronicle points: extra damage counts twice'
+        const bluntSlots = [[Wind], [Earth]]
+        expect(blunt).toEqual({
+            I: {
+                name: 'Blunt Strike',
+                type: 'Attack',
+                slots: bluntSlots,
+                values: { damage: 3, effects: [double] }
+            },
+            II: {
+                name: 'Blunt Strike II',
+                type: 'Attack',
+                slots: bluntSlots,
+                values: { damage: 4, effects: [double] }
+            },
+            Legendary: {
+                name: 'Legendary Blunt Strike',
+                type: 'Attack',
+                slots: [[Wind], [Earth], [Earth, Wind]],
+                values: { damage: 5, effects: [double] }
+            }
+        })
+        const honorSlots = [
+            [Earth, Fire],
+            [Earth, Fire]
+        ]
+        expect(honor).toEqual({
+            I: {
+                name: 'Honor',
+                type: 'Skill',
+                slots: honorSlots,
+                values: { effects: ['+2 damage or +2 block'] }
+            },
+            II: {
+                name: 'Honor II',
+                type: 'Skill',
+                slots: honorSlots,
+                values: { effects: ['+3 damage or +3 block'] }
+            },
+            Legendary: {
+                name: 'Legendary Honor',
+                type: 'Skill',
+                slots: honorSlots,
+                values: { effects: ['+3 damage and +3 block'] }
+            }
+        })
+        const token = 'Or gain 1 positive attack token instead of the damage'
+        const embattleSlots = [[Water], [Earth, Water]]
+        expect(embattle).toEqual({
+            I: {
+                name: 'Embattle',
+                type: 'Attack',
+                slots: embattleSlots,
+                values: { damage: 3, effects: [token] }
+            },
+            II: {
+                name: 'Embattle II',
+                type: 'Attack',
+                slots: embattleSlots,
+                values: { damage: 4, effects: [token] }
+            },
+            Legendary: {
+                name: 'Legendary Embattle',
+                type: 'Attack',
+                slots: embattleSlots,
+                values: { damage: 4, effects: [token] }
+            }
+        })
+        const chainSlots = [[Wind], [Earth]]
+        expect(chain).toEqual({
+            I: {
+                name: 'Chain Hit',
+                type: 'Block',
+                slots: chainSlots,
+                values: { block: 2, effects: ['Next Attack +2 damage'] }
+            },
+            II: {
+                name: 'Chain Hit II',
+                type: 'Block',
+                slots: chainSlots,
+                values: { block: 3, effects: ['Next Attack +3 damage'] }
+            },
+            Legendary: {
+                name: 'Legendary Chain Hit',
+                type: 'Block',
+                slots: [[Wind], [Earth], [Earth, Wind]],
+                values: { block: 4, effects: ['Next Attack +3 damage'] }
             }
         })
     })

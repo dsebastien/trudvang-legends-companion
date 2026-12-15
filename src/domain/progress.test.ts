@@ -121,7 +121,7 @@ describe('progress', () => {
         expect(classOf(progress, CharacterName.Johrus)).toBe('Demon Hunter')
         expect(classOf(progress, CharacterName.Sigge)).toBe('Warlock')
         expect(classOf(progress, CharacterName.Luriele)).toBe('Sentinel')
-        expect(classOf(progress, CharacterName.Didre)).toBe('Warrior')
+        expect(classOf(progress, CharacterName.Lagertha)).toBe('Ranger')
     })
 
     it('gives Morkka no class until the players choose one, then counts him as that class (MU p.4)', () => {
@@ -233,6 +233,12 @@ describe('progress', () => {
                 'Humming Solo',
                 'Whistle of Might'
             ])
+            expect(names0).toHaveLength(8)
+        })
+
+        it('names the Level I feats of Didre and keeps the feats of the Warrior class', () => {
+            const names0 = names(emptyProgress(), CharacterName.Didre)
+            expect(names0.slice(0, 4)).toEqual(['Blunt Strike', 'Honor', 'Embattle', 'Chain Hit'])
             expect(names0).toHaveLength(8)
         })
 

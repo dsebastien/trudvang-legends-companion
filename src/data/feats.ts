@@ -8,7 +8,7 @@ import type { FeatLevel, StatusSide } from '../types'
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
  * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods)
- * (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter class (2026-12-15). The catalog
+ * and Didre (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter class (2026-12-15). The catalog
  * holds the name, the type, the rune slots and the values (numbers) of a card at each level, never
  * its text. A null entry is not confirmed by a source: the app shows a placeholder, and players
  * can type the name from their card.
@@ -1014,11 +1014,29 @@ const wrath = (who: string, health: number): readonly string[] => [
     `Set the health of the hero to ${health}`
 ]
 
+/*
+ * Didre's cards: the numbers of the Attack and Block cards, and lines for the rest (a paid doubling
+ * of extra damage, a damage or block bonus of a Skill, a token as the other option of an Attack,
+ * a damage bonus of the next Attack). The app computes none of these lines.
+ */
+
+/** The Blunt Strike line, the same at every level: Chronicle points make extra damage count twice. */
+const BLUNT_DOUBLE = '2 Chronicle points: extra damage counts twice'
+
+/** The Honor line of Levels I and II: a bonus to damage or to block, one of the two. */
+const honorEither = (n: number): readonly string[] => [`+${n} damage or +${n} block`]
+
+/** The Embattle line: a positive attack token, the other option of the damage of the card. */
+const EMBATTLE_TOKEN = 'Or gain 1 positive attack token instead of the damage'
+
+/** The Chain Hit line: a damage bonus that waits for the next Attack of the hero. */
+const chainHit = (n: number): string => `Next Attack +${n} damage`
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric, Dorvid,
- * Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal, Ymir and Johrus (Darkwoods) come from
- * the photographed cards. The other heroes of the expansions have no catalog yet, so their feats
+ * Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal, Ymir and Johrus (Darkwoods) and Didre (Westmark) come
+ * from the photographed cards. The other heroes of the expansions have no catalog yet, so their feats
  * stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
@@ -1417,6 +1435,55 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { effects: wrath('Each enemy', 6) }
                 ],
                 [[Fire], [Wind], [Fire, Wind]]
+            )
+        ]
+    },
+    [CharacterName.Didre]: {
+        feats: [
+            feat(
+                'Blunt Strike',
+                'Attack',
+                [[Wind], [Earth]],
+                [
+                    { damage: 3, effects: [BLUNT_DOUBLE] },
+                    { damage: 4, effects: [BLUNT_DOUBLE] },
+                    { damage: 5, effects: [BLUNT_DOUBLE] }
+                ],
+                [[Wind], [Earth], [Earth, Wind]]
+            ),
+            feat(
+                'Honor',
+                'Skill',
+                [
+                    [Earth, Fire],
+                    [Earth, Fire]
+                ],
+                [
+                    { effects: honorEither(2) },
+                    { effects: honorEither(3) },
+                    { effects: ['+3 damage and +3 block'] }
+                ]
+            ),
+            feat(
+                'Embattle',
+                'Attack',
+                [[Water], [Earth, Water]],
+                [
+                    { damage: 3, effects: [EMBATTLE_TOKEN] },
+                    { damage: 4, effects: [EMBATTLE_TOKEN] },
+                    { damage: 4, effects: [EMBATTLE_TOKEN] }
+                ]
+            ),
+            feat(
+                'Chain Hit',
+                'Block',
+                [[Wind], [Earth]],
+                [
+                    { block: 2, effects: [chainHit(2)] },
+                    { block: 3, effects: [chainHit(3)] },
+                    { block: 4, effects: [chainHit(3)] }
+                ],
+                [[Wind], [Earth], [Earth, Wind]]
             )
         ]
     },
