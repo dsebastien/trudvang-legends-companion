@@ -6,7 +6,7 @@ Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0
 
 ### Fixes
 
-- A hero with an empty rune bag who takes a test now draws 0 runes and stays marked as having tested, with no hidden "test" state left on the bag. Before, the app kept that state in memory but an export file or a share link did not carry it, so the same hero was stored differently after a round trip. The test, its result and the bag look the same on screen, so most players will see no change.
+- A hero with an empty rune bag who takes a test, alone or in a party test, now has the same saved data in the app, in an export file and in a share link. Before, the copy in a file or a link differed a little from the one in the app. Nothing changes on screen.
 
 ## [3.3.0] - 2026-12-14
 
