@@ -21,6 +21,11 @@ import {
     XP_PER_LEVEL
 } from './progress'
 
+const must = <T>(value: T | undefined): T => {
+    if (value === undefined) throw new Error('Missing value')
+    return value
+}
+
 const entry = { id: 'e', at: '2026-12-12T20:00:00.000Z' }
 
 const withXp = (xp: number): Progress => changeXp(emptyProgress(), xp)
@@ -167,6 +172,26 @@ describe('progress', () => {
         expect(featName(classFeat, progress, CharacterName.Mordhan)).toBe('Strike')
         expect(featName(classFeat, progress, CharacterName.Sigge)).toBe('Class feat 1')
         expect(ultimateCards(progress, CharacterName.Mordhan).length).toBe(2)
+    })
+
+    it('gives Johrus and a custom Demon Hunter the class feats and the Ultimate choice', () => {
+        const progress = emptyProgress()
+        const classFeats = progress.feats.slice(4)
+        expect(classFeats.map((feat) => featName(feat, progress, CharacterName.Johrus))).toEqual([
+            'Combustion',
+            'Combustion',
+            'Bloodlust',
+            'Bloodlust'
+        ])
+        expect(ultimateCards(progress, CharacterName.Johrus).map((card) => card.name)).toEqual([
+            'Ultimate Sacrifice by Blood',
+            'Ultimate Hunting'
+        ])
+        const custom = { ...progress, heroClass: 'Demon Hunter' }
+        expect(featName(must(custom.feats[4]), custom, null)).toBe('Combustion')
+        expect(ultimateCards(custom, null)).toHaveLength(2)
+        const chosen = { ...custom, ultimate: 'Ultimate Hunting' }
+        expect(ultimateCard(chosen, null)?.name).toBe('Ultimate Hunting')
     })
 
     describe('feat catalog', () => {

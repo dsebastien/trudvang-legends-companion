@@ -63,7 +63,7 @@ The rules are on printed p.4 of the book. P.3 is the story of the campaign, with
 - The box adds 3 heroes, 1 class (Demon Hunter) and a campaign of 5 adventures (DW p.4).
 - The campaign stands alone, as for Westmark (DW p.4). Not modeled: the app does not link campaigns.
 - The setup of the first adventure is the core one, with these changes: only 11 core Story cards stay in the game; the Darkwoods Personality tokens and Adventure sheets replace the core ones; the core Events stay; of the core enemies, only the Forest Troll, the Garm and the Draugr play; no Adventure Map and no Cleared or Blocked token (DW p.4). Not modeled: the app has no map, no Story cards and no Events, and the players type the enemies.
-- A hero of a core class takes the class feat cards of that class. Still only 1 hero of each class in a game (DW p.4). The page names only the feat cards, not the class item. In the app, a hero of a core class gets the class feats from the catalog, and the app gives the class starting item in every campaign. Not modeled: the app does not check that the classes of a campaign differ.
+- A hero of a core class takes the class feat cards of that class, and Johrus takes those of the Demon Hunter. Still only 1 hero of each class in a game (DW p.4). The page names only the feat cards, not the class item. In the app, a hero of a core class gets the class feats from the catalog, and the app gives the class starting item in every campaign. Not modeled: the app does not check that the classes of a campaign differ.
 - The first adventure of the campaign is D1 (DW p.4). Not modeled: the app does not track which adventure the players play.
 - From the second adventure, the setup is the core one for an ongoing game (DW p.4). "End adventure" works as in the core box.
 - Vorkal's Hum tokens (DW p.4). The app has a Hum tokens row for Vorkal, from 0 to 6, that "End adventure" empties (see [Health, Chronicle points and statuses](health-and-statuses.md)).
@@ -105,5 +105,5 @@ The 2019 Kickstarter updates on these 3 boxes show the design intent, not the fi
 ## In the app
 
 - The class list holds the Warlock, the Warlord, the Sentinel and the Demon Hunter.
-- The expansion classes show their official icon (WM p.5, WL p.4, DW p.4). They have no starting item (#90) and no class feats (#89) in the app yet.
+- The expansion classes show their official icon (WM p.5, WL p.4, DW p.4). The Demon Hunter has its class feats, Ultimate cards and starting item in the app; the Warlock, Warlord and Sentinel have none yet (#89, #90).
 - The app has no Hex: the players track Hexes at the table until #100 is done.

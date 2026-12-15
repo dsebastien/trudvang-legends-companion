@@ -18,11 +18,12 @@ const allFeats = (): FeatLevels[] => [
 const { Earth, Fire, Water, Wind } = RuneType
 
 describe('feat catalog data', () => {
-    it('holds 4 feats at 3 levels for each hero of the core box, and for the 6 classes', () => {
+    it('holds 4 feats at 3 levels for each hero of the core box, and for the 7 classes', () => {
         const core = ['Volgr', 'Maelling', 'Lydana', 'Kattly', 'Briya', 'Felerion'] as const
         for (const hero of core) expect(heroFeats(CharacterName[hero])).toHaveLength(4)
         expect(Object.keys(CLASS_FEATS).sort()).toEqual([
             'Bard',
+            'Demon Hunter',
             'Dimwalker',
             'Ranger',
             'Rogue',
@@ -44,9 +45,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 56 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 57 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(56)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(57)
         for (const feat of feats) {
             // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
             if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
@@ -58,6 +59,39 @@ describe('feat catalog data', () => {
         for (const cls of Object.values(CLASS_FEATS))
             for (const card of cls?.ultimates ?? [])
                 expect(card?.slots.map((slot) => slot.length)).toEqual([2, 2, 2])
+    })
+
+    it('holds the Demon Hunter cards as on the owner photos', () => {
+        const demonHunter = CLASS_FEATS['Demon Hunter']
+        const [combustion, , bloodlust] = demonHunter?.feats ?? []
+        expect(demonHunter?.feats.map((item) => item?.I.name)).toEqual([
+            'Combustion',
+            'Combustion',
+            'Bloodlust',
+            'Bloodlust'
+        ])
+        expect(combustion?.Legendary).toMatchObject({
+            name: 'Legendary Combustion',
+            type: 'Block',
+            slots: [[Wind], [Earth, Wind]],
+            values: { block: 6, effects: ['Lose 1 health'] }
+        })
+        expect(bloodlust?.I.values?.damage).toBe(3)
+        expect(bloodlust?.II.values?.damage).toBe(4)
+        expect(bloodlust?.Legendary).toMatchObject({
+            slots: [[Fire], [Water], [Fire, Water]],
+            values: { damage: 6 }
+        })
+        expect(demonHunter?.ultimates.map((item) => item?.name)).toEqual([
+            'Ultimate Sacrifice by Blood',
+            'Ultimate Hunting'
+        ])
+        for (const ultimate of demonHunter?.ultimates ?? [])
+            expect(ultimate?.slots).toEqual([
+                [Earth, Fire],
+                [Earth, Fire],
+                [Earth, Fire]
+            ])
     })
 
     it('holds the cards of Briya and the Rogue as on the owner photos', () => {

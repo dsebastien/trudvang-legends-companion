@@ -18,9 +18,9 @@ Items are weapons and objects that heroes find during the campaign. Each hero st
 - In resolution, after the Attacks, every hero in the combat may use the active item (R p.27, step 5).
 - Attack and defense statuses do not change the effects of items (FAQ p.1).
 
-## The starting items of the core box
+## The starting items of the core box and the Demon Hunter
 
-This table comes from the owner's photographs of the 6 starting item cards (Cards, see [Sources](sources.md)). Every starting item of the 6 core classes costs 2 Chronicle points. The effects are in numbers and keywords, in our own words.
+This table comes from the owner's photographs of the 6 starting item cards (Cards, see [Sources](sources.md)). Every starting item of the 6 core classes costs 2 Chronicle points. The starting item of the Demon Hunter (photographed on 2026-12-15, issue #90) has no cost line: it is free. The effects are in numbers and keywords, in our own words.
 
 | Item                   | Class         | Instant | Effect                                                |
 | ---------------------- | ------------- | ------- | ----------------------------------------------------- |
@@ -30,11 +30,12 @@ This table comes from the owner's photographs of the 6 starting item cards (Card
 | Rogue's Tools          | Rogue         | Yes     | 1 Attack becomes Fast                                 |
 | Dimwalker's Texts      | Dimwalker     | No      | 3 damage; 1 Chronicle point if the target is a Draugr |
 | Vitner Weaver's Spells | Vitner Weaver | No      | 1 damage, 2 times                                     |
+| Demon Hunter's Axe     | Demon Hunter  | No      | Lose 2 health; gain 2 Chronicle points (free)         |
 
 ## In the app
 
 - Each hero has an Items deck, top first. The hero board shows it in the "Items deck" panel: each item with its name, "Active" on the top item, its cost in Chronicle points, "Instant" when it is, and its effect lines.
-- The catalog (`src/data/items.ts`) holds the 6 starting items above: name, class, cost, Instant flag and effect lines, never the text of a card. A new hero of a core class starts with the starting item of the class. A custom hero has no class at creation, so it starts with no item. When a hero with no class gets its first class, the starting item of that class joins the deck by itself, at the top, as one undo step. A later change of class does not change the deck. A deck that lacks the starting item of the hero's class offers "Add <item>". The deck holds the starting item of a class once at most.
+- The catalog (`src/data/items.ts`) holds the starting items above: name, class, cost, Instant flag and effect lines, never the text of a card. A new hero of a core class starts with the starting item of the class. A custom hero has no class at creation, so it starts with no item. When a hero with no class gets its first class, the starting item of that class joins the deck by itself, at the top, as one undo step. A later change of class does not change the deck. A deck that lacks the starting item of the hero's class offers "Add <item>". The deck holds the starting item of a class once at most.
 - Other items are typed by the players: a name of up to 80 characters, a cost in Chronicle points from 0 to 12, the Instant flag, and up to 4 effect lines of up to 80 characters each.
 - An Items deck holds 30 items at most. With 30 items, the add form is off until the players remove one.
 - Outside a combat and a test, the players add an item at the top or the bottom of the deck (R p.14), move an item up or down, and remove an item after a confirmation. In a combat or a test the deck keeps its order. By the rules, the players choose the order only at the start of an adventure (R p.10, p.14); otherwise it changes only when an item is used or a new item comes (R p.14). An item leaves the deck only when the game removes it (R p.12), or, from the second adventure of a solo game, when the hero sets aside half of the items (R p.33). The app does not check when or why: it does not know the story, so the players move and remove items when the rules let them, and to fix a mistake.
