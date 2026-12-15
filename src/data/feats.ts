@@ -10,7 +10,7 @@ import type { FeatLevel, StatusSide } from '../types'
  * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods) and Didre
  * (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter and Sentinel classes
  * (2026-12-15), and of Lagertha, Njord, Omenspeaker and Luriele (Westmark, 2026-12-15) and Einar
- * (Wildland, 2026-12-15). The catalog holds the name, the type, the rune slots and the values
+ * and Hjordis (Wildland, 2026-12-15). The catalog holds the name, the type, the rune slots and the values
  * (numbers) of a card at each level, never its text. A null entry is not confirmed by a source: the
  * app shows a placeholder, and players can type the name from their card.
  */
@@ -1219,12 +1219,36 @@ const reflection = (who: string, damage: number): string =>
 /** The Strategic Block line, the same at every level: a paid positive attack token. */
 const STRATEGIC_TOKEN = 'Spend 1 Chronicle point for 1 positive attack token'
 
+/*
+ * Hjordis's cards: lines only, the app computes none of them (Razor Strike still fills the damage
+ * of the attack prefill; Wild Hit deals damage but is a Skill, so the prefill skips it).
+ */
+
+/** The Wild Senses lines: enemy attack cards to foretell, and health when one shows a trigger. */
+const wildSenses = (cards: number, health: number): readonly string[] => [
+    `Foretell ${cards} Enemy Attack card${cards === 1 ? '' : 's'}`,
+    `Ability trigger shown: gain ${health} health`
+]
+
+/** The Wild Hit lines: one enemy attack card to foretell, and damage when it shows a trigger. */
+const wildHit = (damage: number): readonly string[] => [
+    'Foretell 1 Enemy Attack card',
+    `Ability trigger shown: ${damage} damage to any enemy`
+]
+
+/** The Razor Strike line: Chronicle points on top of the damage. */
+const razorStrike = (gain: number): string => `Gain ${gain} Chronicle point${gain === 1 ? '' : 's'}`
+
+/** The Analytical Block line: a paid foretell of enemy attack cards. */
+const analyticalBlock = (cards: number): string =>
+    `1 Chronicle point: foretell ${cards} Enemy Attack card${cards === 1 ? '' : 's'}`
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric, Dorvid,
  * Jharuk, Morkka and Yollannii (Muspelheim), Vorkal, Ymir and Johrus (Darkwoods), Didre,
- * Lagertha, Njord, Omenspeaker and Luriele (Westmark) and Einar (Wildland) come from the
- * photographed cards. The other heroes of the expansions have no catalog yet, so their feats stay
+ * Lagertha, Njord, Omenspeaker and Luriele (Westmark) and Einar and Hjordis (Wildland) come
+ * from the photographed cards. The other heroes of the expansions have no catalog yet, so their feats stay
  * null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
@@ -1573,6 +1597,51 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { block: 2, effects: [STRATEGIC_TOKEN] },
                     { block: 3, effects: [STRATEGIC_TOKEN] },
                     { block: 4, effects: [STRATEGIC_TOKEN] }
+                ]
+            )
+        ]
+    },
+    [CharacterName.Hjordis]: {
+        feats: [
+            feat(
+                'Wild Senses',
+                'Skill',
+                [[Water], [Earth, Water]],
+                [
+                    { effects: wildSenses(1, 1) },
+                    { effects: wildSenses(1, 2) },
+                    { effects: wildSenses(2, 2) }
+                ]
+            ),
+            feat(
+                'Wild Hit',
+                'Skill',
+                [[Water], [Earth, Water]],
+                [{ effects: wildHit(3) }, { effects: wildHit(4) }, { effects: wildHit(6) }],
+                [[Water], [Earth, Water], [Earth, Water]]
+            ),
+            feat(
+                'Razor Strike',
+                'Attack',
+                [[Fire], [Earth, Fire]],
+                [
+                    { damage: 3, effects: [razorStrike(1)] },
+                    { damage: 4, effects: [razorStrike(1)] },
+                    { damage: 5, effects: [razorStrike(2)] }
+                ],
+                [[Fire], [Earth, Fire], [Earth, Fire]]
+            ),
+            feat(
+                'Analytical Block',
+                'Block',
+                [
+                    [Fire, Wind],
+                    [Fire, Wind]
+                ],
+                [
+                    { block: 2, effects: [analyticalBlock(1)] },
+                    { block: 3, effects: [analyticalBlock(1)] },
+                    { block: 3, effects: [analyticalBlock(2)] }
                 ]
             )
         ]

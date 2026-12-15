@@ -46,9 +46,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 71 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 73 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(71)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(73)
         for (const feat of feats) {
             // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
             if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
@@ -2877,6 +2877,112 @@ describe('feat catalog data', () => {
                 type: 'Block',
                 slots: [[Earth], [Wind]],
                 values: { block: 4, effects: [paid] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Hjordis as on the owner photos (batch 44 on #89)', () => {
+        const hjordis = heroFeats(CharacterName.Hjordis)
+        expect(hjordis.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Wild Senses', 'Wild Senses II', 'Legendary Wild Senses'],
+            ['Wild Hit', 'Wild Hit II', 'Legendary Wild Hit'],
+            ['Razor Strike', 'Razor Strike II', 'Legendary Razor Strike'],
+            ['Analytical Block', 'Analytical Block II', 'Legendary Analytical Block']
+        ])
+        const [senses, hit, razor, block] = hjordis
+        const foretell = (cards: number) =>
+            `Foretell ${cards} Enemy Attack card${cards === 1 ? '' : 's'}`
+        const healed = (health: number) => `Ability trigger shown: gain ${health} health`
+        const sensesSlots = [[Water], [Earth, Water]]
+        expect(senses).toEqual({
+            I: {
+                name: 'Wild Senses',
+                type: 'Skill',
+                slots: sensesSlots,
+                values: { effects: [foretell(1), healed(1)] }
+            },
+            II: {
+                name: 'Wild Senses II',
+                type: 'Skill',
+                slots: sensesSlots,
+                values: { effects: [foretell(1), healed(2)] }
+            },
+            // Read as printed (finding 1 of batch 44): 2 cards foretold, 2 health at a trigger.
+            Legendary: {
+                name: 'Legendary Wild Senses',
+                type: 'Skill',
+                slots: sensesSlots,
+                values: { effects: [foretell(2), healed(2)] }
+            }
+        })
+        const struck = (damage: number) => `Ability trigger shown: ${damage} damage to any enemy`
+        const hitSlots = [[Water], [Earth, Water]]
+        expect(hit).toEqual({
+            I: {
+                name: 'Wild Hit',
+                type: 'Skill',
+                slots: hitSlots,
+                values: { effects: [foretell(1), struck(3)] }
+            },
+            II: {
+                name: 'Wild Hit II',
+                type: 'Skill',
+                slots: hitSlots,
+                values: { effects: [foretell(1), struck(4)] }
+            },
+            Legendary: {
+                name: 'Legendary Wild Hit',
+                type: 'Skill',
+                slots: [[Water], [Earth, Water], [Earth, Water]],
+                values: { effects: [foretell(1), struck(6)] }
+            }
+        })
+        const razorSlots = [[Fire], [Earth, Fire]]
+        expect(razor).toEqual({
+            I: {
+                name: 'Razor Strike',
+                type: 'Attack',
+                slots: razorSlots,
+                values: { damage: 3, effects: ['Gain 1 Chronicle point'] }
+            },
+            II: {
+                name: 'Razor Strike II',
+                type: 'Attack',
+                slots: razorSlots,
+                values: { damage: 4, effects: ['Gain 1 Chronicle point'] }
+            },
+            Legendary: {
+                name: 'Legendary Razor Strike',
+                type: 'Attack',
+                slots: [[Fire], [Earth, Fire], [Earth, Fire]],
+                values: { damage: 5, effects: ['Gain 2 Chronicle points'] }
+            }
+        })
+        const blockSlots = [
+            [Fire, Wind],
+            [Fire, Wind]
+        ]
+        const paid = (cards: number) =>
+            `1 Chronicle point: foretell ${cards} Enemy Attack card${cards === 1 ? '' : 's'}`
+        expect(block).toEqual({
+            I: {
+                name: 'Analytical Block',
+                type: 'Block',
+                slots: blockSlots,
+                values: { block: 2, effects: [paid(1)] }
+            },
+            II: {
+                name: 'Analytical Block II',
+                type: 'Block',
+                slots: blockSlots,
+                values: { block: 3, effects: [paid(1)] }
+            },
+            // The block stays at 3: only the foretell grows.
+            Legendary: {
+                name: 'Legendary Analytical Block',
+                type: 'Block',
+                slots: blockSlots,
+                values: { block: 3, effects: [paid(2)] }
             }
         })
     })

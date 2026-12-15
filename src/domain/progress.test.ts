@@ -262,6 +262,17 @@ describe('progress', () => {
             expect(names0).toHaveLength(8)
         })
 
+        it('names the Level I feats of Hjordis and keeps the feats of the Ranger class', () => {
+            const names0 = names(emptyProgress(), CharacterName.Hjordis)
+            expect(names0.slice(0, 4)).toEqual([
+                'Wild Senses',
+                'Wild Hit',
+                'Razor Strike',
+                'Analytical Block'
+            ])
+            expect(names0).toHaveLength(8)
+        })
+
         it('names the Level I feats of Einar and keeps the feats of the Rogue class', () => {
             const names0 = names(emptyProgress(), CharacterName.Einar)
             expect(names0.slice(0, 4)).toEqual([
