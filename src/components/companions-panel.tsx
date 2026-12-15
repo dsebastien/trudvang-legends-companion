@@ -1,4 +1,4 @@
-import { useContext, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { canAddCompanion, MAX_COMPANION_NAME, MAX_COMPANIONS } from '../domain/companions'
 import { AppContext } from '../store/app-context'
 import type { CampaignCharacter, Companion } from '../types'
@@ -49,6 +49,19 @@ const CompanionRow = ({
     const [confirming, setConfirming] = useState(false)
     const [editing, setEditing] = useState(false)
     const [name, setName] = useState(companion.name)
+    // The control that was pressed goes away: focus moves to the one that replaces it.
+    const [focusNext, setFocusNext] = useState<'rename' | 'confirm' | 'remove' | null>(null)
+    const renameButton = useRef<HTMLButtonElement>(null)
+    const confirmButton = useRef<HTMLButtonElement>(null)
+    const removeButton = useRef<HTMLButtonElement>(null)
+    useEffect(() => {
+        if (focusNext === null) return
+        const target = { rename: renameButton, confirm: confirmButton, remove: removeButton }[
+            focusNext
+        ]
+        target.current?.focus()
+        setFocusNext(null)
+    }, [focusNext, editing, confirming])
     const ids = { campaignId, characterId: character.id, companionId: companion.id }
     if (editing)
         return (
@@ -61,6 +74,7 @@ const CompanionRow = ({
                         if (name.trim() === '') return
                         dispatch({ type: 'companion/rename', ...ids, name })
                         setEditing(false)
+                        setFocusNext('rename')
                     }}
                 >
                     <input
@@ -85,6 +99,7 @@ const CompanionRow = ({
                         className='button button-quiet button-small'
                         onClick={() => {
                             setEditing(false)
+                            setFocusNext('rename')
                         }}
                     >
                         Cancel
@@ -103,6 +118,7 @@ const CompanionRow = ({
                 {confirming ? (
                     <>
                         <button
+                            ref={confirmButton}
                             type='button'
                             className='button button-danger button-small'
                             onClick={() => {
@@ -117,6 +133,7 @@ const CompanionRow = ({
                             className='button button-quiet button-small'
                             onClick={() => {
                                 setConfirming(false)
+                                setFocusNext('remove')
                             }}
                         >
                             Keep
@@ -125,6 +142,7 @@ const CompanionRow = ({
                 ) : (
                     <>
                         <button
+                            ref={renameButton}
                             type='button'
                             className='button button-quiet button-small'
                             aria-label={`Rename ${companion.name}`}
@@ -136,11 +154,13 @@ const CompanionRow = ({
                             Rename
                         </button>
                         <button
+                            ref={removeButton}
                             type='button'
                             className='button button-quiet button-small'
                             aria-label={`Remove ${companion.name}`}
                             onClick={() => {
                                 setConfirming(true)
+                                setFocusNext('confirm')
                             }}
                         >
                             Remove
@@ -212,6 +232,7 @@ const CompanionsPanel = ({ campaignId, character }: Props) => {
                         name
                     })
                     setName('')
+                    nameInput.current?.focus()
                 }}
             >
                 <label className='form-field'>
@@ -248,7 +269,7 @@ const CompanionsPanel = ({ campaignId, character }: Props) => {
 export const CombatCompanions = ({ campaignId, character }: Props) => {
     if (character.companions.length === 0) return null
     return (
-        <section className='combat-items combat-companions' aria-label='Companions'>
+        <section className='combat-items combat-companions' aria-label='Companions in this combat'>
             <h3>
                 Companions{' '}
                 <span className='combat-area-count'>

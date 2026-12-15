@@ -7,7 +7,7 @@
 - A Companion with the Instant keyword is used in planning, before the feat cards are drawn (R p.25, p.36).
 - The effects of Companions may be used at any time during resolution, since they have many kinds of effects (an enemy ability that does not trigger, a change of damage, health that is not lost). They have no retroactive effect (FAQ p.1). The example of a combat shows two Companions, one used and one with no use in that combat (R p.28).
 - Attack and defense statuses do not change the effects of Companions (FAQ p.1).
-- At the end of a campaign, the Companions go in the game tray with the other cards of the hero (R p.33).
+- At the end of an adventure, the Companions of a hero are stored with the other cards of the hero and kept for the next adventure. At the end of the campaign, every Story card goes back to the Story cards tray (R p.33).
 
 ## In the app
 
