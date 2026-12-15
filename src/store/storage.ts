@@ -347,6 +347,8 @@ const parseGained = (value: unknown, owner: string): Rune[] =>
  * Reads the Companions of a hero (R p.13). A save from before Companions has none. An item with
  * no name or a repeated id is dropped or given a new id, and the list stops at the cap.
  */
+const MAX_COMPANION_ID = 80
+
 const parseCompanions = (value: unknown): Companion[] => {
     if (!Array.isArray(value)) return []
     const ids = new Set<string>()
@@ -356,7 +358,8 @@ const parseCompanions = (value: unknown): Companion[] => {
         if (!isRecord(item) || typeof item.name !== 'string') continue
         const name = companionName(item.name)
         if (name === '') continue
-        const id = text(item.id) && !ids.has(text(item.id)) ? text(item.id) : newId()
+        const given = text(item.id).slice(0, MAX_COMPANION_ID)
+        const id = given && !ids.has(given) ? given : newId()
         ids.add(id)
         companions.push({ id, name, used: item.used === true })
     }

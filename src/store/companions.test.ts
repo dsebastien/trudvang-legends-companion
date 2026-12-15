@@ -152,7 +152,7 @@ describe('Companions in the store', () => {
                     companions: [
                         5,
                         { id: 'x', name: '   ', used: true },
-                        { id: 'y', name: 'z'.repeat(200), used: true },
+                        { id: 'i'.repeat(500), name: 'z'.repeat(200), used: true },
                         ...many
                     ]
                 }))
@@ -164,6 +164,7 @@ describe('Companions in the store', () => {
             const list = must(loaded?.characters[0]).companions
             expect(list).toHaveLength(20)
             expect(list[0]?.name).toHaveLength(80)
+            expect(list[0]?.id).toHaveLength(80)
             expect(list[0]?.used).toBe(true)
             expect(list[1]?.used).toBe(false)
             expect(new Set(list.map((item) => item.id)).size).toBe(20)
