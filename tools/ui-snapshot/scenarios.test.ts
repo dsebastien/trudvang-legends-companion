@@ -70,6 +70,15 @@ describe('UI snapshot scenarios', () => {
         expect(flare && [flare.type, flare.alsoType]).toEqual(['Attack', 'Block'])
     })
 
+    it('omenspeaker-guess: his 4 hero cards in hand, a group on the table, 2 attack cards recorded', () => {
+        const campaign = onlyCampaign('omenspeaker-guess')
+        const [combat] = campaign.combats
+        expect(campaign.characters.map((character) => character.name)).toEqual(['Omenspeaker'])
+        expect(combat?.heroes[0]?.featCards).toEqual(['hero-0', 'hero-1', 'hero-2', 'hero-3'])
+        expect(combat?.heroes[0]?.groups).toBe(1)
+        expect(campaign.attackDeck.revealed).toEqual(['zeroAbility1', 'minus1Ability2'])
+    })
+
     it('hjalmar-feats: a new Hjalmar, with nothing played yet', () => {
         const campaign = onlyCampaign('hjalmar-feats')
         expect(campaign.characters.map((character) => character.name)).toEqual(['Hjalmar'])

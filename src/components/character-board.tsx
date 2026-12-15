@@ -323,6 +323,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     party={party}
                     exhausted={character.exhausted}
                     drawSize={drawSizeOf(character)}
+                    attackDeck={campaign?.attackDeck}
                     onDraw={combatDraw}
                     onStop={combatStop}
                     onMove={combatMove}

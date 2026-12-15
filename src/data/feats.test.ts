@@ -2497,6 +2497,22 @@ describe('feat catalog data', () => {
         })
     })
 
+    it('marks the guess cards of Omenspeaker at every level, and no other card', () => {
+        const kinds = (feat: FeatLevels | undefined) =>
+            feat && [feat.I, feat.II, feat.Legendary].map((card) => card.values?.guess)
+        const [sonata, fear, empathy, enthrall] = heroFeats(CharacterName.Omenspeaker)
+        expect(kinds(sonata)).toEqual(['rune', 'rune', 'rune'])
+        expect(kinds(fear)).toEqual(['attack-modifier', 'attack-modifier', 'attack-modifier'])
+        expect(kinds(empathy)).toEqual(['rune', 'rune', 'rune'])
+        expect(kinds(enthrall)).toEqual([undefined, undefined, undefined])
+        const marked = allFeats().filter((feat) => feat.I.values?.guess !== undefined)
+        expect(marked.map((feat) => feat.I.name)).toEqual([
+            'Improvised Sonata',
+            'Fear Song',
+            'Empathy'
+        ])
+    })
+
     it('holds the 12 cards of Omenspeaker as on the owner photos (batch 40 on #89)', () => {
         const omenspeaker = heroFeats(CharacterName.Omenspeaker)
         expect(omenspeaker.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual(
