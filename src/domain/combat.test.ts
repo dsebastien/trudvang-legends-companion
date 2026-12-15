@@ -86,6 +86,14 @@ describe('combat planning', () => {
         expect(canDrawGroup(bag, planning)).toBe(true)
     })
 
+    it('draws 4 runes when Hexes add a rune, and refuses 4 with no size', () => {
+        const { bag, planning } = startPlanning(bagOf(...Array<RuneType>(8).fill(Fire)), 'hero')
+        const four = drawGroup(bag, planning, first, [], 4)
+        expect(four.drawn).toHaveLength(4)
+        expect(four.planning.groups).toBe(1)
+        expect(placeGroup(bag, planning, [Fire, Fire, Fire, Fire]).planning).toBe(planning)
+    })
+
     it('draws what is left when the bag holds fewer than 3 runes', () => {
         const start = startPlanning(bagOf(Fire, Water), 'hero')
         const result = drawGroup(start.bag, start.planning, first)

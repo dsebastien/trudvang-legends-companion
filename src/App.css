@@ -4645,3 +4645,14 @@ kbd {
     flex-wrap: wrap;
     gap: 6px;
 }
+
+.hex-lock {
+    color: var(--color-gold-bright);
+    font-size: 0.8rem;
+}
+
+.hex-item:focus-visible,
+.hero-hexes-title:focus-visible {
+    outline: 2px solid var(--color-gold-bright);
+    outline-offset: 2px;
+}

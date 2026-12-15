@@ -38,7 +38,9 @@ type HexHero = Pick<CampaignCharacter, 'template' | 'progress' | 'hexes'>
 /** The Hexes of a new hero: all 12 in the pool, face down, none revealed (WM p.5). */
 export const newHexes = (): Hexes => ({ first: [], second: [], revealed: [], bonusRunes: 0 })
 
-/** A hero of the Warlock class has the Hexes card (WM p.5). Other classes keep the Hexes, hidden. */
+/**
+ * A hero of the Warlock class has the Hexes card (WM p.5). Other classes keep the Hexes, hidden.
+ */
 export const hasHexes = (hero: Pick<CampaignCharacter, 'template' | 'progress'>): boolean =>
     classOf(hero.progress, hero.template) === HEXES_CLASS
 
@@ -83,6 +85,32 @@ export const hexEffect = (token: number): string => {
     }
 }
 
+/** The step of a round where a Hex works (WM p.5): the rune and feat Hexes in planning, the rest in resolution. */
+export const hexStep = (token: number): 'planning' | 'resolution' => {
+    const kind = HEX_TOKENS[token]?.kind
+    return kind === 'rune' || kind === 'feat' ? 'planning' : 'resolution'
+}
+
+/**
+ * True when the Hex may be used in this step of the combat: `phase` is the phase of the combat of
+ * the Warlock (planning means still drawing, before Start resolution), or null out of a combat.
+ */
+export const canUseHexIn = (
+    token: number,
+    phase: 'planning' | 'waiting' | 'ready' | 'resolution' | null
+): boolean => phase === hexStep(token)
+
+/** The words that say why a Hex cannot be used now: empty when it can. */
+export const hexLock = (
+    token: number,
+    phase: 'planning' | 'waiting' | 'ready' | 'resolution' | null
+): string =>
+    canUseHexIn(token, phase)
+        ? ''
+        : hexStep(token) === 'planning'
+          ? 'Works in planning only: needs a combat in planning, before you stop drawing.'
+          : 'Works in resolution only: needs a combat after Start resolution.'
+
 /** The tokens of the pool: every token that is not on the card, in token order. */
 export const poolOf = (hexes: Hexes): number[] => {
     const onCard = new Set([...hexes.first, ...hexes.second].map((hex) => hex.token))
@@ -114,7 +142,10 @@ export const castOdds = (hexes: Hexes): HexOdds[] => {
     return [...counts].map(([name, count]) => ({ name, count, chance: count / pool.length }))
 }
 
-/** Takes up to `amount` tokens out of `candidates` at random. The random source stays outside the reducer. */
+/**
+ * Takes up to `amount` tokens out of `candidates` at random. The random source stays outside the
+ * reducer.
+ */
 export const pickHexes = (
     candidates: readonly number[],
     amount: number,
@@ -136,7 +167,10 @@ const unique = (tokens: readonly number[]): boolean => new Set(tokens).size === 
 const without = (list: HexInPlay[], tokens: readonly number[]): HexInPlay[] =>
     list.filter((hex) => !tokens.includes(hex.token))
 
-/** A cast: the tokens go from the pool, face up, to the first column. Same hero when one is not in the pool. */
+/**
+ * A cast: the tokens go from the pool, face up, to the first column. Same hero when one is not in
+ * the pool.
+ */
 export const castHexes = <T extends HexHero>(hero: T, tokens: readonly number[]): T => {
     if (!hasHexes(hero) || tokens.length === 0 || !unique(tokens)) return hero
     const pool = poolOf(hero.hexes)
@@ -146,7 +180,10 @@ export const castHexes = <T extends HexHero>(hero: T, tokens: readonly number[])
     return { ...hero, hexes: { ...hero.hexes, first, revealed } }
 }
 
-/** Consume: Hexes of the card go back to the pool, face down. Same hero when one is not on the card. */
+/**
+ * Consume: Hexes of the card go back to the pool, face down. Same hero when one is not on the
+ * card.
+ */
 export const consumeHexes = <T extends HexHero>(hero: T, tokens: readonly number[]): T => {
     if (!hasHexes(hero) || tokens.length === 0 || !unique(tokens)) return hero
     const onCard = [...hero.hexes.first, ...hero.hexes.second].map((hex) => hex.token)
@@ -161,7 +198,10 @@ export const consumeHexes = <T extends HexHero>(hero: T, tokens: readonly number
     }
 }
 
-/** Forecast: face-down Hexes of the pool are revealed. Same hero when one is not hidden in the pool. */
+/**
+ * Forecast: face-down Hexes of the pool are revealed. Same hero when one is not hidden in the
+ * pool.
+ */
 export const forecastHexes = <T extends HexHero>(hero: T, tokens: readonly number[]): T => {
     if (!hasHexes(hero) || tokens.length === 0 || !unique(tokens)) return hero
     const hidden = hiddenPool(hero.hexes)

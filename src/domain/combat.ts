@@ -365,16 +365,20 @@ export const placeGroup = (
     }
 }
 
-/** Draws the next group of 3 runes (or what is left in the bag) and places them. */
+/**
+ * Draws the next group of runes (or what is left in the bag) and places them: 3, or `size` when
+ * Hexes add runes (WM p.5).
+ */
 export const drawGroup = (
     bag: BagState,
     planning: HeroPlanning,
     rng: Rng = Math.random,
-    feats: readonly HandFeat[] = []
+    feats: readonly HandFeat[] = [],
+    size: number = DRAW_SIZE
 ): { bag: BagState; planning: HeroPlanning; drawn: RuneType[] } => {
     if (!canDrawGroup(bag, planning)) return { bag, planning, drawn: [] }
-    const { picked } = pickRunes(bag.inBag, DRAW_SIZE, rng)
-    return { ...placeGroup(bag, planning, picked, feats), drawn: picked }
+    const { picked } = pickRunes(bag.inBag, size, rng)
+    return { ...placeGroup(bag, planning, picked, feats, size), drawn: picked }
 }
 
 export type RunePlace = 'feats' | 'miss'

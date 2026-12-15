@@ -1,9 +1,11 @@
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import {
+    canUseHexIn,
     castOdds,
     drawSizeOf,
     hasHexes,
     hexEffect,
+    hexLock,
     hexName,
     hexesOnCard,
     hiddenPool,
@@ -13,12 +15,15 @@ import {
 } from '../domain/hexes'
 import { formatPercent } from '../domain/odds'
 import { AppContext } from '../store/app-context'
+import type { CombatPhase } from '../domain/combat'
 import type { CampaignCharacter, HexInPlay } from '../types'
 import Stepper from './stepper'
 
 type Props = {
     campaignId: string
     character: CampaignCharacter
+    /** The phase of the combat of the Warlock, or null out of a combat: it gates the Use buttons. */
+    phase: CombatPhase | null
 }
 
 type Column = 'first' | 'second'
@@ -28,9 +33,22 @@ type Column = 'first' | 'second'
  * the feats. The random picks of a cast and of a forecast happen here, outside the reducer. Nothing
  * shows for a hero of another class.
  */
-const HexesPanel = ({ campaignId, character }: Props) => {
+const HexesPanel = ({ campaignId, character, phase }: Props) => {
     const [, dispatch] = useContext(AppContext)
     const [wanted, setWanted] = useState(1)
+    const root = useRef<HTMLElement>(null)
+    // Where the focus goes after an action: a Hex, a button, or the heading as a fallback. The
+    // control that had the focus may be gone or disabled by then.
+    const focus = useRef<string | null>(null)
+    useEffect(() => {
+        const target = focus.current
+        if (target === null || !root.current) return
+        focus.current = null
+        const found = root.current.querySelector<HTMLElement>(`[data-focus="${target}"]`)
+        const usable = found && !(found instanceof HTMLButtonElement && found.disabled)
+        const heading = root.current.querySelector<HTMLElement>('[data-focus="heading"]')
+        ;(usable ? found : heading)?.focus()
+    })
     if (!hasHexes(character)) return null
     const { hexes } = character
     const ids = { campaignId, characterId: character.id }
@@ -42,54 +60,70 @@ const HexesPanel = ({ campaignId, character }: Props) => {
     const forecastCount = Math.min(amount, hidden.length)
     const odds = castOdds(hexes)
 
-    const renderHex = (hex: HexInPlay, column: Column) => (
-        <li
-            key={hex.token}
-            className={`hex-item ${hex.used ? 'is-used' : ''}`}
-            aria-label={`${hexName(hex.token)}, ${hex.used ? 'used, face down' : 'face up'}`}
-        >
-            <div className='hex-text'>
-                <strong>{hexName(hex.token)}</strong>
-                <span className='hex-state'>{hex.used ? 'Used (face down)' : 'Face up'}</span>
-                <span className='hex-effect'>{hexEffect(hex.token)}</span>
-            </div>
-            <div className='hex-buttons'>
-                <button
-                    type='button'
-                    className='button button-quiet button-small'
-                    disabled={hex.used}
-                    aria-label={`Use ${hexName(hex.token)}`}
-                    onClick={() => {
-                        dispatch({ type: 'hexes/use', ...ids, token: hex.token })
-                    }}
-                >
-                    Use
-                </button>
-                {column === 'second' && (
+    const renderHex = (hex: HexInPlay, column: Column) => {
+        const lock = canUseHexIn(hex.token, phase) ? '' : hexLock(hex.token, phase)
+        return (
+            <li
+                key={hex.token}
+                tabIndex={-1}
+                data-focus={`hex-${String(hex.token)}`}
+                className={`hex-item ${hex.used ? 'is-used' : ''}`}
+                aria-label={`${hexName(hex.token)}, ${hex.used ? 'used, face down' : 'face up'}`}
+            >
+                <div className='hex-text'>
+                    <strong>{hexName(hex.token)}</strong>
+                    <span className='hex-state'>{hex.used ? 'Used (face down)' : 'Face up'}</span>
+                    <span className='hex-effect'>{hexEffect(hex.token)}</span>
+                    {!hex.used && lock && (
+                        <span id={`hex-lock-${String(hex.token)}`} className='hex-lock'>
+                            {lock}
+                        </span>
+                    )}
+                </div>
+                <div className='hex-buttons'>
                     <button
                         type='button'
                         className='button button-quiet button-small'
-                        aria-label={`Strengthen ${hexName(hex.token)}`}
+                        disabled={hex.used || lock !== ''}
+                        aria-describedby={
+                            !hex.used && lock ? `hex-lock-${String(hex.token)}` : undefined
+                        }
+                        aria-label={`Use ${hexName(hex.token)}`}
                         onClick={() => {
-                            dispatch({ type: 'hexes/strengthen', ...ids, tokens: [hex.token] })
+                            focus.current = `hex-${String(hex.token)}`
+                            dispatch({ type: 'hexes/use', ...ids, token: hex.token })
                         }}
                     >
-                        Strengthen
+                        Use
                     </button>
-                )}
-                <button
-                    type='button'
-                    className='button button-quiet button-small'
-                    aria-label={`Consume ${hexName(hex.token)}`}
-                    onClick={() => {
-                        dispatch({ type: 'hexes/consume', ...ids, tokens: [hex.token] })
-                    }}
-                >
-                    Consume
-                </button>
-            </div>
-        </li>
-    )
+                    {column === 'second' && (
+                        <button
+                            type='button'
+                            className='button button-quiet button-small'
+                            aria-label={`Strengthen ${hexName(hex.token)}`}
+                            onClick={() => {
+                                focus.current = `hex-${String(hex.token)}`
+                                dispatch({ type: 'hexes/strengthen', ...ids, tokens: [hex.token] })
+                            }}
+                        >
+                            Strengthen
+                        </button>
+                    )}
+                    <button
+                        type='button'
+                        className='button button-quiet button-small'
+                        aria-label={`Consume ${hexName(hex.token)}`}
+                        onClick={() => {
+                            focus.current = 'heading'
+                            dispatch({ type: 'hexes/consume', ...ids, tokens: [hex.token] })
+                        }}
+                    >
+                        Consume
+                    </button>
+                </div>
+            </li>
+        )
+    }
 
     const renderColumn = (column: Column, title: string, list: HexInPlay[]) => (
         <div className='hex-column' role='group' aria-label={title}>
@@ -103,8 +137,10 @@ const HexesPanel = ({ campaignId, character }: Props) => {
     )
 
     return (
-        <section className='hero-tracks hero-hexes' aria-label='Hexes'>
-            <span className='section-kicker hero-hexes-title'>Hexes</span>
+        <section ref={root} className='hero-tracks hero-hexes' aria-label='Hexes'>
+            <span className='section-kicker hero-hexes-title' tabIndex={-1} data-focus='heading'>
+                Hexes
+            </span>
             <p className='hex-summary'>
                 Pool: {pool.length} Hexes, {revealed.length} revealed. On the card:{' '}
                 {hexesOnCard(hexes)}.
@@ -122,7 +158,9 @@ const HexesPanel = ({ campaignId, character }: Props) => {
                     type='button'
                     className='button button-primary button-small'
                     disabled={castCount === 0}
+                    data-focus='cast'
                     onClick={() => {
+                        focus.current = 'cast'
                         dispatch({
                             type: 'hexes/cast',
                             ...ids,
@@ -136,7 +174,9 @@ const HexesPanel = ({ campaignId, character }: Props) => {
                     type='button'
                     className='button button-quiet button-small'
                     disabled={forecastCount === 0}
+                    data-focus='forecast'
                     onClick={() => {
+                        focus.current = 'forecast'
                         dispatch({
                             type: 'hexes/forecast',
                             ...ids,
@@ -163,6 +203,7 @@ const HexesPanel = ({ campaignId, character }: Props) => {
                                         className='button button-quiet button-small'
                                         aria-label={`Cast ${hexName(token)}`}
                                         onClick={() => {
+                                            focus.current = `hex-${String(token)}`
                                             dispatch({
                                                 type: 'hexes/cast',
                                                 ...ids,
@@ -189,8 +230,10 @@ const HexesPanel = ({ campaignId, character }: Props) => {
                         hexes.second.length === 0 &&
                         hexes.bonusRunes === 0
                     }
+                    data-focus='end-round'
                     title='The second column goes back to the pool, the first moves to the second and turns face up'
                     onClick={() => {
+                        focus.current = 'end-round'
                         dispatch({ type: 'hexes/end-round', ...ids })
                     }}
                 >
