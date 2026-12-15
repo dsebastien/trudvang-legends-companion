@@ -50,18 +50,19 @@ const CompanionRow = ({
     const [editing, setEditing] = useState(false)
     const [name, setName] = useState(companion.name)
     // The control that was pressed goes away: focus moves to the one that replaces it.
-    const [focusNext, setFocusNext] = useState<'rename' | 'confirm' | 'remove' | null>(null)
+    const focusNext = useRef<'rename' | 'confirm' | 'remove' | null>(null)
     const renameButton = useRef<HTMLButtonElement>(null)
     const confirmButton = useRef<HTMLButtonElement>(null)
     const removeButton = useRef<HTMLButtonElement>(null)
     useEffect(() => {
-        if (focusNext === null) return
+        const wanted = focusNext.current
+        if (wanted === null) return
+        focusNext.current = null
         const target = { rename: renameButton, confirm: confirmButton, remove: removeButton }[
-            focusNext
+            wanted
         ]
         target.current?.focus()
-        setFocusNext(null)
-    }, [focusNext, editing, confirming])
+    }, [editing, confirming])
     const ids = { campaignId, characterId: character.id, companionId: companion.id }
     if (editing)
         return (
@@ -74,7 +75,7 @@ const CompanionRow = ({
                         if (name.trim() === '') return
                         dispatch({ type: 'companion/rename', ...ids, name })
                         setEditing(false)
-                        setFocusNext('rename')
+                        focusNext.current = 'rename'
                     }}
                 >
                     <input
@@ -99,7 +100,7 @@ const CompanionRow = ({
                         className='button button-quiet button-small'
                         onClick={() => {
                             setEditing(false)
-                            setFocusNext('rename')
+                            focusNext.current = 'rename'
                         }}
                     >
                         Cancel
@@ -133,7 +134,7 @@ const CompanionRow = ({
                             className='button button-quiet button-small'
                             onClick={() => {
                                 setConfirming(false)
-                                setFocusNext('remove')
+                                focusNext.current = 'remove'
                             }}
                         >
                             Keep
@@ -160,7 +161,7 @@ const CompanionRow = ({
                             aria-label={`Remove ${companion.name}`}
                             onClick={() => {
                                 setConfirming(true)
-                                setFocusNext('confirm')
+                                focusNext.current = 'confirm'
                             }}
                         >
                             Remove
