@@ -430,9 +430,18 @@ describe('UI snapshot scenarios', () => {
                 { token: 9, used: false }
             ],
             revealed: [2],
-            bonusRunes: 1
+            bonusRunes: 1,
+            battlecry: false
         })
         expect(volgr?.name).toBe('Volgr')
+    })
+
+    it('warlock-hexes-battlecry: the toggle on, the rune Hex used twice, a damage Hex used once', () => {
+        const hexes = onlyCampaign('warlock-hexes-battlecry').characters[0]?.hexes
+        expect(hexes?.battlecry).toBe(true)
+        expect(hexes?.bonusRunes).toBe(2)
+        expect(hexes?.second[0]).toEqual({ token: 0, used: true, uses: 2 })
+        expect(hexes?.first[1]).toEqual({ token: 5, used: false, uses: 1 })
     })
 
     it('statuses: Volgr with a full track and active, Lydana with 1 token, Maelling with none', () => {

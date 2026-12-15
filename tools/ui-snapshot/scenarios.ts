@@ -825,9 +825,10 @@ const warlordGuards = (): Table => {
 /**
  * Sigge, a Warlock, active, in a combat with a first group drawn, and Hexes in every place: 3 in
  * the first column (1 used), 4 in the second (the rune Hex used, so the next draw takes 4 runes)
- * and 1 revealed in the pool. Volgr is not a Warlock.
+ * and 1 revealed in the pool. Volgr is not a Warlock. With `battlecry`, the toggle is on: the rune
+ * Hex worked twice (the next draw takes 5 runes) and the damage 2 Hex worked once of 2.
  */
-const warlockHexes = (): Table => {
+const warlockHexes = (battlecry = false): Table => {
     const base = hero(Sigge)
     // This scenario gives the Warlock a small bag of its own to draw from.
     const counts: Partial<Record<RuneType, number>> = {
@@ -854,6 +855,10 @@ const warlockHexes = (): Table => {
     // The rune Hex is in the second column, face up: it adds its rune to the next draw.
     table.act(Sigge, (ids) => ({ type: 'hexes/use', ...ids, token: 0 }))
     hexes('forecast', [2])
+    if (battlecry) {
+        table.act(Sigge, (ids) => ({ type: 'hexes/battlecry', ...ids, on: true }))
+        table.act(Sigge, (ids) => ({ type: 'hexes/use', ...ids, token: 0 }))
+    }
     return table
 }
 
@@ -1309,6 +1314,11 @@ export const SCENARIOS: Record<string, Scenario> = {
         description:
             'Hexes of the Warlock: Sigge, active, in a combat, 3 Hexes in the first column (1 used), 4 in the second (the rune Hex used: the next draw takes 4 runes), 1 revealed; Volgr.',
         build: () => warlockHexes().state()
+    },
+    'warlock-hexes-battlecry': {
+        description:
+            'Hexes of the Warlock with the Battlecry toggle on: the rune Hex used twice (the next draw takes 5 runes), the damage 2 Hex used 1 of 2, in a combat in planning.',
+        build: () => warlockHexes(true).state()
     },
     'statuses': {
         description:

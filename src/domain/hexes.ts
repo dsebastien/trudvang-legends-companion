@@ -36,7 +36,13 @@ export const HEX_COUNT = HEX_TOKENS.length
 type HexHero = Pick<CampaignCharacter, 'template' | 'progress' | 'hexes'>
 
 /** The Hexes of a new hero: all 12 in the pool, face down, none revealed (WM p.5). */
-export const newHexes = (): Hexes => ({ first: [], second: [], revealed: [], bonusRunes: 0 })
+export const newHexes = (): Hexes => ({
+    first: [],
+    second: [],
+    revealed: [],
+    bonusRunes: 0,
+    battlecry: false
+})
 
 /**
  * A hero of the Warlock class has the Hexes card (WM p.5). Other classes keep the Hexes, hidden.
@@ -224,16 +230,32 @@ export const strengthenHexes = <T extends HexHero>(hero: T, tokens: readonly num
     }
 }
 
+/** How many times the Hex worked since it was last face up: 0, 1 or 2 (with the Battlecry toggle). */
+export const usesOf = (hex: HexInPlay): number => hex.uses ?? (hex.used ? 1 : 0)
+
+/** How many times a Hex works in a round: once, twice while the Battlecry toggle is on. */
+export const usesAllowed = (hexes: Pick<Hexes, 'battlecry'>): number => (hexes.battlecry ? 2 : 1)
+
+/** A Hex on the card: the count of uses is kept only when the face does not say it (down: 1, up: 0). */
+const inPlay = (token: number, used: boolean, uses: number): HexInPlay =>
+    uses === (used ? 1 : 0) ? { token, used } : { token, used, uses }
+
+/** True when the Hex can still work: face up, or used fewer times than the toggle allows. */
+export const canUseHex = (hexes: Hexes, hex: HexInPlay): boolean => usesOf(hex) < usesAllowed(hexes)
+
 /**
- * A Hex works once per round: Use flips it face down. A rune Hex adds 1 rune to the next planning
- * draw. Same hero when the Hex is not on the card or already used.
+ * A Hex works once per round, twice while the Battlecry toggle is on: Use counts the use, and flips
+ * the Hex face down at its last one. Each use of a rune Hex adds 1 rune to the next planning draw.
+ * Same hero when the Hex is not on the card or has no use left.
  */
 export const useHex = <T extends HexHero>(hero: T, token: number): T => {
     if (!hasHexes(hero)) return hero
+    const allowed = usesAllowed(hero.hexes)
     const mark = (list: HexInPlay[]): HexInPlay[] | null => {
         const hex = list.find((item) => item.token === token)
-        if (!hex || hex.used) return null
-        return list.map((item) => (item === hex ? { ...item, used: true } : item))
+        if (!hex || usesOf(hex) >= allowed) return null
+        const uses = usesOf(hex) + 1
+        return list.map((item) => (item === hex ? inPlay(hex.token, uses >= allowed, uses) : item))
     }
     const first = mark(hero.hexes.first)
     const second = first ? null : mark(hero.hexes.second)
@@ -251,21 +273,43 @@ export const useHex = <T extends HexHero>(hero: T, token: number): T => {
 }
 
 /**
+ * The Battlecry toggle: the players tap it after they pay for the card at the table; the app
+ * checks nothing. Turning it off turns face down the Hexes that worked once. Same hero when the
+ * toggle already has this value, or for a hero without Hexes.
+ */
+export const setBattlecry = <T extends HexHero>(hero: T, on: boolean): T => {
+    if (!hasHexes(hero) || hero.hexes.battlecry === on) return hero
+    const allowed = on ? 2 : 1
+    const face = (list: HexInPlay[]): HexInPlay[] =>
+        list.map((hex) => inPlay(hex.token, usesOf(hex) >= allowed, usesOf(hex)))
+    return {
+        ...hero,
+        hexes: {
+            ...hero.hexes,
+            first: face(hero.hexes.first),
+            second: face(hero.hexes.second),
+            battlecry: on
+        }
+    }
+}
+
+/**
  * End round: the second column goes back to the pool face down, then the first column moves to the
  * second and its used Hexes turn face up again (WM p.5). A rune the next planning draw was to gain
- * is lost with the round.
+ * is lost with the round, and the Battlecry toggle goes off.
  */
 export const endHexRound = <T extends HexHero>(hero: T): T => {
     if (!hasHexes(hero)) return hero
-    const { first, second, bonusRunes } = hero.hexes
-    if (first.length === 0 && second.length === 0 && bonusRunes === 0) return hero
+    const { first, second, bonusRunes, battlecry } = hero.hexes
+    if (first.length === 0 && second.length === 0 && bonusRunes === 0 && !battlecry) return hero
     return {
         ...hero,
         hexes: {
             ...hero.hexes,
             first: [],
             second: first.map((hex) => ({ token: hex.token, used: false })),
-            bonusRunes: 0
+            bonusRunes: 0,
+            battlecry: false
         }
     }
 }
@@ -286,8 +330,8 @@ export const spendBonusRunes = <T extends Pick<CampaignCharacter, 'hexes'>>(hero
  * say: this is the reading of the owner.
  */
 export const restoreHexes = <T extends Pick<CampaignCharacter, 'hexes'>>(hero: T): T => {
-    const { first, second, revealed, bonusRunes } = hero.hexes
-    return first.length + second.length + revealed.length + bonusRunes === 0
+    const { first, second, revealed, bonusRunes, battlecry } = hero.hexes
+    return first.length + second.length + revealed.length + bonusRunes === 0 && !battlecry
         ? hero
         : { ...hero, hexes: newHexes() }
 }

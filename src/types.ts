@@ -163,6 +163,11 @@ export type CampaignCharacter = {
 export type HexInPlay = {
     token: number
     used: boolean
+    /**
+     * How many times the Hex worked since it was last face up. Missing: 1 when `used`, else 0. It
+     * passes 1 only while the Battlecry toggle is on.
+     */
+    uses?: number
 }
 
 /**
@@ -175,6 +180,11 @@ export type Hexes = {
     second: HexInPlay[]
     revealed: number[]
     bonusRunes: number
+    /**
+     * True while the players say the Battlecry card lets each Hex work twice this round. Off when
+     * missing; End round and End adventure turn it off.
+     */
+    battlecry: boolean
 }
 
 /** A guard of the Warlord: its health, from 0 (fallen) to 5, and its side (WL p.4). */
@@ -572,6 +582,7 @@ export type UndoKind =
     | 'hex-strengthen'
     | 'hex-use'
     | 'hex-round'
+    | 'hex-battlecry'
 
 /** The state of one character before an action, so the action can be undone. */
 export type UndoEntry = {

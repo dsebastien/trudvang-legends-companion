@@ -133,6 +133,29 @@ describe('Hexes of the Warlock', () => {
         expect(within(panel()).queryByText(/next planning draw takes/)).toBeNull()
     })
 
+    it('uses a Hex twice with the Battlecry toggle, and turns it off with End round', async () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0)
+        const user = startInCombat()
+        await user.click(button('Cast 1 at random'))
+        await user.click(within(panel()).getByRole('checkbox', { name: /Battlecry/ }))
+        expect(within(column('First column')).getByText('Face up, used 0 of 2')).toBeVisible()
+        await user.click(button('Use Rune +1'))
+        expect(within(column('First column')).getByText('Used 1 of 2')).toBeVisible()
+        expect(button('Use Rune +1')).toBeEnabled()
+        await user.click(button('Use Rune +1'))
+        expect(within(column('First column')).getByText('Used 2 of 2 (face down)')).toBeVisible()
+        expect(button('Use Rune +1')).toBeDisabled()
+        expect(
+            within(panel()).getByText(/the next planning draw takes 5 runes/)
+        ).toBeInTheDocument()
+        expect(saved()?.battlecry).toBe(true)
+        await user.click(screen.getByRole('button', { name: 'Undo Sigge: Hex use' }))
+        expect(button('Use Rune +1')).toBeEnabled()
+        await user.click(button('End round'))
+        expect(within(panel()).getByRole('checkbox', { name: /Battlecry/ })).not.toBeChecked()
+        expect(saved()?.battlecry).toBe(false)
+    })
+
     it('strengthens a Hex of the second column, and consumes one to the pool', async () => {
         vi.spyOn(Math, 'random').mockReturnValue(0)
         const user = await start()

@@ -152,7 +152,9 @@ export const SHARE_KEYS: readonly string[] = [
     'token',
     'bonusRunes',
     'thornrootTokens',
-    'thornBeast'
+    'thornBeast',
+    'battlecry',
+    'uses'
 ]
 
 const DIGITS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
@@ -228,7 +230,8 @@ const isDefaultHexes = (value: Json | undefined): boolean =>
         const list = value[key]
         return Array.isArray(list) && list.length === 0
     }) &&
-    value['bonusRunes'] === 0
+    value['bonusRunes'] === 0 &&
+    (value['battlecry'] === undefined || value['battlecry'] === false)
 
 const compactHero = (hero: JsonObject): JsonObject => {
     const { log: _log, guards, hexes, luck, progress, companions, thornrootTokens, ...rest } = hero
