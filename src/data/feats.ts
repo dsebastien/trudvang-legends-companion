@@ -1344,7 +1344,7 @@ const LEADERSHIP_REVIVE = 'Pay 1 Chronicle point: a fallen guard comes back'
 /** The lines of Sigge's Selection: a cast, and a paid forecast before it. */
 const selectionHexes = (cast: number, forecast: number): readonly string[] => [
     `Cast ${cast} Hex${cast === 1 ? '' : 'es'}`,
-    `2 Chronicle points: forecast ${forecast} Hexes before the cast`
+    `2 Chronicle points: forecast ${forecast} Hexes first`
 ]
 
 /** The Hexes Wall line: a block bonus while the Hexes card holds 2 or more Hexes. */

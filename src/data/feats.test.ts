@@ -3163,8 +3163,7 @@ describe('feat catalog data', () => {
             ['Dark Power', 'Dark Power II', 'Legendary Dark Power']
         ])
         const [selection, wall, light, power] = sigge
-        const forecast = (count: number) =>
-            `2 Chronicle points: forecast ${count} Hexes before the cast`
+        const forecast = (count: number) => `2 Chronicle points: forecast ${count} Hexes first`
         const selectionSlots = [
             [Fire, Water],
             [Fire, Water]
