@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CLASSES } from '../data/feats'
 import type { Item } from '../types'
 import {
     addItem,
@@ -38,14 +39,15 @@ describe('starting items', () => {
             kind: 'starting',
             heroClass: 'Warrior'
         })
-        expect(startingItem('Warlock', 'x')).toBeNull()
+        expect(startingItem('Gladiator', 'x')).toBeNull()
+        for (const heroClass of CLASSES) expect(startingItem(heroClass, 'x')).not.toBeNull()
         expect(startingItem(null, 'x')).toBeNull()
     })
 
     it('offers the starting item of a class with one, when the deck lacks it', () => {
         expect(canAddStartingItem([rope], 'Warrior')).toBe(true)
         expect(canAddStartingItem([rope, weapons], 'Warrior')).toBe(false)
-        expect(canAddStartingItem([rope], 'Warlock')).toBe(false)
+        expect(canAddStartingItem([rope], 'Gladiator')).toBe(false)
         expect(canAddStartingItem([rope], null)).toBe(false)
     })
 
@@ -84,7 +86,7 @@ describe('newItem', () => {
             kind: 'starting',
             heroClass: 'Bard'
         })
-        expect(newItem('i', { kind: 'starting', heroClass: 'Warlock' })).toBeNull()
+        expect(newItem('i', { kind: 'starting', heroClass: 'Gladiator' })).toBeNull()
         expect(
             newItem('i', { kind: 'typed', name: 'Map', cost: 1, instant: false, effects: [] })
         ).toEqual({ id: 'i', kind: 'typed', name: 'Map', cost: 1, instant: false, effects: [] })

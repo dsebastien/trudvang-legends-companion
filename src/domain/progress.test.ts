@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CharacterName, RuneType } from '../enums'
+import { CLASS_FEATS, CLASSES } from '../data/feats'
+import { STARTING_ITEMS } from '../data/items'
 import type { FeatLevel, FeatSlot, Progress } from '../types'
 import {
     canChooseUltimate,
@@ -170,7 +172,7 @@ describe('progress', () => {
         const [, , , , classFeat] = progress.feats
         if (!classFeat) throw new Error('No class feat')
         expect(featName(classFeat, progress, CharacterName.Mordhan)).toBe('Strike')
-        expect(featName(classFeat, progress, CharacterName.Sigge)).toBe('Class feat 1')
+        expect(featName(classFeat, progress, CharacterName.Morkka)).toBe('Class feat 1')
         expect(ultimateCards(progress, CharacterName.Mordhan).length).toBe(2)
     })
 
@@ -232,6 +234,36 @@ describe('progress', () => {
         expect(ultimateCards(custom, null)).toHaveLength(2)
         const chosen = { ...custom, ultimate: 'Ultimate Preparation' }
         expect(ultimateCard(chosen, null)?.name).toBe('Ultimate Preparation')
+    })
+
+    it('gives Sigge and a custom Warlock the class feats and the Ultimate choice', () => {
+        const progress = emptyProgress()
+        const classFeats = progress.feats.slice(4)
+        expect(classFeats.map((feat) => featName(feat, progress, CharacterName.Sigge))).toEqual([
+            'Immolation',
+            'Immolation',
+            'Blood Spawn',
+            'Blood Spawn'
+        ])
+        expect(ultimateCards(progress, CharacterName.Sigge).map((card) => card.name)).toEqual([
+            'Ultimate Mutation',
+            'Ultimate Battlecry'
+        ])
+        const custom = { ...progress, heroClass: 'Warlock' }
+        expect(featName(must(custom.feats[4]), custom, null)).toBe('Immolation')
+        expect(ultimateCards(custom, null)).toHaveLength(2)
+        const chosen = { ...custom, ultimate: 'Ultimate Battlecry' }
+        expect(ultimateCard(chosen, null)?.name).toBe('Ultimate Battlecry')
+    })
+
+    it('gives every class of the class list class feats, 2 Ultimate cards and a starting item', () => {
+        for (const heroClass of CLASSES) {
+            const cls = CLASS_FEATS[heroClass]
+            expect(cls?.feats.every((feat) => feat !== null)).toBe(true)
+            expect(cls?.feats).toHaveLength(4)
+            expect(cls?.ultimates).toHaveLength(2)
+            expect(STARTING_ITEMS[heroClass]).toBeDefined()
+        }
     })
 
     describe('feat catalog', () => {

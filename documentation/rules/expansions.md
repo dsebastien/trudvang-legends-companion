@@ -17,7 +17,7 @@ The rules are on printed p.4 to 6 of the book. P.3 is the story of the campaign,
 - The first adventure of the campaign is W1 (WM p.4). Not modeled: the app does not track which adventure the players play.
 - From the second adventure, the setup is the core one for an ongoing game (WM p.4). "End adventure" works as in the core box.
 - Some Westmark enemies gain generic tokens through an ability. When the count on the enemy reaches the number of the ability, the effect triggers and that many tokens leave the enemy (WM p.4). Not modeled: the app keeps no tokens on an enemy; the players count them at the table.
-- Sigge, the Warlock, and Luriele, the Sentinel, play in any campaign. Outside Westmark, a Warlock counts as a Vitner Weaver and a Sentinel as a Ranger for conditions (WM p.5). The app has both classes, and the Sentinel has its class feats, Ultimate cards and starting item. Not modeled: the "counts as" rule, because the app does not read story conditions.
+- Sigge, the Warlock, and Luriele, the Sentinel, play in any campaign. Outside Westmark, a Warlock counts as a Vitner Weaver and a Sentinel as a Ranger for conditions (WM p.5). The app has both classes, with their class feats, Ultimate cards and starting item. Not modeled: the "counts as" rule, because the app does not read story conditions.
 - Warlock Hexes (WM p.5). The app has a Hexes panel for any hero of the Warlock class (what it models is listed below).
     - The Warlock keeps a Hexes card with 2 columns next to the hero dashboard, and a pool of 12 Hex tokens face down beside it.
     - Cast X: take X random Hexes from the pool and put them face up in the first column. Any number can be cast, but the Warlock has 12 Hexes at most.
@@ -170,5 +170,5 @@ The 2019 Kickstarter updates on these boxes show the design intent, not the fina
 ## In the app
 
 - The class list holds the Warlock, the Warlord, the Sentinel and the Demon Hunter.
-- The expansion classes show their official icon (WM p.5, WL p.4, DW p.4). The Demon Hunter, the Sentinel and the Warlord have their class feats, Ultimate cards and starting item in the app; the Warlock has none yet (#89, #90). The app computes none of the Sentinel discards and discard effects, and none of the Warlord guard costs and gains, nor Safeguard's guard soak: the players apply them at the table.
-- The Warlock has a Hexes panel (see Warlock Hexes above).
+- The expansion classes show their official icon (WM p.5, WL p.4, DW p.4). Every class of the list has its class feats, Ultimate cards and starting item in the app. The app computes none of the Sentinel discards and discard effects, none of the Warlord guard costs and gains, nor Safeguard's guard soak, and none of the Warlock Hex costs, gains and swaps, nor the health loss of Blood Spawn: the players apply them at the table. The Hexes panel keeps one "Use" per Hex per round, also after Ultimate Battlecry, and has no swap for Ultimate Mutation.
+- The Warlock has a Hexes panel (see Warlock Hexes above), and Immolation, Blood Spawn and the Warlock Ultimates cast, forecast and consume Hexes.
