@@ -147,8 +147,7 @@ const FIRST_SHARE_KEYS = [
     'pending',
     'stays',
     'discarded',
-    'fromMap',
-    'sheikStance'
+    'fromMap'
 ]
 
 const json = (value: unknown): Json => JSON.parse(JSON.stringify(value)) as Json
@@ -162,6 +161,10 @@ describe('share link format 2', () => {
 
     it('keeps the key table of the links already made: new keys only go at the end', () => {
         expect(SHARE_KEYS.slice(0, FIRST_SHARE_KEYS.length)).toEqual(FIRST_SHARE_KEYS)
+    })
+
+    it('appends the Sheik stance key at the end of the table', () => {
+        expect(SHARE_KEYS.at(-1)).toBe('sheikStance')
     })
 
     it('refuses a link with more id tokens than the cap, far above a real campaign', () => {
