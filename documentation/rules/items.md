@@ -18,9 +18,9 @@ Items are weapons and objects that heroes find during the campaign. Each hero st
 - In resolution, after the Attacks, every hero in the combat may use the active item (R p.27, step 5).
 - Attack and defense statuses do not change the effects of items (FAQ p.1).
 
-## The starting items of the core box, the Demon Hunter, the Sentinel and the Warlord
+## The starting items of the core box, the Demon Hunter, the Sentinel, the Warlord and the Warlock
 
-This table comes from the owner's photographs of the 6 starting item cards (Cards, see [Sources](sources.md)). Every starting item of the 6 core classes costs 2 Chronicle points. The starting item of the Demon Hunter (photographed on 2026-12-15, issue #90) has no cost line: it is free. The starting item of the Sentinel (photographed on 2026-12-15, issue #90) also has no cost line, but its effect says to pay 2 Chronicle points, so the app records a cost of 2, as for a core item. The starting item of the Warlord (photographed on 2026-12-15, issue #90) has the same shape: 2 Chronicle points for 2 damage, so a cost of 2. The effects are in numbers and keywords, in our own words.
+This table comes from the owner's photographs of the 6 starting item cards (Cards, see [Sources](sources.md)). Every starting item of the 6 core classes costs 2 Chronicle points. The starting item of the Demon Hunter (photographed on 2026-12-15, issue #90) has no cost line: it is free. The starting item of the Sentinel (photographed on 2026-12-15, issue #90) also has no cost line, but its effect says to pay 2 Chronicle points, so the app records a cost of 2, as for a core item. The starting item of the Warlord (photographed on 2026-12-15, issue #90) has the same shape: 2 Chronicle points for 2 damage, so a cost of 2. The starting item of the Warlock (photographed on 2026-12-15, issue #90) also has no cost line: its effect says to pay 2 Chronicle points for 2 health if the hero defeated an enemy. The card names no time limit for the defeat, so the app reads it as a defeat in the current combat and records a cost of 2. The effects are in numbers and keywords, in our own words.
 
 | Item                   | Class         | Instant | Effect                                                                       |
 | ---------------------- | ------------- | ------- | ---------------------------------------------------------------------------- |
@@ -33,6 +33,7 @@ This table comes from the owner's photographs of the 6 starting item cards (Card
 | Demon Hunter's Axe     | Demon Hunter  | No      | Lose 2 health; gain 2 Chronicle points (free)                                |
 | Sentinel's Spear       | Sentinel      | No      | Discard a feat (cost 2 Chronicle points)                                     |
 | Warlord's Gear         | Warlord       | No      | 2 damage (cost 2 Chronicle points); refresh or exhaust 1 guard for +2 damage |
+| Warlock's Staff        | Warlock       | No      | Defeated an enemy this combat: gain 2 health (cost 2 Chronicle points)       |
 
 ## In the app
 

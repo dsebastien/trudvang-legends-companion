@@ -29,8 +29,8 @@ const linesOf = (key: string): string[] => {
 
 /**
  * The effect lines of a sample of cards: at least 1 card of each of the 36 heroes and of each of
- * the 9 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 42 and 44 to 47 on issue #89 (and the owner's
+ * the 10 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
+ * the batches 1 to 14 on issue #30 and batches 15 to 42 and 44 to 49 on issue #89 (and the owner's
  * Level I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -563,6 +563,19 @@ const SAMPLE: Record<string, string[]> = {
     'Ultimate Preparation': [
         'Both guards return to refreshed',
         'An exhausted guard gives 2 Chronicle points or 2 health; both give both'
+    ],
+    // Warlock class (batch 49 on #89): Hex verbs of the Hexes panel, Ultimates with a paid option.
+    'Immolation': ['2 damage', 'Consume 1 Hex: +3 damage'],
+    'Legendary Immolation': ['4 damage', 'Consume 1 Hex: +5 damage'],
+    'Blood Spawn II': ['Lose 1 health', 'Forecast 1 Hex, then cast 1'],
+    'Legendary Blood Spawn': ['Lose 1 health', 'Forecast 2 Hexes, then cast 1'],
+    'Ultimate Mutation': [
+        'Cast 1 Hex',
+        'Spend 2 Chronicle points, or put 3 Water runes on it: up to 3 of your Hexes go back to the pool for random ones'
+    ],
+    'Ultimate Battlecry': [
+        'Cast 1 Hex',
+        'Spend 2 Chronicle points, or put 3 Fire runes on it: each Hex can be used 2 times'
     ]
 }
 

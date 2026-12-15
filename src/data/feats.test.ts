@@ -18,7 +18,7 @@ const allFeats = (): FeatLevels[] => [
 const { Earth, Fire, Water, Wind } = RuneType
 
 describe('feat catalog data', () => {
-    it('holds 4 feats at 3 levels for each hero of the core box, and for the 9 classes', () => {
+    it('holds 4 feats at 3 levels for each hero of the core box, and for the 10 classes', () => {
         const core = ['Volgr', 'Maelling', 'Lydana', 'Kattly', 'Briya', 'Felerion'] as const
         for (const hero of core) expect(heroFeats(CharacterName[hero])).toHaveLength(4)
         expect(Object.keys(CLASS_FEATS).sort()).toEqual([
@@ -29,6 +29,7 @@ describe('feat catalog data', () => {
             'Rogue',
             'Sentinel',
             'Vitner Weaver',
+            'Warlock',
             'Warlord',
             'Warrior'
         ])
@@ -47,9 +48,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 79 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 80 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(79)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(80)
         for (const feat of feats) {
             // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
             if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
@@ -162,6 +163,46 @@ describe('feat catalog data', () => {
             [Earth, Wind],
             [Earth, Wind]
         ])
+    })
+
+    it('holds the Warlock cards as on the owner photos', () => {
+        const warlock = CLASS_FEATS['Warlock']
+        const [immolation, , bloodSpawn] = warlock?.feats ?? []
+        expect(warlock?.feats.map((item) => item?.I.name)).toEqual([
+            'Immolation',
+            'Immolation',
+            'Blood Spawn',
+            'Blood Spawn'
+        ])
+        expect(immolation?.I).toMatchObject({
+            type: 'Attack',
+            slots: [
+                [Fire, Wind],
+                [Fire, Wind]
+            ]
+        })
+        const damages = [immolation?.I, immolation?.II, immolation?.Legendary]
+        expect(damages.map((c) => c?.values?.damage)).toEqual([2, 3, 4])
+        expect(immolation?.Legendary.slots).toEqual([
+            [Fire, Wind],
+            [Fire, Wind],
+            [Fire, Wind]
+        ])
+        expect(bloodSpawn?.I).toMatchObject({ type: 'Skill', slots: [[Fire], [Water]] })
+        expect(bloodSpawn?.Legendary).toMatchObject({
+            name: 'Legendary Blood Spawn',
+            slots: [[Fire], [Water]]
+        })
+        expect(bloodSpawn?.I.values?.damage).toBeUndefined()
+        const [mutation, battlecry] = warlock?.ultimates ?? []
+        expect(mutation).toMatchObject({ name: 'Ultimate Mutation', type: 'Skill' })
+        expect(battlecry).toMatchObject({ name: 'Ultimate Battlecry', type: 'Skill' })
+        for (const card of [mutation, battlecry])
+            expect(card?.slots).toEqual([
+                [Fire, Water],
+                [Fire, Water],
+                [Fire, Water]
+            ])
     })
 
     it('holds the cards of Briya and the Rogue as on the owner photos', () => {

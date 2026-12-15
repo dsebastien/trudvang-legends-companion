@@ -52,6 +52,18 @@ describe('starting item of the Sentinel (#90, 2026-12-15)', () => {
     })
 })
 
+describe('starting item of the Warlock (#90, 2026-12-15)', () => {
+    it('costs 2 Chronicle points for 2 health after a defeat', () => {
+        const item = STARTING_ITEMS['Warlock']
+        expect(item?.name).toBe("Warlock's Staff")
+        expect(item?.cost).toBe(2)
+        expect(item?.instant).toBe(false)
+        expect(describeValues(item?.values)).toEqual([
+            'Defeated an enemy this combat: gain 2 health'
+        ])
+    })
+})
+
 describe('starting item of the Warlord (#90, 2026-12-15)', () => {
     it('costs 2 Chronicle points for 2 damage, plus a guard bonus', () => {
         const item = STARTING_ITEMS['Warlord']

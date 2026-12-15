@@ -65,6 +65,12 @@ describe('the starting item of a new hero', () => {
         expect(view.cost).toBe(2)
     })
 
+    it('gives Sigge the starting item of the Warlock', () => {
+        expect(names(fromRoster(CharacterName.Sigge))).toEqual(["Warlock's Staff"])
+        const view = itemView(must(fromRoster(CharacterName.Sigge).items[0]))
+        expect(view.cost).toBe(2)
+    })
+
     it('gives a custom hero with no class no item', () => {
         expect(customCharacter('Ylva').items).toEqual([])
     })
@@ -110,7 +116,7 @@ describe('the Items deck in the reducer', () => {
         expect(names(heroOf(added))).toEqual(["Bard's Instruments"])
         // The deck holds one starting item of a class at most, and none of an unknown class.
         expect(reducer(added, { type: 'item/add', ...ids, item, at: 'top' })).toBe(added)
-        const unknown = { kind: 'starting', heroClass: 'Warlock' } as const
+        const unknown = { kind: 'starting', heroClass: 'Gladiator' } as const
         expect(reducer(state, { type: 'item/add', ...ids, item: unknown, at: 'top' })).toBe(state)
     })
 
@@ -410,7 +416,7 @@ describe('the Items deck in saves, exports and share links', () => {
         const hero = must(campaign.characters[0])
         const items = [
             { id: 'a', kind: 'typed', name: '', cost: 1, instant: false, effects: [] },
-            { id: 'b', kind: 'starting', heroClass: 'Warlock' },
+            { id: 'b', kind: 'starting', heroClass: 'Gladiator' },
             5,
             { id: 'c', kind: 'typed', name: ' Horn ', cost: 99, instant: 'yes', effects: [3, 'x'] },
             { id: 'c', kind: 'starting', heroClass: 'Warrior' },

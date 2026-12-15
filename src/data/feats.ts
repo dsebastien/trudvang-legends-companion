@@ -8,8 +8,8 @@ import type { FeatLevel, StatusSide } from '../types'
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
  * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods) and Didre
- * (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter, Sentinel and Warlord
- * classes (2026-12-15), and of Lagertha, Njord, Omenspeaker and Luriele (Westmark, 2026-12-15) and Einar,
+ * (Westmark) (2026-12-15), and of Johrus (Darkwoods) and the Demon Hunter, Sentinel, Warlord
+ * and Warlock classes (2026-12-15), and of Lagertha, Njord, Omenspeaker and Luriele (Westmark, 2026-12-15) and Einar,
  * Hjordis, Nanna and Ulf (Wildland) and Sigge (Westmark) (2026-12-15). The catalog holds the name, the type, the rune slots and the values
  * (numbers) of a card at each level, never its text. A null entry is not confirmed by a source: the
  * app shows a placeholder, and players can type the name from their card.
@@ -207,6 +207,12 @@ const guardDamage = (n: number): string => `+${n} damage for an exhausted guard`
 
 /** The Safeguard line, the same at every level: a guard soaks up the damage the block leaves. */
 const GUARD_SOAK = 'A guard soaks up the damage the block leaves'
+
+/** The Immolation line: a Hex consumed for extra damage. */
+const hexDamage = (n: number): string => `Consume 1 Hex: +${n} damage`
+
+/** The Blood Spawn lines: the health lost, then the Hexes forecast and cast. */
+const BLOOD_PRICE = 'Lose 1 health'
 
 const crush = feat(
     'Crush',
@@ -419,9 +425,38 @@ const safeguard = feat(
     ]
 )
 
+const immolation = feat(
+    'Immolation',
+    'Attack',
+    [
+        [Fire, Wind],
+        [Fire, Wind]
+    ],
+    [
+        { damage: 2, effects: [hexDamage(3)] },
+        { damage: 3, effects: [hexDamage(4)] },
+        { damage: 4, effects: [hexDamage(5)] }
+    ],
+    [
+        [Fire, Wind],
+        [Fire, Wind],
+        [Fire, Wind]
+    ]
+)
+const bloodSpawn = feat(
+    'Blood Spawn',
+    'Skill',
+    [[Fire], [Water]],
+    [
+        { effects: [BLOOD_PRICE, 'Cast 1 Hex'] },
+        { effects: [BLOOD_PRICE, 'Forecast 1 Hex, then cast 1'] },
+        { effects: [BLOOD_PRICE, 'Forecast 2 Hexes, then cast 1'] }
+    ]
+)
+
 /**
  * Class feats and Ultimate cards from the photographed cards: the 6 classes of the core box, the
- * Demon Hunter, the Sentinel and the Warlord.
+ * Demon Hunter, the Sentinel, the Warlord and the Warlock.
  */
 export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
     'Bard': {
@@ -489,6 +524,23 @@ export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
                 effects: [
                     'Both guards return to refreshed',
                     'An exhausted guard gives 2 Chronicle points or 2 health; both give both'
+                ]
+            })
+        ]
+    },
+    'Warlock': {
+        feats: [immolation, immolation, bloodSpawn, bloodSpawn],
+        ultimates: [
+            card('Ultimate Mutation', 'Skill', threeDual(Fire, Water), {
+                effects: [
+                    'Cast 1 Hex',
+                    'Spend 2 Chronicle points, or put 3 Water runes on it: up to 3 of your Hexes go back to the pool for random ones'
+                ]
+            }),
+            card('Ultimate Battlecry', 'Skill', threeDual(Fire, Water), {
+                effects: [
+                    'Cast 1 Hex',
+                    'Spend 2 Chronicle points, or put 3 Fire runes on it: each Hex can be used 2 times'
                 ]
             })
         ]
