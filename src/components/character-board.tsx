@@ -556,7 +556,11 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
             )}
             <HealthPanel campaignId={campaignId} character={character} setupShown={setupShown} />
             <GuardsPanel campaignId={campaignId} character={character} />
-            <HexesPanel campaignId={campaignId} character={character} />
+            <HexesPanel
+                campaignId={campaignId}
+                character={character}
+                phase={party?.phase ?? null}
+            />
             <StatusPanel key={character.id} campaignId={campaignId} character={character} />
             {mode === 'combat' && (
                 <div className='test-lock'>

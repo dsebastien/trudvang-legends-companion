@@ -4,6 +4,9 @@ import { charMap } from '../k'
 import { characterFromTemplate, customCharacter } from './campaign'
 import {
     canEndHexRound,
+    canUseHexIn,
+    hexLock,
+    hexStep,
     canRestoreHexes,
     castHexes,
     castOdds,
@@ -277,5 +280,27 @@ describe('odds of a cast', () => {
         expect(odds.some((odd) => odd.name === 'Damage 1')).toBe(false)
         expect(odds.reduce((sum, odd) => sum + odd.chance, 0)).toBeCloseTo(1)
         expect(castOdds(castHexes(sigge(), [...Array(12).keys()]).hexes)).toEqual([])
+    })
+})
+
+describe('step of a Hex', () => {
+    it('puts the rune and feat Hexes in planning and the others in resolution (WM p.5)', () => {
+        const steps = HEX_TOKENS.map((hex, token) => [hex.kind, hexStep(token)])
+        for (const [kind, step] of steps)
+            expect(step).toBe(kind === 'rune' || kind === 'feat' ? 'planning' : 'resolution')
+    })
+
+    it('lets a Hex work only in its step, and says why when it cannot', () => {
+        const rune = tokenOf('rune', 1)
+        const damage = tokenOf('damage', 2)
+        expect(canUseHexIn(rune, 'planning')).toBe(true)
+        for (const phase of ['waiting', 'ready', 'resolution', null] as const)
+            expect(canUseHexIn(rune, phase)).toBe(false)
+        expect(canUseHexIn(damage, 'resolution')).toBe(true)
+        for (const phase of ['planning', 'waiting', 'ready', null] as const)
+            expect(canUseHexIn(damage, phase)).toBe(false)
+        expect(hexLock(rune, 'planning')).toBe('')
+        expect(hexLock(rune, null)).toMatch(/planning only/)
+        expect(hexLock(damage, 'planning')).toMatch(/resolution only/)
     })
 })

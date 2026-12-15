@@ -17,7 +17,8 @@ import type { Campaign } from '../types'
  * in the bag, health goes back to the max, Chronicle points to 0, every status token leaves, and
  * every enemy still on the map goes back to the box (R p.33). The Hum tokens of Vorkal go to 0
  * (DW p.4). The guards of a Warlord come back to 5 health, refreshed: the reading of the owner, as
- * WL p.4 does not say. The Hexes of a Warlock go back to the pool, face down: the same reading. It asks for a confirmation first.
+ * WL p.4 does not say. The Hexes of a Warlock go back to the pool, face down: the same reading.
+ * It asks for a confirmation first.
  */
 const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
     const [, dispatch] = useContext(AppContext)
