@@ -38,6 +38,6 @@ Each column sorts both ways from the button in its header, and the header says i
 
 ## Box filter
 
-A row of chips above the table, one per box (Core box, Lost Stories, Westmark, Wildland, Darkwoods, Muspelheim), all on at the start. The table shows only the heroes of the boxes that are on, for a player who owns some of the boxes. The scaled scores, the role and "Strong at" rank the heroes shown only, so they change with the filter. At least one box stays on: the last chip that is on cannot turn off, and the page says why.
+A row of chips above the table, one per box (Core box, Lost Stories, Westmark, Wildland, Darkwoods, Muspelheim), all on at the start. The table shows only the heroes of the boxes that are on, for a player who owns some of the boxes. The scaled scores, the role, "Strong at", the overall score and the overall rank use the heroes shown only, so they change with the filter. At least one box stays on: the last chip that is on cannot turn off, and the page says why.
 
 The choice is saved on the device, in one local storage key of its own (`trudvang-legends-companion:heroes-boxes`, with a version). It is never in a campaign, an export file or a share link. A value that is missing, damaged or of another version gives every box.
