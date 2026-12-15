@@ -285,3 +285,63 @@ describe('the Heroes page', () => {
         })
     })
 })
+
+describe('the party combos of the Heroes page', () => {
+    beforeEach(() => {
+        localStorage.clear()
+    })
+
+    const combos = () => screen.getByRole('region', { name: 'Party combos' })
+    const parties = (size: number) => {
+        const heading = within(combos()).getByRole('heading', { level: 3, name: `${size} players` })
+        return within(heading.parentElement ?? document.body).queryAllByRole('listitem')
+    }
+
+    it('shows the top 5 parties for 2, 3 and 4 players, each with a reason', () => {
+        renderApp('/heroes')
+        expect(within(combos()).getByRole('heading', { level: 2 })).toHaveTextContent(
+            'Party combos'
+        )
+        for (const size of [2, 3, 4]) {
+            const items = parties(size)
+            expect(items).toHaveLength(5)
+            for (const item of items) {
+                expect(item).toHaveTextContent(/\d rune types?, \d roles?, overall \d+\.\d/)
+            }
+        }
+        expect(parties(4)[0]?.textContent).toMatch(/4 rune types/)
+    })
+
+    it('follows the box filter and says when too few heroes are left', async () => {
+        const user = userEvent.setup()
+        renderApp('/heroes')
+        const boxes = within(screen.getByRole('group', { name: 'Boxes' }))
+        for (const box of [Box.Core, Box.LostStories, Box.Westmark, Box.Wildland, Box.Muspelheim]) {
+            await user.click(boxes.getByRole('checkbox', { name: box }))
+        }
+        const shown = new Set(heroNames())
+        expect(shown.size).toBe(3)
+        for (const size of [2, 3]) {
+            const items = parties(size)
+            expect(items.length).toBeGreaterThan(0)
+            for (const item of items) {
+                for (const hero of item.querySelectorAll('.heroes-class')) {
+                    expect(shown.has(hero.textContent)).toBe(true)
+                }
+            }
+        }
+        expect(parties(4)).toHaveLength(0)
+        expect(
+            within(combos()).getByText('Turn on more boxes: 4 heroes are needed, 3 shown.')
+        ).toBeInTheDocument()
+    })
+
+    it('changes with the level', async () => {
+        const user = userEvent.setup()
+        renderApp('/heroes')
+        const before = parties(2).map((item) => item.textContent)
+        await user.click(screen.getByRole('radio', { name: 'Legendary' }))
+        expect(parties(2)).toHaveLength(5)
+        expect(parties(2).map((item) => item.textContent)).not.toEqual(before)
+    })
+})

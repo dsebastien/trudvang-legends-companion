@@ -1,0 +1,160 @@
+import { describe, expect, it } from 'vitest'
+import { Box, RuneType } from '../enums'
+import { heroesOfBoxes, heroRows, type HeroRole, type HeroRow } from './hero-stats'
+import { mainRuneOf, partyCombos } from './hero-combos'
+
+const shares = (main: RuneType) =>
+    ({
+        [RuneType.Wild]: 0,
+        [RuneType.Earth]: 0,
+        [RuneType.Fire]: 0,
+        [RuneType.Water]: 0,
+        [RuneType.Wind]: 0,
+        [RuneType.Dark]: 5 / 15,
+        [main]: 6 / 15
+    }) as Record<RuneType, number>
+
+const row = (
+    name: string,
+    heroClass: string | null,
+    role: HeroRole,
+    main: RuneType,
+    overall: number
+): HeroRow => ({
+    name: name as unknown as HeroRow['name'],
+    box: Box.Core,
+    heroClass,
+    stats: { shares: shares(main), role, overall } as HeroRow['stats']
+})
+
+describe('mainRuneOf', () => {
+    it('takes the largest share that is not Dark', () => {
+        expect(
+            mainRuneOf({
+                ...shares(RuneType.Water),
+                [RuneType.Dark]: 0.9
+            })
+        ).toBe(RuneType.Water)
+    })
+
+    it('breaks a tie in the rune order of the app and counts Wild as a type', () => {
+        const tie = { ...shares(RuneType.Fire), [RuneType.Earth]: 6 / 15 }
+        expect(mainRuneOf(tie)).toBe(RuneType.Earth)
+        expect(mainRuneOf(shares(RuneType.Wild))).toBe(RuneType.Wild)
+    })
+})
+
+describe('partyCombos', () => {
+    it('never puts 2 heroes of one class together', () => {
+        const rows = [
+            row('A', 'Bard', 'damage', RuneType.Fire, 5),
+            row('B', 'Bard', 'defense', RuneType.Water, 5),
+            row('C', 'Rogue', 'support', RuneType.Wind, 1)
+        ]
+        const combos = partyCombos(rows)
+        const names = combos[2].map((party) => party.heroes.map((hero) => hero.name).join('+'))
+        expect(names).toEqual(['A+C'])
+        expect(combos[3]).toEqual([])
+    })
+
+    it('lets a hero with no class join any party, twice', () => {
+        const rows = [
+            row('M1', null, 'damage', RuneType.Fire, 1),
+            row('M2', null, 'defense', RuneType.Water, 1)
+        ]
+        expect(partyCombos(rows)[2]).toHaveLength(1)
+    })
+
+    it('needs a damage hero and a defense or support hero', () => {
+        const rows = [
+            row('A', 'Bard', 'damage', RuneType.Fire, 1),
+            row('B', 'Rogue', 'damage', RuneType.Water, 1),
+            row('C', 'Warrior', 'support', RuneType.Wind, 1),
+            row('D', 'Ranger', 'defense', RuneType.Earth, 1)
+        ]
+        const combos = partyCombos(rows, 50)
+        const all = combos[2].map((party) => party.heroes.map((hero) => hero.name).join('+'))
+        expect(all.sort()).toEqual(['A+C', 'A+D', 'B+C', 'B+D'])
+        // 'A+B' (2 damage) and 'C+D' (no damage) are out.
+    })
+
+    it('ranks by rune types, then roles, then the sum of the scores', () => {
+        const rows = [
+            row('A', 'Bard', 'damage', RuneType.Fire, 1),
+            row('B', 'Rogue', 'defense', RuneType.Fire, 9),
+            row('C', 'Warrior', 'support', RuneType.Water, 1),
+            row('D', 'Ranger', 'defense', RuneType.Water, 1)
+        ]
+        const names = partyCombos(rows)[2].map((party) =>
+            party.heroes.map((hero) => hero.name).join('+')
+        )
+        // 2 rune types first (A+C, A+D), the higher sum of scores is equal, so row order; then 1 rune type.
+        expect(names).toEqual(['A+C', 'A+D', 'A+B'])
+        const roles = partyCombos([
+            row('A', 'Bard', 'damage', RuneType.Fire, 1),
+            row('B', 'Rogue', 'damage', RuneType.Water, 1),
+            row('C', 'Warrior', 'defense', RuneType.Wind, 1),
+            row('D', 'Ranger', 'support', RuneType.Earth, 1)
+        ])[3].map((party) => party.roles)
+        expect(roles).toEqual([...roles].sort((a, b) => b - a))
+        const sums = partyCombos([
+            row('A', 'Bard', 'damage', RuneType.Fire, 1),
+            row('B', 'Rogue', 'defense', RuneType.Water, 3),
+            row('C', 'Warrior', 'defense', RuneType.Water, 2)
+        ])[2].map((party) => party.overall)
+        expect(sums).toEqual([4, 3])
+    })
+
+    it('words the reason from the same counts', () => {
+        const rows = [
+            row('A', 'Bard', 'damage', RuneType.Fire, 5.25),
+            row('B', 'Rogue', 'defense', RuneType.Water, 4.5)
+        ]
+        expect(partyCombos(rows)[2][0]?.reason).toBe('2 rune types, 2 roles, overall 9.8')
+        const one = partyCombos([
+            row('A', 'Bard', 'damage', RuneType.Fire, 1),
+            row('B', 'Rogue', 'defense', RuneType.Fire, 1)
+        ])[2][0]
+        expect(one?.reason).toBe('1 rune type, 2 roles, overall 2.0')
+    })
+
+    it('leaves out a hero with no data and keeps at most 5 parties per size', () => {
+        const rows: HeroRow[] = [
+            {
+                name: 'X' as unknown as HeroRow['name'],
+                box: Box.Core,
+                heroClass: 'Bard',
+                stats: null
+            },
+            row('A', 'Bard', 'damage', RuneType.Fire, 1),
+            ...['Rogue', 'Warrior', 'Ranger', 'Sentinel', 'Warlock', 'Warlord'].map(
+                (heroClass, i) => row(`S${i}`, heroClass, 'support', RuneType.Earth, i)
+            )
+        ]
+        const combos = partyCombos(rows)
+        expect(combos[2]).toHaveLength(5)
+        expect(JSON.stringify(combos)).not.toContain('"X"')
+    })
+
+    it('uses only the heroes it is given: the box filter', () => {
+        const core = heroRows('I', undefined, heroesOfBoxes([Box.Core]))
+        const names = new Set<string>(core.map((hero) => hero.name))
+        for (const party of partyCombos(core)[4]) {
+            for (const hero of party.heroes) expect(names.has(hero.name)).toBe(true)
+        }
+    })
+
+    it('stays fast on the full roster at every level', () => {
+        for (const level of ['I', 'II', 'Legendary'] as const) {
+            const rows = heroRows(level)
+            const start = performance.now()
+            const combos = partyCombos(rows)
+            expect(performance.now() - start).toBeLessThan(500)
+            expect(combos[4]).toHaveLength(5)
+            for (const party of combos[4]) {
+                const classes = party.heroes.map((hero) => hero.heroClass).filter(Boolean)
+                expect(new Set(classes).size).toBe(classes.length)
+            }
+        }
+    })
+})

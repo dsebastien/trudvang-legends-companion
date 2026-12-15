@@ -4857,3 +4857,35 @@ kbd {
     min-width: 7.5rem;
     white-space: normal;
 }
+
+.heroes-combos {
+    min-width: 0;
+}
+
+.heroes-combos h3 {
+    margin: 16px 0 6px;
+    font-size: 0.95rem;
+}
+
+.heroes-parties {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding-left: 1.6rem;
+}
+
+.heroes-parties li {
+    padding-left: 4px;
+}
+
+.heroes-party-heroes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+}
+
+.heroes-party-reason {
+    display: block;
+    color: var(--color-muted);
+    font-size: 0.8rem;
+}

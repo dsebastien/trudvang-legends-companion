@@ -19,6 +19,7 @@ import type { Box } from '../enums'
 import type { FeatLevel } from '../types'
 import ChoiceChips from './choice-chips'
 import ClassIcon from './class-icon'
+import HeroCombos from './hero-combos'
 import { ALL_BOXES, useHeroBoxes } from './use-hero-boxes'
 
 const LEVEL_LABELS: Record<FeatLevel, string> = {
@@ -178,11 +179,9 @@ const Heroes = () => {
     const [level, setLevel] = useState<FeatLevel>('I')
     const [sort, setSort] = useState<{ key: SortKey; direction: SortDirection } | null>(null)
     const [boxes, setBoxes] = useHeroBoxes()
-    const rows = useMemo(() => {
-        // The scores and "Strong at" rank the heroes of the boxes that are on.
-        const all = heroRows(level, undefined, heroesOfBoxes(boxes))
-        return sort ? sortRows(all, sort.key, sort.direction) : all
-    }, [level, sort, boxes])
+    // The scores and "Strong at" rank the heroes of the boxes that are on.
+    const all = useMemo(() => heroRows(level, undefined, heroesOfBoxes(boxes)), [level, boxes])
+    const rows = useMemo(() => (sort ? sortRows(all, sort.key, sort.direction) : all), [all, sort])
 
     const toggleBox = (box: Box) => {
         // The last box on stays on: its chip keeps the focus and the hint says why.
@@ -289,6 +288,7 @@ const Heroes = () => {
                     holds 5 Dark runes of 15, so the Dark share is the same for every hero.
                 </p>
             </section>
+            <HeroCombos rows={all} />
         </main>
     )
 }
