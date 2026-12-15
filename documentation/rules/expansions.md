@@ -109,14 +109,33 @@ The owner's photo of the rules page (printed "Rules 3", 2026-12-15, #93, #153) g
 
 - Heroes and classes: a hero of a core class takes the class feat cards of that class. Still only 1 hero of each class in a game (MU p.4).
 - Morkka has lost his memory and has no class of his own (a wild class icon on his card). The players choose any available class for him and build his deck as usual. He counts as that class for every effect and condition (MU p.4). In the app, Morkka shows "Choose a class" until the players pick one in the class picker of the feats panel, as they do for a custom hero. With a class, he gets the class feats, the Ultimate feats and the starting item of the class in the Items deck, as a hero of the roster does. A later change of class works as for a custom hero. A save, an export file or a share link from before this rule loads Morkka with no class. The app warns, with no block, when another hero of the campaign has the same class (R p.8, MU p.4).
+- The box has 5 new heroes and a campaign of 5 adventures with a branching story, in the dwarven kingdom of Muspelheim. It stands alone: no hero or progress comes in from the core box or from another expansion, and it is not played between sessions of another campaign (MU p.4). Not modeled: the app does not link campaigns; the players start a new campaign in the app.
+- The setup is the core one for the first adventure, with these changes (MU p.4). Not modeled: the app has no board, no Story cards, no Events and no Adventure sheets.
+    - The Muspelheim board sits beside the core Map board.
+    - Of the core Story cards, only the World card CS059 and CS154 to CS163 stay in the game; the Muspelheim Story cards join them. CS059 goes in the 5th slot of the Phase track.
+    - The Muspelheim Event deck stays apart from the core one. The Book of Sagas says when it enters play. Not modeled: the app has no Event deck (#83).
+    - Of the core enemies, only the Forest Troll and the Draugr play, with the Muspelheim enemies.
+    - There is no Adventure Map and there are no Cleared or Blocked tokens.
+    - The Muspelheim Personality tokens and Adventure sheets replace the core ones.
+    - The first adventure to play is M1, Caravan of the Deep (MU p.6).
+- From the 2nd adventure, the ongoing game follows the core steps without the core Map board (MU p.4). Not modeled: the app has no map.
+- Mist is a Muspelheim mechanic. Cards revealed during the game give its effects, and Mist tokens show how far it has grown. The tokens go only in Muspelheim regions, never on the Trudvang board (MU p.4). Not modeled: the app keeps no Mist token and no region.
+
+## Thorn Beast (cards)
+
+No rules page of the Thorn Beast is online. This section sums up the 12 cards that the owner photographed on 2026-12-15 (#95), in our own words. The rules sheet is not known: the rules may say more, and the issue stays open until the owner confirms that there is none.
+
+- 9 Growing Roots Events, one for each region (Arkland, Visentia, Sylvan, Hellack, Samia, Manjord, Dranvelt, Wildland, Ejdland). Each puts 1 thorn token in its region, moves the beast 1 region toward the closest thorn token if the beast is untamed, and draws another Event. Not modeled: the app has no Event deck, no map and no thorn token (#83, #84).
+- The Untamed Thorn Beast card sets up the beast 3 regions from the starting region of the heroes. The beast eats 1 thorn token of its region. When at least half of its health is gone, the players can tame it for 2 thorn tokens and flip the card. Not modeled: the app has no map, no thorn token and no tamed side.
+- The Thorn Beast Enemy card is a Boss with health 10 for each hero, attack 2 for each hero and defense 0. It takes 1 more damage for each thorn token on the card. The 2 ability icons share one text; which slot the text belongs to is not known. The app already tracks a Boss with these stats: health multiplied by the heroes, one attack per hero (see [Enemies](enemies.md)). Not modeled: the extra damage per thorn token; the players apply it at the table.
+- The Thorn Beast Companion card spends thorn tokens: 1 token deals 5 damage to 1 enemy in the region of the hero; 2 tokens add 1 region of travel in the next Travel phase, with any heroes of the party. Not modeled: the app tracks no Companion yet (#213) and no thorn token.
 
 ## Expansions with no rules online
 
 - Lost Stories: the rules page of the box, p.3, is known from the owner's photo and summed up (see the Lost Stories section). The rest of the book is story content (#93).
-- Muspelheim: only page 4 of its rules is known, from the owner's photo (see the Muspelheim section). The rest waits for the owner's book (#94).
-- Thorn Beast: no rules online. Its rules wait for the owner's book (#95).
+- Muspelheim: only page 4 of its rules is known, from the owner's photo (see the Muspelheim section). The adventure pages are not online.
 
-The 2019 Kickstarter updates on these 3 boxes show the design intent, not the final rules (see [Sources](sources.md)).
+The 2019 Kickstarter updates on these boxes show the design intent, not the final rules (see [Sources](sources.md)).
 
 ## In the app
 
