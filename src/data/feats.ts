@@ -7,7 +7,7 @@ import type { FeatLevel, StatusSide } from '../types'
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric
- * (2026-12-15). The catalog holds
+ * and Dorvid (2026-12-15). The catalog holds
  * the name, the type, the rune slots and the values (numbers) of a card at each level, never its
  * text. A null entry is not confirmed by a source: the app shows a placeholder, and players can
  * type the name from their card.
@@ -766,10 +766,37 @@ const AWAKEN_LEGENDARY: readonly string[] = [
 /** The Glass Wall line: a negative defense token for more block. */
 const GLASS_PAID = 'Gain 1 negative defense token: +3 block'
 
+/*
+ * Dorvid's cards: lines only, the app computes none of them (Chronicle points lost for health, a
+ * card put back on top of the enemy attack deck, tokens for other heroes, a cancelled attack).
+ */
+
+/** The Vitner Transfer lines: a token for any hero, and Chronicle points lost for health. */
+const vitnerTransfer = (token: string, lose: number, health: number): readonly string[] => [
+    `Any 1 hero can gain ${token}`,
+    `Lose up to ${lose} Chronicle points: gain ${health} health for each point lost`
+]
+
+/** The Enemy Charm lines: the discarded enemy attack card back on top, and a paid reduction. */
+const enemyCharm = (less: number): readonly string[] => [
+    'Put the discarded enemy attack card back on top of the enemy attack deck',
+    `1 Chronicle point: the next enemy attack deals ${less} less damage`
+]
+
+/** The Defensive Swap lines: a positive status token for Chronicle points, or a defense token. */
+const defensiveSwap = (points: number): readonly string[] => [
+    `Any 1 hero discards 1 positive status token to gain ${points} Chronicle points`,
+    'Or any 1 hero gains 1 positive defense token'
+]
+
+/** The Hold line: Chronicle points to cancel the enemy attack in place of the block. */
+const holdCancel = (cost: number): string =>
+    `${cost} Chronicle point${cost === 1 ? '' : 's'}: cancel the enemy attack instead`
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric
- * (Muspelheim) come from the photographed cards. The other heroes of the expansions have no
+ * and Dorvid (Muspelheim) come from the photographed cards. The other heroes of the expansions have no
  * catalog yet, so their feats stay null and players type them from their cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
@@ -814,6 +841,63 @@ export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
                     { block: 1, effects: [GLASS_PAID] },
                     { block: 2, effects: [GLASS_PAID] },
                     { block: 3, effects: [GLASS_PAID] }
+                ]
+            )
+        ]
+    },
+    [CharacterName.Dorvid]: {
+        feats: [
+            feat(
+                'Vitner Transfer',
+                'Skill',
+                [[Water], [Wind]],
+                [
+                    { effects: vitnerTransfer('1 positive Chronicle status token', 2, 1) },
+                    {
+                        effects: vitnerTransfer(
+                            '1 positive Chronicle status token or 1 positive attack token',
+                            3,
+                            1
+                        )
+                    },
+                    {
+                        effects: vitnerTransfer(
+                            '1 positive Chronicle status token or 1 positive attack token',
+                            3,
+                            2
+                        )
+                    }
+                ],
+                [[Water], [Wind], [Water, Wind]]
+            ),
+            feat(
+                'Enemy Charm',
+                'Skill',
+                [
+                    [Water, Wind],
+                    [Water, Wind]
+                ],
+                [{ effects: enemyCharm(1) }, { effects: enemyCharm(2) }, { effects: enemyCharm(3) }]
+            ),
+            feat(
+                'Defensive Swap',
+                'Skill',
+                [[Wind], [Water, Wind]],
+                [
+                    { effects: defensiveSwap(2) },
+                    { effects: defensiveSwap(3) },
+                    { effects: defensiveSwap(5) }
+                ],
+                [[Water], [Wind], [Water, Wind]]
+            ),
+            feat(
+                'Hold',
+                'Block',
+                [[Earth], [Earth, Water]],
+                [
+                    { block: 2, effects: [holdCancel(2)] },
+                    { block: 3, effects: [holdCancel(2)] },
+                    { block: 4, effects: [holdCancel(1)] }
                 ]
             )
         ]

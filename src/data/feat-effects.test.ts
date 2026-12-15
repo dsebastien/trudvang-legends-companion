@@ -21,9 +21,9 @@ const linesOf = (name: string): string[] => {
 }
 
 /**
- * The effect lines of a sample of cards: at least 1 card of each of the 20 heroes and of each of
+ * The effect lines of a sample of cards: at least 1 card of each of the 21 heroes and of each of
  * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 29 on issue #89 (and the owner's Level
+ * the batches 1 to 14 on issue #30 and batches 15 to 30 on issue #89 (and the owner's Level
  * I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -269,6 +269,21 @@ const SAMPLE: Record<string, string[]> = {
         'Each of them can lose 1 health to gain 2 tokens instead'
     ],
     'Glass Wall': ['Block 1', 'Gain 1 negative defense token: +3 block'],
+    // Dorvid (batch 30 on #89): Chronicle points lost for health, a card back on the enemy attack
+    // deck and a cancel of the enemy attack.
+    'Vitner Transfer II': [
+        'Any 1 hero can gain 1 positive Chronicle status token or 1 positive attack token',
+        'Lose up to 3 Chronicle points: gain 1 health for each point lost'
+    ],
+    'Legendary Enemy Charm': [
+        'Put the discarded enemy attack card back on top of the enemy attack deck',
+        '1 Chronicle point: the next enemy attack deals 3 less damage'
+    ],
+    'Defensive Swap': [
+        'Any 1 hero discards 1 positive status token to gain 2 Chronicle points',
+        'Or any 1 hero gains 1 positive defense token'
+    ],
+    'Legendary Hold': ['Block 4', '1 Chronicle point: cancel the enemy attack instead'],
     // Warrior (batches 2 and 3).
     'Legendary Crush': ['6 damage', '1 Chronicle point: +2 damage'],
     'Defense II': ['Block 3', 'If all damage is blocked: gain 1 Chronicle point and 1 health'],

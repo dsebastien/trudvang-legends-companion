@@ -44,9 +44,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 46 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 48 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(46)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(48)
         for (const feat of feats) {
             expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
@@ -1544,6 +1544,127 @@ describe('feat catalog data', () => {
                 type: 'Block',
                 slots: wallSlots,
                 values: { block: 3, effects: wallLine }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Dorvid as on the owner photos (batch 30 on #89)', () => {
+        const dorvid = heroFeats(CharacterName.Dorvid)
+        expect(dorvid.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Vitner Transfer', 'Vitner Transfer II', 'Legendary Vitner Transfer'],
+            ['Enemy Charm', 'Enemy Charm II', 'Legendary Enemy Charm'],
+            ['Defensive Swap', 'Defensive Swap II', 'Legendary Defensive Swap'],
+            ['Hold', 'Hold II', 'Legendary Hold']
+        ])
+        const [transfer, charm, swap, hold] = dorvid
+        const lose = (token: string, up: number, health: number) => [
+            `Any 1 hero can gain ${token}`,
+            `Lose up to ${up} Chronicle points: gain ${health} health for each point lost`
+        ]
+        const chronicle = '1 positive Chronicle status token'
+        const either = `${chronicle} or 1 positive attack token`
+        const transferSlots = [[Water], [Wind]]
+        expect(transfer).toEqual({
+            I: {
+                name: 'Vitner Transfer',
+                type: 'Skill',
+                slots: transferSlots,
+                values: { effects: lose(chronicle, 2, 1) }
+            },
+            II: {
+                name: 'Vitner Transfer II',
+                type: 'Skill',
+                slots: transferSlots,
+                values: { effects: lose(either, 3, 1) }
+            },
+            Legendary: {
+                name: 'Legendary Vitner Transfer',
+                type: 'Skill',
+                slots: [[Water], [Wind], [Water, Wind]],
+                values: { effects: lose(either, 3, 2) }
+            }
+        })
+        const lessLines = (n: number) => [
+            'Put the discarded enemy attack card back on top of the enemy attack deck',
+            `1 Chronicle point: the next enemy attack deals ${n} less damage`
+        ]
+        const charmSlots = [
+            [Water, Wind],
+            [Water, Wind]
+        ]
+        expect(charm).toEqual({
+            I: {
+                name: 'Enemy Charm',
+                type: 'Skill',
+                slots: charmSlots,
+                values: { effects: lessLines(1) }
+            },
+            II: {
+                name: 'Enemy Charm II',
+                type: 'Skill',
+                slots: charmSlots,
+                values: { effects: lessLines(2) }
+            },
+            Legendary: {
+                name: 'Legendary Enemy Charm',
+                type: 'Skill',
+                slots: charmSlots,
+                values: { effects: lessLines(3) }
+            }
+        })
+        const swapLines = (points: number) => [
+            `Any 1 hero discards 1 positive status token to gain ${points} Chronicle points`,
+            'Or any 1 hero gains 1 positive defense token'
+        ]
+        const swapSlots = [[Wind], [Water, Wind]]
+        expect(swap).toEqual({
+            I: {
+                name: 'Defensive Swap',
+                type: 'Skill',
+                slots: swapSlots,
+                values: { effects: swapLines(2) }
+            },
+            II: {
+                name: 'Defensive Swap II',
+                type: 'Skill',
+                slots: swapSlots,
+                values: { effects: swapLines(3) }
+            },
+            Legendary: {
+                name: 'Legendary Defensive Swap',
+                type: 'Skill',
+                slots: [[Water], [Wind], [Water, Wind]],
+                values: { effects: swapLines(5) }
+            }
+        })
+        const holdSlots = [[Earth], [Earth, Water]]
+        expect(hold).toEqual({
+            I: {
+                name: 'Hold',
+                type: 'Block',
+                slots: holdSlots,
+                values: {
+                    block: 2,
+                    effects: ['2 Chronicle points: cancel the enemy attack instead']
+                }
+            },
+            II: {
+                name: 'Hold II',
+                type: 'Block',
+                slots: holdSlots,
+                values: {
+                    block: 3,
+                    effects: ['2 Chronicle points: cancel the enemy attack instead']
+                }
+            },
+            Legendary: {
+                name: 'Legendary Hold',
+                type: 'Block',
+                slots: holdSlots,
+                values: {
+                    block: 4,
+                    effects: ['1 Chronicle point: cancel the enemy attack instead']
+                }
             }
         })
     })
