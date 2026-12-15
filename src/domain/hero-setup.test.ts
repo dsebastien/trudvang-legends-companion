@@ -18,7 +18,7 @@ const rosterHero = (name: CharacterName) => {
 
 describe('hero setup', () => {
     it('is needed for a hero with no starting runes or no max health', () => {
-        expect(needsSetup(rosterHero(CharacterName.Sigge))).toBe(true)
+        expect(needsSetup(customCharacter('Astrid'))).toBe(true)
         expect(needsSetup(customCharacter('Ulf'))).toBe(true)
         // Starting runes but no max health: still needed.
         expect(needsSetup(customCharacter('Ulf', runesOf({ Dark: 5, Fire: 2 })))).toBe(true)

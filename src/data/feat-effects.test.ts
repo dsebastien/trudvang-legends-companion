@@ -197,7 +197,7 @@ const SAMPLE: Record<string, string[]> = {
     ],
     // Agnarbork (batch 23 on #89): negative status tokens gained, and effects that need 2 or more
     // of them (red on the card, R p.7).
-    'Selection II': [
+    'Agnarbork/Selection II': [
         'Gain 1 negative status token of a type you lack',
         'Next Attack: Fast, +1 damage'
     ],

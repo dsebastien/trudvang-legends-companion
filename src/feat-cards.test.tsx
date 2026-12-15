@@ -30,11 +30,15 @@ const pickHero = async (user: ReturnType<typeof userEvent.setup>, name: string) 
     await user.click(card)
 }
 
-const start = async (heroes: string[] = ['Maelling']) => {
+const start = async (heroes: string[] = ['Maelling'], custom: string[] = []) => {
     const user = userEvent.setup()
     renderApp('/new')
     await user.type(screen.getByLabelText('Campaign name'), 'Winter')
     for (const name of heroes) await pickHero(user, name)
+    for (const name of custom) {
+        await user.type(screen.getByLabelText('Custom character'), name)
+        await user.click(screen.getByRole('button', { name: 'Add' }))
+    }
     await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
     return user
 }
@@ -267,14 +271,14 @@ describe('feat cards of a combat', () => {
     })
 
     it('shows the name only of a card with no catalog data, and a typed name first', async () => {
-        const user = await start(['Sigge'])
+        const user = await start([], ['Astrid'])
         await user.click(within(progress()).getByRole('button', { name: 'Edit names' }))
         await user.type(
             within(progress()).getByRole('textbox', { name: 'Name of hero feat 1' }),
             'Soul Shatter'
         )
         await user.click(within(progress()).getByRole('button', { name: 'Done' }))
-        await startCombat(user, { Sigge: 'draw' })
+        await startCombat(user, { Astrid: 'draw' })
         expect(handNames()).toEqual(['Soul Shatter', 'Hero feat 2', 'Hero feat 3', 'Hero feat 4'])
         expect(within(hand()).queryAllByRole('img')).toHaveLength(0)
     })

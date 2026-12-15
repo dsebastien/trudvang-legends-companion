@@ -47,9 +47,9 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 77 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 79 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(77)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(79)
         for (const feat of feats) {
             // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
             if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
@@ -3150,6 +3150,115 @@ describe('feat catalog data', () => {
                 type: 'Block',
                 slots: blockSlots,
                 values: { block: 3, effects: [paid(2)] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Sigge as on the owner photos (batch 48 on #89)', () => {
+        const sigge = heroFeats(CharacterName.Sigge)
+        expect(sigge.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['Selection', 'Selection II', 'Legendary Selection'],
+            ['Hexes Wall', 'Hexes Wall II', 'Legendary Hexes Wall'],
+            ['Dark Light', 'Dark Light II', 'Legendary Dark Light'],
+            ['Dark Power', 'Dark Power II', 'Legendary Dark Power']
+        ])
+        const [selection, wall, light, power] = sigge
+        const forecast = (count: number) =>
+            `2 Chronicle points: forecast ${count} Hexes before the cast`
+        const selectionSlots = [
+            [Fire, Water],
+            [Fire, Water]
+        ]
+        expect(selection).toEqual({
+            I: {
+                name: 'Selection',
+                type: 'Skill',
+                slots: selectionSlots,
+                values: { effects: ['Cast 1 Hex', forecast(2)] }
+            },
+            II: {
+                name: 'Selection II',
+                type: 'Skill',
+                slots: selectionSlots,
+                values: { effects: ['Cast 1 Hex', forecast(3)] }
+            },
+            Legendary: {
+                name: 'Legendary Selection',
+                type: 'Skill',
+                slots: selectionSlots,
+                values: { effects: ['Cast 2 Hexes', forecast(3)] }
+            }
+        })
+        const wallSlots = [[Earth], [Earth, Wind]]
+        const bonus = (block: number) => `With 2 or more Hexes on the Hexes card: +${block} block`
+        expect(wall).toEqual({
+            I: {
+                name: 'Hexes Wall',
+                type: 'Block',
+                slots: wallSlots,
+                values: { block: 2, effects: [bonus(1)] }
+            },
+            II: {
+                name: 'Hexes Wall II',
+                type: 'Block',
+                slots: wallSlots,
+                values: { block: 3, effects: [bonus(2)] }
+            },
+            Legendary: {
+                name: 'Legendary Hexes Wall',
+                type: 'Block',
+                slots: [[Earth], [Earth, Wind], [Earth, Wind]],
+                values: { block: 4, effects: [bonus(3)] }
+            }
+        })
+        const lightSlots = [[Water], [Water, Wind]]
+        expect(light).toEqual({
+            I: {
+                name: 'Dark Light',
+                type: 'Skill',
+                slots: lightSlots,
+                values: {
+                    effects: ['Strengthen 1 Hex', '2 Chronicle points: strengthen 1 more Hex']
+                }
+            },
+            II: {
+                name: 'Dark Light II',
+                type: 'Skill',
+                slots: lightSlots,
+                values: {
+                    effects: ['Strengthen 1 Hex', '1 Chronicle point: strengthen 1 more Hex']
+                }
+            },
+            Legendary: {
+                name: 'Legendary Dark Light',
+                type: 'Skill',
+                slots: [[Water], [Water, Wind], [Water, Wind]],
+                values: {
+                    effects: ['Strengthen 1 Hex', '2 Chronicle points: strengthen every Hex']
+                }
+            }
+        })
+        const powerSlots = [[Water], [Earth, Water]]
+        const condition = (points: number) =>
+            `With 2 or more Hexes on the Hexes card: +${points} Chronicle point${points === 1 ? '' : 's'}`
+        expect(power).toEqual({
+            I: {
+                name: 'Dark Power',
+                type: 'Skill',
+                slots: powerSlots,
+                values: { effects: ['Gain 1 Chronicle point', condition(1)] }
+            },
+            II: {
+                name: 'Dark Power II',
+                type: 'Skill',
+                slots: powerSlots,
+                values: { effects: ['Gain 1 Chronicle point', condition(2)] }
+            },
+            Legendary: {
+                name: 'Legendary Dark Power',
+                type: 'Skill',
+                slots: powerSlots,
+                values: { effects: ['Gain 2 Chronicle points', condition(2)] }
             }
         })
     })

@@ -829,7 +829,7 @@ const warlordGuards = (): Table => {
  */
 const warlockHexes = (): Table => {
     const base = hero(Sigge)
-    // Sigge has no starting runes in the catalog: this Warlock gets a bag to draw from.
+    // This scenario gives the Warlock a small bag of its own to draw from.
     const counts: Partial<Record<RuneType, number>> = {
         Fire: 3,
         Earth: 3,
@@ -1050,9 +1050,8 @@ export const SCENARIOS: Record<string, Scenario> = {
         build: () => party().state()
     },
     'hero-setup': {
-        description:
-            'A new Sigge, an expansion hero with no bag and no max health: the setup card shows.',
-        build: () => new Table('Westmark', [hero(Sigge)]).state()
+        description: 'A new custom hero with no bag and no max health: the setup card shows.',
+        build: () => new Table('Westmark', [customCharacter('Astrid')]).state()
     },
     'free-draw': {
         description: 'Lydana after a free draw of 9 runes for a card effect: no 7-rune limit.',

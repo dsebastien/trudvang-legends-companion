@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CharacterName, RuneType } from '../enums'
-import { charMap } from '../k'
-import { characterFromTemplate, createCampaign, emptyRunes, newId } from '../domain/campaign'
+import { RuneType } from '../enums'
+import { createCampaign, customCharacter, emptyRunes, newId } from '../domain/campaign'
 import { needsSetup, runeTotal } from '../domain/hero-setup'
 import type { AppData, CampaignCharacter, Rune } from '../types'
 import { reducer } from './reducer'
@@ -12,14 +11,12 @@ const runesOf = (values: Partial<Record<RuneType, number>>): Rune[] =>
 
 const THIRTEEN = runesOf({ Dark: 5, Fire: 3, Water: 2, Earth: 2, Wind: 1 })
 
-/** A new Sigge: no starting runes and no max health. */
+/** A new custom hero: no starting runes and no max health. */
 const setup = () => {
-    const template = charMap.get(CharacterName.Sigge)
-    if (!template) throw new Error('Sigge is not in the roster')
-    const sigge = characterFromTemplate(template)
-    const campaign = createCampaign('Winter', [sigge])
+    const astrid = customCharacter('Astrid')
+    const campaign = createCampaign('Winter', [astrid])
     const state = reducer({ campaigns: [] }, { type: 'campaign/create', campaign })
-    return { state, ids: { campaignId: campaign.id, characterId: sigge.id } }
+    return { state, ids: { campaignId: campaign.id, characterId: astrid.id } }
 }
 
 const heroOf = (state: AppData): CampaignCharacter => {

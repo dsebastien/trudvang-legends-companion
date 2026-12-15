@@ -70,8 +70,8 @@ describe('hero setup card', () => {
         vi.restoreAllMocks()
     })
 
-    it('sets up a new Sigge in one undo step that End adventure keeps', async () => {
-        const user = await start('Sigge')
+    it('sets up a new custom hero in one undo step that End adventure keeps', async () => {
+        const user = await start({ custom: 'Astrid' })
         expect(card()).toBeInTheDocument()
         expect(bagRegion().getByText('No starting runes yet: set them up above.')).toBeVisible()
         // Dark preset to 5.
@@ -85,10 +85,10 @@ describe('hero setup card', () => {
 
         expect(card()).not.toBeInTheDocument()
         expect(inBag()).toBe(13)
-        const sigge = loadAppData().campaigns[0]?.characters[0]
-        expect(sigge?.runes.reduce((sum, rune) => sum + rune.count, 0)).toBe(13)
-        expect(sigge?.gained.every((rune) => rune.count === 0)).toBe(true)
-        expect(sigge?.maxHealth).toBe(9)
+        const astrid = loadAppData().campaigns[0]?.characters[0]
+        expect(astrid?.runes.reduce((sum, rune) => sum + rune.count, 0)).toBe(13)
+        expect(astrid?.gained.every((rune) => rune.count === 0)).toBe(true)
+        expect(astrid?.maxHealth).toBe(9)
         expect(
             within(screen.getByRole('group', { name: 'Health' })).getByText('9 / 9')
         ).toBeInTheDocument()
@@ -103,8 +103,8 @@ describe('hero setup card', () => {
 
         // Undo the end of the adventure and the free draw, then the setup: the card is back.
         await user.click(screen.getByRole('button', { name: 'Undo end adventure' }))
-        await user.click(screen.getByRole('button', { name: 'Undo Sigge: free draw' }))
-        await user.click(screen.getByRole('button', { name: 'Undo Sigge: hero setup' }))
+        await user.click(screen.getByRole('button', { name: 'Undo Astrid: free draw' }))
+        await user.click(screen.getByRole('button', { name: 'Undo Astrid: hero setup' }))
         expect(card()).toBeInTheDocument()
         expect(inBag()).toBe(0)
         expect(loadAppData().campaigns[0]?.characters[0]?.maxHealth).toBeNull()
@@ -129,8 +129,8 @@ describe('hero setup card', () => {
         ).toBeVisible()
     })
 
-    it('asks an expansion hero for the max health on the setup card', async () => {
-        const user = await start('Sigge')
+    it('asks a custom hero for the max health on the setup card', async () => {
+        const user = await start({ custom: 'Astrid' })
         expect(inCard().getByText('Hero card')).toBeInTheDocument()
         // The card opens with the Dark preset: 5 runes.
         expect(inCard().getByRole('group', { name: 'Starting Dark runes' })).toHaveTextContent('5')
@@ -391,6 +391,15 @@ describe('hero setup card', () => {
 
     it('never shows for Nanna: her bag and her max health come from her hero card', async () => {
         await start('Nanna')
+        expect(card()).not.toBeInTheDocument()
+        expect(inBag()).toBe(15)
+        expect(
+            within(screen.getByRole('group', { name: 'Health' })).getByText('9 / 9')
+        ).toBeInTheDocument()
+    })
+
+    it('never shows for Sigge: his bag and his max health come from his hero card', async () => {
+        await start('Sigge')
         expect(card()).not.toBeInTheDocument()
         expect(inBag()).toBe(15)
         expect(
