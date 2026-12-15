@@ -76,7 +76,7 @@ The rules are on printed p.4 of the book. P.3 is the story of the campaign, with
 
 ## Lost Stories (LS)
 
-The owner's photo of the rules page (printed "Rules 3", 2026-12-15, #93, #153) gives the rules of the box that the app models. The rest of the book is still to come (#93).
+The owner's photo of the rules page (printed "Rules 3", 2026-12-15, #93, #153) gives the rules of the box that the app models. Page 3 is the rules of the box: the rest of the book is story content. Everything on that page is now summed up here (#93).
 
 - Yrvvi's Rot tokens (LS p.3). The app has a Rot tokens row for Yrvvi, from 0 to 4, that "End adventure" empties (see [Health, Chronicle points and statuses](health-and-statuses.md)).
     - The box has 4 Rot tokens. At setup, all 4 sit in a pool next to the hero dashboard.
@@ -88,6 +88,13 @@ The owner's photo of the rules page (printed "Rules 3", 2026-12-15, #93, #153) g
     - At setup, the 3 tokens are stacked next to the hero dashboard, with Vulnerable on top. Each adventure setup does the same.
     - The token on top is the current stance. Exactly 1 stance is active at all times.
     - Dora's feat cards change the active stance, and give bonus effects when the stance they need is active. Not modeled: the app applies no stance bonus; Dora's cards keep their effect lines and the players apply the bonus at the table.
+- What the box adds (LS p.3): 5 Side Quests, the Hunt Contracts and 13 heroes, usable in any expansion.
+- Side Quests (LS p.3). They are one-shot adventures, played in any order, between the sessions of any other campaign, core box or expansion. All core rules apply. To play one, follow the core setup of an ongoing game, but pick a Lost Stories adventure instead of the adventure of the campaign. Not modeled: the Side Quests are story content, so the app keeps no catalog of them, and the app does not link campaigns.
+- Hunt Contracts (LS p.3). They add special Bosses, with their own rewards.
+    - In the core campaign, the players slot the story card of the Hunt Contracts in the stories area of the Adventure board, at any time. It adds special Bosses to the adventures it lists.
+    - In an expansion adventure, the players take 1 random card of a range of Hunt Contract cards and slot it in the stories area. They also put a fixed set of other cards at the bottom of the deck of the paper tray of the current expansion.
+    - Not modeled: the app has no Adventure board, no story cards and no paper tray, and the players type the enemies.
+- Adventure's End (LS p.3). The core steps apply. Cards unlocked during the adventure (items, personalities, locations and so on) stay with the heroes, on their boards, for the rest of the campaign. The components of Lost Stories go back to the box when needed. Its story cards start with "LS". Not modeled: the app has no story cards. "End adventure" works as in the core box.
 
 ## Muspelheim (MU p.4)
 
@@ -96,7 +103,7 @@ The owner's photo of the rules page (printed "Rules 3", 2026-12-15, #93, #153) g
 
 ## Expansions with no rules online
 
-- Lost Stories: only page 3 of its rules is known (see the Lost Stories section). The other pages wait for the owner's book (#93).
+- Lost Stories: the rules page of the box, p.3, is known from the owner's photo and summed up (see the Lost Stories section). The rest of the book is story content (#93).
 - Muspelheim: only page 4 of its rules is known, from the owner's photo (see the Muspelheim section). The rest waits for the owner's book (#94).
 - Thorn Beast: no rules online. Its rules wait for the owner's book (#95).
 
