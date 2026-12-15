@@ -53,8 +53,19 @@ describe('the Heroes page', () => {
         expect(cell('Hjalmar', 'Box')).toBe('Lost Stories')
         expect(cell('Lydana', 'Dark')).toBe('33%')
         expect(cell('Njord', 'Healing')).toBe('2')
-        expect(cell('Njord', 'Strong at')).toBe('most healing, most Fast cards')
+        expect(cell('Njord', 'Strong at')).toBe('most healing, many Fast cards')
         expect(cell('Njord', 'Role')).toMatch(/^support/)
+    })
+
+    it('puts Role and Strong at right after Class, and names the rune buttons as shares', () => {
+        renderApp('/heroes')
+        const headers = table()
+            .getAllByRole('columnheader')
+            .map((header) => header.textContent.replace(/[▲▼]/g, ''))
+        expect(headers.slice(0, 5)).toEqual(['Hero', 'Class', 'Role', 'Strong at', 'Box'])
+        expect(table().getByRole('button', { name: 'Fire share' })).toBeInTheDocument()
+        expect(table().getByRole('button', { name: 'Dark share' })).toBeInTheDocument()
+        expect(screen.getByText(/every starting bag holds 5 Dark runes of 15/i)).toBeInTheDocument()
     })
 
     it('names the table region and keeps every column header a button with a sort state', () => {

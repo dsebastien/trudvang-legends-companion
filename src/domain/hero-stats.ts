@@ -67,7 +67,7 @@ export type HeroRow = {
  */
 const HEALING = /\bgains? \d+ health\b|\+\d+ health\b|\b\d+ more health\b|\bheal\b/i
 const CHRONICLE =
-    /\bgains? \d+ Chronicle points?\b|\+\d+ Chronicle points?\b|\bfor \d+ Chronicle points?\b|\bpays \d+ Chronicle points?\b|\bgives? [^:]*?\b\d+ Chronicle points?\b/i
+    /\bgains? \d+ Chronicle points?\b|\+\d+ Chronicle points?\b|\bfor \d+ Chronicle points?\b|\bpays \d+ Chronicle points?\b|\band \d+ Chronicle points?\b|^\d+ Chronicle points? per\b|\bgives? [^:]*?\b\d+ Chronicle points?\b/i
 
 const linesOf = (card: FeatCard): readonly string[] => card.values?.effects ?? []
 
@@ -179,19 +179,26 @@ const valueOf = (raw: Raw, measure: Measure): number =>
 
 /**
  * The 2 measures where the hero ranks best in the roster, in plain words. A rank is 1 plus the
- * number of heroes with a larger value, so the heroes that tie share a rank. A measure at 0 is
- * never a strength. The measure order breaks the ties between 2 ranks.
+ * number of heroes with a larger value, so the heroes that tie share a rank. "Most" needs the top
+ * value shared by at most 3 heroes. "High" needs a place in the top quarter of the roster. A
+ * measure the hero shares with more than a quarter of the roster, and a measure at 0, is not
+ * named. The measure order breaks the ties between 2 ranks.
  */
-const strongAtOf = (raw: Raw, all: readonly Raw[]): string[] =>
-    MEASURES.map((measure) => {
+const strongAtOf = (raw: Raw, all: readonly Raw[]): string[] => {
+    const quarter = all.length / 4
+    return MEASURES.flatMap((measure) => {
         const value = valueOf(raw, measure)
+        if (value <= 0) return []
         const rank = 1 + all.filter((other) => valueOf(other, measure) > value).length
-        return { measure, value, rank }
+        const sharing = all.filter((other) => valueOf(other, measure) === value).length
+        if (sharing > quarter) return []
+        if (rank === 1 && sharing <= 3) return [{ phrase: TOP[measure], rank }]
+        return rank <= quarter ? [{ phrase: HIGH[measure], rank }] : []
     })
-        .filter(({ value }) => value > 0)
         .sort((a, b) => a.rank - b.rank)
         .slice(0, 2)
-        .map(({ measure, rank }) => (rank === 1 ? TOP[measure] : HIGH[measure]))
+        .map(({ phrase }) => phrase)
+}
 
 /** The rows of the table at one level, in the order of the roster. */
 export const heroRows = (level: FeatLevel, catalog: HeroCatalog = CATALOG): HeroRow[] => {

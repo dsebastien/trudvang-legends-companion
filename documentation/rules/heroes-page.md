@@ -7,18 +7,18 @@ The Heroes page (`#/heroes`, the "Heroes" link of the header) is a read-only tab
 The numbers use the 4 hero feats of each hero at the level chosen on the page: Level I, Level II or Legendary (Level I at the start).
 
 - **Max health**: the max health of the hero card.
-- **Rune shares**: the part of each rune type (Wild, Earth, Fire, Water, Wind, Dark) in the starting bag.
+- **Rune shares**: the part of each rune type (Wild, Earth, Fire, Water, Wind, Dark) in the starting bag. Every starting bag holds 5 Dark runes of 15, so the Dark column is the same for every hero.
 - **Damage**: the sum of the `damage` of the 4 cards. A card that deals its damage several times counts the damage times the number of times. A damage that depends on something (per rune, per status token) counts as its fixed number only: the bonus is not added.
 - **Block**: the sum of the `block` of the 4 cards.
 - **A card with 2 types** (Demonic Flare is an Attack and a Block) counts its damage and its block. A card whose numbers belong to one alternative of its effect lines adds nothing, unless it has a damage or a block number, and then that number.
-- **Fast**: the cards with the Fast flag.
-- **Healing**: the cards with a line that gains health. **Chronicle**: the cards with a line that gains Chronicle points. A card counts once for each count, even when 2 of its lines match. One matcher reads the lines, with the standard wordings of the catalog: "gain N health", "+N health", "N more health", "Heal ... by N" for health; "gain N Chronicle points", "+N Chronicle points", "give any 1 hero N Chronicle points", "pays N Chronicle points", "for N Chronicle points" for Chronicle points. A cost ("2 Chronicle points: ..."), a loss ("Lose 1 health") and a token (a positive Chronicle token, a health token) are not a gain. A test pins the counts of some heroes, so a change of wording in the catalog shows up.
+- **Fast**: the cards with the Fast flag. A card that only says in its lines that it makes an Attack Fast does not count.
+- **Healing**: the cards with a line that gains health. **Chronicle**: the cards with a line that gains Chronicle points. A card counts once for each count, even when 2 of its lines match. One matcher reads the lines, with the standard wordings of the catalog: "gain N health", "+N health", "N more health", "Heal ... by N" for health; "gain N Chronicle points", "and N Chronicle points" (after another gain), "N Chronicle points per ..." (at the start of a line), "+N Chronicle points", "give any 1 hero N Chronicle points", "pays N Chronicle points", "for N Chronicle points" for Chronicle points. A cost ("2 Chronicle points: ..."), a loss ("Lose 1 health") and a token are not a gain: a positive health token is not healing, so a hero who heals through tokens (Omenspeaker's Enthrall) reads 0 healing, and a positive Chronicle token is not a Chronicle point. A test pins the counts of some heroes, so a change of wording in the catalog shows up.
 
 ## Role and "Strong at"
 
 - **Scores**: the damage score is the damage sum, the defense score is the block sum plus the max health, the support score is the healing, Chronicle and Fast counts added. Each score is scaled from 0 (the lowest hero of the roster with data) to 1 (the highest). The page shows them as numbers from 0 to 100.
 - **Role**: the largest of the 3 scores. A tie goes to damage, then defense, then support. The role can change with the level.
-- **Strong at**: the 2 measures where the hero ranks best in the roster, among damage, block, max health, healing, Chronicle and Fast. A hero with the highest value reads "most ..." (a tie counts), another reads "high ...". A measure at 0 is never a strength.
+- **Strong at**: the 2 measures where the hero ranks best in the roster, among damage, block, max health, healing, Chronicle and Fast. "Most X" needs the top value, shared by at most 3 heroes. "High X" needs a place in the top quarter of the roster. A measure that the hero shares with more than a quarter of the roster is not named, and neither is a measure at 0. A hero can have fewer than 2 strengths, or none.
 
 ## What it leaves out
 

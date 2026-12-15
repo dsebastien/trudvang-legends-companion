@@ -75,7 +75,9 @@ describe('the matcher of Chronicle points', () => {
         'Any 1 hero gains 2 Chronicle points and may reorder their status tokens',
         'You and another hero gain 1 Chronicle point',
         'A token pushed off the track pays 2 Chronicle points',
-        'Any 1 hero trades 1 positive status token for 2 Chronicle points'
+        'Any 1 hero trades 1 positive status token for 2 Chronicle points',
+        'Top card of the feat deck to the discard pile: if a Block, gain 2 positive defense tokens and 1 Chronicle point',
+        '1 Chronicle point per free slot on your status track'
     ])('counts "%s"', (line) => {
         expect(givesChronicle(card([line]))).toBe(true)
     })
@@ -87,7 +89,10 @@ describe('the matcher of Chronicle points', () => {
         'Give any 1 hero 1 positive Chronicle token',
         'Gain 1 positive Chronicle token and refresh both guards',
         'Spend 1 Chronicle point for 1 positive attack token',
-        'Lose 2 Chronicle points or 2 health'
+        'Lose 2 Chronicle points or 2 health',
+        '2 Chronicle points: gain 1 positive defense token',
+        '1 Chronicle point and 1 positive status token (discarded): +2 damage',
+        'Pay 1 Chronicle point and exhaust a guard: 1 positive attack token'
     ])('leaves out "%s"', (line) => {
         expect(givesChronicle(card([line]))).toBe(false)
     })
@@ -153,6 +158,10 @@ describe('the stats of the heroes, pinned from their cards', () => {
         expect(total).toBeCloseTo(1)
     })
 
+    it('has 5 Dark runes of 15 in every starting bag', () => {
+        for (const item of heroRows('I')) expect(item.stats?.shares.Dark).toBeCloseTo(5 / 15)
+    })
+
     it('reads the max health of the catalog', () => {
         for (const item of heroRows('I'))
             expect(item.stats?.maxHealth).toBe(HERO_MAX_HEALTH[item.name])
@@ -196,15 +205,48 @@ describe('the role and the scores', () => {
 
 describe('Strong at', () => {
     it('names the 2 best measures in plain words', () => {
-        expect(row(CharacterName.Hjalmar).stats?.strongAt).toEqual(['most block', 'most health'])
+        expect(row(CharacterName.Hjalmar).stats?.strongAt).toEqual([
+            'most health',
+            'many Fast cards'
+        ])
         expect(row(CharacterName.Njord).stats?.strongAt).toEqual([
             'most healing',
-            'most Fast cards'
+            'many Fast cards'
         ])
-        expect(row(CharacterName.Yrvvi, 'II').stats?.strongAt).toEqual([
-            'high damage',
-            'high health'
-        ])
+        expect(row(CharacterName.Yrvvi, 'II').stats?.strongAt).toEqual(['high damage'])
+    })
+
+    it('says "most" only when at most 3 heroes share the top value', () => {
+        // 3 heroes share the max health 11, 4 or more share the top block.
+        expect(row(CharacterName.Didre, 'II').stats?.strongAt).toContain('most damage')
+        expect(row(CharacterName.Didre).stats?.strongAt.join()).not.toContain('block')
+        for (const level of ['I', 'II', 'Legendary'] as const)
+            for (const item of heroRows(level)) {
+                const stats = item.stats
+                if (!stats) continue
+                for (const phrase of stats.strongAt.filter((text) => text.startsWith('most'))) {
+                    const measure = phrase.includes('health')
+                        ? 'maxHealth'
+                        : phrase.includes('block')
+                          ? 'block'
+                          : phrase.includes('damage')
+                            ? 'damage'
+                            : phrase.includes('healing')
+                              ? 'healing'
+                              : phrase.includes('Chronicle')
+                                ? 'chronicle'
+                                : 'fast'
+                    const sharing = heroRows(level).filter(
+                        (other) => other.stats?.[measure] === stats[measure]
+                    )
+                    expect(sharing.length).toBeLessThanOrEqual(3)
+                }
+            }
+    })
+
+    it('names nothing a hero shares with more than a quarter of the roster', () => {
+        // About 15 heroes share a block of 2 at Level I: Ulf has no other strength.
+        expect(row(CharacterName.Ulf).stats?.strongAt).toEqual([])
     })
 
     it('never names a measure that is 0', () => {
