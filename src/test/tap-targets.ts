@@ -30,7 +30,10 @@ export const TAP_TARGETS: TapTarget[] = [
     { selector: '.feat-mode-select' },
     { selector: '.combat-start-hero .check-field' },
     { selector: '.combat-start-map .check-field' },
-    { selector: '.fold-toggle' }
+    { selector: '.fold-toggle' },
+    { selector: '.text-link', square: true },
+    { selector: '.check-field' },
+    { selector: '.title-check' }
 ]
 
 /** True when the element is one of the tap targets that the CSS keeps at 44 px at least. */

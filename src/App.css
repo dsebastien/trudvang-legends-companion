@@ -288,8 +288,10 @@ h2 {
 
 .text-link {
     display: inline-flex;
-    min-height: 40px;
+    min-width: 44px;
+    min-height: 44px;
     align-items: center;
+    justify-content: center;
     gap: 6px;
     color: var(--color-gold);
     font-size: 0.78rem;
@@ -944,10 +946,6 @@ h2 {
         flex-direction: column;
         gap: 0;
         margin-top: 5px;
-    }
-
-    .draw-footer .text-link {
-        min-height: 36px;
     }
 
     .edit-rune-grid {
@@ -2069,6 +2067,7 @@ kbd {
 
 .check-field {
     display: flex;
+    min-height: 44px;
     align-items: center;
     gap: 8px;
     margin-top: 12px;
@@ -3928,8 +3927,11 @@ kbd {
 }
 
 .title-check {
-    display: block;
-    margin-bottom: 10px;
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 0;
     color: var(--color-text);
     font-size: 0.9rem;
 }
