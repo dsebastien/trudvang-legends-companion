@@ -49,8 +49,9 @@ export type FeatValues = {
     repeatCost?: string
     /**
      * A damage bonus for each rune of one type on the slots of the card itself: Gust Strike deals
-     * +1 damage per Wind rune on its slots. An effect line says it too. "Attack" counts the runes
-     * on the slots and adds the bonus to the prefill.
+     * +1 damage per Wind rune on its slots, and a Wild rune counts too (the owner's ruling). An
+     * effect line says it too. "Attack" counts the runes on the slots and adds the bonus to the
+     * prefill.
      */
     runeBonus?: RuneBonus
     /**
@@ -573,7 +574,7 @@ const influence = (points: string): readonly string[] => [
 const gustStrike = (damage: number, perWind: number): FeatValues => ({
     damage,
     runeBonus: { rune: Wind, damage: perWind },
-    effects: [`+${perWind} damage per Wind rune on its slots`]
+    effects: [`+${perWind} damage per Wind rune on its slots (a Wild rune counts)`]
 })
 
 /**
