@@ -1559,7 +1559,7 @@ describe('feat catalog data', () => {
         const [transfer, charm, swap, hold] = dorvid
         const lose = (token: string, up: number, health: number) => [
             `Any 1 hero can gain ${token}`,
-            `Lose up to ${up} Chronicle points: gain ${health} health for each point lost`
+            `That hero can lose up to ${up} Chronicle points: gain ${health} health for each point lost`
         ]
         const chronicle = '1 positive Chronicle status token'
         const either = `${chronicle} or 1 positive attack token`
