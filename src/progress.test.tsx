@@ -45,6 +45,7 @@ const start = async (
         | 'Omenspeaker'
         | 'Luriele'
         | 'Einar'
+        | 'Hjordis'
         | 'Johrus'
         | 'Sigge'
         | 'Morkka'
@@ -428,6 +429,24 @@ describe('experience and feats', () => {
         expect(within(weakSpot).getByText('Hero · Attack')).toBeInTheDocument()
         expect(slotsOf(weakSpot)).toEqual(['Earth or Fire', 'Earth or Fire'])
         expect(slotsOf(rowOf('Strategic Block'))).toEqual(['Earth', 'Wind'])
+    })
+
+    it('shows the hero feats of Hjordis and keeps the class feats of the Ranger', async () => {
+        await start('Hjordis')
+        const names = featRows().map(
+            (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+        )
+        expect(names.slice(0, 4)).toEqual([
+            'Wild Senses',
+            'Wild Hit',
+            'Razor Strike',
+            'Analytical Block'
+        ])
+        expect(names).toHaveLength(8)
+        const razor = rowOf('Razor Strike')
+        expect(within(razor).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(razor)).toEqual(['Fire', 'Earth or Fire'])
+        expect(slotsOf(rowOf('Analytical Block'))).toEqual(['Fire or Wind', 'Fire or Wind'])
     })
 
     it('shows the hero feats of Didre and keeps the class feats of the Warrior', async () => {

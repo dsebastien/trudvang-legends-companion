@@ -52,6 +52,7 @@ const BAG_FROM_CARD = [
     CharacterName.Didre,
     CharacterName.Dorvid,
     CharacterName.Einar,
+    CharacterName.Hjordis,
     CharacterName.Jharuk,
     CharacterName.Johrus,
     CharacterName.Lagertha,
@@ -255,6 +256,14 @@ describe('roster', () => {
         )
         expect(counts).toEqual({ Water: 2, Wind: 1, Earth: 4, Fire: 3, Dark: 5, Wild: 0 })
         expect(charMap.get(CharacterName.Einar)?.heroClass).toBe('Rogue')
+    })
+
+    it('gives Hjordis the starting runes of her hero card (#88)', () => {
+        const counts = Object.fromEntries(
+            (charMap.get(CharacterName.Hjordis)?.runes ?? []).map((rune) => [rune.type, rune.count])
+        )
+        expect(counts).toEqual({ Water: 2, Wind: 2, Earth: 3, Fire: 3, Dark: 5, Wild: 0 })
+        expect(charMap.get(CharacterName.Hjordis)?.heroClass).toBe('Ranger')
     })
 
     it('gives Lagertha the starting runes of her hero card (#88)', () => {

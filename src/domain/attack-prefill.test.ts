@@ -26,6 +26,7 @@ const {
     Dorvid,
     Einar,
     Hjalmar,
+    Hjordis,
     Johrus,
     Maelling,
     Mell,
@@ -270,6 +271,16 @@ describe('attackPrefills', () => {
                 total: 3
             }
         ])
+    })
+
+    it('fills the damage of Razor Strike and skips Wild Hit, a Skill that deals damage', () => {
+        const hand = handOf(emptyProgress(), Hjordis, [['hero-2'], ['hero-3']])
+        const cards = attackPrefills(
+            withActive(hand, ['hero-2', 'hero-3']),
+            hand,
+            statuses(0)
+        ).cards
+        expect(cards.map((card) => [card.name, card.damage])).toEqual([['Razor Strike', 3]])
     })
 
     it('offers no prefill for a card of the Block type alone', () => {
