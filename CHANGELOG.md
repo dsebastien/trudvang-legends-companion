@@ -2,6 +2,20 @@
 
 Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0 is the last release of [Trudvang Legends Rune Draw](https://github.com/paoloiulita/trudvang-legends-rune-draw) by Paolo Iulita, which this project forks.
 
+## [3.4.0] - 2026-12-15
+
+### Features
+
+- Hero cards of the Muspelheim heroes Alteric, Dorvid, Jharuk, Morkka and Yollannii, and of the Darkwoods heroes Vorkal, Ymir and Johrus: each gets the max health of the card, the starting bag of the card, and the 4 hero feats at Level I, Level II and Legendary, with their rune slots and each effect as a short line. The app shows these effects and does not apply them. The class feats and Ultimate feats of their class still show. Vorkal's cards use the Hum tokens of his hero board. With them, no Muspelheim or Darkwoods hero asks for the setup card. The setup card stays for the heroes of Westmark and Wildland and for custom heroes.
+- Morkka has no class of his own: the players choose any class for him in the class picker of the feats panel, and he gets the class feats, the Ultimate feats and the starting item of that class when the app has them (not for the Warlock, Warlord and Sentinel, which the players type from their cards). The class picker of every hero warns, with no block, when another hero of the campaign already has that class. His starting bag holds 2 Wild runes. He is the first hero who starts with Wild runes.
+- Demon Hunter class: the class feats Combustion and Bloodlust, the Ultimate cards Sacrifice by Blood and Hunting, and the starting item Demon Hunter's Axe. Johrus or a custom hero of the class gets them as a hero of a core class does.
+- Johrus's Demonic Flare is the first card with two types, Attack and Block. Both tags show, "Attack" fills in its damage, and its block value shows too.
+- Dora's hero board has a Sheik stance row with 3 stances: Vulnerable, Aggressive and Defensive. One stance is active. Dora starts on Vulnerable and goes back to it after "End adventure". Each tap is one undo step. The app applies no stance bonus.
+- Yrvvi's hero board has a Rot tokens row from 0 to 4, the tokens on her hero card, with the pool of the box beside it. "End adventure" sets it to 0.
+- House rule: a Wild rune on the rune slots of Gust Strike (Mell) counts as a Wind rune for its bonus in the hero attack form. The "Attack" button says so, for example "+2 for 1 Wind and 1 Wild rune".
+- The text links and the check fields are at least 44 px high, for taps on a phone.
+- Cards with a misprinted title (Jharuk's "Legendary Frozen Axe", which is Legendary Frozen Block, and Morkka's "Growth I" and "Protection I", which are Level II cards) are listed by their printed values, under the right level, with a note.
+
 ## [3.3.1] - 2026-12-15
 
 ### Fixes
