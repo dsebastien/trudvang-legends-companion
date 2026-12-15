@@ -130,20 +130,20 @@ Setup (TB sheet):
 - The Untamed Thorn Beast World card goes in the stories area of the Adventure board.
 - The Thorn Beast Event cards are shuffled into the Event deck of the campaign, so there is one deck.
 - The Thorn Beast Enemy card is revealed.
-- The 12 Thornroot tokens wait within reach of all players.
+- All 12 Thornroot tokens start in a shared pool that every player can reach.
 
 Not modeled: the app has no World card and no Event deck (#83). The Boss support of the app covers the Enemy card.
 
 Rules (TB sheet):
 
-- The beast starts as an Enemy. To get it as a Companion and a mount, the heroes first lower its health, then give it Thornroot tokens.
-- New Event cards put Thornroot tokens in regions. A hero or the beast takes a token at once when they share its region, by travel or because the token appears there.
-- A hero keeps the tokens taken next to the hero dashboard. The tokens of the beast go on its Enemy card.
-- While the beast is an Enemy, the heroes spend tokens to tame it and take its Companion card. Once it is tamed, tokens pay for the abilities of the Companion card.
-- Only 1 hero rides it and holds the Companion card. When its travel ability is used, any heroes in its region may travel 1 more region with the rider.
-- If the rider has no token left and no other hero can tame the beast, it turns back to its Untamed side (the World card flips) with full health.
+- The beast starts as an Enemy. Taming takes two steps: wear its health down, then feed it Thornroot tokens. Once tamed, it is a Companion and a mount.
+- New Event cards put Thornroot tokens in regions. Tokens are picked up with no action: whoever stands in a region with a token (the beast included) gets it, whether it arrived there or the token was placed there.
+- Each hero's tokens sit beside that hero's dashboard. The beast's own tokens sit on its Enemy card.
+- While the beast is an Enemy, the heroes pay tokens to tame it and receive its Companion card; after that, tokens power the Companion's abilities.
+- One hero alone becomes the rider and owns the Companion card. When the rider uses the beast's travel ability, every hero in the beast's region can go one region further along with the rider.
+- The beast reverts to wild when the rider has no tokens and no other hero is able to tame it. Flip the World card back and restore its health to the maximum.
 
-Not modeled: the map and the token spawns. The app tracks Companions (#213), so the rider holds the Thorn Beast Companion card in the app. The Boss uses the Boss support. Thornroot tokens are not tracked (a question for the owner: a count for each hero, like the Rot tokens?).
+Not modeled: the map and the token spawns. The app tracks Companions (#213), so the rider can hold the Thorn Beast Companion card in the app. The Boss uses the Boss support. Thornroot tokens are not tracked yet: a count for each hero, like the Rot tokens, is ticket #228.
 
 Cards:
 
