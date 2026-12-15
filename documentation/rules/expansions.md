@@ -82,7 +82,7 @@ The owner's photo of the rules page (printed "Rules 3", 2026-12-15, #93, #153) g
     - The box has 4 Rot tokens. At setup, all 4 sit in a pool next to the hero dashboard.
     - A feat card of Yrvvi that says to gain a Rot token moves 1 token from the pool to her hero card. A card that says to discard one moves 1 token from her hero card back to the pool.
     - The tokens are limited: if a card gains one and the pool is empty, nothing happens.
-    - The cards that name the Rot token are Rotting Gains, Cleanse, Corruptive Strike and Wipe Strike. The app applies no card effect: the players tap the row.
+    - The cards that name the Rot token are Rotting Gains, Yrvvi's Cleanse, Corruptive Strike and Wipe Strike. The app applies no card effect: the players tap the row.
 - Sheik stance (LS p.3). The app has a "Sheik stance" row on the hero board of Dora, with 3 chips (see [Health, Chronicle points and statuses](health-and-statuses.md)).
     - Sheik has 3 stance tokens: Vulnerable, Aggressive and Defensive.
     - At setup, the 3 tokens are stacked next to the hero dashboard, with Vulnerable on top. Each adventure setup does the same.

@@ -404,7 +404,7 @@ The lines of every card live in the catalog, `src/data/feats.ts`, written from t
 - Swirl Strike: "2 damage" and "2 Chronicle points: 1 damage to each other enemy of the combat" (a paid damage to the enemies the Attack does not target).
 - Multi Block: "Block 1" and "At 6 health or fewer after the Block: use again" (a free repeat under a health threshold; Legendary Multi Block raises it to 7).
 - Rotting Gains: "Gain 2 Chronicle points and 1 Rot token" and "If not active at resolution: lose 1 health per Rot token" (3 and 4 Chronicle points at Level II and Legendary).
-- Cleanse: "Discard 1 negative status token and 1 Rot token"; from Level II "Discard 1 negative status token" (2 at Legendary) and "If 2 Rot tokens or fewer: discard 1 more negative status token and 1 Rot token". The status tokens are red on the card, so negative (R p.7).
+- Yrvvi's Cleanse: "Discard 1 negative status token and 1 Rot token"; from Level II "Discard 1 negative status token" (2 at Legendary) and "If 2 Rot tokens or fewer: discard 1 more negative status token and 1 Rot token". The status tokens are red on the card, so negative (R p.7).
 - Corruptive Strike: "3 damage" and "If 3 Rot tokens or fewer, 1 Chronicle point: +3 damage and gain 1 Rot token" (a paid bonus under a condition; the bonus is +4 at Level II and +5 at Legendary, and the damage 3, 3 and 4).
 - Wipe Strike: "3 damage" and "1 Chronicle point: discard 1 Rot token" (damage 4 at Level II and 5 at Legendary).
 

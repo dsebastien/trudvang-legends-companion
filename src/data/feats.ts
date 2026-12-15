@@ -1069,7 +1069,7 @@ const companionship = (gain: number, bonus: number): readonly string[] => [
  */
 
 /** The Foresight Aid line: Fast for 2 Chronicle points, for an Attack of any hero. */
-const FORESIGHT_FAST = '2 Chronicle points: 1 Attack of any 1 hero becomes Fast'
+const FORESIGHT_FAST = 'Pay 2 Chronicle points to make 1 Attack of a hero of your choice Fast'
 
 /** The Complete Aid lines: 1 Attack, 1 Block and 1 Skill, each boosted by the same amount. */
 const completeAid = (n: number): readonly string[] => [
@@ -1079,16 +1079,16 @@ const completeAid = (n: number): readonly string[] => [
 /** The Grace lines: positive Chronicle tokens for heroes, and a token more for Chronicle points. */
 const grace = (heroes: number, cost: number): readonly string[] => [
     heroes === 1
-        ? 'Any 1 hero gains 1 positive Chronicle token'
-        : `Any ${heroes} heroes gain 1 positive Chronicle token each`,
-    `${cost} Chronicle points: 1 more token for the hero`
+        ? 'Give any 1 hero 1 positive Chronicle token'
+        : `Give 1 positive Chronicle token to each of ${heroes} heroes`,
+    `Pay ${cost} Chronicle points: gain 1 more positive Chronicle token yourself`
 ]
 
-/** The Cleanse lines: a heal, Chronicle points, and the oldest status token off every hero. */
+/** The Cleanse lines: a heal, Chronicle points, and the first status token off every hero. */
 const cleanse = (n: number): readonly string[] => [
-    `Any 1 hero gains ${n} health`,
-    `Any 1 hero gains ${n} Chronicle point${n === 1 ? '' : 's'}`,
-    'Each hero drops the oldest status token of the track, whatever its side'
+    `Heal any 1 hero by ${n}`,
+    `Give any 1 hero ${n} Chronicle point${n === 1 ? '' : 's'}`,
+    'Each hero discards the first status token of their track, either side'
 ]
 
 /**
