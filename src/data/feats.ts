@@ -7,7 +7,7 @@ import type { FeatLevel, StatusSide } from '../types'
  * Kattly, and of the Warrior, Ranger, Bard, Rogue, Dimwalker and Vitner Weaver classes
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
- * Dorvid, Jharuk and Morkka (2026-12-15). The catalog holds
+ * Dorvid, Jharuk, Morkka and Yollannii (2026-12-15). The catalog holds
  * the name, the type, the rune slots and the values (numbers) of a card at each level, never its
  * text. A null entry is not confirmed by a source: the app shows a placeholder, and players can
  * type the name from their card.
@@ -117,17 +117,25 @@ const card = (
 ): FeatCard => ({ name, type, slots: slots.map(ordered), values })
 
 /**
- * A feat at its 3 levels. Levels I and II share the same slots; the Legendary card may have
- * others. The cards are named "<name>", "<name> II" and "Legendary <name>".
+ * The feats whose Level I card has other slots than their Level II card, as printed. The test of
+ * the slots reads this list: every other feat has the same slots at Levels I and II.
+ */
+export const LEVEL_I_DIFFERS: readonly string[] = ['True Strike']
+
+/**
+ * A feat at its 3 levels. Levels I and II share the same slots, unless `levelISlots` says
+ * otherwise (list that feat in LEVEL_I_DIFFERS); the Legendary card may have others. The cards are
+ * named "<name>", "<name> II" and "Legendary <name>".
  */
 const feat = (
     name: string,
     type: FeatType,
     slots: readonly RuneSlot[],
     [one, two, legendary]: readonly [FeatValues, FeatValues, FeatValues],
-    legendarySlots: readonly RuneSlot[] = slots
+    legendarySlots: readonly RuneSlot[] = slots,
+    levelISlots: readonly RuneSlot[] = slots
 ): FeatLevels => ({
-    I: card(name, type, slots, one),
+    I: card(name, type, levelISlots, one),
     II: card(`${name} II`, type, slots, two),
     Legendary: card(`Legendary ${name}`, type, legendarySlots, legendary)
 })
@@ -846,13 +854,87 @@ const PROTECTION_PAID = '2 Chronicle points: discard 1 negative status token'
 /** The Protection line of the cards above Level I: a positive token for a Wild rune on the card. */
 const PROTECTION_WILD = 'Wild rune placed here: 1 positive status token too'
 
+/*
+ * Yollannii's cards: lines only, the app computes none of them (the damage for each loss of
+ * Chronicle points, the tokens of Dispel and what they pay, the runes moved to another card).
+ */
+
+/** The True Strike lines: damage for each loss of Chronicle points, and a paid extra. */
+const trueStrike = (loss: number, paid: number): readonly string[] => [
+    `Each loss of Chronicle points this combat deals ${loss} damage`,
+    `1 Chronicle point: ${paid} damage`
+]
+
+/** The Dispel lines: a negative and a positive Chronicle token, then a payout per token off. */
+const dispel = (points: number, legendary = false): readonly string[] => [
+    'Gain 1 negative and 1 positive Chronicle token',
+    `${legendary ? 'Each' : 'A'} token pushed off the track pays ${points} Chronicle ${
+        points === 1 ? 'point' : 'points'
+    }`
+]
+
+/** The Clairvoyance lines: a gain of Chronicle points, then a paid move of runes. */
+const clairvoyance = (gain: number, moved: string): readonly string[] => [
+    `Gain ${gain} Chronicle points`,
+    `1 Chronicle point: move ${moved} from this card to another card`
+]
+
+/** The Bolt line: a paid move of 1 rune to another card. */
+const BOLT_MOVE = '1 Chronicle point: move 1 rune from this card to another card'
+
 /**
  * The feats of the 6 heroes of the core box and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar, Mell,
  * Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (Lost Stories) and of Alteric, Dorvid,
- * Jharuk and Morkka (Muspelheim) come from the photographed cards. The other heroes of the
- * expansions have no catalog yet, so their feats stay null and players type them from their cards.
+ * Jharuk, Morkka and Yollannii (Muspelheim) come from the photographed cards. The other heroes of
+ * the expansions have no catalog yet, so their feats stay null and players type them from their
+ * cards.
  */
 export const HERO_FEATS: Partial<Record<CharacterName, HeroFeats>> = {
+    [CharacterName.Yollannii]: {
+        feats: [
+            // As printed, Level I has other slots (Water; Water or Wind) than Level II (Water;
+            // Earth) and the Legendary card (Water; Earth; Earth or Water).
+            feat(
+                'True Strike',
+                'Skill',
+                [[Water], [Earth]],
+                [
+                    { effects: trueStrike(2, 1) },
+                    { effects: trueStrike(3, 1) },
+                    { effects: trueStrike(4, 2) }
+                ],
+                [[Water], [Earth], [Earth, Water]],
+                [[Water], [Water, Wind]]
+            ),
+            feat(
+                'Dispel',
+                'Skill',
+                [[Water], [Wind]],
+                [{ effects: dispel(1) }, { effects: dispel(2) }, { effects: dispel(2, true) }],
+                [[Water], [Wind], [Water, Wind]]
+            ),
+            feat(
+                'Clairvoyance',
+                'Skill',
+                [[Water], [Water, Wind]],
+                [
+                    { effects: clairvoyance(2, '1 rune') },
+                    { effects: clairvoyance(3, '1 rune') },
+                    { effects: clairvoyance(2, 'up to 2 runes') }
+                ]
+            ),
+            feat(
+                'Bolt',
+                'Attack',
+                [[Fire], [Fire, Water]],
+                [
+                    { damage: 2, effects: [BOLT_MOVE] },
+                    { damage: 3, effects: [BOLT_MOVE] },
+                    { damage: 3, effects: [BOLT_MOVE] }
+                ]
+            )
+        ]
+    },
     [CharacterName.Morkka]: {
         feats: [
             feat(

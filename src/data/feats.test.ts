@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CharacterName, RuneType } from '../enums'
-import { CLASS_FEATS, HERO_FEATS, type FeatLevels } from './feats'
+import { CLASS_FEATS, HERO_FEATS, LEVEL_I_DIFFERS, type FeatLevels } from './feats'
 
 const heroFeats = (hero: CharacterName): FeatLevels[] =>
     (HERO_FEATS[hero]?.feats ?? []).filter((item): item is FeatLevels => item !== null)
@@ -44,11 +44,12 @@ describe('feat catalog data', () => {
             for (const card of cls?.ultimates ?? []) expect(card?.name).toMatch(/^Ultimate /)
     })
 
-    it('gives 3 slots to 52 Legendary cards, and keeps the slots of Level I at Level II', () => {
+    it('gives 3 slots to 54 Legendary cards, and keeps the slots of Level I at Level II', () => {
         const feats = allFeats()
-        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(52)
+        expect(feats.filter((feat) => feat.Legendary.slots.length === 3)).toHaveLength(54)
         for (const feat of feats) {
-            expect(feat.II.slots).toEqual(feat.I.slots)
+            // A feat of LEVEL_I_DIFFERS prints other slots at Level I, as on the card.
+            if (!LEVEL_I_DIFFERS.includes(feat.I.name)) expect(feat.II.slots).toEqual(feat.I.slots)
             expect(feat.I.slots.length).toBeGreaterThanOrEqual(2)
         }
     })
@@ -1886,6 +1887,118 @@ describe('feat catalog data', () => {
                 type: 'Block',
                 slots: protectionSlots,
                 values: { block: 3, effects: [paid, wildToken] }
+            }
+        })
+    })
+
+    it('holds the 12 cards of Yollannii as on the owner photos (batch 33 on #89)', () => {
+        const yollannii = heroFeats(CharacterName.Yollannii)
+        expect(yollannii.map((feat) => [feat.I.name, feat.II.name, feat.Legendary.name])).toEqual([
+            ['True Strike', 'True Strike II', 'Legendary True Strike'],
+            ['Dispel', 'Dispel II', 'Legendary Dispel'],
+            ['Clairvoyance', 'Clairvoyance II', 'Legendary Clairvoyance'],
+            ['Bolt', 'Bolt II', 'Legendary Bolt']
+        ])
+        const [strike, dispel, clairvoyance, bolt] = yollannii
+        const strikeLines = (loss: number, paid: number) => [
+            `Each loss of Chronicle points this combat deals ${loss} damage`,
+            `1 Chronicle point: ${paid} damage`
+        ]
+        // Level I has other slots than Level II and the Legendary card, as printed.
+        const strikeII = [[Water], [Earth]]
+        expect(strike).toEqual({
+            I: {
+                name: 'True Strike',
+                type: 'Skill',
+                slots: [[Water], [Water, Wind]],
+                values: { effects: strikeLines(2, 1) }
+            },
+            II: {
+                name: 'True Strike II',
+                type: 'Skill',
+                slots: strikeII,
+                values: { effects: strikeLines(3, 1) }
+            },
+            Legendary: {
+                name: 'Legendary True Strike',
+                type: 'Skill',
+                slots: [[Water], [Earth], [Earth, Water]],
+                values: { effects: strikeLines(4, 2) }
+            }
+        })
+        const tokens = 'Gain 1 negative and 1 positive Chronicle token'
+        const dispelSlots = [[Water], [Wind]]
+        expect(dispel).toEqual({
+            I: {
+                name: 'Dispel',
+                type: 'Skill',
+                slots: dispelSlots,
+                values: {
+                    effects: [tokens, 'A token pushed off the track pays 1 Chronicle point']
+                }
+            },
+            II: {
+                name: 'Dispel II',
+                type: 'Skill',
+                slots: dispelSlots,
+                values: {
+                    effects: [tokens, 'A token pushed off the track pays 2 Chronicle points']
+                }
+            },
+            Legendary: {
+                name: 'Legendary Dispel',
+                type: 'Skill',
+                slots: [[Water], [Wind], [Water, Wind]],
+                values: {
+                    effects: [tokens, 'Each token pushed off the track pays 2 Chronicle points']
+                }
+            }
+        })
+        const clairSlots = [[Water], [Water, Wind]]
+        const move = (what: string) =>
+            `1 Chronicle point: move ${what} from this card to another card`
+        expect(clairvoyance).toEqual({
+            I: {
+                name: 'Clairvoyance',
+                type: 'Skill',
+                slots: clairSlots,
+                values: { effects: ['Gain 2 Chronicle points', move('1 rune')] }
+            },
+            II: {
+                name: 'Clairvoyance II',
+                type: 'Skill',
+                slots: clairSlots,
+                values: { effects: ['Gain 3 Chronicle points', move('1 rune')] }
+            },
+            // As printed: fewer Chronicle points than Level II, and up to 2 runes moved.
+            Legendary: {
+                name: 'Legendary Clairvoyance',
+                type: 'Skill',
+                slots: clairSlots,
+                values: { effects: ['Gain 2 Chronicle points', move('up to 2 runes')] }
+            }
+        })
+        const boltSlots = [[Fire], [Fire, Water]]
+        const boltLine = [move('1 rune')]
+        expect(bolt).toEqual({
+            I: {
+                name: 'Bolt',
+                type: 'Attack',
+                slots: boltSlots,
+                values: { damage: 2, effects: boltLine }
+            },
+            II: {
+                name: 'Bolt II',
+                type: 'Attack',
+                slots: boltSlots,
+                values: { damage: 3, effects: boltLine }
+            },
+            // As printed: the same values as Level II.
+            Legendary: {
+                name: 'Legendary Bolt',
+                type: 'Attack',
+                slots: boltSlots,
+                values: { damage: 3, effects: boltLine }
             }
         })
     })

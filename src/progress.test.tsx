@@ -36,6 +36,7 @@ const start = async (
         | 'Alteric'
         | 'Dorvid'
         | 'Jharuk'
+        | 'Yollannii'
         | 'Sigge'
         | 'Morkka'
         | { custom: string } = 'Maelling',
@@ -391,6 +392,19 @@ describe('experience and feats', () => {
         ])
         expect(names()).toHaveLength(8)
         expect(names().slice(4)).not.toContain('Growth')
+    })
+
+    it('shows the hero feats of Yollannii and the class feats of the Vitner Weaver', async () => {
+        await start('Yollannii')
+        const names = featRows().map(
+            (row) => within(row).getByText(/./, { selector: '.feat-name' }).textContent
+        )
+        expect(names.slice(0, 4)).toEqual(['True Strike', 'Dispel', 'Clairvoyance', 'Bolt'])
+        expect(names).toHaveLength(8)
+        const bolt = rowOf('Bolt')
+        expect(within(bolt).getByText('Hero · Attack')).toBeInTheDocument()
+        expect(slotsOf(bolt)).toEqual(['Fire', 'Fire or Water'])
+        expect(slotsOf(rowOf('True Strike'))).toEqual(['Water', 'Water or Wind'])
     })
 
     it('shows the hero feats of Snorri and the class feats of the Rogue', async () => {
