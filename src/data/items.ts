@@ -1,10 +1,10 @@
 import type { FeatValues } from './feats'
 
 /**
- * The starting items of the core classes and of the Demon Hunter (R p.8, p.14): the owner's item cards, photographed on
- * 2026-12-13 and recorded on issue #30. The catalog holds the name, the cost in Chronicle points,
- * the Instant flag and the effects in numbers and keywords (as the feat catalog), never the text
- * of a card. Other items are typed by the players.
+ * The starting items of the core classes and of the Demon Hunter (R p.8, p.14): the owner's item
+ * cards, photographed on 2026-12-13 and recorded on issue #30. The catalog holds the name, the
+ * cost in Chronicle points, the Instant flag and the effects in numbers and keywords (as the feat
+ * catalog), never the text of a card. Other items are typed by the players.
  */
 export type ItemCard = {
     name: string

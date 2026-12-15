@@ -22,8 +22,8 @@ const linesOf = (name: string): string[] => {
 
 /**
  * The effect lines of a sample of cards: at least 1 card of each of the 26 heroes and of each of
- * the 6 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
- * the batches 1 to 14 on issue #30 and batches 15 to 35 on issue #89 (and the owner's
+ * the 7 classes, Levels I, II and Legendary mixed, and Ultimate cards. The expected lines come from
+ * the batches 1 to 14 on issue #30 and batches 15 to 36 on issue #89 (and the owner's
  * Level I photos for Crippling Shot), written here by hand, not copied from the catalog.
  */
 const SAMPLE: Record<string, string[]> = {
@@ -404,6 +404,13 @@ const SAMPLE: Record<string, string[]> = {
     'Ultimate Discharge': [
         '1 Chronicle point per Water rune',
         'Or 2 Chronicle points, or 3 Water runes: any 1 hero discards up to 3 status tokens, 3 damage per token'
+    ],
+    // Demon Hunter class (batch 36 on #89): a health cost on a Block, an Ultimate by health lost.
+    // Snorri's Bloodlust above is another feat; these names are unique to the Demon Hunter.
+    'Combustion II': ['Block 5', 'Lose 1 health'],
+    'Ultimate Hunting': [
+        '1 Chronicle point per Fire rune',
+        'Or 2 Chronicle points, or 3 Earth runes: damage = the health you have lost, +1'
     ]
 }
 

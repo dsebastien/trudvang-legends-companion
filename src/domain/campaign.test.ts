@@ -21,7 +21,7 @@ describe('a new hero of the roster', () => {
         expect(startingClasses(CharacterName.Lagertha)).toEqual(['Ranger'])
     })
 
-    it('gets the class of an expansion class, with no starting item unless the class has one', () => {
+    it('gives an expansion class a starting item only when the class has one', () => {
         const sigge = fromRoster(CharacterName.Sigge)
         expect(classOf(sigge.progress, sigge.template)).toBe('Warlock')
         expect(sigge.items).toEqual([])
