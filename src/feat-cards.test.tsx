@@ -183,15 +183,14 @@ describe('feat cards of a combat', () => {
         const user = await start(['Luriele'])
         await startCombat(user, { Luriele: 'pick' })
         for (const name of ['Thrust', 'Ease', 'Iteration']) await user.click(choice(name))
-        const reminders = () =>
-            within(hand()).queryByRole('list', { name: 'Discard bonuses to apply' })
+        const reminders = () => within(hand()).queryByRole('list', { name: 'Discard bonuses' })
         const reminderCount = () => reminders()?.querySelectorAll('li').length ?? 0
         expect(reminders()).not.toBeInTheDocument()
 
         await user.click(within(hand()).getByRole('button', { name: 'Discard Thrust' }))
         expect(reminders()).toHaveTextContent('Thrust I')
         expect(reminders()).toHaveTextContent('Discard bonus: 3 damage, 6 if it was active')
-        expect(reminders()).toHaveTextContent('apply it at the table')
+        expect(within(hand()).getByText(/apply each bonus at the table/)).toBeInTheDocument()
 
         await user.click(within(hand()).getByRole('button', { name: 'Discard Ease' }))
         expect(reminders()).toHaveTextContent('Discard bonus: gain 2 Chronicle points')
