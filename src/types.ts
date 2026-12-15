@@ -147,6 +147,29 @@ export type CampaignCharacter = {
      * default; only a hero of the Warlord class shows them, so a change of class hides them.
      */
     guards: Guard[]
+    /**
+     * The Hexes card of a Warlock (WM p.5). Every hero holds it, empty by default; only a hero of
+     * the Warlock class shows it, so a change of class hides it.
+     */
+    hexes: Hexes
+}
+
+/** A Hex token on the Hexes card: its number in the 12 tokens, and whether it is face down (used). */
+export type HexInPlay = {
+    token: number
+    used: boolean
+}
+
+/**
+ * The Hexes of a Warlock (WM p.5). The pool is every token that is on neither column. `revealed`
+ * holds the tokens of the pool that a forecast turned face up. `bonusRunes` is the runes that the
+ * rune Hexes used this round add to the next planning draw.
+ */
+export type Hexes = {
+    first: HexInPlay[]
+    second: HexInPlay[]
+    revealed: number[]
+    bonusRunes: number
 }
 
 /** A guard of the Warlord: its health, from 0 (fallen) to 5, and its side (WL p.4). */
@@ -537,6 +560,12 @@ export type UndoKind =
     | 'enemy-attack'
     | 'enemy-card'
     | 'enemy-map-remove'
+    | 'hex-cast'
+    | 'hex-consume'
+    | 'hex-forecast'
+    | 'hex-strengthen'
+    | 'hex-use'
+    | 'hex-round'
 
 /** The state of one character before an action, so the action can be undone. */
 export type UndoEntry = {
@@ -579,6 +608,8 @@ export type UndoEntry = {
     rotTokens?: number
     /** The guards before the action. Absent in a step saved before them: kept as they are. */
     guards?: Guard[]
+    /** The Hexes before the action. Absent in a step saved before them: kept as they are. */
+    hexes?: Hexes
     /** The combats of the campaign before the action. Absent: the action changed no combat. */
     combats?: Combat[]
     /** The enemy attack deck of the campaign before the action. Absent: the action left it alone. */

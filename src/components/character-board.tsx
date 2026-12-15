@@ -43,6 +43,8 @@ import { isDefeated } from '../domain/health'
 import FreeDrawPanel from './free-draw-panel'
 import HeroCard from './hero-card'
 import GuardsPanel from './guards-panel'
+import HexesPanel from './hexes-panel'
+import { drawSizeOf } from '../domain/hexes'
 import HealthPanel from './health-panel'
 import HeroSetup from './hero-setup'
 import { needsSetup, runeTotal, setupKey } from '../domain/hero-setup'
@@ -226,7 +228,11 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
     // The draw is random, so it happens here; the reducer places the runes it receives.
     const combatDraw = () => {
         if (!planning || !canDrawGroup(bag, planning)) return
-        dispatch({ type: 'combat/draw', ...ids, runes: pickRunes(bag.inBag, DRAW_SIZE).picked })
+        dispatch({
+            type: 'combat/draw',
+            ...ids,
+            runes: pickRunes(bag.inBag, drawSizeOf(character)).picked
+        })
     }
 
     const combatMove = (from: RunePlace, index: number) => {
@@ -315,6 +321,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     planning={planning}
                     party={party}
                     exhausted={character.exhausted}
+                    drawSize={drawSizeOf(character)}
                     onDraw={combatDraw}
                     onStop={combatStop}
                     onMove={combatMove}
@@ -549,6 +556,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
             )}
             <HealthPanel campaignId={campaignId} character={character} setupShown={setupShown} />
             <GuardsPanel campaignId={campaignId} character={character} />
+            <HexesPanel campaignId={campaignId} character={character} />
             <StatusPanel key={character.id} campaignId={campaignId} character={character} />
             {mode === 'combat' && (
                 <div className='test-lock'>

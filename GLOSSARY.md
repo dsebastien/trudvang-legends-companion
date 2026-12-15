@@ -247,6 +247,21 @@ Morkka of Muspelheim, who has no class of his own: the players choose one for hi
 A token of the Warlock. A cast puts Hexes from a pool of 12 on the 2 columns of the Hexes card. A Hex lasts 2 rounds and gives its small effect once per round.
 _Avoid_: Curse, spell token
 
+**Hexes card**:
+The card of the Warlock with 2 columns for Hexes. The Hexes that are on neither column wait face down in the pool beside it. At the end of each round, the second column goes back to the pool and the first column moves to the second.
+
+**Cast**:
+A verb of the Warlock feats on Hexes: take random Hexes from the pool and put them face up in the first column. The Warlock holds 12 Hexes at most.
+
+**Consume**:
+A verb of the Warlock feats on Hexes: Hexes go from the card back to the pool, face down.
+
+**Forecast**:
+A verb of the Warlock feats on Hexes: face-down Hexes of the pool are revealed, so that a later cast can choose them.
+
+**Strengthen**:
+A verb of the Warlock feats on Hexes: a Hex moves from the second column back to the first.
+
 **Guard**:
 One of the 2 followers of the Warlord, that starts with 5 health and has a refreshed or exhausted side. A guard at 0 health has fallen.
 _Avoid_: Minion, companion

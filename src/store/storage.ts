@@ -25,6 +25,8 @@ import type {
     FeatLevel,
     FeatSlot,
     Guard,
+    HexInPlay,
+    Hexes,
     LevelUp,
     LuckStats,
     MissZone,
@@ -93,6 +95,7 @@ import { hasHumTokens, MAX_HUM_TOKENS } from '../domain/hum-tokens'
 import { parseSheikStance } from '../domain/sheik-stance'
 import { hasRotTokens, MAX_ROT_TOKENS } from '../domain/rot-tokens'
 import { GUARD_HEALTH, newGuards } from '../domain/guards'
+import { HEX_COUNT, newHexes } from '../domain/hexes'
 import { isStatusToken, STATUS_ASPECTS, STATUS_SLOTS, STATUS_TOTAL_LIMIT } from '../domain/statuses'
 
 export const STORAGE_KEY = 'trudvang-legends-companion:data'
@@ -201,6 +204,12 @@ type FieldName =
     | 'sheikStance'
     | 'rotTokens'
     | 'guards'
+    | 'hexes'
+    | 'first'
+    | 'second'
+    | 'token'
+    | 'used'
+    | 'bonusRunes'
     | 'statuses'
     | 'aspect'
     | 'side'
@@ -281,6 +290,12 @@ const UNDO_KINDS: UndoKind[] = [
     'guard-2-health',
     'guard-1-state',
     'guard-2-state',
+    'hex-cast',
+    'hex-consume',
+    'hex-forecast',
+    'hex-strengthen',
+    'hex-use',
+    'hex-round',
     'max-health',
     'hero-setup',
     'back-in-game',
@@ -1122,6 +1137,8 @@ const parseUndo = (value: unknown, characters: CampaignCharacter[]): UndoEntry[]
                         : {}),
                     // A step saved before guards keeps the guards the hero has then.
                     ...('guards' in item ? { guards: parseGuards(item.guards) } : {}),
+                    // A step saved before Hexes keeps the Hexes the hero has then.
+                    ...('hexes' in item ? { hexes: parseHexes(item.hexes) } : {}),
                     // A step that changed the attack deck keeps the deck before the action.
                     ...(isRecord(item.attackDeck)
                         ? { attackDeck: parseAttackDeck(item.attackDeck) }
@@ -1267,6 +1284,34 @@ const parseGuards = (value: unknown): Guard[] =>
     })
 
 /**
+ * Reads the Hexes of a Warlock (WM p.5), for every hero: a hero of another class keeps them,
+ * hidden. A save from before Hexes, or a value that is not an object: the 12 Hexes in the pool. A
+ * Hex that is not one of the 12 tokens, or that is already on the card, is dropped (it goes back to
+ * the pool); `used` is true or false; a revealed Hex must be in the pool; the runes added to the
+ * next planning draw are 0 or 1.
+ */
+const parseHexes = (value: unknown): Hexes => {
+    if (!isRecord(value)) return newHexes()
+    const seen = new Set<number>()
+    const isToken = (token: unknown): token is number =>
+        typeof token === 'number' && Number.isInteger(token) && token >= 0 && token < HEX_COUNT
+    const column = (list: unknown): HexInPlay[] =>
+        Array.isArray(list)
+            ? list.flatMap((item: unknown): HexInPlay[] => {
+                  if (!isRecord(item) || !isToken(item.token) || seen.has(item.token)) return []
+                  seen.add(item.token)
+                  return [{ token: item.token, used: item.used === true }]
+              })
+            : []
+    const first = column(value.first)
+    const second = column(value.second)
+    const revealed = Array.isArray(value.revealed)
+        ? [...new Set(value.revealed.filter(isToken))].filter((token) => !seen.has(token))
+        : []
+    return { first, second, revealed, bonusRunes: intoRange(value.bonusRunes, 1) ?? 0 }
+}
+
+/**
  * Reads the status track: the tokens that are one of the 8 sides, from the left, 3 at most (R p.20).
  * A save from before status tokens, or a value that is not a list: an empty track.
  */
@@ -1314,7 +1359,8 @@ const parseCharacter = (value: unknown, index: number): CampaignCharacter => {
         humTokens: parseHumTokens(value.humTokens, template),
         sheikStance: parseSheikStance(value.sheikStance, template),
         rotTokens: parseRotTokens(value.rotTokens, template),
-        guards: parseGuards(value.guards)
+        guards: parseGuards(value.guards),
+        hexes: parseHexes(value.hexes)
     }
 }
 

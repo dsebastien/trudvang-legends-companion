@@ -79,6 +79,17 @@ import { changeHumTokens, clearHumTokens } from '../domain/hum-tokens'
 import { changeSheikStance, resetSheikStance } from '../domain/sheik-stance'
 import { changeRotTokens, clearRotTokens } from '../domain/rot-tokens'
 import { changeGuardHealth, restoreGuards, toggleGuard, type GuardIndex } from '../domain/guards'
+import {
+    castHexes,
+    consumeHexes,
+    drawSizeOf,
+    endHexRound,
+    forecastHexes,
+    restoreHexes,
+    spendBonusRunes,
+    strengthenHexes,
+    useHex
+} from '../domain/hexes'
 import { exhaustHeroCard, refreshHeroCard } from '../domain/hero-card'
 import { setUpHero } from '../domain/hero-setup'
 import {
@@ -265,6 +276,21 @@ export type Action =
       }
     /** Flips a guard of a Warlord between refreshed and exhausted (WL p.4). */
     | { type: 'character/guard-toggle'; campaignId: string; characterId: string; guard: GuardIndex }
+    /**
+     * A cast of a Warlock (WM p.5): these Hexes of the pool, face up, go to the first column. The
+     * random pick, or the choice of a revealed Hex, happens outside the reducer.
+     */
+    | { type: 'hexes/cast'; campaignId: string; characterId: string; tokens: number[] }
+    /** Consume (WM p.5): these Hexes of the card go back to the pool, face down. */
+    | { type: 'hexes/consume'; campaignId: string; characterId: string; tokens: number[] }
+    /** Forecast (WM p.5): these face-down Hexes of the pool are revealed, picked outside the reducer. */
+    | { type: 'hexes/forecast'; campaignId: string; characterId: string; tokens: number[] }
+    /** Strengthen (WM p.5): these Hexes of the second column move back to the first. */
+    | { type: 'hexes/strengthen'; campaignId: string; characterId: string; tokens: number[] }
+    /** Use (WM p.5): a Hex of the card works once, and flips face down. */
+    | { type: 'hexes/use'; campaignId: string; characterId: string; token: number }
+    /** End round (WM p.5): the second column leaves, the first moves to the second, face up. */
+    | { type: 'hexes/end-round'; campaignId: string; characterId: string }
     /** The max health the players read on the hero card (R p.8). */
     | { type: 'character/max-health'; campaignId: string; characterId: string; maxHealth: number }
     /**
@@ -609,7 +635,8 @@ const snapshot = (character: CampaignCharacter, kind: UndoKind, group?: string):
     humTokens: character.humTokens,
     sheikStance: character.sheikStance,
     rotTokens: character.rotTokens,
-    guards: character.guards
+    guards: character.guards,
+    hexes: character.hexes
 })
 
 const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacter => ({
@@ -643,6 +670,8 @@ const restore = (current: CampaignCharacter, entry: UndoEntry): CampaignCharacte
     rotTokens: entry.rotTokens ?? current.rotTokens,
     // A step saved before guards keeps the guards the character has now.
     guards: entry.guards ?? current.guards,
+    // A step saved before Hexes keeps the Hexes the character has now.
+    hexes: entry.hexes ?? current.hexes,
     // Names and the class are not undo steps: keep the ones typed since the snapshot.
     progress: {
         ...entry.progress,
@@ -1423,6 +1452,54 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 GUARD_STATE_KINDS[action.guard],
                 (character) => toggleGuard(character, action.guard)
             )
+        case 'hexes/cast':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'hex-cast',
+                (character) => castHexes(character, action.tokens)
+            )
+        case 'hexes/consume':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'hex-consume',
+                (character) => consumeHexes(character, action.tokens)
+            )
+        case 'hexes/forecast':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'hex-forecast',
+                (character) => forecastHexes(character, action.tokens)
+            )
+        case 'hexes/strengthen':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'hex-strengthen',
+                (character) => strengthenHexes(character, action.tokens)
+            )
+        case 'hexes/use':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'hex-use',
+                (character) => useHex(character, action.token)
+            )
+        case 'hexes/end-round':
+            return updateCharacterWithUndo(
+                state,
+                action.campaignId,
+                action.characterId,
+                'hex-round',
+                endHexRound
+            )
         case 'character/max-health':
             return updateCharacterWithUndo(
                 state,
@@ -1486,15 +1563,18 @@ export const reducer = (state: AppData, action: Action): AppData => {
                     // the max, Chronicle points to 0 (R p.9, p.33), every status token goes back
                     // to the box (R p.33), the Hum tokens leave (DW p.4), the Rot tokens go back
                     // to the pool (LS p.3), and the guards of a Warlord come back to 5 health,
-                    // refreshed, hidden or not (the reading of the owner: WL p.4 does not say).
+                    // refreshed, hidden or not (the reading of the owner: WL p.4 does not say), and every Hex goes
+                    // back to the pool, face down (the same reading: WM p.5 does not say).
                     // Sheik goes back to Vulnerable (LS p.3). Every Companion is ready again (R p.13).
                     const next = readyCompanions(
                         resetSheikStance(
                             restoreGuards(
-                                clearRotTokens(
-                                    clearHumTokens(
-                                        clearStatuses(
-                                            resetTracks(withFullDeck(endAdventure(character)))
+                                restoreHexes(
+                                    clearRotTokens(
+                                        clearHumTokens(
+                                            clearStatuses(
+                                                resetTracks(withFullDeck(endAdventure(character)))
+                                            )
                                         )
                                     )
                                 )
@@ -1669,15 +1749,22 @@ export const reducer = (state: AppData, action: Action): AppData => {
                 'combat-draw',
                 (character, planning) => {
                     const feats = handFeats(planning, character.progress, character.template)
-                    const result = placeGroup(character.bag, planning, action.runes, feats)
+                    // The rune Hexes used since the last draw add runes to this one (WM p.5).
+                    const result = placeGroup(
+                        character.bag,
+                        planning,
+                        action.runes,
+                        feats,
+                        drawSizeOf(character)
+                    )
                     if (result.planning === planning) return null
                     return {
-                        character: {
+                        character: spendBonusRunes({
                             ...character,
                             bag: result.bag,
                             log: withLog(character, logEntry('draw', action.runes)),
                             luck: addDraw(character.luck, character.bag.inBag, action.runes)
-                        },
+                        }),
                         planning: result.planning
                     }
                 }

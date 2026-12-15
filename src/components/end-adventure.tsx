@@ -5,6 +5,7 @@ import { isFullFeatDeck } from '../domain/feat-deck'
 import { hasUsedCompanion } from '../domain/companions'
 import { canResetTracks } from '../domain/health'
 import { canRestoreGuards, hasGuards } from '../domain/guards'
+import { canRestoreHexes, hasHexes } from '../domain/hexes'
 import { hasHumTokens } from '../domain/hum-tokens'
 import { DEFAULT_SHEIK_STANCE, hasSheikStance } from '../domain/sheik-stance'
 import { hasRotTokens } from '../domain/rot-tokens'
@@ -16,7 +17,7 @@ import type { Campaign } from '../types'
  * in the bag, health goes back to the max, Chronicle points to 0, every status token leaves, and
  * every enemy still on the map goes back to the box (R p.33). The Hum tokens of Vorkal go to 0
  * (DW p.4). The guards of a Warlord come back to 5 health, refreshed: the reading of the owner, as
- * WL p.4 does not say. It asks for a confirmation first.
+ * WL p.4 does not say. The Hexes of a Warlock go back to the pool, face down: the same reading. It asks for a confirmation first.
  */
 const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
     const [, dispatch] = useContext(AppContext)
@@ -35,7 +36,8 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
                 hero.sheikStance !== DEFAULT_SHEIK_STANCE ||
                 hero.rotTokens > 0 ||
                 hasUsedCompanion(hero) ||
-                canRestoreGuards(hero)
+                canRestoreGuards(hero) ||
+                canRestoreHexes(hero)
         ) ||
         !isUntouchedAttackDeck(campaign.attackDeck) ||
         campaign.enemiesOnMap.length > 0
@@ -57,6 +59,11 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
         ? ', every Companion ready again'
         : ''
     const noUsed = companions ? ', no Companion used' : ''
+    // The Hexes are named only for a party with a Warlock, or with hidden Hexes to bring back.
+    const hexes = campaign.characters.some((hero) => hasHexes(hero) || canRestoreHexes(hero))
+        ? ', every Hex back in the pool'
+        : ''
+    const noHex = hexes ? ', no Hex on the card' : ''
     const noSheik = sheik ? ', Sheik on Vulnerable' : ''
     const noGuard = guards ? ', no guard hurt or exhausted' : ''
     // The end of an adventure would break the planning of a combat.
@@ -75,8 +82,8 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
                         inCombat
                             ? lock
                             : hasWork
-                              ? `Remove every gained rune, put every rune back in the bag and every feat card back in the deck, health back to the max, Chronicle points${tokens} to 0${sheik}${guards}${companions}, every status token away, the enemy attack deck shuffled and every enemy still on the map back in the box`
-                              : `No gained rune, no rune on the table, no feat card out of the deck, no health lost, no Chronicle point${noHum}${noRot}${noSheik}${noGuard}${noUsed}, no status token, no enemy attack card revealed and no enemy on the map`
+                              ? `Remove every gained rune, put every rune back in the bag and every feat card back in the deck, health back to the max, Chronicle points${tokens} to 0${sheik}${guards}${companions}${hexes}, every status token away, the enemy attack deck shuffled and every enemy still on the map back in the box`
+                              : `No gained rune, no rune on the table, no feat card out of the deck, no health lost, no Chronicle point${noHum}${noRot}${noSheik}${noGuard}${noUsed}${noHex}, no status token, no enemy attack card revealed and no enemy on the map`
                     }
                     onClick={() => {
                         setConfirming(true)
@@ -99,8 +106,9 @@ const EndAdventure = ({ campaign }: { campaign: Campaign }) => {
                 back in the bag, every feat card goes back in the feat deck, health goes back to the
                 max, Chronicle points{tokens} to 0{sheik}
                 {guards}
-                {companions}, every status token leaves the track, the enemy attack deck is
-                shuffled, and every enemy still on the map goes back to the box.
+                {companions}
+                {hexes}, every status token leaves the track, the enemy attack deck is shuffled, and
+                every enemy still on the map goes back to the box.
             </p>
             <div className='toolbar'>
                 <button
