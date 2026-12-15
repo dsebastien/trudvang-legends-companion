@@ -21,13 +21,14 @@ describe('a new hero of the roster', () => {
         expect(startingClasses(CharacterName.Lagertha)).toEqual(['Ranger'])
     })
 
-    it('gets the class of an expansion class, with no starting item yet', () => {
+    it('gets the class of an expansion class, with no starting item unless the class has one', () => {
         const sigge = fromRoster(CharacterName.Sigge)
         expect(classOf(sigge.progress, sigge.template)).toBe('Warlock')
         expect(sigge.items).toEqual([])
         const johrus = fromRoster(CharacterName.Johrus)
         expect(classOf(johrus.progress, johrus.template)).toBe('Demon Hunter')
-        expect(johrus.items).toEqual([])
+        expect(startingClasses(CharacterName.Johrus)).toEqual(['Demon Hunter'])
+        expect(johrus.items).toHaveLength(1)
     })
 
     it('gives Morkka no class and no starting item', () => {

@@ -8,9 +8,10 @@ import type { FeatLevel, StatusSide } from '../types'
  * (photographed on 2026-12-12 and 2026-12-13), and of Ivor, Snorri, Ketil, Iona, Dora, Tolgjar,
  * Mell, Mordhan, Agnarbork, Hjalmar, Waldkarl, Yrvvi and Valvoja (2026-12-14), and of Alteric,
  * Dorvid, Jharuk, Morkka and Yollannii (Muspelheim) and Vorkal and Ymir (Darkwoods)
- * (2026-12-15). The catalog holds the name, the type, the rune slots and the values (numbers) of a card at each
- * level, never its text. A null entry is not confirmed by a source: the app shows a placeholder,
- * and players can type the name from their card.
+ * (2026-12-15), and of the Demon Hunter class (2026-12-15). The catalog holds the name, the type,
+ * the rune slots and the values (numbers) of a card at each level, never its text. A null entry is
+ * not confirmed by a source: the app shows a placeholder, and players can type the name from their
+ * card.
  */
 
 export type FeatType = 'Skill' | 'Attack' | 'Block'
@@ -318,8 +319,31 @@ const mudWall = feat(
     ]
 )
 
+const combustion = feat(
+    'Combustion',
+    'Block',
+    [[Wind], [Earth, Wind]],
+    [
+        { block: 4, effects: ['Lose 1 health'] },
+        { block: 5, effects: ['Lose 1 health'] },
+        { block: 6, effects: ['Lose 1 health'] }
+    ]
+)
+const bloodlust = feat(
+    'Bloodlust',
+    'Attack',
+    [[Fire], [Water]],
+    [
+        { damage: 3, effects: ['If you have 6 health or less: +3 damage'] },
+        { damage: 4, effects: ['If you have 6 health or less: +4 damage'] },
+        { damage: 6, effects: ['If you have 6 health or less: +6 damage'] }
+    ],
+    [[Fire], [Water], [Fire, Water]]
+)
+
 /**
- * Class feats and Ultimate cards from the photographed cards: the 6 classes of the core box.
+ * Class feats and Ultimate cards from the photographed cards: the 6 classes of the core box and
+ * the Demon Hunter.
  */
 export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
     'Bard': {
@@ -338,6 +362,21 @@ export const CLASS_FEATS: Partial<Record<string, ClassFeats>> = {
                     perRune('Earth'),
                     orPaid('Earth', 'each hero refreshes and gains 1 Chronicle point')
                 ]
+            })
+        ]
+    },
+    'Demon Hunter': {
+        feats: [combustion, combustion, bloodlust, bloodlust],
+        ultimates: [
+            card('Ultimate Sacrifice by Blood', 'Attack', threeDual(Earth, Fire), {
+                damage: 3,
+                per: 'Fire rune on the card',
+                inChoice: true,
+                effects: [perRune('Earth'), 'Or lose 1 health: 3 damage per Fire rune on the card']
+            }),
+            card('Ultimate Hunting', 'Attack', threeDual(Earth, Fire), {
+                inChoice: true,
+                effects: [perRune('Fire'), orPaid('Earth', 'damage = the health you have lost, +1')]
             })
         ]
     },

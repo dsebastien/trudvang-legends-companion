@@ -19,7 +19,7 @@ const RECORDED = [
 ] as const
 
 describe('starting item catalog', () => {
-    it('holds the starting item of each of the 6 core classes, and of no other class', () => {
+    it('holds the starting item of each class with class feats, and of no other class', () => {
         expect(Object.keys(STARTING_ITEMS).sort()).toEqual(Object.keys(CLASS_FEATS).sort())
     })
 
@@ -29,5 +29,15 @@ describe('starting item catalog', () => {
         expect(item?.cost).toBe(2)
         expect(item?.instant).toBe(instant)
         expect(describeValues(item?.values)).toEqual(lines)
+    })
+})
+
+describe('starting item of the Demon Hunter (#90, 2026-12-15)', () => {
+    it('is free and holds the health loss and the Chronicle points', () => {
+        const item = STARTING_ITEMS['Demon Hunter']
+        expect(item?.name).toBe("Demon Hunter's Axe")
+        expect(item?.cost).toBe(0)
+        expect(item?.instant).toBe(false)
+        expect(describeValues(item?.values)).toEqual(['Lose 2 health', 'Gain 2 Chronicle points'])
     })
 })

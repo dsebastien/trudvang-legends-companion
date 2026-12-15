@@ -47,6 +47,12 @@ describe('the starting item of a new hero', () => {
         expect(names(fromRoster(CharacterName.Kattly))).toEqual(["Vitner Weaver's Spells"])
     })
 
+    it('gives Johrus the starting item of the Demon Hunter', () => {
+        expect(names(fromRoster(CharacterName.Johrus))).toEqual(["Demon Hunter's Axe"])
+        const view = itemView(must(fromRoster(CharacterName.Johrus).items[0]))
+        expect(view.cost).toBe(0)
+    })
+
     it('gives a custom hero with no class no item', () => {
         expect(customCharacter('Ylva').items).toEqual([])
     })
@@ -367,9 +373,17 @@ describe('the Items deck in saves, exports and share links', () => {
         const bard = { ...ylva, progress: { ...ylva.progress, heroClass: 'Bard' } }
         const { items: _items, ...noClass } = customCharacter('Sigrid')
         const { items: _bardItems, ...oldBard } = bard
-        const raw = { ...old, characters: [...old.characters, oldBard, noClass] }
+        const hunter = { ...ylva, progress: { ...ylva.progress, heroClass: 'Demon Hunter' } }
+        const { items: _hunterItems, ...oldHunter } = hunter
+        const raw = { ...old, characters: [...old.characters, oldBard, noClass, oldHunter] }
         const [imported] = parseImport(JSON.stringify({ campaigns: [raw] }), [])
-        const expected = [["Warrior's Weapons"], ["Rogue's Tools"], ["Bard's Instruments"], []]
+        const expected = [
+            ["Warrior's Weapons"],
+            ["Rogue's Tools"],
+            ["Bard's Instruments"],
+            [],
+            ["Demon Hunter's Axe"]
+        ]
         expect(must(imported).characters.map(names)).toEqual(expected)
         // An undo step from before items keeps the deck the hero has now.
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ campaigns: [raw] }))
