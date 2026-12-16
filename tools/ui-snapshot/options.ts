@@ -238,6 +238,27 @@ export const findChromeIn = (
     return found
 }
 
+/** The name prefix of the temporary Chrome profiles of the tool, in the temp folder. */
+export const PROFILE_PREFIX = 'tlc-snapshot-'
+
+/** The age after which a new run removes a profile: a run that still goes on keeps its own. */
+export const STALE_PROFILE_MS = 60 * 60 * 1000
+
+/**
+ * The profiles that a stopped run left: a hard stop (a kill, a timeout) skips the cleanup of the
+ * run. Only the folders with the tool's prefix that changed more than `maxAgeMs` ago.
+ */
+export const staleProfiles = (
+    folders: readonly { name: string; modifiedMs: number }[],
+    now: number,
+    maxAgeMs: number = STALE_PROFILE_MS
+): string[] =>
+    folders
+        .filter(
+            ({ name, modifiedMs }) => name.startsWith(PROFILE_PREFIX) && now - modifiedMs > maxAgeMs
+        )
+        .map(({ name }) => name)
+
 /** The extra flags of CHROME_FLAGS, separated by spaces (no quotes). */
 export const chromeFlags = (value: string | undefined): string[] =>
     (value ?? '').split(/\s+/).filter(Boolean)
