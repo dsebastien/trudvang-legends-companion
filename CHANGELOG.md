@@ -2,6 +2,16 @@
 
 Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0 is the last release of [Trudvang Legends Rune Draw](https://github.com/paoloiulita/trudvang-legends-rune-draw) by Paolo Iulita, which this project forks.
 
+## [3.10.0] - 2026-12-16
+
+### Features
+
+- Engage line: on the hero board, under the title of the "Take your turn" block, a short line now gives the Event draw rule of the Engage phase: "Engage: heroes in a region with enemies fight them. Each dry-land region with heroes and no enemies draws 1 Event card, none on a Ship or an Adventure Map." The rule comes from the rulebook, pages 24, 30 and 32. The line hides during a combat, a test and a party test. It is a reminder only: the app does not count the Event cards. Nothing is saved, and campaigns, saves and share links do not change.
+
+### Changes
+
+- Dev tool for visual checks: at each start, `npm run snapshot` now removes the temporary Chrome profiles that older runs left when they were stopped hard (a kill, a timeout). It removes only the folders older than one hour, so a run that goes on at the same time keeps its own.
+
 ## [3.9.0] - 2026-12-16
 
 ### Features
