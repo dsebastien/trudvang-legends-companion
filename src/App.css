@@ -444,6 +444,14 @@ h2 {
     font-weight: 500;
 }
 
+.engage-hint {
+    max-width: 46ch;
+    margin: 4px 0 0;
+    color: var(--color-dim);
+    font-size: 0.72rem;
+    line-height: 1.4;
+}
+
 .action-buttons {
     display: flex;
     flex-wrap: wrap;

@@ -2,6 +2,8 @@
 
 A combat happens in the Engage phase when a hero is in a region with enemies. The heroes of that region fight all the enemies there (R p.24). The stats, the damage and the defeat of enemies are in [Enemies](enemies.md). A combat has 2 steps: planning, then resolution (R p.25).
 
+In the same phase, each dry-land region with heroes and no enemies draws and resolves 1 Event card. Heroes on board a Ship draw no Event (R p.24, p.30), and the party draws no Event while it plays on an Adventure Map (R p.32). The heroes of the region resolve its hero effects; a game effect, such as an enemy move, happens once for the party (R p.30). The app shows this rule as a line in the Take your turn block of the hero board; it does not count the Event cards, because it has no map (#82, #271) and no Event deck (#83).
+
 ## Planning
 
 All heroes in the combat do these steps at the same time (R p.25):
