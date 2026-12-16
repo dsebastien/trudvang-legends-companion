@@ -121,7 +121,7 @@ const waitForExit = (child: ChildProcess, ms: number): Promise<boolean> =>
  * Removes the profiles that hard-stopped runs left in `folder`. A profile that cannot be removed
  * (Chrome still holds it) stays for the next run: the run goes on.
  */
-const removeStaleProfiles = (folder: string) => {
+export const removeStaleProfiles = (folder: string, now: number = Date.now()) => {
     let names: string[]
     try {
         names = readdirSync(folder, { withFileTypes: true })
@@ -137,7 +137,7 @@ const removeStaleProfiles = (folder: string) => {
             return []
         }
     })
-    for (const name of staleProfiles(folders, Date.now()))
+    for (const name of staleProfiles(folders, now))
         try {
             rmSync(join(folder, name), { recursive: true, force: true })
         } catch {

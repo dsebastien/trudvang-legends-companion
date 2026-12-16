@@ -262,25 +262,28 @@ describe('staleProfiles', () => {
 
     it('picks the profiles of the tool that changed more than one hour ago', () => {
         const folders = [
-            { name: 'tlc-snapshot-old', modifiedMs: now - STALE_PROFILE_MS - 1 },
-            { name: 'tlc-snapshot-running', modifiedMs: now - 60_000 },
-            { name: 'tlc-snapshot-edge', modifiedMs: now - STALE_PROFILE_MS }
+            { name: 'tlc-snapshot-oldAAA', modifiedMs: now - STALE_PROFILE_MS - 1 },
+            { name: 'tlc-snapshot-runnin', modifiedMs: now - 60_000 },
+            { name: 'tlc-snapshot-edgeBB', modifiedMs: now - STALE_PROFILE_MS }
         ]
-        expect(staleProfiles(folders, now)).toEqual(['tlc-snapshot-old'])
+        expect(staleProfiles(folders, now)).toEqual(['tlc-snapshot-oldAAA'])
     })
 
     it('leaves the folders of other tools, however old', () => {
         const folders = [
             { name: 'trudvang-snapshots', modifiedMs: 0 },
             { name: 'puppeteer_dev_profile-x', modifiedMs: 0 },
-            { name: 'my-tlc-snapshot-x', modifiedMs: 0 }
+            { name: 'my-tlc-snapshot-x', modifiedMs: 0 },
+            { name: 'tlc-snapshot-', modifiedMs: 0 },
+            { name: 'tlc-snapshot-abc', modifiedMs: 0 },
+            { name: 'tlc-snapshot-abcdef-backup', modifiedMs: 0 }
         ]
         expect(staleProfiles(folders, now)).toEqual([])
     })
 
     it('takes another age limit', () => {
-        const folders = [{ name: 'tlc-snapshot-a', modifiedMs: now - 2000 }]
-        expect(staleProfiles(folders, now, 1000)).toEqual(['tlc-snapshot-a'])
+        const folders = [{ name: 'tlc-snapshot-aaaaaa', modifiedMs: now - 2000 }]
+        expect(staleProfiles(folders, now, 1000)).toEqual(['tlc-snapshot-aaaaaa'])
         expect(staleProfiles(folders, now, 5000)).toEqual([])
     })
 })
