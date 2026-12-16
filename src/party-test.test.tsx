@@ -82,6 +82,19 @@ describe('party tests', () => {
         expect(screen.queryByRole('region', { name: 'Start party test' })).toBeNull()
     })
 
+    it('hides the Event draw line of the Engage phase while a party test is open', async () => {
+        const user = await start()
+        expect(screen.getByText(/draws 1 Event card/)).toBeVisible()
+        await user.click(screen.getByRole('button', { name: 'Party test' }))
+        expect(screen.queryByText(/draws 1 Event card/)).not.toBeInTheDocument()
+        await user.click(within(picker()).getByRole('button', { name: 'Cancel' }))
+        expect(screen.getByText(/draws 1 Event card/)).toBeVisible()
+        await startPartyTest(user, 'Each hero on their own')
+        expect(screen.queryByText(/draws 1 Event card/)).not.toBeInTheDocument()
+        await user.click(within(party()).getByRole('button', { name: 'End test' }))
+        expect(screen.getByText(/draws 1 Event card/)).toBeVisible()
+    })
+
     it('shows the outcome pairs as chips of a radio group, moved with the arrow keys', async () => {
         const user = await start()
         await user.click(screen.getByRole('button', { name: 'Party test' }))

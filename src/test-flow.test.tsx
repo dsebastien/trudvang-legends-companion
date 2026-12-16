@@ -146,6 +146,9 @@ describe('tests', () => {
         await user.click(screen.getByRole('button', { name: 'Combat over' }))
         await user.click(screen.getByRole('button', { name: 'Confirm combat over' }))
         expect(screen.getByText(/draws 1 Event card/)).toBeVisible()
+        // A test hides the whole Take your turn block, the line with it.
+        await user.click(screen.getByRole('button', { name: 'Test' }))
+        expect(screen.queryByText(/draws 1 Event card/)).not.toBeInTheDocument()
     })
 
     it('keeps a test through a reload, and waits for the end of a combat', async () => {
