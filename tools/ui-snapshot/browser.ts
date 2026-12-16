@@ -1,10 +1,10 @@
 /** Headless Chrome with a temporary profile, driven through the Chrome DevTools Protocol. */
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { chromeFlags, findChromeIn } from './options.ts'
+import { chromeFlags, findChromeIn, PROFILE_PREFIX, staleProfiles } from './options.ts'
 
 type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void }
 
@@ -117,6 +117,34 @@ const waitForExit = (child: ChildProcess, ms: number): Promise<boolean> =>
               sleep(ms).then(() => false)
           ])
 
+/**
+ * Removes the profiles that hard-stopped runs left in `folder`. A profile that cannot be removed
+ * (Chrome still holds it) stays for the next run: the run goes on.
+ */
+const removeStaleProfiles = (folder: string) => {
+    let names: string[]
+    try {
+        names = readdirSync(folder, { withFileTypes: true })
+            .filter((entry) => entry.isDirectory() && entry.name.startsWith(PROFILE_PREFIX))
+            .map((entry) => entry.name)
+    } catch {
+        return
+    }
+    const folders = names.flatMap((name) => {
+        try {
+            return [{ name, modifiedMs: statSync(join(folder, name)).mtimeMs }]
+        } catch {
+            return []
+        }
+    })
+    for (const name of staleProfiles(folders, Date.now()))
+        try {
+            rmSync(join(folder, name), { recursive: true, force: true })
+        } catch {
+            // Locked: the next run tries again.
+        }
+}
+
 /** How long Chrome may take to open its debugging port. */
 const START_TIMEOUT_MS = 15_000
 
@@ -134,7 +162,8 @@ export const launchBrowser = (): Browser => {
             return false
         }
     })
-    const profile = mkdtempSync(join(tmpdir(), 'tlc-snapshot-'))
+    removeStaleProfiles(tmpdir())
+    const profile = mkdtempSync(join(tmpdir(), PROFILE_PREFIX))
     const child = spawn(
         executable,
         [

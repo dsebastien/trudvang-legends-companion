@@ -7,6 +7,8 @@ import {
     findChromeIn,
     parseOptions,
     shotFileName,
+    STALE_PROFILE_MS,
+    staleProfiles,
     startScript
 } from './options.ts'
 
@@ -252,5 +254,33 @@ describe('startScript', () => {
     it('leaves the local storage of another origin alone', () => {
         const store = run('https://example.com', { 'app:feats-open': 'true' })
         expect([...store.keys()]).toEqual(['app:feats-open'])
+    })
+})
+
+describe('staleProfiles', () => {
+    const now = 10 * STALE_PROFILE_MS
+
+    it('picks the profiles of the tool that changed more than one hour ago', () => {
+        const folders = [
+            { name: 'tlc-snapshot-old', modifiedMs: now - STALE_PROFILE_MS - 1 },
+            { name: 'tlc-snapshot-running', modifiedMs: now - 60_000 },
+            { name: 'tlc-snapshot-edge', modifiedMs: now - STALE_PROFILE_MS }
+        ]
+        expect(staleProfiles(folders, now)).toEqual(['tlc-snapshot-old'])
+    })
+
+    it('leaves the folders of other tools, however old', () => {
+        const folders = [
+            { name: 'trudvang-snapshots', modifiedMs: 0 },
+            { name: 'puppeteer_dev_profile-x', modifiedMs: 0 },
+            { name: 'my-tlc-snapshot-x', modifiedMs: 0 }
+        ]
+        expect(staleProfiles(folders, now)).toEqual([])
+    })
+
+    it('takes another age limit', () => {
+        const folders = [{ name: 'tlc-snapshot-a', modifiedMs: now - 2000 }]
+        expect(staleProfiles(folders, now, 1000)).toEqual(['tlc-snapshot-a'])
+        expect(staleProfiles(folders, now, 5000)).toEqual([])
     })
 })
