@@ -2,6 +2,13 @@
 
 Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0 is the last release of [Trudvang Legends Rune Draw](https://github.com/paoloiulita/trudvang-legends-rune-draw) by Paolo Iulita, which this project forks.
 
+## [3.9.0] - 2026-12-16
+
+### Features
+
+- House rule: a drawn Wild rune now matches any rune type that the players guess with Omenspeaker's Improvised Sonata and Empathy, Dark included. It is not a printed rule, because the cards do not say. It is the same reading as for Gust Strike, where a Wild rune counts as a Wind rune. Before, a Wild rune matched only a Wild guess. Fear Song does not change.
+- Guess odds line: in the combat hand, the "Guess odds" line of Improvised Sonata and Empathy now gives, for each rune type, the chance that the draw matches that guess: the runes of that type plus the Wild runes, divided by all the runes in the bag now. The runes on the table are not in the bag. The Wild entry still shows on its own and counts only the Wild runes. When the bag holds a Wild rune, a rune type with no rune of its own in the bag shows too. The entries then add up to more than 100%, and the line ends with "(a Wild rune matches every type)". With no Wild rune in the bag, the line is the same as before. The app still applies nothing: the players resolve the guess at the table.
+
 ## [3.8.0] - 2026-12-15
 
 ### Features
