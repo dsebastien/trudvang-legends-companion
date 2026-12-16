@@ -9,7 +9,7 @@ import { reducer, type Action } from './store/reducer'
 import { STORAGE_KEY } from './store/storage'
 import type { AppData, AttackCardKind, AttackDeckMode, FeatCardId } from './types'
 
-const { Dark, Fire, Water } = RuneType
+const { Dark, Fire, Water, Wild } = RuneType
 
 /**
  * A hero in a combat in planning, with the 4 hero feat cards picked and 1 group drawn onto the
@@ -17,7 +17,7 @@ const { Dark, Fire, Water } = RuneType
  */
 const seed = (
     hero: CharacterName,
-    deck: { mode?: AttackDeckMode; revealed?: AttackCardKind[] } = {}
+    deck: { mode?: AttackDeckMode; revealed?: AttackCardKind[]; gained?: RuneType[] } = {}
 ): string => {
     const template = charMap.get(hero)
     if (!template) throw new Error(`No ${hero}`)
@@ -31,6 +31,7 @@ const seed = (
         if (next === data) throw new Error(`${action.type} changed nothing`)
         data = next
     }
+    for (const rune of deck.gained ?? []) act({ type: 'character/rune', ...ids, rune, delta: 1 })
     if (deck.mode) act({ type: 'attack-deck/mode', campaignId, mode: deck.mode })
     for (const kind of deck.revealed ?? []) act({ type: 'attack-deck/reveal', campaignId, kind })
     act({ type: 'combat/start', ...ids, combatId: 'region', featModes: { [characterId]: 'pick' } })
@@ -69,6 +70,15 @@ describe('guess odds on the Omenspeaker cards', () => {
         const line = 'Guess odds: Earth 17% · Fire 17% · Water 17% · Wind 17% · Dark 33%'
         expect(within(card('Improvised Sonata')).getByText(line)).toBeInTheDocument()
         expect(within(card('Empathy')).getByText(line)).toBeInTheDocument()
+    })
+
+    it('lets a gained Wild rune match every type, with the Wild note (house rule)', () => {
+        // The same 12 runes plus 1 gained Wild rune: 13 runes, and the Wild one matches any guess.
+        open(seed(CharacterName.Omenspeaker, { gained: [Wild] }))
+        const line =
+            'Guess odds: Wild 8% · Earth 23% · Fire 23% · Water 23% · Wind 23% · Dark 38% ' +
+            '(a Wild rune matches every type)'
+        expect(within(card('Improvised Sonata')).getByText(line)).toBeInTheDocument()
     })
 
     it('shows the chance of each modifier on Fear Song, from the deck recorded', () => {

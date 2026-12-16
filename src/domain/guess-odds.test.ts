@@ -1,23 +1,47 @@
 import { describe, expect, it } from 'vitest'
 import { RuneType } from '../enums'
 import { ATTACK_CARDS, fullAttackDeck, revealAttackCard } from './attack-deck'
-import { attackGuessLine, attackGuessOdds, runeGuessLine, runeGuessOdds } from './guess-odds'
+import {
+    WILD_MATCH_NOTE,
+    attackGuessLine,
+    attackGuessOdds,
+    runeGuessLine,
+    runeGuessOdds
+} from './guess-odds'
 
 const { Dark, Earth, Fire, Water, Wild, Wind } = RuneType
 
 describe('rune guess odds', () => {
-    it('gives the share of each rune type left in the bag, none for a type with no rune', () => {
-        const odds = runeGuessOdds([Fire, Fire, Fire, Water, Wild])
+    it('gives the share of each rune type left in the bag, none for a type with no match', () => {
+        const odds = runeGuessOdds([Fire, Fire, Fire, Water, Earth])
         expect(odds.map((item) => [item.type, item.count])).toEqual([
-            [Wild, 1],
+            [Earth, 1],
             [Fire, 3],
             [Water, 1]
         ])
         expect(odds.map((item) => item.chance)).toEqual([0.2, 0.6, 0.2])
     })
 
-    it('counts the Wild rune as its own entry', () => {
-        expect(runeGuessOdds([Wild, Earth]).map((item) => item.type)).toEqual([Wild, Earth])
+    it('lets a Wild rune match every guessed type, Dark included (house rule)', () => {
+        const odds = runeGuessOdds([Fire, Fire, Fire, Water, Wild])
+        expect(odds.map((item) => [item.type, item.count])).toEqual([
+            [Wild, 1],
+            [Earth, 1],
+            [Fire, 4],
+            [Water, 2],
+            [Wind, 1],
+            [Dark, 1]
+        ])
+        expect(odds.map((item) => item.chance)).toEqual([0.2, 0.2, 0.8, 0.4, 0.2, 0.2])
+    })
+
+    it('keeps the Wild entry to the Wild runes only', () => {
+        expect(runeGuessOdds([Wild, Earth, Earth, Earth]).at(0)).toEqual({
+            type: Wild,
+            label: Wild,
+            count: 1,
+            chance: 0.25
+        })
     })
 
     it('shows no line for an empty bag', () => {
@@ -25,11 +49,19 @@ describe('rune guess odds', () => {
         expect(runeGuessLine([])).toBeNull()
     })
 
-    it('writes one compact line, rounded to whole percents', () => {
+    it('writes one compact line, rounded to whole percents, with no note and no Wild rune', () => {
+        const bag = [Fire, Fire, Fire, Water, Water, Earth, Earth, Earth, Wind, Dark, Dark, Dark]
+        expect(runeGuessLine(bag)).toBe(
+            'Guess odds: Earth\u00a025% · Fire\u00a025% · Water\u00a017% · Wind\u00a08% · Dark\u00a025%'
+        )
+    })
+
+    it('ends the line with the Wild note when the bag holds a Wild rune', () => {
         const bag = [Fire, Fire, Fire, Water, Water, Earth, Earth, Earth, Wind, Wild, Dark, Dark]
         expect(runeGuessLine(bag)).toBe(
-            'Guess odds: Wild\u00a08% · Earth\u00a025% · Fire\u00a025% · Water\u00a017% · Wind\u00a08% · Dark\u00a017%'
+            `Guess odds: Wild\u00a08% · Earth\u00a033% · Fire\u00a033% · Water\u00a025% · Wind\u00a017% · Dark\u00a025% ${WILD_MATCH_NOTE}`
         )
+        expect(WILD_MATCH_NOTE).toBe('(a Wild rune matches every type)')
     })
 })
 

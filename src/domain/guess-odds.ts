@@ -1,5 +1,5 @@
 import type { AttackDeck } from '../types'
-import type { RuneType } from '../enums'
+import { RuneType } from '../enums'
 import { runeOrder } from '../k'
 import { attackOdds } from './attack-deck'
 import { formatPercent } from './odds'
@@ -15,22 +15,23 @@ export type GuessOdds = {
 export type RuneGuessOdds = GuessOdds & { type: RuneType }
 
 /**
- * The chance of each rune type for a draw of 1 rune from the bag as it is now (the runes on the
- * table are out of it). Exact: the share of the bag. A type with no rune in the bag is left out,
- * and so is everything for an empty bag. A Wild rune is its own entry.
+ * The chance that a draw of 1 rune from the bag as it is now (the runes on the table are out of
+ * it) matches each guessed rune type. A drawn Wild rune matches any guessed type (the owner's
+ * reading, a house rule as for Gust Strike), so each type counts its own runes plus the Wild runes.
+ * The Wild entry counts the Wild runes only. A type with no match is left out, and so is
+ * everything for an empty bag.
  */
-export const runeGuessOdds = (inBag: readonly RuneType[]): RuneGuessOdds[] =>
-    inBag.length === 0
-        ? []
-        : runeOrder
-              .map((type) => ({ type, count: inBag.filter((rune) => rune === type).length }))
-              .filter((item) => item.count > 0)
-              .map(({ type, count }) => ({
-                  type,
-                  label: type,
-                  count,
-                  chance: count / inBag.length
-              }))
+export const runeGuessOdds = (inBag: readonly RuneType[]): RuneGuessOdds[] => {
+    if (inBag.length === 0) return []
+    const wild = inBag.filter((rune) => rune === RuneType.Wild).length
+    return runeOrder
+        .map((type) => {
+            const own = inBag.filter((rune) => rune === type).length
+            return { type, count: type === RuneType.Wild ? own : own + wild }
+        })
+        .filter((item) => item.count > 0)
+        .map(({ type, count }) => ({ type, label: type, count, chance: count / inBag.length }))
+}
 
 // A no-break space keeps each entry whole when the line wraps on a narrow card.
 const line = (odds: readonly GuessOdds[]): string | null =>
@@ -38,9 +39,17 @@ const line = (odds: readonly GuessOdds[]): string | null =>
         ? null
         : `Guess odds: ${odds.map((item) => `${item.label}\u00a0${formatPercent(item.chance)}`).join(' · ')}`
 
-/** "Guess odds: Fire 33% · Water 20%": the chances of the rune types, or null with no rune. */
-export const runeGuessLine = (inBag: readonly RuneType[]): string | null =>
-    line(runeGuessOdds(inBag))
+/** Said after the rune odds when the bag holds a Wild rune: the entries then add up to more than 100%. */
+export const WILD_MATCH_NOTE = '(a Wild rune matches every type)'
+
+/**
+ * "Guess odds: Fire 33% · Water 20%": the chances of the rune types, or null with no rune. With a
+ * Wild rune in the bag, the line ends with the Wild note.
+ */
+export const runeGuessLine = (inBag: readonly RuneType[]): string | null => {
+    const text = line(runeGuessOdds(inBag))
+    return text !== null && inBag.includes(RuneType.Wild) ? `${text} ${WILD_MATCH_NOTE}` : text
+}
 
 /** "−2", "+0", "+3": the modifier of an attack card, as the deck table writes it. */
 const modifierLabel = (modifier: number): string =>
