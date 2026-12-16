@@ -591,6 +591,13 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     <div className='action-copy'>
                         <span className='section-kicker'>Take your turn</span>
                         <strong>What will fate reveal?</strong>
+                        {/* The Event draw rule of the Engage phase (R p.24, p.30, p.32): a line only,
+                            the app has no map to count the regions (#82). */}
+                        <p className='engage-hint'>
+                            Engage: heroes in a region with enemies fight them. Each dry-land region
+                            with heroes and no enemies draws 1 Event card, none on a Ship or an
+                            Adventure Map.
+                        </p>
                     </div>
                     <div className='action-buttons'>
                         <button

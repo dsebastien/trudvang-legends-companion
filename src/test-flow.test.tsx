@@ -134,6 +134,20 @@ describe('tests', () => {
         expect(screen.getByRole('button', { name: /Undo/ })).toBeDisabled()
     })
 
+    it('shows the Event draw rule of the Engage phase out of combat only', async () => {
+        const user = await start()
+        const turn = screen.getByRole('region', { name: 'Rune actions' })
+        expect(
+            within(turn).getByText(/draws 1 Event card, none on a Ship or an Adventure Map/)
+        ).toBeVisible()
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
+        expect(screen.queryByText(/draws 1 Event card/)).not.toBeInTheDocument()
+        await user.click(screen.getByRole('button', { name: 'Combat over' }))
+        await user.click(screen.getByRole('button', { name: 'Confirm combat over' }))
+        expect(screen.getByText(/draws 1 Event card/)).toBeVisible()
+    })
+
     it('keeps a test through a reload, and waits for the end of a combat', async () => {
         const user = await start()
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
