@@ -244,9 +244,13 @@ export const PROFILE_PREFIX = 'tlc-snapshot-'
 /** The age after which a new run removes a profile: a run that still goes on keeps its own. */
 export const STALE_PROFILE_MS = 60 * 60 * 1000
 
+/** The name that mkdtemp gives a profile: the prefix and 6 random letters or digits. */
+const PROFILE_NAME = new RegExp(`^${PROFILE_PREFIX}[A-Za-z0-9]{6}$`)
+
 /**
  * The profiles that a stopped run left: a hard stop (a kill, a timeout) skips the cleanup of the
- * run. Only the folders with the tool's prefix that changed more than `maxAgeMs` ago.
+ * run. Only the folders named like a profile of the tool whose own modification time (it changes
+ * when an entry is added at its top level) is more than `maxAgeMs` ago.
  */
 export const staleProfiles = (
     folders: readonly { name: string; modifiedMs: number }[],
@@ -254,9 +258,7 @@ export const staleProfiles = (
     maxAgeMs: number = STALE_PROFILE_MS
 ): string[] =>
     folders
-        .filter(
-            ({ name, modifiedMs }) => name.startsWith(PROFILE_PREFIX) && now - modifiedMs > maxAgeMs
-        )
+        .filter(({ name, modifiedMs }) => PROFILE_NAME.test(name) && now - modifiedMs > maxAgeMs)
         .map(({ name }) => name)
 
 /** The extra flags of CHROME_FLAGS, separated by spaces (no quotes). */
