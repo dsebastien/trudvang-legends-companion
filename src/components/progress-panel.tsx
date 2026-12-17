@@ -163,7 +163,7 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
             )}
 
             {open && (
-                <div id='progress-body' className='fold-body'>
+                <div id='progress-body'>
                     <div className='xp-row'>
                         <div className='xp-counter'>
                             <button

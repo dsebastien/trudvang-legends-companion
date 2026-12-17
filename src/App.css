@@ -4556,6 +4556,18 @@ kbd {
     border-bottom: 0;
 }
 
+/*
+ * A folded panel with no summary line is its heading alone: the 44 px toggle fills the bottom of the
+ * card, with its text centered, so the card is as compact as a folded details panel (#274).
+ */
+.rune-panel.is-folded:not(.progress-panel) {
+    padding-bottom: 0;
+}
+
+.rune-panel.is-folded:not(.progress-panel) .fold-toggle {
+    align-items: center;
+}
+
 .fold-summary {
     display: flex;
     flex-wrap: wrap;

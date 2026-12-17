@@ -86,7 +86,7 @@ const AttackDeckPanel = ({ campaign }: { campaign: Campaign }) => {
                 <span className='panel-count'>{odds.total} of 12 cards left</span>
             </div>
             {open && (
-                <div id='attack-deck-body' className='fold-body'>
+                <div id='attack-deck-body'>
                     <div className='segmented' role='group' aria-label='How the cards are known'>
                         {MODES.map(({ mode, label }) => (
                             <button

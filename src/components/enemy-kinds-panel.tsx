@@ -264,7 +264,7 @@ const EnemyKindsPanel = ({ campaign }: { campaign: Campaign }) => {
                 </span>
             </div>
             {open && (
-                <div id='enemy-kinds-body' className='fold-body'>
+                <div id='enemy-kinds-body'>
                     <p className='edit-hint'>
                         Type the stats of an Enemy card or a Point of Interest once, then pick the
                         enemies of the region when a combat starts. Edit a kind when a new card

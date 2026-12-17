@@ -76,6 +76,7 @@ describe('panels of the play page that start folded', () => {
             if (hint) expect(within(panel(name)).getByText(hint)).toBeInTheDocument()
 
             await user.click(toggle(name))
+            expect(toggle(name)).toHaveFocus()
             expect(toggle(name)).toHaveAttribute('aria-expanded', 'true')
             expect(toggle(name)).toHaveTextContent('Hide ▴')
             expect(bodyOf(name, body)).not.toBeNull()
@@ -98,6 +99,16 @@ describe('panels of the play page that start folded', () => {
             expect(localStorage.getItem(key)).toBe('false')
         })
     }
+
+    it('keeps the focus on the toggle of Experience and feats after a click', async () => {
+        const user = await start()
+        const feats = () => toggle('Experience and feats')
+        await user.click(feats())
+        expect(feats()).toHaveFocus()
+        expect(feats()).toHaveAttribute('aria-expanded', 'true')
+        await user.click(feats())
+        expect(feats()).toHaveFocus()
+    })
 
     it('says whether the notes have text while folded', async () => {
         const user = await start()
