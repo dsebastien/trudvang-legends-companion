@@ -261,6 +261,19 @@ describe('feat cards of a combat', () => {
         expect(within(hand()).queryByText(/Discard waits/)).not.toBeInTheDocument()
     })
 
+    it('keeps the Discard button of a card in hand, a small red button in the card', async () => {
+        const user = await start()
+        await startCombat(user, { Maelling: 'draw' })
+        const discard = within(hand()).getByRole('button', { name: 'Discard Tracking' })
+        expect(discard).toHaveTextContent('Discard')
+        expect(discard).toHaveClass('button-danger', 'feat-discard')
+        expect(discard).toHaveAttribute('title', expect.stringContaining('discards a feat'))
+        // A direct child of its card, so the card can put it at its bottom right corner.
+        expect(discard.parentElement).toBe(discard.closest('li'))
+        await user.click(discard)
+        expect(within(hand()).getByText(/Discarded:/)).toHaveTextContent('Discarded: Tracking')
+    })
+
     it('turns Draw 1 more feat off in pick mode once every card of the hero can be picked', async () => {
         const user = await start()
         await startCombat(user)

@@ -11,11 +11,17 @@ export type TapTarget = {
     selector: string
     /** A square control (a − or + button): its width has the floor too. */
     square?: boolean
+    /**
+     * A control that looks smaller than the floor: its hit area is an `::after` of the floor size
+     * around it, inside its card, and the CSS declares that box instead of a floor on the control.
+     */
+    hitArea?: boolean
 }
 
 export const TAP_TARGETS: TapTarget[] = [
     { selector: '.button' },
     { selector: '.button-small' },
+    { selector: '.feat-discard', hitArea: true },
     { selector: '.rune-adjust-button', square: true },
     { selector: '.rune-slot.is-button', square: true },
     { selector: '.stepper-button', square: true },

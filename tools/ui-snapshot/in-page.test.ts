@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { smallText } from './in-page.ts'
+import { smallTargets, smallText } from './in-page.ts'
 
 /** Gives every element a box of 100 x 20 px, except those in `hidden`: jsdom draws nothing. */
 const layOut = (hidden: Element[] = []) => {
@@ -42,5 +42,35 @@ describe('smallText', () => {
             <script style="font-size: 8px">const code = 1</script>`
         layOut([document.getElementById('gone') as Element])
         expect(smallText.call(document.body, 11)).toEqual([])
+    })
+})
+
+describe('smallTargets', () => {
+    it('counts the hit area of a small control, an ::after box of the floor size', () => {
+        document.body.innerHTML = `
+            <main>
+                <button id="small">Small</button>
+                <button id="padded">Padded</button>
+            </main>`
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
+            () => new DOMRect(0, 0, 60, 28)
+        )
+        const padded = document.getElementById('padded')
+        vi.spyOn(window, 'getComputedStyle').mockImplementation(((
+            element: Element,
+            pseudo?: string | null
+        ) => {
+            const hit = pseudo === '::after' && element === padded
+            return {
+                visibility: 'visible',
+                content: hit ? '""' : 'none',
+                position: hit ? 'absolute' : 'static',
+                width: hit ? '44px' : 'auto',
+                height: hit ? '44px' : 'auto'
+            }
+        }) as unknown as typeof getComputedStyle)
+        expect(smallTargets.call(document.body, 44).map((item) => item.element)).toEqual([
+            'button "Small"'
+        ])
     })
 })

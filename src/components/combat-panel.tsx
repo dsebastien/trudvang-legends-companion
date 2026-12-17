@@ -260,7 +260,7 @@ const FeatHand = ({
                                 open && (
                                     <button
                                         type='button'
-                                        className='button button-quiet button-small feat-discard'
+                                        className='button button-danger feat-discard'
                                         aria-label={`Discard ${names.get(view.id) ?? view.name}`}
                                         disabled={!canDiscard}
                                         aria-describedby={canDiscard ? undefined : reasonId}

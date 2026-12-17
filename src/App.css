@@ -19,6 +19,10 @@
     --color-muted: #a39d90;
     --color-dim: #777b86;
     /* The zones of the Miss track, as on the hero dashboard: blue positive, red negative. */
+    --color-danger-border: #b4574a;
+    --color-danger-fill: #5a231c;
+    --color-danger-fill-hover: #722c23;
+    --color-danger-text: #ffd9d2;
     --color-miss-positive: #a9c8f2;
     --color-miss-positive-border: rgb(120 165 230 / 45%);
     --color-miss-positive-fill: rgb(70 120 200 / 8%);
@@ -1042,13 +1046,13 @@ h2 {
 }
 
 .button-danger {
-    border-color: #b4574a;
-    background: #5a231c;
-    color: #ffd9d2;
+    border-color: var(--color-danger-border);
+    background: var(--color-danger-fill);
+    color: var(--color-danger-text);
 }
 
 .button-danger:hover:not(:disabled) {
-    background: #722c23;
+    background: var(--color-danger-fill-hover);
 }
 
 .link-button {
@@ -3216,17 +3220,46 @@ kbd {
 }
 
 /*
+ * A card in hand is a grid: the level, the text, the rune slots, and the Discard button under the
+ * slots at the bottom right corner. The text spans both rows, so the button takes no row of its
+ * own while the text is as high as the slots and the button. The slot column sizes itself: the
+ * button stays under it whatever the size of a slot.
+ */
+.feat-hand .feat-item {
+    display: grid;
+    align-items: center;
+    gap: 2px 10px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.feat-hand .feat-item > .feat-level {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+}
+
+.feat-hand .feat-item > .feat-text {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}
+
+.feat-hand .feat-item > :not(.feat-level, .feat-text, .feat-discard) {
+    grid-column: 3;
+    grid-row: 1;
+}
+
+.feat-hand .feat-item > .feat-discard {
+    grid-column: 3;
+    grid-row: 2;
+    align-self: end;
+    justify-self: end;
+}
+
+/*
  * On a phone, a card in hand puts its effect lines on a full row under the header (level, name,
- * source and rune slots), so a long line does not wrap into a narrow column beside the slots.
+ * source and rune slots), so a long line does not wrap into a narrow column beside the slots. The
+ * lines leave the last column to the Discard button, at the bottom right of the card.
  */
 @media (max-width: 619px) {
-    .feat-hand .feat-item {
-        display: grid;
-        align-items: center;
-        gap: 2px 10px;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-    }
-
     .feat-hand .feat-text {
         display: contents;
     }
@@ -3236,18 +3269,16 @@ kbd {
         justify-self: start;
     }
 
-    .feat-hand .feat-item > .feat-level {
-        grid-column: 1;
-        grid-row: 1 / span 2;
-    }
-
-    .feat-hand .feat-item > :not(.feat-level, .feat-text) {
-        grid-column: 3;
+    .feat-hand .feat-item > :not(.feat-level, .feat-text, .feat-discard) {
         grid-row: 1 / span 2;
     }
 
     .feat-hand .feat-text > .feat-values {
-        grid-column: 1 / -1;
+        grid-column: 1 / span 2;
+    }
+
+    .feat-hand .feat-item > .feat-discard {
+        grid-row: 3 / span 2;
     }
 }
 
@@ -3255,9 +3286,26 @@ kbd {
     margin: 8px 0 0;
 }
 
+/*
+ * Small and red, at the bottom right of its card: it looks 28 px high, and its hit area is a 44 x
+ * 44 px box around it (an ::after, inside the 8 px of margin that the cell of the grid keeps).
+ */
 .feat-discard {
-    align-self: flex-start;
-    margin-top: 2px;
+    position: relative;
+    min-height: 28px;
+    margin: 8px 0;
+    padding: 0 8px;
+    font-size: 0.6875rem;
+}
+
+.feat-discard::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
 }
 
 .feat-discard-wait {

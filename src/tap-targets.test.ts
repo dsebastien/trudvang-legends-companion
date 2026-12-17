@@ -20,6 +20,9 @@ const rules: Rule[] = [
     )
 }))
 
+const hitAreas = TAP_TARGETS.filter(({ hitArea }) => hitArea)
+const floored = TAP_TARGETS.filter(({ hitArea }) => !hitArea)
+
 const tokens = (compound: string): string[] => compound.match(/[.#]?[\w-]+/g) ?? []
 
 /**
@@ -50,7 +53,7 @@ const pixels = (value: string | undefined): number | null => {
 }
 
 describe('the tap targets of the one-hand panels', () => {
-    it.each(TAP_TARGETS)('$selector is declared at least 44 px high', ({ selector }) => {
+    it.each(floored)('$selector is declared at least 44 px high', ({ selector }) => {
         const heights = rules
             .filter((rule) => rule.selectors.some((item) => targets(item, selector)))
             .flatMap((rule) => [rule.declarations['height'], rule.declarations['min-height']])
@@ -58,27 +61,39 @@ describe('the tap targets of the one-hand panels', () => {
         expect(heights.some((height) => height !== null && height >= TAP_FLOOR)).toBe(true)
     })
 
-    it.each(TAP_TARGETS)(
-        '$selector never goes under 44 px, at any width',
-        ({ selector, square }) => {
-            const sizes = ['height', 'min-height', 'max-height']
-            if (square) sizes.push('width', 'min-width', 'max-width', 'flex-basis')
-            const under = rules.flatMap((rule) => {
-                const selectors = rule.selectors.filter((item) => targets(item, selector))
-                if (selectors.length === 0) return []
-                // The basis of "flex: 0 0 42px".
-                const flex = square ? rule.declarations['flex'] : undefined
-                return [...sizes.map((size) => [size, rule.declarations[size]]), ['flex', flex]]
-                    .filter(([size, value]) => {
-                        const px = pixels(size === 'flex' ? value?.split(/\s+/)[2] : value)
-                        return px !== null && px < TAP_FLOOR
-                    })
-                    .map(
-                        ([size, value]) =>
-                            `${selectors.join(', ')} { ${size ?? ''}: ${value ?? ''} }`
-                    )
-            })
-            expect(under).toEqual([])
+    it.each(floored)('$selector never goes under 44 px, at any width', ({ selector, square }) => {
+        const sizes = ['height', 'min-height', 'max-height']
+        if (square) sizes.push('width', 'min-width', 'max-width', 'flex-basis')
+        const under = rules.flatMap((rule) => {
+            const selectors = rule.selectors.filter((item) => targets(item, selector))
+            if (selectors.length === 0) return []
+            // The basis of "flex: 0 0 42px".
+            const flex = square ? rule.declarations['flex'] : undefined
+            return [...sizes.map((size) => [size, rule.declarations[size]]), ['flex', flex]]
+                .filter(([size, value]) => {
+                    const px = pixels(size === 'flex' ? value?.split(/\s+/)[2] : value)
+                    return px !== null && px < TAP_FLOOR
+                })
+                .map(([size, value]) => `${selectors.join(', ')} { ${size ?? ''}: ${value ?? ''} }`)
+        })
+        expect(under).toEqual([])
+    })
+
+    it.each(hitAreas)(
+        '$selector looks small and has a hit area of at least 44 x 44 px',
+        ({ selector }) => {
+            const own = rules.filter((rule) =>
+                rule.selectors.some((item) => targets(item, selector) && !item.includes('::'))
+            )
+            const area = rules.filter((rule) =>
+                rule.selectors.some((item) => targets(item, selector) && item.endsWith('::after'))
+            )
+            const heights = own.map((rule) => pixels(rule.declarations['min-height']))
+            expect(heights.some((height) => height !== null && height < TAP_FLOOR)).toBe(true)
+            const sides = (name: string) => area.map((rule) => pixels(rule.declarations[name]))
+            expect(sides('width').some((side) => side !== null && side >= TAP_FLOOR)).toBe(true)
+            expect(sides('height').some((side) => side !== null && side >= TAP_FLOOR)).toBe(true)
+            expect(area.some((rule) => rule.declarations['position'] === 'absolute')).toBe(true)
         }
     )
 
