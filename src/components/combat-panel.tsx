@@ -479,7 +479,7 @@ const PlanningSlots = ({
                         </button>
                     )
                 }
-                return <RuneSlotIcon key={slot} slot={accepts} />
+                return <RuneSlotIcon key={slot} slot={accepts} size={22} />
             })}
         </span>
     )

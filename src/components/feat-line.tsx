@@ -7,7 +7,7 @@ import ClassIcon from './class-icon'
 import DisplayedRune from './displayed-rune'
 
 /** A rune slot of a feat card. A dual slot shows both runes in one frame. */
-export const RuneSlotIcon = ({ slot }: { slot: RuneSlot }) => {
+export const RuneSlotIcon = ({ slot, size = 18 }: { slot: RuneSlot; size?: number }) => {
     const label = slot.join(' or ')
     return (
         <span
@@ -17,7 +17,7 @@ export const RuneSlotIcon = ({ slot }: { slot: RuneSlot }) => {
             title={label}
         >
             {slot.map((type) => (
-                <DisplayedRune key={type} type={type} size={18} decorative />
+                <DisplayedRune key={type} type={type} size={size} decorative />
             ))}
         </span>
     )
