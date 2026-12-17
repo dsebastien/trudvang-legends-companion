@@ -45,7 +45,7 @@ const LuckPanel = ({ luck, kicker, title, headingId, foldable = false }: Props) 
                 <span className='panel-count'>{total} drawn</span>
             </div>
             {open && (
-                <div id={`${headingId}-body`} className='fold-body'>
+                <div id={`${headingId}-body`}>
                     {total === 0 ? (
                         <p className='bag-empty'>
                             No draw yet. Luck shows here after the first draw.

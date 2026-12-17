@@ -48,7 +48,7 @@ const OddsPanel = ({ inBag, defaultDraws }: { inBag: RuneType[]; defaultDraws: n
                 </div>
             </div>
             {open && (
-                <div id='odds-body' className='fold-body'>
+                <div id='odds-body'>
                     <div className='segmented' role='group' aria-label='Number of runes to draw'>
                         {DRAW_CHOICES.map((choice) => (
                             <button
