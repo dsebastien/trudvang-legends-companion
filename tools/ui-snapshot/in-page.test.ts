@@ -46,31 +46,64 @@ describe('smallText', () => {
 })
 
 describe('smallTargets', () => {
-    it('counts the hit area of a small control, an ::after box of the floor size', () => {
+    type After = { top: string; left: string; transform: string; pointerEvents?: string }
+    /** A control of 60 x 28 px at 0,0, and the ::after box of `after` for the control "Hit". */
+    const listed = (after: After | null) => {
         document.body.innerHTML = `
             <main>
                 <button id="small">Small</button>
-                <button id="padded">Padded</button>
+                <button id="hit">Hit</button>
             </main>`
         vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(
             () => new DOMRect(0, 0, 60, 28)
         )
-        const padded = document.getElementById('padded')
+        const hit = document.getElementById('hit')
         vi.spyOn(window, 'getComputedStyle').mockImplementation(((
             element: Element,
             pseudo?: string | null
         ) => {
-            const hit = pseudo === '::after' && element === padded
+            const area = pseudo === '::after' && element === hit && after !== null
             return {
                 visibility: 'visible',
-                content: hit ? '""' : 'none',
-                position: hit ? 'absolute' : 'static',
-                width: hit ? '44px' : 'auto',
-                height: hit ? '44px' : 'auto'
+                content: area ? '""' : 'none',
+                position: area ? 'absolute' : 'relative',
+                width: area ? '60px' : 'auto',
+                height: area ? '44px' : 'auto',
+                top: area ? after.top : 'auto',
+                left: area ? after.left : 'auto',
+                transform: area ? after.transform : 'none',
+                pointerEvents: area ? (after.pointerEvents ?? 'auto') : 'auto',
+                borderTopWidth: '0px',
+                borderLeftWidth: '0px'
             }
         }) as unknown as typeof getComputedStyle)
-        expect(smallTargets.call(document.body, 44).map((item) => item.element)).toEqual([
-            'button "Small"'
-        ])
+        return smallTargets.call(document.body, 44).map((item) => item.element)
+    }
+
+    it('counts the hit area of a small control: an ::after box around it, floor size', () => {
+        // Centered: top 50% and left 50% of 60 x 28, moved back by half of 60 x 44.
+        expect(
+            listed({ top: '14px', left: '30px', transform: 'matrix(1, 0, 0, 1, -30, -22)' })
+        ).toEqual(['button "Small"'])
+    })
+
+    it('ignores an ::after box that does not contain the control', () => {
+        expect(
+            listed({ top: '14px', left: '30px', transform: 'matrix(1, 0, 0, 1, -10, -22)' })
+        ).toEqual(['button "Small"', 'button "Hit"'])
+        expect(
+            listed({ top: '40px', left: '30px', transform: 'matrix(1, 0, 0, 1, -30, -22)' })
+        ).toEqual(['button "Small"', 'button "Hit"'])
+    })
+
+    it('ignores an ::after box that lets the taps through', () => {
+        expect(
+            listed({
+                top: '14px',
+                left: '30px',
+                transform: 'matrix(1, 0, 0, 1, -30, -22)',
+                pointerEvents: 'none'
+            })
+        ).toEqual(['button "Small"', 'button "Hit"'])
     })
 })

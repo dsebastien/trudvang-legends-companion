@@ -91,9 +91,15 @@ describe('the tap targets of the one-hand panels', () => {
             const heights = own.map((rule) => pixels(rule.declarations['min-height']))
             expect(heights.some((height) => height !== null && height < TAP_FLOOR)).toBe(true)
             const sides = (name: string) => area.map((rule) => pixels(rule.declarations[name]))
-            expect(sides('width').some((side) => side !== null && side >= TAP_FLOOR)).toBe(true)
             expect(sides('height').some((side) => side !== null && side >= TAP_FLOOR)).toBe(true)
-            expect(area.some((rule) => rule.declarations['position'] === 'absolute')).toBe(true)
+            const declared = (name: string) => area.map((rule) => rule.declarations[name])
+            expect(declared('position')).toContain('absolute')
+            // Centered on the control, and as wide as its border box (the 1px borders added).
+            expect(declared('top')).toContain('50%')
+            expect(declared('left')).toContain('50%')
+            expect(declared('transform')).toContain('translate(-50%, -50%)')
+            expect(declared('width')).toContain('calc(100% + 2px)')
+            expect(sides('min-width').some((side) => side !== null && side >= TAP_FLOOR)).toBe(true)
         }
     )
 

@@ -124,14 +124,41 @@ export function smallTargets(this: Element, floor: number): SmallTarget[] {
         const box = target.getBoundingClientRect()
         if (box.width === 0 || box.height === 0) continue
         if (getComputedStyle(target).visibility === 'hidden') continue
-        // A small control may have an absolute ::after box that is its hit area.
+        // A small control may have an absolute ::after box around it that is its hit area: it must
+        // contain the control, and take the taps.
         const after = getComputedStyle(target, '::after')
-        const area =
-            after.content !== 'none' && after.position === 'absolute'
-                ? { width: parseFloat(after.width) || 0, height: parseFloat(after.height) || 0 }
-                : { width: 0, height: 0 }
-        const width = Math.max(box.width, area.width)
-        const height = Math.max(box.height, area.height)
+        let width = box.width
+        let height = box.height
+        if (
+            after.content !== 'none' &&
+            after.position === 'absolute' &&
+            after.pointerEvents !== 'none' &&
+            getComputedStyle(target).position !== 'static'
+        ) {
+            // The matrix of a translate, "matrix(a, b, c, d, e, f)": e and f move the box.
+            const moved = /matrix\(([^)]*)\)/.exec(after.transform)?.[1]?.split(',').map(Number)
+            const shiftX = moved?.[4] ?? 0
+            const shiftY = moved?.[5] ?? 0
+            const style = getComputedStyle(target)
+            const left =
+                box.left +
+                (parseFloat(style.borderLeftWidth) || 0) +
+                parseFloat(after.left) +
+                shiftX
+            const top =
+                box.top + (parseFloat(style.borderTopWidth) || 0) + parseFloat(after.top) + shiftY
+            const right = left + parseFloat(after.width)
+            const bottom = top + parseFloat(after.height)
+            if (
+                left <= box.left + 0.5 &&
+                top <= box.top + 0.5 &&
+                right >= box.right - 0.5 &&
+                bottom >= box.bottom - 0.5
+            ) {
+                width = right - left
+                height = bottom - top
+            }
+        }
         if (height < floor - 0.5 || width < floor - 0.5)
             found.push({
                 element: describe(target),
