@@ -11,6 +11,9 @@ import {
 } from '../domain/attack-deck'
 import { AppContext } from '../store/app-context'
 import type { AttackCardKind, AttackDeckMode, Campaign } from '../types'
+import FoldHeading from './fold-heading'
+import { ATTACK_DECK_OPEN_KEY } from './fold-keys'
+import { useDeviceFlag } from './use-device-flag'
 
 const MODES: { mode: AttackDeckMode; label: string }[] = [
     { mode: 'record', label: 'Record my cards' },
@@ -32,6 +35,7 @@ const signed = (value: number): string =>
 const AttackDeckPanel = ({ campaign }: { campaign: Campaign }) => {
     const [, dispatch] = useContext(AppContext)
     const [confirming, setConfirming] = useState(false)
+    const [open, setOpen] = useDeviceFlag(ATTACK_DECK_OPEN_KEY, false)
     // The button that takes the focus once the confirmation opens or closes: the button that had
     // the focus unmounts, and the focus must not fall back to the page.
     const shuffleButton = useRef<HTMLButtonElement>(null)
@@ -61,196 +65,233 @@ const AttackDeckPanel = ({ campaign }: { campaign: Campaign }) => {
     }
 
     return (
-        <section className='rune-panel attack-deck' aria-labelledby='attack-deck-heading'>
+        <section
+            className={`rune-panel attack-deck${open ? '' : ' is-folded'}`}
+            aria-labelledby='attack-deck-heading'
+        >
             <div className='panel-heading'>
                 <div>
                     <span className='section-kicker'>Whole campaign</span>
-                    <h2 id='attack-deck-heading'>Enemy attack deck</h2>
+                    <FoldHeading
+                        id='attack-deck-heading'
+                        bodyId='attack-deck-body'
+                        open={open}
+                        onToggle={() => {
+                            setOpen(!open)
+                        }}
+                    >
+                        Enemy attack deck
+                    </FoldHeading>
                 </div>
                 <span className='panel-count'>{odds.total} of 12 cards left</span>
             </div>
-            <div className='segmented' role='group' aria-label='How the cards are known'>
-                {MODES.map(({ mode, label }) => (
-                    <button
-                        key={mode}
-                        type='button'
-                        className={deck.mode === mode ? 'is-active' : ''}
-                        aria-pressed={deck.mode === mode}
-                        onClick={() => {
-                            dispatch({ type: 'attack-deck/mode', campaignId: campaign.id, mode })
-                        }}
-                    >
-                        {label}
-                    </button>
-                ))}
-            </div>
-            <label className='check-field'>
-                <input
-                    type='checkbox'
-                    checked={campaign.thornBeast}
-                    onChange={(event) => {
-                        dispatch({
-                            type: 'campaign/thorn-beast',
-                            campaignId: campaign.id,
-                            inPlay: event.target.checked
-                        })
-                    }}
-                />
-                Thorn Beast in play (shows the Thornroot tokens of each hero)
-            </label>
-            <p className='attack-deck-status' role='status' ref={status} tabIndex={-1}>
-                {deck.reshuffledBy !== null ? (
-                    <>
-                        Revealed <strong>{attackCardLabel(deck.reshuffledBy)}</strong>. The deck was
-                        reshuffled: 12 cards.
-                    </>
-                ) : lastCard ? (
-                    <>
-                        Revealed <strong>{attackCardLabel(lastCard)}</strong>.
-                    </>
-                ) : (
-                    'No card revealed since the last shuffle.'
-                )}
-            </p>
-            {deck.mode === 'draw' && (
-                <div className='toolbar attack-deck-draw'>
-                    <button type='button' className='button button-primary' onClick={draw}>
-                        Draw an attack card
-                    </button>
-                </div>
-            )}
-            <div className='table-scroll'>
-                <table className='odds-table attack-deck-table'>
-                    <caption className='odds-caption'>
-                        {deck.mode === 'record'
-                            ? 'Reveal the physical card, then tap its kind.'
-                            : 'The app draws among the cards left.'}
-                    </caption>
-                    <thead>
-                        <tr>
-                            <th scope='col'>Card</th>
-                            <th scope='col'>Left</th>
-                            <th scope='col'>Next card</th>
-                            {deck.mode === 'record' && <th scope='col'>Reveal</th>}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {ATTACK_CARDS.map((card) => (
-                            <tr key={card.kind} className={left[card.kind] === 0 ? 'is-empty' : ''}>
-                                <th scope='row'>{card.label}</th>
-                                <td>
-                                    {left[card.kind]}/{card.copies}
-                                </td>
-                                <td>{chance(left[card.kind], odds.total)}</td>
-                                {deck.mode === 'record' && (
-                                    <td>
-                                        <button
-                                            type='button'
-                                            className='button button-quiet button-small'
-                                            disabled={left[card.kind] === 0}
-                                            aria-label={`Record ${card.label}`}
-                                            onClick={() => {
-                                                reveal(card.kind)
-                                            }}
-                                        >
-                                            Record
-                                        </button>
-                                    </td>
-                                )}
-                            </tr>
+            {open && (
+                <div id='attack-deck-body' className='fold-body'>
+                    <div className='segmented' role='group' aria-label='How the cards are known'>
+                        {MODES.map(({ mode, label }) => (
+                            <button
+                                key={mode}
+                                type='button'
+                                className={deck.mode === mode ? 'is-active' : ''}
+                                aria-pressed={deck.mode === mode}
+                                onClick={() => {
+                                    dispatch({
+                                        type: 'attack-deck/mode',
+                                        campaignId: campaign.id,
+                                        mode
+                                    })
+                                }}
+                            >
+                                {label}
+                            </button>
                         ))}
-                    </tbody>
-                </table>
-            </div>
-            <div className='table-scroll'>
-                <table className='odds-table attack-odds-table'>
-                    <caption className='odds-caption'>
-                        Odds of the next card, from the cards left (without replacement).
-                    </caption>
-                    <thead>
-                        <tr>
-                            <th scope='col'>Outcome</th>
-                            <th scope='col'>Chance</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {odds.modifiers.map((item) => (
-                            <tr key={item.modifier} className={item.count === 0 ? 'is-empty' : ''}>
-                                <th scope='row'>Modifier {signed(item.modifier)}</th>
-                                <td>{chance(item.count, odds.total)}</td>
-                            </tr>
-                        ))}
-                        <tr className={odds.miss === 0 ? 'is-empty' : ''}>
-                            <th scope='row'>Miss</th>
-                            <td>{chance(odds.miss, odds.total)}</td>
-                        </tr>
-                        <tr className={odds.ability1 === 0 ? 'is-empty' : ''}>
-                            <th scope='row'>Ability 1 trigger</th>
-                            <td>{chance(odds.ability1, odds.total)}</td>
-                        </tr>
-                        <tr className={odds.ability2 === 0 ? 'is-empty' : ''}>
-                            <th scope='row'>Ability 2 trigger</th>
-                            <td>{chance(odds.ability2, odds.total)}</td>
-                        </tr>
-                        <tr>
-                            <th scope='row'>Reshuffle (+3 or Miss)</th>
-                            <td>{chance(odds.reshuffle, odds.total)}</td>
-                        </tr>
-                        <tr>
-                            <th scope='row'>Expected modifier, Miss left out</th>
-                            <td>{odds.expected === null ? '-' : signedAverage(odds.expected)}</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            {deck.revealed.length > 0 && (
-                <p className='attack-deck-history'>
-                    Since the last shuffle:{' '}
-                    {deck.revealed.map((kind) => attackCardLabel(kind)).join(' · ')}
-                </p>
-            )}
-            {confirming ? (
-                <div className='end-adventure-confirm' role='group' aria-label='Shuffle the deck'>
-                    <p>Shuffle the deck? Every revealed card goes back: 12 cards again.</p>
-                    <div className='toolbar'>
-                        <button
-                            ref={confirmButton}
-                            type='button'
-                            className='button button-danger button-small'
-                            onClick={() => {
-                                dispatch({ type: 'attack-deck/shuffle', campaignId: campaign.id })
-                                focusNext.current = 'shuffle'
-                                setConfirming(false)
-                            }}
-                        >
-                            Confirm shuffle
-                        </button>
-                        <button
-                            type='button'
-                            className='button button-quiet button-small'
-                            onClick={() => {
-                                focusNext.current = 'shuffle'
-                                setConfirming(false)
-                            }}
-                        >
-                            Keep the deck
-                        </button>
                     </div>
-                </div>
-            ) : (
-                <div className='toolbar'>
-                    <button
-                        ref={shuffleButton}
-                        type='button'
-                        className='button button-quiet button-small'
-                        disabled={isUntouchedAttackDeck(deck)}
-                        onClick={() => {
-                            focusNext.current = 'confirm'
-                            setConfirming(true)
-                        }}
-                    >
-                        Shuffle deck
-                    </button>
+                    <label className='check-field'>
+                        <input
+                            type='checkbox'
+                            checked={campaign.thornBeast}
+                            onChange={(event) => {
+                                dispatch({
+                                    type: 'campaign/thorn-beast',
+                                    campaignId: campaign.id,
+                                    inPlay: event.target.checked
+                                })
+                            }}
+                        />
+                        Thorn Beast in play (shows the Thornroot tokens of each hero)
+                    </label>
+                    <p className='attack-deck-status' role='status' ref={status} tabIndex={-1}>
+                        {deck.reshuffledBy !== null ? (
+                            <>
+                                Revealed <strong>{attackCardLabel(deck.reshuffledBy)}</strong>. The
+                                deck was reshuffled: 12 cards.
+                            </>
+                        ) : lastCard ? (
+                            <>
+                                Revealed <strong>{attackCardLabel(lastCard)}</strong>.
+                            </>
+                        ) : (
+                            'No card revealed since the last shuffle.'
+                        )}
+                    </p>
+                    {deck.mode === 'draw' && (
+                        <div className='toolbar attack-deck-draw'>
+                            <button type='button' className='button button-primary' onClick={draw}>
+                                Draw an attack card
+                            </button>
+                        </div>
+                    )}
+                    <div className='table-scroll'>
+                        <table className='odds-table attack-deck-table'>
+                            <caption className='odds-caption'>
+                                {deck.mode === 'record'
+                                    ? 'Reveal the physical card, then tap its kind.'
+                                    : 'The app draws among the cards left.'}
+                            </caption>
+                            <thead>
+                                <tr>
+                                    <th scope='col'>Card</th>
+                                    <th scope='col'>Left</th>
+                                    <th scope='col'>Next card</th>
+                                    {deck.mode === 'record' && <th scope='col'>Reveal</th>}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {ATTACK_CARDS.map((card) => (
+                                    <tr
+                                        key={card.kind}
+                                        className={left[card.kind] === 0 ? 'is-empty' : ''}
+                                    >
+                                        <th scope='row'>{card.label}</th>
+                                        <td>
+                                            {left[card.kind]}/{card.copies}
+                                        </td>
+                                        <td>{chance(left[card.kind], odds.total)}</td>
+                                        {deck.mode === 'record' && (
+                                            <td>
+                                                <button
+                                                    type='button'
+                                                    className='button button-quiet button-small'
+                                                    disabled={left[card.kind] === 0}
+                                                    aria-label={`Record ${card.label}`}
+                                                    onClick={() => {
+                                                        reveal(card.kind)
+                                                    }}
+                                                >
+                                                    Record
+                                                </button>
+                                            </td>
+                                        )}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div className='table-scroll'>
+                        <table className='odds-table attack-odds-table'>
+                            <caption className='odds-caption'>
+                                Odds of the next card, from the cards left (without replacement).
+                            </caption>
+                            <thead>
+                                <tr>
+                                    <th scope='col'>Outcome</th>
+                                    <th scope='col'>Chance</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {odds.modifiers.map((item) => (
+                                    <tr
+                                        key={item.modifier}
+                                        className={item.count === 0 ? 'is-empty' : ''}
+                                    >
+                                        <th scope='row'>Modifier {signed(item.modifier)}</th>
+                                        <td>{chance(item.count, odds.total)}</td>
+                                    </tr>
+                                ))}
+                                <tr className={odds.miss === 0 ? 'is-empty' : ''}>
+                                    <th scope='row'>Miss</th>
+                                    <td>{chance(odds.miss, odds.total)}</td>
+                                </tr>
+                                <tr className={odds.ability1 === 0 ? 'is-empty' : ''}>
+                                    <th scope='row'>Ability 1 trigger</th>
+                                    <td>{chance(odds.ability1, odds.total)}</td>
+                                </tr>
+                                <tr className={odds.ability2 === 0 ? 'is-empty' : ''}>
+                                    <th scope='row'>Ability 2 trigger</th>
+                                    <td>{chance(odds.ability2, odds.total)}</td>
+                                </tr>
+                                <tr>
+                                    <th scope='row'>Reshuffle (+3 or Miss)</th>
+                                    <td>{chance(odds.reshuffle, odds.total)}</td>
+                                </tr>
+                                <tr>
+                                    <th scope='row'>Expected modifier, Miss left out</th>
+                                    <td>
+                                        {odds.expected === null
+                                            ? '-'
+                                            : signedAverage(odds.expected)}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    {deck.revealed.length > 0 && (
+                        <p className='attack-deck-history'>
+                            Since the last shuffle:{' '}
+                            {deck.revealed.map((kind) => attackCardLabel(kind)).join(' · ')}
+                        </p>
+                    )}
+                    {confirming ? (
+                        <div
+                            className='end-adventure-confirm'
+                            role='group'
+                            aria-label='Shuffle the deck'
+                        >
+                            <p>Shuffle the deck? Every revealed card goes back: 12 cards again.</p>
+                            <div className='toolbar'>
+                                <button
+                                    ref={confirmButton}
+                                    type='button'
+                                    className='button button-danger button-small'
+                                    onClick={() => {
+                                        dispatch({
+                                            type: 'attack-deck/shuffle',
+                                            campaignId: campaign.id
+                                        })
+                                        focusNext.current = 'shuffle'
+                                        setConfirming(false)
+                                    }}
+                                >
+                                    Confirm shuffle
+                                </button>
+                                <button
+                                    type='button'
+                                    className='button button-quiet button-small'
+                                    onClick={() => {
+                                        focusNext.current = 'shuffle'
+                                        setConfirming(false)
+                                    }}
+                                >
+                                    Keep the deck
+                                </button>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className='toolbar'>
+                            <button
+                                ref={shuffleButton}
+                                type='button'
+                                className='button button-quiet button-small'
+                                disabled={isUntouchedAttackDeck(deck)}
+                                onClick={() => {
+                                    focusNext.current = 'confirm'
+                                    setConfirming(true)
+                                }}
+                            >
+                                Shuffle deck
+                            </button>
+                        </div>
+                    )}
                 </div>
             )}
         </section>

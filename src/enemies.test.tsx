@@ -6,6 +6,7 @@ import App from './App'
 import { loadAppData } from './store/storage'
 import { stepperNumber, typeNumber } from './test/steppers'
 import { smallControls } from './test/tap-targets'
+import { openFoldedPanels } from './test/folds'
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -77,6 +78,7 @@ const attack = async (user: User, label: string, total: number) => {
 describe('enemies', () => {
     beforeEach(() => {
         localStorage.clear()
+        openFoldedPanels()
         vi.restoreAllMocks()
     })
 

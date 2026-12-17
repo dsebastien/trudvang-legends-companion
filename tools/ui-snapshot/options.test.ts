@@ -232,7 +232,7 @@ describe('chromeFlags', () => {
 })
 
 describe('startScript', () => {
-    const run = (origin: string, stored: Record<string, string>) => {
+    const run = (origin: string, stored: Record<string, string>, openFlags: string[] = []) => {
         const store = new Map(Object.entries(stored))
         const localStorage = {
             clear: () => {
@@ -240,7 +240,7 @@ describe('startScript', () => {
             },
             setItem: (key: string, value: string) => store.set(key, value)
         }
-        const source = startScript('http://localhost:5173', 'campaign-key', { a: 1 })
+        const source = startScript('http://localhost:5173', 'campaign-key', { a: 1 }, openFlags)
         runInNewContext(source, { location: { origin }, localStorage })
         return store
     }
@@ -249,6 +249,12 @@ describe('startScript', () => {
         const store = run('http://localhost:5173', { 'app:feats-open': 'true' })
         expect([...store.keys()]).toEqual(['campaign-key'])
         expect(store.get('campaign-key')).toBe('{"a":1}')
+    })
+
+    it('sets the flags of the panels a scenario shows open, after the clear', () => {
+        const store = run('http://localhost:5173', { 'app:other': 'true' }, ['app:deck-open'])
+        expect([...store.keys()]).toEqual(['campaign-key', 'app:deck-open'])
+        expect(store.get('app:deck-open')).toBe('true')
     })
 
     it('leaves the local storage of another origin alone', () => {

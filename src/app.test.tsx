@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { loadAppData } from './store/storage'
+import { openFoldedPanels } from './test/folds'
 
 const renderApp = (path = '/') =>
     render(
@@ -22,6 +23,7 @@ const heroCard = () => screen.getByRole('region', { name: 'Hero card' })
 describe('App', () => {
     beforeEach(() => {
         localStorage.clear()
+        openFoldedPanels()
         vi.spyOn(Math, 'random').mockReturnValue(0)
     })
 

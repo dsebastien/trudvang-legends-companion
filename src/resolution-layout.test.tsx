@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { openFoldedPanels } from './test/folds'
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -66,6 +67,7 @@ const effectLines = () =>
 describe('the layout of the combat panel in resolution', () => {
     beforeEach(() => {
         localStorage.clear()
+        openFoldedPanels()
         vi.spyOn(Math, 'random').mockReturnValue(0)
     })
 

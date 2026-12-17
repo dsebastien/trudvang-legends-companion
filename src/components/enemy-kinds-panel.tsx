@@ -12,6 +12,9 @@ import {
 } from '../domain/enemies'
 import { AppContext } from '../store/app-context'
 import type { Campaign, EnemyKind } from '../types'
+import FoldHeading from './fold-heading'
+import { ENEMY_KINDS_OPEN_KEY } from './fold-keys'
+import { useDeviceFlag } from './use-device-flag'
 
 /** The text fields of the form: the stats stay text while the players type them. */
 type Draft = {
@@ -207,6 +210,7 @@ const KindForm = ({ label, initial, onSave, onCancel, defeats }: FormProps) => {
  */
 const EnemyKindsPanel = ({ campaign }: { campaign: Campaign }) => {
     const [, dispatch] = useContext(AppContext)
+    const [open, setOpen] = useDeviceFlag(ENEMY_KINDS_OPEN_KEY, false)
     // The kind being edited, 'new' for the form of a new kind, or null.
     const [editing, setEditing] = useState<string | null>(null)
     const heading = useRef<HTMLHeadingElement>(null)
@@ -235,157 +239,178 @@ const EnemyKindsPanel = ({ campaign }: { campaign: Campaign }) => {
     const campaignId = campaign.id
 
     return (
-        <section className='rune-panel enemy-kinds' aria-labelledby='enemy-kinds-heading'>
+        <section
+            className={`rune-panel enemy-kinds${open ? '' : ' is-folded'}`}
+            aria-labelledby='enemy-kinds-heading'
+        >
             <div className='panel-heading'>
                 <div>
                     <span className='section-kicker'>Whole campaign</span>
-                    <h2 id='enemy-kinds-heading' ref={heading} tabIndex={-1}>
+                    <FoldHeading
+                        id='enemy-kinds-heading'
+                        bodyId='enemy-kinds-body'
+                        open={open}
+                        headingRef={heading}
+                        focusable
+                        onToggle={() => {
+                            setOpen(!open)
+                        }}
+                    >
                         Enemy kinds
-                    </h2>
+                    </FoldHeading>
                 </div>
                 <span className='panel-count'>
                     {kinds.length} {kinds.length === 1 ? 'kind' : 'kinds'}
                 </span>
             </div>
-            <p className='edit-hint'>
-                Type the stats of an Enemy card or a Point of Interest once, then pick the enemies
-                of the region when a combat starts. Edit a kind when a new card replaces it.
-            </p>
-            {kinds.length === 0 ? (
-                <p className='bag-empty'>No enemy kind yet.</p>
-            ) : (
-                <ul className='manage-list enemy-kind-list'>
-                    {kinds.map((kind) => {
-                        const nameId = `enemy-kind-${kind.id}`
-                        const inUse = isEnemyKindInUse(
-                            campaign.combats,
-                            kind.id,
-                            campaign.enemiesOnMap
-                        )
-                        const abilities = abilityLine(kind)
-                        return editing === kind.id ? (
-                            <li key={kind.id} aria-labelledby={nameId}>
-                                <span id={nameId} className='visually-hidden'>
-                                    {kind.name}
-                                </span>
-                                <KindForm
-                                    label={`Edit ${kind.name}`}
-                                    initial={draftOf(kind)}
-                                    defeats={(input) =>
-                                        defeatedByKindEdit(campaign, { id: kind.id, ...input })
-                                    }
-                                    onSave={(input) => {
-                                        dispatch({
-                                            type: 'enemy-kind/edit',
-                                            campaignId,
-                                            kindId: kind.id,
-                                            kind: input
-                                        })
-                                        close({ edit: kind.id })
-                                    }}
-                                    onCancel={() => {
-                                        close({ edit: kind.id })
-                                    }}
-                                />
-                            </li>
-                        ) : (
-                            <li
-                                key={kind.id}
-                                className='manage-row enemy-kind-row'
-                                aria-labelledby={nameId}
-                            >
-                                <div className='enemy-info'>
-                                    <span className='enemy-heading'>
-                                        <span id={nameId} className='enemy-name'>
+            {open && (
+                <div id='enemy-kinds-body' className='fold-body'>
+                    <p className='edit-hint'>
+                        Type the stats of an Enemy card or a Point of Interest once, then pick the
+                        enemies of the region when a combat starts. Edit a kind when a new card
+                        replaces it.
+                    </p>
+                    {kinds.length === 0 ? (
+                        <p className='bag-empty'>No enemy kind yet.</p>
+                    ) : (
+                        <ul className='manage-list enemy-kind-list'>
+                            {kinds.map((kind) => {
+                                const nameId = `enemy-kind-${kind.id}`
+                                const inUse = isEnemyKindInUse(
+                                    campaign.combats,
+                                    kind.id,
+                                    campaign.enemiesOnMap
+                                )
+                                const abilities = abilityLine(kind)
+                                return editing === kind.id ? (
+                                    <li key={kind.id} aria-labelledby={nameId}>
+                                        <span id={nameId} className='visually-hidden'>
                                             {kind.name}
                                         </span>
-                                        <EnemyTags kind={kind} />
-                                    </span>
-                                    <span className='enemy-stats'>
-                                        Health {kind.health} · Attack {kind.attack} · Defense{' '}
-                                        {kind.defense}
-                                    </span>
-                                    {abilities && (
-                                        <span className='enemy-abilities'>{abilities}</span>
-                                    )}
-                                </div>
-                                <div className='manage-row-actions'>
-                                    <button
-                                        type='button'
-                                        className='button button-quiet button-small'
-                                        aria-label={`Edit ${kind.name}`}
-                                        ref={(button) => {
-                                            if (button) editButtons.current.set(kind.id, button)
-                                            else editButtons.current.delete(kind.id)
-                                        }}
-                                        onClick={() => {
-                                            setEditing(kind.id)
-                                        }}
+                                        <KindForm
+                                            label={`Edit ${kind.name}`}
+                                            initial={draftOf(kind)}
+                                            defeats={(input) =>
+                                                defeatedByKindEdit(campaign, {
+                                                    id: kind.id,
+                                                    ...input
+                                                })
+                                            }
+                                            onSave={(input) => {
+                                                dispatch({
+                                                    type: 'enemy-kind/edit',
+                                                    campaignId,
+                                                    kindId: kind.id,
+                                                    kind: input
+                                                })
+                                                close({ edit: kind.id })
+                                            }}
+                                            onCancel={() => {
+                                                close({ edit: kind.id })
+                                            }}
+                                        />
+                                    </li>
+                                ) : (
+                                    <li
+                                        key={kind.id}
+                                        className='manage-row enemy-kind-row'
+                                        aria-labelledby={nameId}
                                     >
-                                        Edit
-                                    </button>
-                                    <button
-                                        type='button'
-                                        className='button button-quiet button-small'
-                                        aria-label={`Remove ${kind.name}`}
-                                        disabled={inUse}
-                                        title={
-                                            inUse
-                                                ? 'An enemy of a combat or on the map is of this kind'
-                                                : undefined
-                                        }
-                                        onClick={() => {
-                                            focusNext.current = 'heading'
-                                            dispatch({
-                                                type: 'enemy-kind/remove',
-                                                campaignId,
-                                                kindId: kind.id
-                                            })
-                                        }}
-                                    >
-                                        Remove
-                                    </button>
-                                </div>
-                                {inUse && (
-                                    <span className='lock-note enemy-kind-note'>
-                                        In use: it can go once no enemy of a combat or on the map
-                                        uses it.
-                                    </span>
-                                )}
-                            </li>
-                        )
-                    })}
-                </ul>
-            )}
-            {editing === 'new' ? (
-                <KindForm
-                    label='New enemy kind'
-                    initial={EMPTY}
-                    onSave={(input) => {
-                        dispatch({ type: 'enemy-kind/add', campaignId, kind: input })
-                        close('new')
-                    }}
-                    onCancel={() => {
-                        close('new')
-                    }}
-                />
-            ) : (
-                <div className='toolbar enemy-kinds-toolbar'>
-                    <button
-                        ref={newButton}
-                        type='button'
-                        className='button button-secondary button-small'
-                        disabled={full}
-                        onClick={() => {
-                            setEditing('new')
-                        }}
-                    >
-                        New enemy kind
-                    </button>
-                    {full && (
-                        <span className='lock-note'>
-                            {MAX_ENEMY_KINDS} kinds at most: remove one first.
-                        </span>
+                                        <div className='enemy-info'>
+                                            <span className='enemy-heading'>
+                                                <span id={nameId} className='enemy-name'>
+                                                    {kind.name}
+                                                </span>
+                                                <EnemyTags kind={kind} />
+                                            </span>
+                                            <span className='enemy-stats'>
+                                                Health {kind.health} · Attack {kind.attack} ·
+                                                Defense {kind.defense}
+                                            </span>
+                                            {abilities && (
+                                                <span className='enemy-abilities'>{abilities}</span>
+                                            )}
+                                        </div>
+                                        <div className='manage-row-actions'>
+                                            <button
+                                                type='button'
+                                                className='button button-quiet button-small'
+                                                aria-label={`Edit ${kind.name}`}
+                                                ref={(button) => {
+                                                    if (button)
+                                                        editButtons.current.set(kind.id, button)
+                                                    else editButtons.current.delete(kind.id)
+                                                }}
+                                                onClick={() => {
+                                                    setEditing(kind.id)
+                                                }}
+                                            >
+                                                Edit
+                                            </button>
+                                            <button
+                                                type='button'
+                                                className='button button-quiet button-small'
+                                                aria-label={`Remove ${kind.name}`}
+                                                disabled={inUse}
+                                                title={
+                                                    inUse
+                                                        ? 'An enemy of a combat or on the map is of this kind'
+                                                        : undefined
+                                                }
+                                                onClick={() => {
+                                                    focusNext.current = 'heading'
+                                                    dispatch({
+                                                        type: 'enemy-kind/remove',
+                                                        campaignId,
+                                                        kindId: kind.id
+                                                    })
+                                                }}
+                                            >
+                                                Remove
+                                            </button>
+                                        </div>
+                                        {inUse && (
+                                            <span className='lock-note enemy-kind-note'>
+                                                In use: it can go once no enemy of a combat or on
+                                                the map uses it.
+                                            </span>
+                                        )}
+                                    </li>
+                                )
+                            })}
+                        </ul>
+                    )}
+                    {editing === 'new' ? (
+                        <KindForm
+                            label='New enemy kind'
+                            initial={EMPTY}
+                            onSave={(input) => {
+                                dispatch({ type: 'enemy-kind/add', campaignId, kind: input })
+                                close('new')
+                            }}
+                            onCancel={() => {
+                                close('new')
+                            }}
+                        />
+                    ) : (
+                        <div className='toolbar enemy-kinds-toolbar'>
+                            <button
+                                ref={newButton}
+                                type='button'
+                                className='button button-secondary button-small'
+                                disabled={full}
+                                onClick={() => {
+                                    setEditing('new')
+                                }}
+                            >
+                                New enemy kind
+                            </button>
+                            {full && (
+                                <span className='lock-note'>
+                                    {MAX_ENEMY_KINDS} kinds at most: remove one first.
+                                </span>
+                            )}
+                        </div>
                     )}
                 </div>
             )}

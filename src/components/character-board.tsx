@@ -61,6 +61,9 @@ import RuneList from './rune-list'
 import { isTyping } from './keyboard'
 import LuckPanel from './luck-panel'
 import ProgressPanel from './progress-panel'
+import FoldHeading from './fold-heading'
+import { HERO_NOTES_OPEN_KEY, RECENT_DRAWS_OPEN_KEY } from './fold-keys'
+import { useDeviceFlag } from './use-device-flag'
 import { changeXp, classOf, heroLevel } from '../domain/progress'
 import { HeroClassIcon } from './class-icon'
 import { formatTime } from './utils'
@@ -89,6 +92,8 @@ type Props = {
 const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
     const [state, dispatch] = useContext(AppContext)
     const [picking, setPicking] = useState(false)
+    const [logOpen, setLogOpen] = useDeviceFlag(RECENT_DRAWS_OPEN_KEY, false)
+    const [notesOpen, setNotesOpen] = useDeviceFlag(HERO_NOTES_OPEN_KEY, false)
     const campaign = state.campaigns.find((item) => item.id === campaignId)
     // The heroes who can start a combat: a hero is in one combat at most, and not in a test.
     const available = (campaign?.characters ?? []).filter(
@@ -676,6 +681,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                 kicker='Fate so far'
                 title='Luck'
                 headingId='luck-heading'
+                foldable
             />
             <ProgressPanel
                 campaignId={campaignId}
@@ -704,55 +710,95 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                 lockedBy={planning ? 'combat' : inTest ? 'test' : undefined}
             />
             <div className='board-columns'>
-                <section className='rune-panel' aria-labelledby='log-heading'>
+                <section
+                    className={`rune-panel${logOpen ? '' : ' is-folded'}`}
+                    aria-labelledby='log-heading'
+                >
                     <div className='panel-heading'>
                         <div>
                             <span className='section-kicker'>What happened</span>
-                            <h2 id='log-heading'>Recent draws</h2>
+                            <FoldHeading
+                                id='log-heading'
+                                bodyId='log-body'
+                                open={logOpen}
+                                onToggle={() => {
+                                    setLogOpen(!logOpen)
+                                }}
+                            >
+                                Recent draws
+                            </FoldHeading>
                         </div>
+                        {!logOpen && (
+                            <span className='panel-count'>
+                                {character.log.length === 0
+                                    ? 'No draw yet'
+                                    : `${String(character.log.length)} ${character.log.length === 1 ? 'draw' : 'draws'}`}
+                            </span>
+                        )}
                     </div>
-                    {character.log.length === 0 ? (
-                        <p className='bag-empty'>No draw yet.</p>
-                    ) : (
-                        <ol className='log-list'>
-                            {character.log.slice(0, 12).map((entry) => (
-                                <li key={entry.id}>
-                                    <span className='log-time'>{formatTime(entry.at)}</span>
-                                    <span className='log-kind'>{LOG_LABELS[entry.kind]}</span>
-                                    <span className='log-runes'>
-                                        {entry.runes.map((rune, index) => (
-                                            <DisplayedRune
-                                                key={`${entry.id}-${index}`}
-                                                type={rune}
-                                                size={20}
-                                            />
-                                        ))}
-                                    </span>
-                                </li>
-                            ))}
-                        </ol>
-                    )}
+                    {logOpen &&
+                        (character.log.length === 0 ? (
+                            <p className='bag-empty'>No draw yet.</p>
+                        ) : (
+                            <ol className='log-list'>
+                                {character.log.slice(0, 12).map((entry) => (
+                                    <li key={entry.id}>
+                                        <span className='log-time'>{formatTime(entry.at)}</span>
+                                        <span className='log-kind'>{LOG_LABELS[entry.kind]}</span>
+                                        <span className='log-runes'>
+                                            {entry.runes.map((rune, index) => (
+                                                <DisplayedRune
+                                                    key={`${entry.id}-${index}`}
+                                                    type={rune}
+                                                    size={20}
+                                                />
+                                            ))}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ol>
+                        ))}
                 </section>
-                <section className='rune-panel' aria-labelledby='notes-heading'>
+                <section
+                    className={`rune-panel${notesOpen ? '' : ' is-folded'}`}
+                    aria-labelledby='notes-heading'
+                >
                     <div className='panel-heading'>
                         <div>
                             <span className='section-kicker'>Remember</span>
-                            <h2 id='notes-heading'>Notes on {character.name}</h2>
+                            <FoldHeading
+                                id='notes-heading'
+                                bodyId='notes-body'
+                                open={notesOpen}
+                                onToggle={() => {
+                                    setNotesOpen(!notesOpen)
+                                }}
+                            >
+                                {`Notes on ${character.name}`}
+                            </FoldHeading>
                         </div>
+                        {!notesOpen && (
+                            <span className='panel-count'>
+                                {character.notes.trim() === '' ? 'Empty' : 'Has notes'}
+                            </span>
+                        )}
                     </div>
-                    <textarea
-                        className='text-input notes-area'
-                        aria-label={`Notes for ${character.name}`}
-                        placeholder='Wounds, items, quests, anything to remember'
-                        value={character.notes}
-                        onChange={(event) => {
-                            dispatch({
-                                type: 'character/update',
-                                ...ids,
-                                changes: { notes: event.target.value }
-                            })
-                        }}
-                    />
+                    {notesOpen && (
+                        <textarea
+                            id='notes-body'
+                            className='text-input notes-area'
+                            aria-label={`Notes for ${character.name}`}
+                            placeholder='Wounds, items, quests, anything to remember'
+                            value={character.notes}
+                            onChange={(event) => {
+                                dispatch({
+                                    type: 'character/update',
+                                    ...ids,
+                                    changes: { notes: event.target.value }
+                                })
+                            }}
+                        />
+                    )}
                 </section>
             </div>
         </div>

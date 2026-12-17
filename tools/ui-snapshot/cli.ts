@@ -415,7 +415,12 @@ const snapshot = async (options: SnapshotOptions) => {
         await page.send('Accessibility.enable')
         if (state && scenarios) {
             // Runs before the app on each load of the app's origin, so the app reads this state.
-            const source = startScript(new URL(base).origin, scenarios.STORAGE_KEY, state.data)
+            const source = startScript(
+                new URL(base).origin,
+                scenarios.STORAGE_KEY,
+                state.data,
+                state.openFlags
+            )
             await page.send('Page.addScriptToEvaluateOnNewDocument', { source })
         }
         const route = options.route ?? state?.route ?? '/'
