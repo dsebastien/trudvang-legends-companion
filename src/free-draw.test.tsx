@@ -7,6 +7,7 @@ import { characterFromTemplate, createCampaign } from './domain/campaign'
 import { DEFAULT_CHARACTERS } from './k'
 import { loadAppData, STORAGE_KEY } from './store/storage'
 import { smallControls } from './test/tap-targets'
+import { openFoldedPanels } from './test/folds'
 
 const start = async (heroes: string[] = ['Lydana']) => {
     const user = userEvent.setup()
@@ -37,6 +38,7 @@ describe('free draw', () => {
     // A random source of 0 draws the first rune of the bag each time.
     beforeEach(() => {
         localStorage.clear()
+        openFoldedPanels()
         vi.spyOn(Math, 'random').mockReturnValue(0)
     })
 

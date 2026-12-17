@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { loadAppData } from './store/storage'
+import { openFoldedPanels } from './test/folds'
 
 const start = async (heroes: string[]) => {
     const user = userEvent.setup()
@@ -25,6 +26,7 @@ const drawnCount = () =>
 describe('play tools', () => {
     beforeEach(() => {
         localStorage.clear()
+        openFoldedPanels()
         vi.spyOn(Math, 'random').mockReturnValue(0)
     })
 

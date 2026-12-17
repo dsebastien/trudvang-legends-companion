@@ -267,10 +267,17 @@ export const chromeFlags = (value: string | undefined): string[] =>
 
 /**
  * The script that runs before the app on each load of its origin: every width starts from the same
- * state, the campaign and no device flags (the folds keep theirs in local storage).
+ * state, the campaign and no device flags (the folds keep theirs in local storage), except the
+ * panels that a scenario shows open.
  */
-export const startScript = (origin: string, storageKey: string, data: unknown): string =>
+export const startScript = (
+    origin: string,
+    storageKey: string,
+    data: unknown,
+    openFlags: string[] = []
+): string =>
     `if (location.origin === ${JSON.stringify(origin)}) {
         localStorage.clear()
         localStorage.setItem(${JSON.stringify(storageKey)}, ${JSON.stringify(JSON.stringify(data))})
+        for (const key of ${JSON.stringify(openFlags)}) localStorage.setItem(key, 'true')
     }`

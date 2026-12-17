@@ -3,6 +3,7 @@
  * reducer, so the state stays valid when the shape of the data changes. Draws use a fixed random
  * source, so a scenario gives the same runes on every run.
  */
+import { ATTACK_DECK_OPEN_KEY } from '../../src/components/fold-keys'
 import { CharacterName, RuneType } from '../../src/enums'
 import { charMap } from '../../src/k'
 import { freshBag, type Rng } from '../../src/domain/bag'
@@ -33,6 +34,8 @@ export type ScenarioState = {
     data: AppData
     /** The route of the app to open, without the hash: `/c/<campaign id>`. */
     route: string
+    /** The device flags (local storage keys) to set to true: panels the scenario shows open. */
+    openFlags?: string[]
 }
 
 export type Scenario = {
@@ -1074,12 +1077,13 @@ export const SCENARIOS: Record<string, Scenario> = {
                 .state()
     },
     'attack-deck': {
-        description: 'The enemy attack deck after 4 recorded cards: 8 of 12 cards left.',
+        description:
+            'The enemy attack deck after 4 recorded cards: 8 of 12 cards left. The panel shows open.',
         build: () => {
             const table = party()
             for (const kind of ['zeroAbility1', 'plus1', 'minus1Ability2', 'zero'] as const)
                 table.dispatch({ type: 'attack-deck/reveal', campaignId: table.campaignId, kind })
-            return table.state()
+            return { ...table.state(), openFlags: [ATTACK_DECK_OPEN_KEY] }
         }
     },
     'combat-planning': {

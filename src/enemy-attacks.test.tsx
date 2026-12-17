@@ -7,6 +7,7 @@ import { healthOf } from './domain/health'
 import { loadAppData } from './store/storage'
 import { stepperNumber, typeNumber } from './test/steppers'
 import { smallControls } from './test/tap-targets'
+import { openFoldedPanels } from './test/folds'
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -86,6 +87,7 @@ const heroHealth = (name: string) => {
 describe('enemy attacks', () => {
     beforeEach(() => {
         localStorage.clear()
+        openFoldedPanels()
         vi.restoreAllMocks()
     })
 

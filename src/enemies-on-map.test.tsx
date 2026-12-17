@@ -6,6 +6,7 @@ import App from './App'
 import { loadAppData } from './store/storage'
 import { typeNumber } from './test/steppers'
 import { smallControls } from './test/tap-targets'
+import { openFoldedPanels } from './test/folds'
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -69,6 +70,7 @@ const survivors = async () => {
 describe('enemies still on the map', () => {
     beforeEach(() => {
         localStorage.clear()
+        openFoldedPanels()
     })
 
     it('shows the survivors of a combat with their damage, saved with the campaign', async () => {
@@ -133,6 +135,7 @@ describe('enemies still on the map', () => {
 describe('"End adventure" and the enemies still on the map', () => {
     beforeEach(() => {
         localStorage.clear()
+        openFoldedPanels()
     })
 
     it('sends every enemy on the map back to the box, and an undo brings them back', async () => {

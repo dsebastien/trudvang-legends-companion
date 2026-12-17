@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import App from './App'
 import { loadAppData } from './store/storage'
+import { openFoldedPanels } from './test/folds'
 
 const start = async () => {
     const user = userEvent.setup()
@@ -53,6 +54,7 @@ describe('combat planning', () => {
 
     beforeEach(() => {
         localStorage.clear()
+        openFoldedPanels()
         random = vi.spyOn(Math, 'random').mockReturnValue(0)
     })
 
@@ -205,6 +207,7 @@ describe('hero card', () => {
 
     beforeEach(() => {
         localStorage.clear()
+        openFoldedPanels()
         random = vi.spyOn(Math, 'random').mockReturnValue(0)
     })
 
@@ -323,6 +326,7 @@ describe('resolution and end of combat', () => {
 
     beforeEach(() => {
         localStorage.clear()
+        openFoldedPanels()
         random = vi.spyOn(Math, 'random').mockReturnValue(0)
     })
 

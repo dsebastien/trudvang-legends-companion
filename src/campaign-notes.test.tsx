@@ -34,7 +34,12 @@ describe('campaign notes on the play page', () => {
 
     it('edits the campaign notes at the table, apart from the notes of the hero', async () => {
         const user = await start()
-        expect(screen.getByRole('heading', { name: 'Notes on Lydana' })).toBeInTheDocument()
+        await user.click(
+            within(screen.getByRole('region', { name: 'Campaign notes' })).getByRole('button', {
+                name: 'Campaign notes'
+            })
+        )
+        await user.click(screen.getByRole('button', { name: 'Notes on Lydana' }))
         expect(screen.getByRole('textbox', { name: 'Notes for Lydana' })).toHaveValue('')
 
         // The letters of the shortcuts (C, D, S, T, E, F, R, X, U) go to the text, not to the app.

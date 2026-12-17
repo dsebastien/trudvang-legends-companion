@@ -4550,7 +4550,8 @@ kbd {
     white-space: nowrap;
 }
 
-.progress-panel.is-folded .panel-heading {
+.progress-panel.is-folded .panel-heading,
+.rune-panel.is-folded .panel-heading {
     padding-bottom: 0;
     border-bottom: 0;
 }

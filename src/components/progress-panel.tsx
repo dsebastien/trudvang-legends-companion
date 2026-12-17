@@ -27,6 +27,7 @@ import { AppContext } from '../store/app-context'
 import type { CampaignCharacter, FeatSlot, Progress, UndoKind } from '../types'
 import ClassIcon from './class-icon'
 import { FeatValuesText, RuneSlots } from './feat-line'
+import FoldHeading from './fold-heading'
 import { useDeviceFlag } from './use-device-flag'
 import { formatDate } from './utils'
 
@@ -115,22 +116,16 @@ const ProgressPanel = ({ campaignId, character, inCombat }: Props) => {
             <div className='panel-heading'>
                 <div>
                     <span className='section-kicker'>Grow stronger</span>
-                    <h2 id='progress-heading' className='fold-heading'>
-                        <button
-                            type='button'
-                            className='fold-toggle'
-                            aria-expanded={open}
-                            aria-controls='progress-body'
-                            onClick={() => {
-                                setOpen(!open)
-                            }}
-                        >
-                            Experience and feats
-                            <span className='fold-state' aria-hidden='true'>
-                                {open ? 'Hide ▴' : 'Show ▾'}
-                            </span>
-                        </button>
-                    </h2>
+                    <FoldHeading
+                        id='progress-heading'
+                        bodyId='progress-body'
+                        open={open}
+                        onToggle={() => {
+                            setOpen(!open)
+                        }}
+                    >
+                        Experience and feats
+                    </FoldHeading>
                 </div>
                 <span className='panel-count'>Level {heroLevel(progress)}</span>
             </div>

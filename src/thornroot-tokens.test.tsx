@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { loadAppData } from './store/storage'
+import { openFoldedPanels } from './test/folds'
 
 /** A new campaign with Maelling, active, and Njord. */
 const start = async () => {
@@ -32,6 +33,7 @@ const chip = (name: string) =>
 describe('Thornroot tokens', () => {
     beforeEach(() => {
         localStorage.clear()
+        openFoldedPanels()
     })
 
     afterEach(() => {

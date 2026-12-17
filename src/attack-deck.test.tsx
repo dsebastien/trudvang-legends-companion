@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { loadAppData } from './store/storage'
+import { openFoldedPanels } from './test/folds'
 
 const start = async () => {
     const user = userEvent.setup()
@@ -23,6 +24,7 @@ const panel = () => within(screen.getByRole('region', { name: 'Enemy attack deck
 describe('enemy attack deck panel', () => {
     beforeEach(() => {
         localStorage.clear()
+        openFoldedPanels()
         vi.restoreAllMocks()
     })
 

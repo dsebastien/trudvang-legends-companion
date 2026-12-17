@@ -19,6 +19,7 @@ import { CharacterName, RuneType } from '../../src/enums'
 import { characterFromTemplate } from '../../src/domain/campaign'
 import { charMap } from '../../src/k'
 import type { Campaign } from '../../src/types'
+import { ATTACK_DECK_OPEN_KEY } from '../../src/components/fold-keys'
 import { SCENARIOS, scenarioNames, Table } from './scenarios'
 
 const build = (name: string) => {
@@ -167,6 +168,8 @@ describe('UI snapshot scenarios', () => {
         expect(deck.revealed).toEqual(['zeroAbility1', 'plus1', 'minus1Ability2', 'zero'])
         expect(deck.mode).toBe('record')
         expect(deck.reshuffledBy).toBeNull()
+        // The scenario is about the panel: it shows it open.
+        expect(build('attack-deck').openFlags).toEqual([ATTACK_DECK_OPEN_KEY])
     })
 
     it('combat-planning: the active hero is in the middle of planning, two groups drawn', () => {

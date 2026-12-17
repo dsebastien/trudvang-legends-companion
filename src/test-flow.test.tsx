@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import App from './App'
 import { loadAppData } from './store/storage'
 import { smallControls } from './test/tap-targets'
+import { openFoldedPanels } from './test/folds'
 
 const start = async () => {
     const user = userEvent.setup()
@@ -39,6 +40,7 @@ describe('tests', () => {
 
     beforeEach(() => {
         localStorage.clear()
+        openFoldedPanels()
         random = vi.spyOn(Math, 'random').mockReturnValue(0)
     })
 
