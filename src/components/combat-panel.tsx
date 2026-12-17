@@ -474,7 +474,7 @@ const PlanningSlots = ({
                             }}
                         >
                             {accepts.map((type) => (
-                                <DisplayedRune key={type} type={type} size={18} decorative />
+                                <DisplayedRune key={type} type={type} size={22} decorative />
                             ))}
                         </button>
                     )

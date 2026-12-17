@@ -3336,6 +3336,26 @@ kbd {
     outline-offset: 1px;
 }
 
+/*
+ * In a combat hand every rune slot has one size, whatever its state: a 44 px circle (a 44 px high
+ * pill when dual) with a 22 px rune. Only the border and the background show the state.
+ */
+.feat-hand .rune-slot {
+    justify-content: center;
+    height: 44px;
+    padding: 0 8px;
+}
+
+.feat-hand .rune-slot:not(.is-dual) {
+    width: 44px;
+    padding: 0;
+}
+
+.feat-hand .rune-slot .rune-image {
+    width: 22px;
+    height: 22px;
+}
+
 /* Rune slots in planning: a rune on a slot, a free slot to tap, the runes to place. */
 .rune-slot.is-button {
     min-width: 44px;
