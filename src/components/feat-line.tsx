@@ -68,7 +68,7 @@ type FeatLineProps = {
     slots?: ReactNode
     /** A note under the source: the feat is active, or the chance to fill it. */
     note?: ReactNode
-    /** A control under the note, such as "Discard" on a card in hand. */
+    /** A control at the bottom right corner of the card, such as "Discard" on a card in hand. */
     action?: ReactNode
     /** True in resolution: the card shows its name, its note and its effect lines only. */
     folded?: boolean
@@ -106,9 +106,9 @@ export const FeatLine = ({
                     either={view.card?.alsoType !== undefined}
                 />
                 {note}
-                {action}
             </span>
             {!folded && (slots ?? (view.card && <RuneSlots slots={view.card.slots} />))}
+            {action}
         </li>
     )
 }

@@ -98,7 +98,8 @@ export type SmallTarget = { element: string; width: number; height: number }
 /**
  * The controls inside `this` that are less high or less wide than `floor` CSS pixels: the tap
  * targets that are too small. A check box or a radio button counts through its label, which the
- * player taps; a hidden control counts for nothing.
+ * player taps; a hidden control counts for nothing. The absolute `::after` box of a control counts
+ * as its hit area.
  */
 export function smallTargets(this: Element, floor: number): SmallTarget[] {
     const describe = (element: Element): string => {
@@ -123,11 +124,19 @@ export function smallTargets(this: Element, floor: number): SmallTarget[] {
         const box = target.getBoundingClientRect()
         if (box.width === 0 || box.height === 0) continue
         if (getComputedStyle(target).visibility === 'hidden') continue
-        if (box.height < floor - 0.5 || box.width < floor - 0.5)
+        // A small control may have an absolute ::after box that is its hit area.
+        const after = getComputedStyle(target, '::after')
+        const area =
+            after.content !== 'none' && after.position === 'absolute'
+                ? { width: parseFloat(after.width) || 0, height: parseFloat(after.height) || 0 }
+                : { width: 0, height: 0 }
+        const width = Math.max(box.width, area.width)
+        const height = Math.max(box.height, area.height)
+        if (height < floor - 0.5 || width < floor - 0.5)
             found.push({
                 element: describe(target),
-                width: Math.round(box.width),
-                height: Math.round(box.height)
+                width: Math.round(width),
+                height: Math.round(height)
             })
     }
     return found
