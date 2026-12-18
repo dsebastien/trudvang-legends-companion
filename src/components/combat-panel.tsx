@@ -548,6 +548,7 @@ const CombatPanel = ({
     headingRef
 }: Props) => {
     const [confirming, setConfirming] = useState<CombatEnd | null>(null)
+    const endHelpId = useId()
     const [chosen, setChosen] = useState<RuneSource | null>(null)
     const { phase } = party
     const over = phase !== 'planning'
@@ -1015,6 +1016,7 @@ const CombatPanel = ({
                             type='button'
                             className={`button ${effect || enemiesLeft === 0 ? 'button-primary' : 'button-secondary'}`}
                             title='The region is free of enemies: each hero in the combat gains 1 XP'
+                            aria-describedby={endHelpId}
                             onClick={() => {
                                 setConfirming('victory')
                             }}
@@ -1026,13 +1028,14 @@ const CombatPanel = ({
                         type='button'
                         className='button button-quiet'
                         title='End the combat with no XP: every rune goes back in the bag'
+                        aria-describedby={endHelpId}
                         onClick={() => {
                             setConfirming('over')
                         }}
                     >
                         Combat over
                     </button>
-                    <p className='combat-end-help'>
+                    <p id={endHelpId} className='combat-end-help'>
                         {enemiesLeft === undefined || enemiesLeft === 0
                             ? `${END_HELP.victory} ${END_HELP.over}`
                             : END_HELP.over}
