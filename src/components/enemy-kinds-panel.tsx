@@ -143,6 +143,12 @@ const KindForm = ({ label, initial, onSave, onCancel, defeats }: FormProps) => {
                             value={draft[key]}
                             maxLength={MAX_ABILITY_TEXT}
                             placeholder='Name and effect, e.g. Fear: 1 hero loses 1 rune draw'
+                            onKeyDown={(event) => {
+                                // Enter saves the form, as in a one-line field; no line break.
+                                if (event.key !== 'Enter' || event.shiftKey) return
+                                event.preventDefault()
+                                event.currentTarget.form?.requestSubmit()
+                            }}
                             onChange={(event) => {
                                 set({ [key]: event.target.value.replace(/\s+/g, ' ') })
                             }}
@@ -150,6 +156,9 @@ const KindForm = ({ label, initial, onSave, onCancel, defeats }: FormProps) => {
                     </label>
                 ))}
             </div>
+            <p className='edit-hint'>
+                Name and effect, in your own words. Up to {MAX_ABILITY_TEXT} characters each.
+            </p>
             <div className='enemy-kind-flags'>
                 <label className='title-check'>
                     <input
