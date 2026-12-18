@@ -77,6 +77,57 @@ describe('Share a campaign', () => {
         expect(status).toHaveTextContent(/^Link copied\.$/)
     })
 
+    it('says the campaign is too big for a QR code and still gives the link', async () => {
+        const user = userEvent.setup()
+        // Letters from a fixed sequence: they barely compress, so the link outgrows a QR code.
+        const ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+        let seed = 7
+        const letters = (count: number) => {
+            let text = ''
+            for (let index = 0; index < count; index++) {
+                seed = (seed * 1103515245 + 12345) & 0x7fffffff
+                text += ALPHABET[(seed >> 8) % 62] ?? ''
+            }
+            return text
+        }
+        const roster = createCampaign(
+            'Winter of Giants',
+            DEFAULT_CHARACTERS.map(characterFromTemplate)
+        )
+        const big = {
+            ...roster,
+            enemyKinds: Array.from({ length: 12 }, (_, index) => ({
+                id: `kind-${index}`,
+                name: letters(30),
+                health: 5,
+                attack: 3,
+                defense: 2,
+                ability1: letters(80),
+                ability2: letters(80),
+                boss: false,
+                elite: false
+            }))
+        }
+        saveAppData({ campaigns: [big] })
+        renderApp(`/c/${big.id}`)
+
+        await user.click(screen.getByRole('link', { name: 'Share' }))
+
+        const panel = await screen.findByRole('region', { name: 'Share campaign' })
+        const link = await within(panel).findByRole<HTMLInputElement>('textbox', {
+            name: 'Share link'
+        })
+        expect(link.value).toMatch(/\/#\/share\/2\.[A-Za-z0-9_-]+$/)
+        expect(
+            within(panel).getByText(
+                'This campaign is too big for a QR code. Send the link, or export it as JSON.'
+            )
+        ).toBeVisible()
+        expect(within(panel).queryByRole('img', { name: 'QR code of the share link' })).toBeNull()
+        await user.click(within(panel).getByRole('button', { name: 'Copy link' }))
+        expect(await navigator.clipboard.readText()).toBe(link.value)
+    })
+
     it('shows the QR code full screen, and closes it with Esc or a tap', async () => {
         const user = userEvent.setup()
         const campaign = played()

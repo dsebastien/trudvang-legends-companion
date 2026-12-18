@@ -127,6 +127,24 @@ describe('enemies', () => {
         expect(enemy('Wight').getByText(`Ability 1: ${eighty}`)).toBeVisible()
     })
 
+    it('submits the kind form on Enter in an ability field, with no space or line break', async () => {
+        const user = await start()
+        await user.click(kindsPanel().getByRole('button', { name: 'New enemy kind' }))
+        const form = within(kindsPanel().getByRole('form', { name: 'New enemy kind' }))
+        await user.type(form.getByLabelText('Name'), 'Wight')
+        await user.type(form.getByLabelText('Ability 1'), 'Chill{Enter}')
+        expect(loadAppData().campaigns[0]?.enemyKinds[0]?.ability1).toBe('Chill')
+        expect(kindsPanel().getByRole('listitem', { name: 'Wight' })).toBeInTheDocument()
+    })
+
+    it('says what an ability field takes, once the player has typed', async () => {
+        const user = await start()
+        await user.click(kindsPanel().getByRole('button', { name: 'New enemy kind' }))
+        const form = within(kindsPanel().getByRole('form', { name: 'New enemy kind' }))
+        await user.type(form.getByLabelText('Ability 1'), 'Chill')
+        expect(form.getByText(/^Name and effect, in your own words\./)).toBeVisible()
+    })
+
     it('fights the enemies picked at the start, until the last one falls', async () => {
         const user = await start()
         await addKind(user, { name: 'Draugr', health: 5, attack: 3, defense: 2 })
