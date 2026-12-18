@@ -199,4 +199,134 @@ describe('the hero strip of the combat panel', () => {
             1
         )
     })
+
+    describe('the chips in resolution', () => {
+        const chipsOf = () =>
+            within(within(strip()).getByRole('list', { name: 'Status tokens in play' }))
+                .getAllByRole('listitem')
+                .map((chip) => ({
+                    name: chip.getAttribute('aria-label') ?? chip.textContent,
+                    idle: chip.classList.contains('is-idle')
+                }))
+
+        const withTokens = async () => {
+            const user = await start()
+            await addStatus(user, 'Lose 1 defense')
+            await addStatus(user, 'Deal +1 attack')
+            await startCombat(user)
+            return user
+        }
+
+        const draw = async (user: User) => {
+            await user.click(within(combat()).getByRole('button', { name: 'Draw 3' }))
+        }
+
+        it('keeps every chip plain in planning', async () => {
+            await withTokens()
+            expect(chipsOf().map((chip) => chip.idle)).toEqual([false, false])
+        })
+
+        it('dims the tokens of the negative side with 3 runes or fewer', async () => {
+            const user = await withTokens()
+            await resolve(user)
+            expect(chipsOf()).toEqual([
+                { name: 'Deal +1 attack', idle: false },
+                { name: 'Lose 1 defense, not triggered', idle: true }
+            ])
+        })
+
+        it('dims the tokens of the positive side with a full Miss track', async () => {
+            const user = await withTokens()
+            // 3 Dark runes, then Dark, Dark, Wind: the Miss track is full.
+            vi.spyOn(Math, 'random').mockReturnValue(0.99)
+            await draw(user)
+            await draw(user)
+            await user.click(within(combat()).getByRole('button', { name: 'Start resolution' }))
+            expect(chipsOf()).toEqual([
+                { name: 'Deal +1 attack, not triggered', idle: true },
+                { name: 'Lose 1 defense', idle: false }
+            ])
+        })
+
+        it('dims every token with 4 runes on the Miss track', async () => {
+            const user = await withTokens()
+            const random = vi.spyOn(Math, 'random')
+            random.mockReturnValue(0.99)
+            await draw(user)
+            // 1 more Dark rune, then 2 runes that are no miss.
+            random.mockReturnValueOnce(0.99).mockReturnValue(0)
+            await draw(user)
+            await user.click(within(combat()).getByRole('button', { name: 'Stop drawing' }))
+            await user.click(within(combat()).getByRole('button', { name: 'Start resolution' }))
+            expect(within(combat()).getByText('Nothing happens')).toBeInTheDocument()
+            expect(chipsOf().map((chip) => chip.idle)).toEqual([true, true])
+        })
+    })
+})
+
+describe('the class panels in resolution', () => {
+    beforeEach(() => {
+        localStorage.clear()
+        vi.spyOn(Math, 'random').mockReturnValue(0)
+    })
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+        cleanup()
+    })
+
+    const startWith = async (box: string, hero: RegExp) => {
+        const user = userEvent.setup()
+        render(
+            <MemoryRouter initialEntries={['/new']}>
+                <App />
+            </MemoryRouter>
+        )
+        await user.type(screen.getByLabelText('Campaign name'), box)
+        const summary = screen.getByRole('heading', { level: 3, name: box }).closest('summary')
+        if (!summary) throw new Error(`No ${box} box`)
+        await user.click(summary)
+        await user.click(screen.getByRole('button', { name: hero }))
+        await user.click(screen.getByRole('button', { name: /Start the campaign/ }))
+        await startCombat(user)
+        return user
+    }
+
+    it('keeps the Guards of a Warlord after the bag', async () => {
+        const user = await startWith('Wildland', /Ulf/)
+        await resolve(user)
+        expect(inOrder(region('In the bag'), region('Guards'))).toBe(true)
+        expect(inOrder(region('Health and Chronicle points'), region('In the bag'))).toBe(true)
+    })
+
+    it('keeps the Hexes of a Warlock after the bag', async () => {
+        const user = await startWith('Westmark', /Sigge/)
+        await resolve(user)
+        expect(inOrder(region('In the bag'), region('Hexes'))).toBe(true)
+    })
+
+    it('keeps the Hum tokens of Vorkal after the bag, in a panel of the class', async () => {
+        const user = await startWith('Darkwoods', /Vorkal/)
+        await resolve(user)
+        const health = region('Health and Chronicle points')
+        expect(within(health).queryByRole('group', { name: 'Hum tokens' })).toBeNull()
+        const rows = region('Class tracks')
+        expect(within(rows).getByRole('group', { name: 'Hum tokens' })).toBeInTheDocument()
+        expect(inOrder(health, region('In the bag'), rows)).toBe(true)
+    })
+
+    it('keeps the Rot tokens of Yrvvi after the bag, in a panel of the class', async () => {
+        const user = await startWith('Lost Stories', /Yrvvi/)
+        await resolve(user)
+        const rows = region('Class tracks')
+        expect(within(rows).getByRole('group', { name: 'Rot tokens' })).toBeInTheDocument()
+        expect(inOrder(region('In the bag'), rows)).toBe(true)
+    })
+
+    it('keeps the Hum row inside the Health panel in planning', async () => {
+        await startWith('Darkwoods', /Vorkal/)
+        const health = region('Health and Chronicle points')
+        expect(within(health).getByRole('group', { name: 'Hum tokens' })).toBeInTheDocument()
+        expect(screen.queryByRole('region', { name: 'Class tracks' })).toBeNull()
+    })
 })

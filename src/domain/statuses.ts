@@ -80,12 +80,15 @@ export const clearStatuses = <T extends Pick<CampaignCharacter, 'statuses'>>(her
  * the permanent positive status, then each token on its positive side, from the left; with 4,
  * none; with 5, the permanent negative status, then each token on its negative side.
  */
+export const isTriggered = (token: StatusToken, zone: MissZone): boolean =>
+    zone !== 'neutral' && token.side === zone
+
 export const triggeredStatuses = (track: StatusToken[], zone: MissZone): TriggeredStatus[] => {
     if (zone === 'neutral') return []
     return [
         PERMANENT_STATUSES[zone],
         ...track
-            .filter((token) => token.side === zone)
+            .filter((token) => isTriggered(token, zone))
             .map((token) => ({
                 aspect: token.aspect,
                 amount: tokenAmount(token),

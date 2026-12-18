@@ -1,13 +1,19 @@
 import { useContext } from 'react'
 import { healthOf, isDefeated, MAX_CHRONICLE_POINTS, maxHealthOf } from '../domain/health'
+import { isTriggered } from '../domain/statuses'
 import { AppContext } from '../store/app-context'
-import type { CampaignCharacter } from '../types'
+import type { CampaignCharacter, MissZone } from '../types'
 import { statusText } from './status-text'
 import Counter from './track-counter'
 
 type Props = {
     campaignId: string
     character: CampaignCharacter
+    /**
+     * The zone of the Miss track kept at Start resolution. Set in resolution only: the tokens of
+     * the side that did not trigger are dimmed. Undefined in planning: every chip is plain.
+     */
+    zone?: MissZone | undefined
 }
 
 /**
@@ -16,7 +22,7 @@ type Props = {
  * the Health and Chronicle panel and the Statuses panel, which stay on the hero board: there is no
  * second source of truth, and each change is an undo step of its own.
  */
-const CombatHeroStrip = ({ campaignId, character }: Props) => {
+const CombatHeroStrip = ({ campaignId, character, zone }: Props) => {
     const [, dispatch] = useContext(AppContext)
     const ids = { campaignId, characterId: character.id }
     const max = maxHealthOf(character)
@@ -62,11 +68,21 @@ const CombatHeroStrip = ({ campaignId, character }: Props) => {
             </div>
             {character.statuses.length > 0 && (
                 <ul className='combat-strip-statuses' aria-label='Status tokens in play'>
-                    {character.statuses.map((token, index) => (
-                        <li key={index} className={`status-token is-${token.side}`}>
-                            {statusText(token)}
-                        </li>
-                    ))}
+                    {character.statuses.map((token, index) => {
+                        const idle = zone !== undefined && !isTriggered(token, zone)
+                        return (
+                            <li
+                                key={index}
+                                className={`status-token is-${token.side}${idle ? ' is-idle' : ''}`}
+                                aria-label={
+                                    idle ? `${statusText(token)}, not triggered` : undefined
+                                }
+                                title={idle ? 'Not triggered by the Miss track' : undefined}
+                            >
+                                {statusText(token)}
+                            </li>
+                        )
+                    })}
                 </ul>
             )}
         </section>
