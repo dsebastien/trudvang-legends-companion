@@ -1471,37 +1471,37 @@ export const SCENARIOS: Record<string, Scenario> = {
     },
     'combat-attack-prefill': {
         description:
-            'Volgr after Start resolution against 2 Draugr, Sacrifice and Crush active, attack +1: "Attack" offers both cards (use --click "Attack Draugr 1").',
+            'Volgr after Start resolution against 2 Draugr, Sacrifice and Crush active, attack +1: "Attack" offers both cards (use --click "Attack it: Draugr 1").',
         build: () => attackPrefillCombat().state()
     },
     'combat-attack-prefill-hits': {
         description:
-            'Maelling after Start resolution against a Draugr, Quick Shot and Ultimate Multi-Shot active, attack +1: the cost of an Ultimate option and 3 hits (use --click "Attack Draugr").',
+            'Maelling after Start resolution against a Draugr, Quick Shot and Ultimate Multi-Shot active, attack +1: the cost of an Ultimate option and 3 hits (use --click "Attack it: Draugr").',
         build: () => attackPrefillHits().state()
     },
     'combat-attack-prefill-tokens': {
         description:
-            'Agnarbork after Start resolution against a Draugr, Weakness Strike active, 2 negative status tokens and attack +1: the bonus of Weakness Strike (use --click "Attack Draugr").',
+            'Agnarbork after Start resolution against a Draugr, Weakness Strike active, 2 negative status tokens and attack +1: the bonus of Weakness Strike (use --click "Attack it: Draugr").',
         build: () => attackPrefillTokens().state()
     },
     'combat-attack-prefill-repeat': {
         description:
-            'Snorri after Start resolution against a Draugr, Bloodlust and Frenzy Strike active, attack +1: the cost of each extra use of Frenzy Strike (use --click "Attack Draugr").',
+            'Snorri after Start resolution against a Draugr, Bloodlust and Frenzy Strike active, attack +1: the cost of each extra use of Frenzy Strike (use --click "Attack it: Draugr").',
         build: () => attackPrefillRepeat().state()
     },
     'combat-attack-prefill-rune-bonus': {
         description:
-            'Mell after Start resolution against a Draugr, Gust Strike (2 Wind runes) and Crush active, attack +1: the bonus per Wind rune of Gust Strike (use --click "Attack Draugr").',
+            'Mell after Start resolution against a Draugr, Gust Strike (2 Wind runes) and Crush active, attack +1: the bonus per Wind rune of Gust Strike (use --click "Attack it: Draugr").',
         build: () => attackPrefillRuneBonus().state()
     },
     'combat-attack-prefill-rune-bonus-wild': {
         description:
-            'Mell after Start resolution against a Draugr, Gust Strike (1 Wind rune and 1 Wild rune) and Crush active, attack +1: a Wild rune counts for the bonus of Gust Strike (use --click "Attack Draugr").',
+            'Mell after Start resolution against a Draugr, Gust Strike (1 Wind rune and 1 Wild rune) and Crush active, attack +1: a Wild rune counts for the bonus of Gust Strike (use --click "Attack it: Draugr").',
         build: () => attackPrefillRuneBonus(true).state()
     },
     'combat-enemy-attacks': {
         description:
-            'Resolution of the enemies combat: Draugr 1 attacked Volgr (+1 card, defense 1: 3 health lost); the Draugr chief still attacks. Lydana is active. With --click "Draugr chief attacks", the open form.',
+            'Resolution of the enemies combat: Draugr 1 attacked Volgr (+1 card, defense 1: 3 health lost); the Draugr chief still attacks. Lydana is active. With --click "It attacks: Draugr chief", the open form.',
         build: () => enemyAttack(enemiesResolution(), 0, Volgr, 'plus1', 1).state()
     },
     'enemies-on-map': {
@@ -1521,7 +1521,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     },
     'combat-enemy-card-drawn': {
         description:
-            'Resolution of the enemies combat in "Draw in the app": the app drew +1 for the Draugr chief, not resolved yet. With --click "Draugr chief attacks", the form with the drawn card.',
+            'Resolution of the enemies combat in "Draw in the app": the app drew +1 for the Draugr chief, not resolved yet. With --click "It attacks: Draugr chief", the form with the drawn card.',
         build: () => {
             const table = enemiesResolution()
             table.dispatch({ type: 'attack-deck/mode', campaignId: table.campaignId, mode: 'draw' })
@@ -1540,7 +1540,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     },
     'combat-enemy-draw': {
         description:
-            'Resolution of the enemies combat in "Draw in the app", no card drawn yet. With --click "Draugr chief attacks", the form with "Draw the attack card".',
+            'Resolution of the enemies combat in "Draw in the app", no card drawn yet. With --click "It attacks: Draugr chief", the form with "Draw the attack card".',
         build: () => {
             const table = enemiesResolution()
             return table
@@ -1550,7 +1550,7 @@ export const SCENARIOS: Record<string, Scenario> = {
     },
     'combat-boss': {
         description:
-            'A Boss with 3 heroes in the campaign: the Frost giant (health 12 x 3 = 36) took 20 damage and made 1 of its 3 attacks in resolution. Lydana is active. With --click "Frost giant attacks", the open form.',
+            'A Boss with 3 heroes in the campaign: the Frost giant (health 12 x 3 = 36) took 20 damage and made 1 of its 3 attacks in resolution. Lydana is active. With --click "It attacks: Frost giant", the open form.',
         build: () => bossCombat().state()
     },
     'combat-hero-defeated': {

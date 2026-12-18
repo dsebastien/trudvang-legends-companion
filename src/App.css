@@ -3711,6 +3711,13 @@ kbd {
     border-top: 1px solid var(--color-border);
 }
 
+.combat-end-help {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+}
+
 .combat-end-confirm {
     max-width: none;
     margin-top: 14px;

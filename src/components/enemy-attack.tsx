@@ -138,12 +138,12 @@ const EnemyAttack = ({
                     ref={button}
                     type='button'
                     className='button button-secondary button-small'
-                    aria-label={`${label} attacks`}
+                    aria-label={`It attacks: ${label}`}
                     onClick={() => {
                         setOpen(true)
                     }}
                 >
-                    Enemy attack
+                    It attacks
                 </button>
                 <span className='enemy-strike-left'>
                     {left === 1 ? '1 attack left' : `${left} attacks left`}

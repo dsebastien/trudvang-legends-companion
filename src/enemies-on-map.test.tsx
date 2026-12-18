@@ -55,7 +55,7 @@ const survivors = async () => {
     const picker = within(screen.getByRole('region', { name: 'Start combat' }))
     await typeNumber(user, picker, 'Number of Draugr', 2)
     await user.click(picker.getByRole('button', { name: 'Start the combat' }))
-    await user.click(enemy('Draugr 1').getByRole('button', { name: 'Attack Draugr 1' }))
+    await user.click(enemy('Draugr 1').getByRole('button', { name: 'Attack it: Draugr 1' }))
     await typeNumber(user, enemy('Draugr 1'), 'Attack total', 5)
     await user.click(enemy('Draugr 1').getByRole('button', { name: 'Deal 3 damage' }))
     await user.click(planning().getByRole('button', { name: 'Combat over' }))

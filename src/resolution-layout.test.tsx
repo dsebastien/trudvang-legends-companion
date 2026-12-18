@@ -144,7 +144,7 @@ describe('the layout of the combat panel in resolution', () => {
             expect(isBefore(before, after)).toBe(true)
         }
         expect(
-            within(order[1] ?? panel()).getByRole('button', { name: 'Draugr attacks' })
+            within(order[1] ?? panel()).getByRole('button', { name: 'It attacks: Draugr' })
         ).toBeVisible()
     })
 

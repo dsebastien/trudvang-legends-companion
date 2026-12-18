@@ -64,6 +64,12 @@ const END_TEXT: Record<CombatEnd, { button: string; question: string }> = {
     }
 }
 
+/** One line under the end buttons: what each does (R p.27). */
+const END_HELP: Record<CombatEnd, string> = {
+    victory: 'Defeated: each hero gains 1 XP.',
+    over: 'Over: no XP, the enemies left stay in the region.'
+}
+
 /** What "Combat over" does with the enemies left: they stay in the region (R p.27). */
 const survivorsText = (count: number): string =>
     count === 1
@@ -1026,6 +1032,11 @@ const CombatPanel = ({
                     >
                         Combat over
                     </button>
+                    <p className='combat-end-help'>
+                        {enemiesLeft === undefined || enemiesLeft === 0
+                            ? `${END_HELP.victory} ${END_HELP.over}`
+                            : END_HELP.over}
+                    </p>
                 </div>
             )}
         </section>
