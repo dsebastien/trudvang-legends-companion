@@ -1,4 +1,4 @@
-import { Fragment, useId, useState, type ReactNode, type Ref } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { DRAW_SIZE } from '../domain/bag'
 import { attackGuessLine, runeGuessLine } from '../domain/guess-odds'
 import {
@@ -562,6 +562,10 @@ const CombatPanel = ({
 }: Props) => {
     const [confirming, setConfirming] = useState<CombatEnd | null>(null)
     const endHelpId = useId()
+    const panelRef = useRef<HTMLElement>(null)
+    const drawRef = useRef<HTMLButtonElement>(null)
+    // After "Exhaust hero card" its button turns disabled: focus goes to "Draw 3", else the heading.
+    const [refocus, setRefocus] = useState(false)
     const [chosen, setChosen] = useState<RuneSource | null>(null)
     const { phase } = party
     const over = phase !== 'planning'
@@ -667,6 +671,17 @@ const CombatPanel = ({
     const leftovers = planning.leftovers.length
     // In resolution, the panel keeps what the table resolves: the planning controls go.
     const resolving = phase === 'resolution'
+    const exhaustAndRefocus = () => {
+        onExhaust()
+        setRefocus(true)
+    }
+    useEffect(() => {
+        if (!refocus) return
+        setRefocus(false)
+        const draw = drawRef.current
+        if (draw && !draw.disabled) draw.focus()
+        else panelRef.current?.querySelector<HTMLElement>('h2')?.focus()
+    }, [refocus, planning])
 
     const featHand = (
         <FeatHand
@@ -728,6 +743,7 @@ const CombatPanel = ({
 
     return (
         <section
+            ref={panelRef}
             className='rune-panel combat-panel'
             aria-label={resolving ? 'Combat resolution' : 'Combat planning'}
         >
@@ -752,6 +768,7 @@ const CombatPanel = ({
                 <div className='combat-actions'>
                     <button
                         type='button'
+                        ref={drawRef}
                         className='button button-primary'
                         disabled={!canDrawGroup(bag, planning)}
                         onClick={onDraw}
@@ -774,7 +791,9 @@ const CombatPanel = ({
                 onForcedExhaust={onForcedExhaust}
                 onRefresh={onRefresh}
                 combat={{
-                    exhaust: effect ? undefined : { enabled: canExhaust, onClick: onExhaust }
+                    exhaust: effect
+                        ? undefined
+                        : { enabled: canExhaust, onClick: exhaustAndRefocus }
                 }}
             />
             <p className='combat-status' role='status'>

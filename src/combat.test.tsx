@@ -355,6 +355,23 @@ describe('hero card', () => {
         expect(within(row).getByText(/^Forced exhaust:/)).toBeInTheDocument()
     })
 
+    it('exhausts from the hero card row: runes back, focus on Draw 3, undo', async () => {
+        const user = await start()
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Draw 3' }))
+        expect(inBag()).toBe(12)
+        const row = () => within(planning()).getByRole('region', { name: 'Hero card' })
+        await user.click(within(row()).getByRole('button', { name: 'Exhaust hero card' }))
+        expect(inBag()).toBe(15)
+        expect(within(row()).getByText('Exhausted')).toBeInTheDocument()
+        expect(within(row()).getByRole('button', { name: 'Exhaust hero card' })).toBeDisabled()
+        expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toHaveFocus()
+        await user.click(screen.getByRole('button', { name: 'Undo Lydana: exhaust hero card' }))
+        expect(inBag()).toBe(12)
+        expect(within(row()).getByText('Ready')).toBeInTheDocument()
+    })
+
     it('flips the hero card on a forced exhaust, with no rune back to the bag', async () => {
         const user = await start()
         await user.keyboard('fff')
