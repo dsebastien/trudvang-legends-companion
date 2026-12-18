@@ -5077,3 +5077,27 @@ kbd {
     opacity: 0.55;
     text-decoration: line-through;
 }
+
+/* In a combat, the hero card row sits inside the combat panel: each control has a line under it. */
+.hero-card-control {
+    display: contents;
+}
+
+.hero-card-bar.in-combat {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 10px 14px;
+}
+
+.hero-card-bar.in-combat .hero-card-control {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.hero-card-line {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+}

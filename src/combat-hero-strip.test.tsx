@@ -180,9 +180,7 @@ describe('the hero strip of the combat panel', () => {
         const user = await start()
         await startCombat(user)
         const bag = region('In the bag')
-        expect(
-            inOrder(region('Hero card'), combat(), bag, region('Health and Chronicle points'))
-        ).toBe(true)
+        expect(inOrder(combat(), bag, region('Health and Chronicle points'))).toBe(true)
         expect(inOrder(bag, region('Statuses'))).toBe(true)
 
         await resolve(user)
