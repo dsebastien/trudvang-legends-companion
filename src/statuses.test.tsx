@@ -57,6 +57,11 @@ describe('status tokens', () => {
         expect(within(panel()).getByText('Gain 1 Chronicle point')).toBeInTheDocument()
         expect(within(panel()).getByText('Lose 2 health')).toBeInTheDocument()
         expect(slots()).toEqual([])
+        expect(within(panel()).queryByText('Empty')).not.toBeInTheDocument()
+        // A screen reader still hears that the track is empty.
+        expect(within(panel()).getByText('No status tokens')).toHaveClass('visually-hidden')
+        await addStatus(user, 'Gain 1 health')
+        expect(within(panel()).queryByText('No status tokens')).not.toBeInTheDocument()
     })
 
     it('says in words when each permanent status triggers, with no hover title needed', async () => {

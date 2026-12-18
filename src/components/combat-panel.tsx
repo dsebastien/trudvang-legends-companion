@@ -774,14 +774,7 @@ const CombatPanel = ({
             <div className='panel-heading'>
                 <div>
                     <span className='section-kicker'>Combat {party.number}</span>
-                    <h2
-                        ref={(element) => {
-                            ownHeading.current = element
-                            if (typeof headingRef === 'function') headingRef(element)
-                            else if (headingRef) headingRef.current = element
-                        }}
-                        tabIndex={-1}
-                    >
+                    <h2 ref={headingRef} tabIndex={-1}>
                         {resolving ? 'Resolution' : 'Planning'}
                     </h2>
                 </div>
