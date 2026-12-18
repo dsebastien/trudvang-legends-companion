@@ -2,6 +2,18 @@
 
 Notable changes to Trudvang Legends Companion are documented here. Version 1.0.0 is the last release of [Trudvang Legends Rune Draw](https://github.com/paoloiulita/trudvang-legends-rune-draw) by Paolo Iulita, which this project forks.
 
+## [3.11.0] - 2026-12-18
+
+### Features
+
+- Folded panels on the play page: seven panels now start folded, at every screen width. On the hero board, they are Odds, Luck, Recent draws and the notes on the hero ("Notes on" and the name of the hero). Under the hero board, for the whole campaign, they are Enemy attack deck, Enemy kinds and Campaign notes. A tap on the title of a panel ("Show ▾" or "Hide ▴") opens or closes it. A folded panel shows only its title row. Each panel remembers whether it is open, on this device only: one setting per panel, the same for every hero and every campaign. This setting is never in a campaign, an export file or a share link. A folded title still shows a short hint: "N of 12 cards left" for Enemy attack deck, "N kinds" for Enemy kinds, "N drawn" for Luck, "N draws" or "No draw yet" for Recent draws, and "Has notes" or "Empty" for the notes on the hero and Campaign notes. Odds has no hint, and its choice of the number of runes to draw (1, 2, 3, 7) is now inside the panel. The Party luck panel of the Journal page, the notes field of the Manage page, the Enemies on the map panel and every other panel do not fold. "Experience and feats" was already folded by default and does not change. Nothing changes in campaigns, saves or share links.
+- Rune slots of the feat cards in a combat: in a combat, every rune slot of a feat card in hand now has the same size, a 44 px ring with the rune inside always at the same size. This holds for an empty slot, a filled slot and a slot where the chosen rune can go. A slot that takes one of two rune types is a wider ring with both runes. Before, the size changed with the state of the slot (4 sizes), and only the slots the players could tap were large. The state now shows only by the border: gold when a rune is on the slot (a slot that takes two rune types keeps a gold border), dashed when the chosen rune can go there, a glow when the slot is chosen. A Legendary or Ultimate card with 3 slots still fits on a phone, and a long card name can wrap. The feat lists outside a combat (the hero board, the Heroes page) keep their small slots.
+- Discard button of the feat cards in a combat: the "Discard" button of a feat card in hand now sits at the bottom right of the card, under the rune slots. It is small and red, and it no longer takes a row of its own under the card text. The area that takes the tap is at least 44 x 44 px, larger than the visible button, and stays inside the card. When Discard must wait ("Discard waits until every rune you drew is placed."), the button is muted but still readable. Its action does not change.
+
+### Changes
+
+- Tap-target check of the dev tools: the snapshot check `npm run snapshot -- --targets 44` now accepts a small control when an invisible hit area of at least 44 x 44 px contains it and takes taps. A hit area placed away from the control, or one that takes no taps, still fails. The CSS test checks the declared hit area of the Discard button.
+
 ## [3.10.0] - 2026-12-16
 
 ### Features
