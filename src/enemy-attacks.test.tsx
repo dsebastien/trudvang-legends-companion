@@ -99,7 +99,7 @@ describe('enemy attacks', () => {
         await user.click(picker.getByRole('button', { name: 'One more Draugr' }))
         await user.click(picker.getByRole('button', { name: 'Start the combat' }))
         // Before resolution, the enemies do not attack.
-        expect(enemies().queryByRole('button', { name: 'Draugr attacks' })).toBeNull()
+        expect(enemies().queryByRole('button', { name: 'It attacks: Draugr' })).toBeNull()
         await user.click(planning().getByRole('button', { name: 'Stop drawing' }))
         await user.click(planning().getByRole('button', { name: 'Start resolution' }))
 
@@ -110,7 +110,19 @@ describe('enemy attacks', () => {
         ).toBeVisible()
         expect(enemy('Draugr').getByText('1 attack left')).toBeVisible()
 
-        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        // The visible words say who attacks whom, and the accessible names contain them.
+        const strikeButton = enemy('Draugr').getByRole('button', { name: 'It attacks: Draugr' })
+        expect(strikeButton).toHaveTextContent('It attacks')
+        expect(
+            enemy('Draugr').getByRole('button', { name: 'Attack it: Draugr' })
+        ).toHaveTextContent('Attack it')
+        // The end buttons say what each does, in one line.
+        expect(
+            planning().getByText('Over: no XP, the enemies left stay in the region.', {
+                exact: false
+            })
+        ).toBeVisible()
+        await user.click(strikeButton)
         const defenders = within(
             strike('Draugr').getByRole('radiogroup', { name: 'Defending hero' })
         )
@@ -130,21 +142,21 @@ describe('enemy attacks', () => {
         expect(heroHealth('Lydana')).toBe(6)
         expect(loadAppData().campaigns[0]?.attackDeck.revealed).toEqual(['plus1'])
         expect(enemies().getByText('Every enemy attack is resolved.')).toBeVisible()
-        expect(enemy('Draugr').queryByRole('button', { name: 'Draugr attacks' })).toBeNull()
+        expect(enemy('Draugr').queryByRole('button', { name: 'It attacks: Draugr' })).toBeNull()
         expect(enemy('Draugr').getByText('No attack left')).toBeVisible()
         expect(enemies().getByRole('heading', { name: /Enemies/ })).toHaveFocus()
 
         await user.click(screen.getByRole('button', { name: 'Undo enemy attack' }))
         expect(heroHealth('Lydana')).toBe(8)
         expect(loadAppData().campaigns[0]?.attackDeck.revealed).toEqual([])
-        expect(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' })).toBeVisible()
+        expect(enemy('Draugr').getByRole('button', { name: 'It attacks: Draugr' })).toBeVisible()
     })
 
     it('shows the ability a card triggers, the modifier alone, and a Miss', async () => {
         const user = await start(['Lydana'])
         await addDraugr(user)
         await resolveCombat(user, 1)
-        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        await user.click(enemy('Draugr').getByRole('button', { name: 'It attacks: Draugr' }))
         await user.click(strike('Draugr').getByRole('button', { name: '+0, Ability 1' }))
         expect(strike('Draugr').getByText(/Ability 1: Poison\./)).toBeVisible()
         await user.click(strike('Draugr').getByRole('button', { name: '−2, Ability 2' }))
@@ -156,7 +168,7 @@ describe('enemy attacks', () => {
         expect(strike('Draugr').getByText('Miss: Lydana loses no health.')).toBeVisible()
         // Escape closes the form with no change, and the focus goes back to its button.
         await user.keyboard('{Escape}')
-        expect(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' })).toHaveFocus()
+        expect(enemy('Draugr').getByRole('button', { name: 'It attacks: Draugr' })).toHaveFocus()
         expect(heroHealth('Lydana')).toBe(8)
     })
 
@@ -164,7 +176,7 @@ describe('enemy attacks', () => {
         const user = await start(['Lydana'])
         await addDraugr(user)
         await resolveCombat(user, 1)
-        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        await user.click(enemy('Draugr').getByRole('button', { name: 'It attacks: Draugr' }))
         await user.click(strike('Draugr').getByRole('button', { name: '+2' }))
         // The only +2 leaves the deck while the form is open.
         await user.click(screen.getByRole('button', { name: 'Record +2' }))
@@ -189,7 +201,7 @@ describe('enemy attacks', () => {
         await resolveCombat(user, 1)
         // A random source of 0 draws the first card left: the −2, Ability 2.
         vi.spyOn(Math, 'random').mockReturnValue(0)
-        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        await user.click(enemy('Draugr').getByRole('button', { name: 'It attacks: Draugr' }))
         expect(strike('Draugr').queryByRole('group', { name: 'Enemy attack card' })).toBeNull()
         await user.click(strike('Draugr').getByRole('button', { name: 'Draw the attack card' }))
         expect(strike('Draugr').getByText(/Drawn: −2, Ability 2\./)).toBeVisible()
@@ -202,7 +214,7 @@ describe('enemy attacks', () => {
         // Cancel keeps the card: the row names it, and the form shows it again.
         await user.click(strike('Draugr').getByRole('button', { name: 'Cancel' }))
         expect(enemy('Draugr').getByText('1 attack left, card drawn: −2, Ability 2')).toBeVisible()
-        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        await user.click(enemy('Draugr').getByRole('button', { name: 'It attacks: Draugr' }))
         expect(strike('Draugr').getByText(/Drawn: −2, Ability 2\./)).toBeVisible()
         expect(strike('Draugr').queryByRole('button', { name: 'Draw the attack card' })).toBeNull()
 
@@ -222,7 +234,7 @@ describe('enemy attacks', () => {
         const user = await start(['Lydana'])
         await addDraugr(user)
         await resolveCombat(user, 1)
-        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        await user.click(enemy('Draugr').getByRole('button', { name: 'It attacks: Draugr' }))
         // Draugr has Ability 1 only: Ability 2 does not show.
         const full = 'Next card: Miss 8% · on a hit, expected +0.3 · Ability 1 25%'
         expect(odds('Draugr').textContent).toBe(full)
@@ -243,14 +255,14 @@ describe('enemy attacks', () => {
         await user.click(screen.getByRole('button', { name: 'Draw in the app' }))
         await resolveCombat(user, 1)
         vi.spyOn(Math, 'random').mockReturnValue(0)
-        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        await user.click(enemy('Draugr').getByRole('button', { name: 'It attacks: Draugr' }))
         expect(odds('Draugr').textContent).toBe(
             'Next card: Miss 8% · on a hit, expected +0.3 · Ability 1 25%'
         )
         await user.click(strike('Draugr').getByRole('button', { name: 'Draw the attack card' }))
         expect(strike('Draugr').queryByText(/^Next card:/)).toBeNull()
         await user.click(strike('Draugr').getByRole('button', { name: 'Cancel' }))
-        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        await user.click(enemy('Draugr').getByRole('button', { name: 'It attacks: Draugr' }))
         expect(strike('Draugr').queryByText(/^Next card:/)).toBeNull()
     })
 
@@ -260,7 +272,7 @@ describe('enemy attacks', () => {
         await user.click(screen.getByRole('button', { name: 'Draw in the app' }))
         await resolveCombat(user, 1)
         vi.spyOn(Math, 'random').mockReturnValue(0)
-        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        await user.click(enemy('Draugr').getByRole('button', { name: 'It attacks: Draugr' }))
         await user.click(strike('Draugr').getByRole('button', { name: 'Draw the attack card' }))
         await user.keyboard('{Escape}')
         const id = loadAppData().campaigns[0]?.id ?? ''
@@ -270,7 +282,7 @@ describe('enemy attacks', () => {
                 <App />
             </MemoryRouter>
         )
-        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        await user.click(enemy('Draugr').getByRole('button', { name: 'It attacks: Draugr' }))
         expect(strike('Draugr').getByText(/Drawn: −2, Ability 2\./)).toBeVisible()
         await user.click(strike('Draugr').getByRole('button', { name: 'Resolve the attack' }))
         expect(heroHealth('Lydana')).toBe(7)
@@ -280,7 +292,7 @@ describe('enemy attacks', () => {
         const user = await start(['Lydana', 'Volgr'])
         await addDraugr(user)
         await resolveCombat(user, 2, ['Volgr'])
-        await user.click(enemy('Draugr 1').getByRole('button', { name: 'Draugr 1 attacks' }))
+        await user.click(enemy('Draugr 1').getByRole('button', { name: 'It attacks: Draugr 1' }))
         const defenders = within(
             strike('Draugr 1').getByRole('radiogroup', { name: 'Defending hero' })
         )
@@ -322,7 +334,7 @@ describe('enemy attacks', () => {
             ['Draugr 1', '+3, reshuffle'],
             ['Draugr 2', '+2']
         ] as const) {
-            await user.click(enemy(label).getByRole('button', { name: `${label} attacks` }))
+            await user.click(enemy(label).getByRole('button', { name: `It attacks: ${label}` }))
             await user.click(strike(label).getByRole('button', { name: card }))
             if (label === 'Draugr 2')
                 expect(
@@ -335,7 +347,7 @@ describe('enemy attacks', () => {
         expect(heroHealth('Lydana')).toBe(0)
         expect(planning().getByText('Defeated: out of this combat.')).toBeVisible()
         expect(planning().getByText(/Lydana makes no more attacks/)).toBeVisible()
-        expect(enemy('Draugr 1').queryByRole('button', { name: 'Attack Draugr 1' })).toBeNull()
+        expect(enemy('Draugr 1').queryByRole('button', { name: 'Attack it: Draugr 1' })).toBeNull()
         const items = within(planning().getByRole('region', { name: 'Items' }))
         // Lydana has the starting item of the Dimwalker.
         expect(items.getByRole('button', { name: /^Use / })).toBeDisabled()

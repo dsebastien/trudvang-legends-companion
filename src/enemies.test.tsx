@@ -70,7 +70,7 @@ const defeat = async (user: User, label: string) => {
 }
 
 const attack = async (user: User, label: string, total: number) => {
-    await user.click(enemy(label).getByRole('button', { name: `Attack ${label}` }))
+    await user.click(enemy(label).getByRole('button', { name: `Attack it: ${label}` }))
     await typeNumber(user, enemy(label), 'Attack total', total)
     await user.click(enemy(label).getByRole('button', { name: /^Deal \d+ damage$/ }))
 }
@@ -121,7 +121,7 @@ describe('enemies', () => {
         expect(row.getByRole('button', { name: 'Remove Draugr' })).toBeDisabled()
 
         // Attack total 6 against defense 2: 4 damage.
-        await user.click(enemy('Draugr 1').getByRole('button', { name: 'Attack Draugr 1' }))
+        await user.click(enemy('Draugr 1').getByRole('button', { name: 'Attack it: Draugr 1' }))
         await typeNumber(user, enemy('Draugr 1'), 'Attack total', 6)
         expect(enemy('Draugr 1').getByRole('button', { name: 'Deal 4 damage' })).toBeEnabled()
         await user.click(enemy('Draugr 1').getByRole('button', { name: 'Deal 4 damage' }))
@@ -161,7 +161,7 @@ describe('enemies', () => {
         await addKind(user, { name: 'Draugr', health: 5, attack: 3, defense: 2 })
         await startCombat(user, { Draugr: 2 })
         const attackButton = () =>
-            enemy('Draugr 1').getByRole('button', { name: 'Attack Draugr 1' })
+            enemy('Draugr 1').getByRole('button', { name: 'Attack it: Draugr 1' })
 
         await user.click(attackButton())
         // The focus goes to the number, not to a number field: no phone keyboard.
@@ -186,7 +186,7 @@ describe('enemies', () => {
         const user = await start()
         await addKind(user, { name: 'Draugr', health: 5, attack: 3, defense: 2 })
         await startCombat(user, { Draugr: 1 })
-        await user.click(enemy('Draugr').getByRole('button', { name: 'Attack Draugr' }))
+        await user.click(enemy('Draugr').getByRole('button', { name: 'Attack it: Draugr' }))
         const total = within(enemy('Draugr').getByRole('group', { name: 'Attack total' }))
         expect(stepperNumber(total, 'Attack total')).toHaveTextContent('0')
         expect(total.getByRole('button', { name: 'One less attack point' })).toBeDisabled()
@@ -243,7 +243,7 @@ describe('enemies', () => {
         await defeat(user, 'Draugr 2')
         expect(heading()).toHaveFocus()
 
-        await user.click(enemy('Draugr 1').getByRole('button', { name: 'Attack Draugr 1' }))
+        await user.click(enemy('Draugr 1').getByRole('button', { name: 'Attack it: Draugr 1' }))
         await user.keyboard('{Enter}9{Enter}')
         expect(enemy('Draugr 1').getByText('Defeated')).toBeInTheDocument()
         expect(heading()).toHaveFocus()

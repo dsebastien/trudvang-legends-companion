@@ -395,7 +395,7 @@ describe('attack prefill', () => {
                 <App />
             </MemoryRouter>
         )
-        await user.click(draugr().getByRole('button', { name: 'Attack Draugr' }))
+        await user.click(draugr().getByRole('button', { name: 'Attack it: Draugr' }))
         const cards = within(draugr().getByRole('group', { name: 'From an active Attack card' }))
         // The 2 active Attack cards; Shield Bash has empty slots.
         expect(cards.getAllByRole('button').map((button) => button.textContent)).toEqual([
@@ -435,7 +435,7 @@ describe('attack prefill', () => {
                 <App />
             </MemoryRouter>
         )
-        await user.click(draugr().getByRole('button', { name: 'Attack Draugr' }))
+        await user.click(draugr().getByRole('button', { name: 'Attack it: Draugr' }))
         const cards = within(draugr().getByRole('group', { name: 'From an active Attack card' }))
         expect(cards.getAllByRole('button').map((button) => button.textContent)).toEqual([
             'Quick Shot 3 damage',
@@ -457,7 +457,7 @@ describe('attack prefill', () => {
                 <App />
             </MemoryRouter>
         )
-        await user.click(draugr().getByRole('button', { name: 'Attack Draugr' }))
+        await user.click(draugr().getByRole('button', { name: 'Attack it: Draugr' }))
         const cards = within(draugr().getByRole('group', { name: 'From an active Attack card' }))
         const [frenzy] = cards.getAllByRole('button')
         expect(frenzy).toHaveTextContent('Frenzy Strike 1 damage Each extra use: 1 Chronicle point')
@@ -492,7 +492,7 @@ describe('attack prefill', () => {
                     <App />
                 </MemoryRouter>
             )
-            await user.click(draugr().getByRole('button', { name: 'Attack Draugr' }))
+            await user.click(draugr().getByRole('button', { name: 'Attack it: Draugr' }))
             const cards = within(
                 draugr().getByRole('group', { name: 'From an active Attack card' })
             )
@@ -522,7 +522,7 @@ describe('attack prefill', () => {
                     <App />
                 </MemoryRouter>
             )
-            await user.click(draugr().getByRole('button', { name: 'Attack Draugr' }))
+            await user.click(draugr().getByRole('button', { name: 'Attack it: Draugr' }))
             const cards = within(
                 draugr().getByRole('group', { name: 'From an active Attack card' })
             )
@@ -542,7 +542,7 @@ describe('attack prefill', () => {
                     <App />
                 </MemoryRouter>
             )
-            await user.click(draugr().getByRole('button', { name: 'Attack Draugr' }))
+            await user.click(draugr().getByRole('button', { name: 'Attack it: Draugr' }))
             return user
         }
         const attackers = () => draugr().queryByRole('radiogroup', { name: 'Attacker' })
@@ -596,7 +596,7 @@ describe('attack prefill', () => {
                 characterId: maelling?.id
             })
             // The form opens again on the last attacker: one attack per hit of a card.
-            await user.click(draugr().getByRole('button', { name: 'Attack Draugr' }))
+            await user.click(draugr().getByRole('button', { name: 'Attack it: Draugr' }))
             expect(draugr().getByRole('radio', { name: 'Maelling' })).toBeChecked()
             expect(cardNames()).toEqual(['Quick Shot 3 damage'])
         })
@@ -616,7 +616,7 @@ describe('attack prefill', () => {
             await user.click(draugr().getByRole('radio', { name: 'Maelling' }))
             await typeNumber(user, draugr(), 'Attack total', 3)
             await user.click(draugr().getByRole('button', { name: 'Deal 1 damage' }))
-            await user.click(draugr().getByRole('button', { name: 'Draugr attacks' }))
+            await user.click(draugr().getByRole('button', { name: 'It attacks: Draugr' }))
             const strike = within(draugr().getByRole('form', { name: 'Draugr attacks' }))
             await user.click(strike.getByRole('radio', { name: 'Maelling' }))
             await user.click(strike.getByRole('button', { name: '+2' }))
@@ -625,7 +625,7 @@ describe('attack prefill', () => {
                 loadAppData().campaigns[0]?.characters.find((hero) => hero.name === 'Maelling')
                     ?.health
             ).toBe(0)
-            await user.click(draugr().getByRole('button', { name: 'Attack Draugr' }))
+            await user.click(draugr().getByRole('button', { name: 'Attack it: Draugr' }))
             expect(chips()).toEqual(['Volgr', 'Lydana'])
             expect(draugr().getByRole('radio', { name: 'Volgr' })).toBeChecked()
         })

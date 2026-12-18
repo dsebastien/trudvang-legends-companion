@@ -269,13 +269,13 @@ const EnemyRow = ({
                             ref={attackButton}
                             type='button'
                             className='button button-secondary button-small'
-                            aria-label={`Attack ${label}`}
+                            aria-label={`Attack it: ${label}`}
                             onClick={() => {
                                 setMore(false)
                                 setTyping(true)
                             }}
                         >
-                            Attack
+                            Attack it
                         </button>
                     )}
                     <button

@@ -143,6 +143,13 @@ describe('combat planning', () => {
         expect(within(planning()).getByText(/You stopped drawing/)).toBeInTheDocument()
         expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toBeDisabled()
 
+        // One line under the end buttons says what each does.
+        expect(
+            within(planning()).getByText(
+                'Defeated: each hero gains 1 XP. Over: no XP, the enemies left stay in the region.'
+            )
+        ).toBeVisible()
+
         // Combat over asks first; Keep fighting changes nothing.
         await user.click(within(planning()).getByRole('button', { name: 'Combat over' }))
         await user.click(within(planning()).getByRole('button', { name: 'Keep fighting' }))
