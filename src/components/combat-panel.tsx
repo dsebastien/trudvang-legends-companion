@@ -565,7 +565,7 @@ const CombatPanel = ({
     const panelRef = useRef<HTMLElement>(null)
     const drawRef = useRef<HTMLButtonElement>(null)
     // After "Exhaust hero card" its button turns disabled: focus goes to "Draw 3", else the heading.
-    const [refocus, setRefocus] = useState(false)
+    const refocus = useRef(false)
     const [chosen, setChosen] = useState<RuneSource | null>(null)
     const { phase } = party
     const over = phase !== 'planning'
@@ -673,15 +673,15 @@ const CombatPanel = ({
     const resolving = phase === 'resolution'
     const exhaustAndRefocus = () => {
         onExhaust()
-        setRefocus(true)
+        refocus.current = true
     }
     useEffect(() => {
-        if (!refocus) return
-        setRefocus(false)
+        if (!refocus.current) return
+        refocus.current = false
         const draw = drawRef.current
         if (draw && !draw.disabled) draw.focus()
         else panelRef.current?.querySelector<HTMLElement>('h2')?.focus()
-    }, [refocus, planning])
+    }, [planning])
 
     const featHand = (
         <FeatHand
