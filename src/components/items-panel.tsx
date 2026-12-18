@@ -161,7 +161,7 @@ const ItemRow = ({ ids, item, index, count, locked, lockNoteId, onRemoved }: Row
 type PanelProps = {
     campaignId: string
     character: CampaignCharacter
-    /** Set in a combat or a test: the deck stays as it is then. */
+    /** Set in a combat or a test: the deck stays as it is then. A combat folds the panel. */
     lockedBy?: 'combat' | 'test' | undefined
 }
 
@@ -235,7 +235,11 @@ const ItemsPanel = ({ campaignId, character, lockedBy }: PanelProps) => {
     }
 
     return (
-        <details className='rune-panel details-panel' aria-label='Items deck' open>
+        <details
+            className='rune-panel details-panel'
+            aria-label='Items deck'
+            open={lockedBy !== 'combat'}
+        >
             <summary>
                 <span className='section-kicker'>Items slot</span>
                 <span className='details-title'>Items deck</span>

@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { discardedBy, PERMANENT_STATUSES, STATUS_ASPECTS, STATUS_SLOTS } from '../domain/statuses'
+import { discardedBy, PERMANENT_STATUSES, STATUS_ASPECTS } from '../domain/statuses'
 import { AppContext } from '../store/app-context'
 import type { CampaignCharacter, StatusSide, StatusToken } from '../types'
 import { statusText } from './status-text'
@@ -106,38 +106,33 @@ const StatusPanel = ({ campaignId, character }: Props) => {
                 </ul>
             </div>
             <div className='status-row'>
-                <ol className='status-slots' aria-label='Status track'>
-                    {Array.from({ length: STATUS_SLOTS }, (_, index) => {
-                        const token = track[index]
-                        return (
+                {track.length > 0 && (
+                    <ol className='status-slots' aria-label='Status track'>
+                        {track.map((token, index) => (
                             <li key={index} className='status-slot'>
-                                {token ? (
-                                    <>
-                                        <span className={`status-token is-${token.side}`}>
-                                            {statusText(token)}
-                                        </span>
-                                        <button
-                                            ref={(element) => {
-                                                removes.current[index] = element
-                                            }}
-                                            type='button'
-                                            className='status-remove'
-                                            aria-label={`Remove ${statusText(token)}`}
-                                            title='Remove this token'
-                                            onClick={() => {
-                                                remove(index)
-                                            }}
-                                        >
-                                            <span aria-hidden='true'>×</span>
-                                        </button>
-                                    </>
-                                ) : (
-                                    <span className='status-empty'>Empty</span>
-                                )}
+                                <>
+                                    <span className={`status-token is-${token.side}`}>
+                                        {statusText(token)}
+                                    </span>
+                                    <button
+                                        ref={(element) => {
+                                            removes.current[index] = element
+                                        }}
+                                        type='button'
+                                        className='status-remove'
+                                        aria-label={`Remove ${statusText(token)}`}
+                                        title='Remove this token'
+                                        onClick={() => {
+                                            remove(index)
+                                        }}
+                                    >
+                                        <span aria-hidden='true'>×</span>
+                                    </button>
+                                </>
                             </li>
-                        )
-                    })}
-                </ol>
+                        ))}
+                    </ol>
+                )}
                 {!picking && (
                     <button
                         ref={toggle}

@@ -225,12 +225,17 @@ const FeatHand = ({
             <div className='feat-hand-heading'>
                 <h3>
                     Feat cards{' '}
-                    <span className='combat-area-count'>
-                        {mode === 'pick'
-                            ? `${hand.length} / ${limit} picked`
-                            : `${hand.length} drawn in the app`}
-                        {discarded.length > 0 && `, ${discarded.length} discarded`}
-                    </span>
+                    {/* In resolution the cards are fixed: the count of picked cards says nothing. */}
+                    {(open || discarded.length > 0) && (
+                        <span className='combat-area-count'>
+                            {open &&
+                                (mode === 'pick'
+                                    ? `${hand.length} / ${limit} picked`
+                                    : `${hand.length} drawn in the app`)}
+                            {discarded.length > 0 &&
+                                `${open ? ', ' : ''}${discarded.length} discarded`}
+                        </span>
+                    )}
                 </h3>
                 {open && (
                     <button
@@ -653,6 +658,8 @@ const CombatPanel = ({
     )
     const misses = missCount(planning)
     const zone = missZone(misses)
+    // The hero stopped, or the Miss track is full: Draw and Stop drawing do nothing more.
+    const planningDone = planning.stopped || misses >= MISS_TRACK_SIZE
     // The effect of the Miss track, kept when the players start resolution.
     const effect = phase === 'resolution' ? party.resolution : undefined
     // The status effects kept at the start of resolution (none in a combat saved before them).
@@ -764,7 +771,7 @@ const CombatPanel = ({
             </div>
             {enemiesLine && <p className='combat-enemies-line'>{enemiesLine}</p>}
             {heroStrip}
-            {!resolving && (
+            {!resolving && !planningDone && (
                 <div className='combat-actions'>
                     <button
                         type='button'

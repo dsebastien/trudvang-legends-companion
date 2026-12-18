@@ -22,11 +22,15 @@ const start = async (hero: 'Lydana' | 'Maelling') => {
 }
 
 const panel = () => screen.getByRole('region', { name: 'Statuses' })
-/** The text of each slot of the status track, from the left: "Empty" for a free slot. */
-const slots = () =>
-    within(within(panel()).getByRole('list', { name: 'Status track' }))
-        .getAllByRole('listitem')
-        .map((slot) => slot.querySelector('.status-token, .status-empty')?.textContent)
+/** The text of each token of the status track, from the left. No token, no list, no placeholder. */
+const slots = () => {
+    const list = within(panel()).queryByRole('list', { name: 'Status track' })
+    return list
+        ? within(list)
+              .getAllByRole('listitem')
+              .map((slot) => slot.querySelector('.status-token')?.textContent)
+        : []
+}
 const addStatus = async (user: User, token: string) => {
     await user.click(within(panel()).getByRole('button', { name: 'Add status' }))
     const picker = within(panel()).getByRole('group', { name: 'Add status' })
@@ -48,11 +52,11 @@ describe('status tokens', () => {
         localStorage.clear()
     })
 
-    it('shows the permanent statuses and 3 empty slots', async () => {
+    it('shows the permanent statuses and no placeholder for a free slot', async () => {
         await start('Maelling')
         expect(within(panel()).getByText('Gain 1 Chronicle point')).toBeInTheDocument()
         expect(within(panel()).getByText('Lose 2 health')).toBeInTheDocument()
-        expect(slots()).toEqual(['Empty', 'Empty', 'Empty'])
+        expect(slots()).toEqual([])
     })
 
     it('says in words when each permanent status triggers, with no hover title needed', async () => {
@@ -102,7 +106,7 @@ describe('status tokens', () => {
         )
 
         await user.click(within(panel()).getByRole('button', { name: 'Remove Deal −1 attack' }))
-        expect(slots()).toEqual(['Gain 1 health', 'Gain 1 defense', 'Empty'])
+        expect(slots()).toEqual(['Gain 1 health', 'Gain 1 defense'])
         // The focus goes to the token that took its slot.
         expect(within(panel()).getByRole('button', { name: 'Remove Gain 1 defense' })).toHaveFocus()
         expect(loadAppData().campaigns[0]?.characters[0]?.statuses).toEqual([
@@ -133,7 +137,7 @@ describe('status tokens', () => {
         await addStatus(user, 'Gain 1 health')
         await user.click(within(panel()).getByRole('button', { name: 'Add status' }))
         await user.click(within(panel()).getByRole('button', { name: 'Remove Gain 1 health' }))
-        expect(slots()).toEqual(['Empty', 'Empty', 'Empty'])
+        expect(slots()).toEqual([])
         const picker = within(panel()).getByRole('group', { name: 'Add status' })
         expect(within(picker).getByRole('button', { name: 'Gain 1 health' })).toHaveFocus()
     })
@@ -143,7 +147,7 @@ describe('status tokens', () => {
         await addStatus(user, 'Gain 1 health')
         await user.click(screen.getByRole('button', { name: 'End adventure' }))
         await user.click(screen.getByRole('button', { name: 'Confirm end adventure' }))
-        expect(slots()).toEqual(['Empty', 'Empty', 'Empty'])
+        expect(slots()).toEqual([])
     })
 })
 

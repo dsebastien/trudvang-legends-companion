@@ -157,9 +157,9 @@ describe('tests', () => {
         const user = await start()
         await user.click(screen.getByRole('button', { name: 'Start combat' }))
         await user.click(screen.getByRole('button', { name: 'Start the combat' }))
-        const locked = screen.getByRole('button', { name: 'Test' })
-        expect(locked).toBeDisabled()
-        expect(locked).toHaveAccessibleDescription('No test during a combat')
+        // No test row in a combat: no disabled button, no lock note.
+        expect(screen.queryByRole('button', { name: 'Test' })).not.toBeInTheDocument()
+        expect(screen.queryByText('No test during a combat')).not.toBeInTheDocument()
         await user.click(screen.getByRole('button', { name: 'Combat over' }))
         await user.click(screen.getByRole('button', { name: 'Confirm combat over' }))
 
