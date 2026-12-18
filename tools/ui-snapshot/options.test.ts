@@ -45,8 +45,8 @@ describe('parseOptions', () => {
 
     it('keeps each control to click before the capture, in order', () => {
         expect(
-            parse('--click', 'Attack Draugr 1', '--click=Crush', '--scenario', 'combat-full')
-        ).toMatchObject({ clicks: ['Attack Draugr 1', 'Crush'] })
+            parse('--click', 'Attack it: Draugr 1', '--click=Crush', '--scenario', 'combat-full')
+        ).toMatchObject({ clicks: ['Attack it: Draugr 1', 'Crush'] })
     })
 
     it('reads a scenario, a region, widths, a scale and a folder', () => {
@@ -117,8 +117,8 @@ describe('shotFileName', () => {
     })
 
     it('adds the controls clicked before the capture', () => {
-        expect(shotFileName('combat-full', 'Enemies', 390, ['Attack Draugr 1', 'Crush'])).toBe(
-            'combat-full-enemies-attack-draugr-1-crush-390.png'
+        expect(shotFileName('combat-full', 'Enemies', 390, ['Attack it: Draugr 1', 'Crush'])).toBe(
+            'combat-full-enemies-attack-it-draugr-1-crush-390.png'
         )
     })
 

@@ -150,6 +150,12 @@ describe('combat planning', () => {
             )
         ).toBeVisible()
 
+        // Both end buttons are described by that line.
+        for (const name of ['Enemies defeated', 'Combat over'])
+            expect(within(planning()).getByRole('button', { name })).toHaveAccessibleDescription(
+                /Defeated: each hero gains 1 XP/
+            )
+
         // Combat over asks first; Keep fighting changes nothing.
         await user.click(within(planning()).getByRole('button', { name: 'Combat over' }))
         await user.click(within(planning()).getByRole('button', { name: 'Keep fighting' }))
