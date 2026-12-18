@@ -317,6 +317,44 @@ describe('hero card', () => {
         expect(within(planning()).queryByRole('button', { name: 'Start resolution' })).toBeNull()
     })
 
+    it('puts the hero card row inside the combat panel, each control with its line', async () => {
+        const user = await start()
+        expect(screen.getByRole('region', { name: 'Hero card' })).toBeInTheDocument()
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
+        const row = within(planning()).getByRole('region', { name: 'Hero card' })
+        expect(within(row).getByText('Ready')).toBeInTheDocument()
+        expect(within(row).getByRole('button', { name: 'Exhaust hero card' })).toBeInTheDocument()
+        expect(within(row).getByRole('button', { name: 'Forced exhaust' })).toBeInTheDocument()
+        expect(
+            within(row).getByText(
+                'Exhaust hero card: your choice, the last runes drawn go back to the bag (R p.19).'
+            )
+        ).toBeInTheDocument()
+        expect(
+            within(row).getByText(
+                'Forced exhaust: when an effect exhausts the hero, no rune goes back.'
+            )
+        ).toBeInTheDocument()
+        // One row only.
+        expect(screen.getAllByRole('region', { name: 'Hero card' })).toHaveLength(1)
+        await user.click(within(row).getByRole('button', { name: 'Forced exhaust' }))
+        expect(within(row).getByRole('button', { name: 'Refresh' })).toBeInTheDocument()
+    })
+
+    it('keeps the row in resolution with no Exhaust hero card', async () => {
+        const user = await start()
+        await user.click(screen.getByRole('button', { name: 'Start combat' }))
+        await user.click(screen.getByRole('button', { name: 'Start the combat' }))
+        await user.click(within(planning()).getByRole('button', { name: 'Stop drawing' }))
+        await startResolution(user)
+        const row = within(planning()).getByRole('region', { name: 'Hero card' })
+        expect(within(row).queryByRole('button', { name: 'Exhaust hero card' })).toBeNull()
+        expect(within(row).getByRole('button', { name: 'Forced exhaust' })).toBeInTheDocument()
+        expect(within(row).queryByText(/^Exhaust hero card:/)).toBeNull()
+        expect(within(row).getByText(/^Forced exhaust:/)).toBeInTheDocument()
+    })
+
     it('flips the hero card on a forced exhaust, with no rune back to the bag', async () => {
         const user = await start()
         await user.keyboard('fff')

@@ -346,6 +346,8 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     onPlace={combatPlace}
                     onSendBack={combatSendBack}
                     onExhaust={combatExhaust}
+                    onForcedExhaust={forcedExhaust}
+                    onRefresh={refresh}
                     onResolve={startResolution}
                     onEnd={endCombat}
                     feats={{
@@ -585,11 +587,14 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     </div>
                 </div>
             </header>
-            <HeroCard
-                exhausted={character.exhausted}
-                onForcedExhaust={forcedExhaust}
-                onRefresh={refresh}
-            />
+            {/* In a combat, the row sits inside the combat panel, next to "Exhaust hero card". */}
+            {!(mode === 'combat' && planning && party) && (
+                <HeroCard
+                    exhausted={character.exhausted}
+                    onForcedExhaust={forcedExhaust}
+                    onRefresh={refresh}
+                />
+            )}
             {mode === 'combat' && drawBoard}
             {setupShown && (
                 <HeroSetup

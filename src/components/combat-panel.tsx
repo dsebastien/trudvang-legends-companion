@@ -36,6 +36,7 @@ import type {
 } from '../types'
 import DisplayedRune from './displayed-rune'
 import { FeatLine, RuneSlotIcon } from './feat-line'
+import HeroCard from './hero-card'
 import { modifiersLine, movedAnyTrack, statusEffectLines } from './status-text'
 import { useSelectHero } from './select-hero'
 
@@ -104,6 +105,10 @@ type Props = {
     onSendBack: (index: number) => void
     /** "Exhaust hero card": the card flips and the last group drawn goes back to the bag. */
     onExhaust: () => void
+    /** "Forced exhaust" of the hero card row: the card flips, no rune goes back. */
+    onForcedExhaust: () => void
+    /** "Refresh" of the hero card row: the card flips back. */
+    onRefresh: () => void
     /** "Start resolution": keeps the effect of each hero's Miss track and ends planning. */
     onResolve: () => void
     /**
@@ -538,6 +543,8 @@ const CombatPanel = ({
     onPlace,
     onSendBack,
     onExhaust,
+    onForcedExhaust,
+    onRefresh,
     onResolve,
     onEnd,
     feats,
@@ -760,19 +767,16 @@ const CombatPanel = ({
                     >
                         Stop drawing
                     </button>
-                    {!effect && (
-                        <button
-                            type='button'
-                            className='button button-quiet'
-                            disabled={!canExhaust}
-                            onClick={onExhaust}
-                            title='Shortcut: E. The hero card flips and the last runes drawn go back to the bag'
-                        >
-                            <span aria-hidden='true'>↶</span> Exhaust hero card
-                        </button>
-                    )}
                 </div>
             )}
+            <HeroCard
+                exhausted={exhausted}
+                onForcedExhaust={onForcedExhaust}
+                onRefresh={onRefresh}
+                combat={{
+                    exhaust: effect ? undefined : { enabled: canExhaust, onClick: onExhaust }
+                }}
+            />
             <p className='combat-status' role='status'>
                 {resolving
                     ? canPutBack
