@@ -106,6 +106,7 @@ const StatusPanel = ({ campaignId, character }: Props) => {
                 </ul>
             </div>
             <div className='status-row'>
+                {track.length === 0 && <span className='visually-hidden'>No status tokens</span>}
                 {track.length > 0 && (
                     <ol className='status-slots' aria-label='Status track'>
                         {track.map((token, index) => (

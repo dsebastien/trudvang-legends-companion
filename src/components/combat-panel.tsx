@@ -660,6 +660,23 @@ const CombatPanel = ({
     const zone = missZone(misses)
     // The hero stopped, or the Miss track is full: Draw and Stop drawing do nothing more.
     const planningDone = planning.stopped || misses >= MISS_TRACK_SIZE
+    // "Draw 3" and "Stop drawing" unmount when planning ends: the focus would drop to the page.
+    // It goes to the next useful control: Exhaust hero card, Start resolution, else the heading.
+    const resolveRef = useRef<HTMLButtonElement>(null)
+    const wasDone = useRef(planningDone)
+    useEffect(() => {
+        const justEnded = planningDone && !wasDone.current
+        wasDone.current = planningDone
+        if (!justEnded) return
+        const active = document.activeElement
+        if (active && active !== document.body) return
+        // The exhaust button lives in the hero card row: find it in the panel by its name.
+        const exhaust = Array.from(panelRef.current?.querySelectorAll('button') ?? []).find(
+            (button) => button.textContent.includes('Exhaust hero card')
+        )
+        const target = [exhaust, resolveRef.current].find((button) => button && !button.disabled)
+        ;(target ?? panelRef.current?.querySelector('h2'))?.focus({ preventScroll: true })
+    }, [planningDone])
     // The effect of the Miss track, kept when the players start resolution.
     const effect = phase === 'resolution' ? party.resolution : undefined
     // The status effects kept at the start of resolution (none in a combat saved before them).
@@ -757,7 +774,14 @@ const CombatPanel = ({
             <div className='panel-heading'>
                 <div>
                     <span className='section-kicker'>Combat {party.number}</span>
-                    <h2 ref={headingRef} tabIndex={-1}>
+                    <h2
+                        ref={(element) => {
+                            ownHeading.current = element
+                            if (typeof headingRef === 'function') headingRef(element)
+                            else if (headingRef) headingRef.current = element
+                        }}
+                        tabIndex={-1}
+                    >
                         {resolving ? 'Resolution' : 'Planning'}
                     </h2>
                 </div>
@@ -850,6 +874,7 @@ const CombatPanel = ({
                         tracks are kept then.
                     </p>
                     <button
+                        ref={resolveRef}
                         type='button'
                         className='button button-primary'
                         onClick={onResolve}
