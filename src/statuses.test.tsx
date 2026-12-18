@@ -53,7 +53,7 @@ describe('status tokens', () => {
     })
 
     it('shows the permanent statuses and no placeholder for a free slot', async () => {
-        await start('Maelling')
+        const user = await start('Maelling')
         expect(within(panel()).getByText('Gain 1 Chronicle point')).toBeInTheDocument()
         expect(within(panel()).getByText('Lose 2 health')).toBeInTheDocument()
         expect(slots()).toEqual([])
