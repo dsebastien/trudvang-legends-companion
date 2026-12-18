@@ -519,4 +519,31 @@ describe('enemiesLine', () => {
     it('has no line without an enemy', () => {
         expect(line([])).toBeUndefined()
     })
+
+    it('groups kinds that share a name', () => {
+        const twin: EnemyKind = { ...draugr, id: 'twin' }
+        expect(
+            enemiesLine(
+                enemyViews([fresh('draugr', 'a'), fresh('twin', 'b')], [draugr, twin], HEROES)
+            )
+        ).toBe('vs Draugr \u00d72')
+    })
+
+    it('lists four kinds or more in one line', () => {
+        const more = ['Wolf', 'Troll', 'Wraith', 'Bandit'].map((name): EnemyKind => ({
+            ...draugr,
+            id: name,
+            name
+        }))
+        const all = [draugr, ...more]
+        expect(
+            enemiesLine(
+                enemyViews(
+                    all.map((kind) => fresh(kind.id, kind.id)),
+                    all,
+                    HEROES
+                )
+            )
+        ).toBe('vs Draugr, Wolf, Troll, Wraith, Bandit')
+    })
 })

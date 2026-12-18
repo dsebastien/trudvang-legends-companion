@@ -721,6 +721,12 @@ describe('UI snapshot scenarios', () => {
         ).toBe('Lydana')
     })
 
+    it('combat-many-enemies: 6 kinds and 9 enemies in one combat', () => {
+        const campaign = onlyCampaign('combat-many-enemies')
+        expect(campaign.enemyKinds).toHaveLength(6)
+        expect(campaign.combats[0]?.enemies).toHaveLength(9)
+    })
+
     it('combat-hero-defeated: Lydana, active, is at 0 health in resolution', () => {
         const campaign = onlyCampaign('combat-hero-defeated')
         const active = campaign.characters.find((item) => item.id === campaign.activeCharacterId)

@@ -238,9 +238,9 @@ export const enemiesLine = (views: EnemyView[]): string | undefined => {
     const counts = new Map<string, { name: string; count: number }>()
     for (const view of views) {
         if (view.defeated) continue
-        const group = counts.get(view.kind.id)
+        const group = counts.get(view.kind.name)
         if (group) group.count += 1
-        else counts.set(view.kind.id, { name: view.kind.name, count: 1 })
+        else counts.set(view.kind.name, { name: view.kind.name, count: 1 })
     }
     if (counts.size === 0) return 'All enemies defeated'
     const names = [...counts.values()].map((g) =>
