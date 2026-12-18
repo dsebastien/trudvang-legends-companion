@@ -32,6 +32,7 @@ import {
     heroFeatCards,
     pickLimit
 } from '../domain/feat-deck'
+import CombatHeroStrip from './combat-hero-strip'
 import CombatPanel from './combat-panel'
 import TestPanel, { type TestChoice } from './test-panel'
 import CombatStart from './combat-start'
@@ -364,6 +365,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     onPickFeat={pickFeat}
                     onDiscardFeat={discardFeat}
                     onMoreFeat={moreFeat}
+                    heroStrip={<CombatHeroStrip campaignId={campaignId} character={character} />}
                     items={
                         <>
                             <CombatItems
@@ -420,10 +422,30 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
         )
     }
 
+    // In resolution, health, Chronicle points and statuses come before the bag, under the combat
+    // panel: the players read them when an enemy attack or an item changes them. Planning keeps
+    // them where they are, and the rows of the class (Hum, Rot, stance) stay in place.
+    const vitalsUp = mode === 'combat' && planning !== undefined && party?.phase === 'resolution'
+    const healthPanel = (rows: 'all' | 'vitals' | 'class') => (
+        <HealthPanel
+            campaignId={campaignId}
+            character={character}
+            setupShown={setupShown}
+            thornroot={campaign?.thornBeast ? { left: thornrootLeft(campaign.characters) } : null}
+            rows={rows}
+        />
+    )
+
     // The panel of the draw (a combat, a test, or the free draw) beside the runes in the bag.
     const drawBoard = (
-        <div className='draw-board' ref={drawBoardRef}>
+        <div className={`draw-board${vitalsUp ? ' has-vitals' : ''}`} ref={drawBoardRef}>
             {drawPanel()}
+            {vitalsUp && (
+                <div className='draw-board-vitals'>
+                    {healthPanel('vitals')}
+                    <StatusPanel key={character.id} campaignId={campaignId} character={character} />
+                </div>
+            )}
             <section className='rune-panel bag-panel' aria-label='In the bag'>
                 <div className='panel-heading'>
                     <div>
@@ -561,21 +583,16 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     lockedBy={planning ? 'combat' : inTest ? 'test' : undefined}
                 />
             )}
-            <HealthPanel
-                campaignId={campaignId}
-                character={character}
-                setupShown={setupShown}
-                thornroot={
-                    campaign?.thornBeast ? { left: thornrootLeft(campaign.characters) } : null
-                }
-            />
+            {healthPanel(vitalsUp ? 'class' : 'all')}
             <GuardsPanel campaignId={campaignId} character={character} />
             <HexesPanel
                 campaignId={campaignId}
                 character={character}
                 phase={party?.phase ?? null}
             />
-            <StatusPanel key={character.id} campaignId={campaignId} character={character} />
+            {!vitalsUp && (
+                <StatusPanel key={character.id} campaignId={campaignId} character={character} />
+            )}
             {mode === 'combat' && (
                 <div className='test-lock'>
                     <button

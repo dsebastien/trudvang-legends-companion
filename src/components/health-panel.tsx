@@ -36,13 +36,27 @@ type Props = {
      * in the box (12 minus those the party holds). Null: no row.
      */
     thornroot?: { left: number } | null
+    /**
+     * Which rows show. "all": the whole panel. "vitals": health and Chronicle points, which move
+     * up in resolution. "class": the rows of the class (Hum, Sheik stance, Rot, Thornroot), which
+     * stay in place.
+     */
+    rows?: 'all' | 'vitals' | 'class'
 }
 
 /**
  * The health and the Chronicle points of one hero, as the Health and Chronicles track holds them,
  * the Hum tokens of Vorkal (DW p.4) and the Sheik stance of Dora (LS p.3).
  */
-const HealthPanel = ({ campaignId, character, setupShown = false, thornroot = null }: Props) => {
+const HealthPanel = ({
+    campaignId,
+    character,
+    setupShown = false,
+    thornroot = null,
+    rows = 'all'
+}: Props) => {
+    const vitals = rows !== 'class'
+    const classRows = rows !== 'vitals'
     const [, dispatch] = useContext(AppContext)
     const ids = { campaignId, characterId: character.id }
     const max = maxHealthOf(character)
@@ -90,97 +104,115 @@ const HealthPanel = ({ campaignId, character, setupShown = false, thornroot = nu
         closeForm()
     }
 
+    const hasClassRows =
+        hasHumTokens(character) ||
+        hasSheikStance(character) ||
+        hasRotTokens(character) ||
+        thornroot !== null
+    if (!vitals && !hasClassRows) return null
+
     return (
         <section
             className={`hero-tracks ${defeated ? 'is-defeated' : ''}`}
-            aria-label='Health and Chronicle points'
+            aria-label={vitals ? 'Health and Chronicle points' : 'Class tracks'}
         >
-            <div className='hero-track' role='group' aria-label='Health'>
-                <span className='section-kicker'>Health</span>
-                {max !== null && health !== null ? (
-                    <Counter
-                        value={health}
-                        top={max}
-                        noGain={defeated}
-                        minusRef={loseHealth}
-                        unit='health'
-                        onChange={(delta) => {
-                            dispatch({ type: 'character/health', ...ids, delta })
-                        }}
-                    />
-                ) : (
-                    <span className='track-unset'>Max health not set</span>
-                )}
-                {defeated && (
-                    <>
-                        <span className='defeated-mark'>Defeated</span>
-                        <button
-                            type='button'
-                            className='button button-secondary button-small'
-                            title='At the start of the next round, the hero returns with 6 health'
-                            onClick={() => {
-                                dispatch({ type: 'character/back-in-game', ...ids })
-                                focusNext.current = 'lose'
-                            }}
-                        >
-                            Back in the game
-                        </button>
-                    </>
-                )}
-                {!editing && !setupShown && max !== null && (
-                    <button
-                        ref={toggle}
-                        type='button'
-                        className='button button-small button-quiet'
-                        onClick={openForm}
-                    >
-                        Change max health
-                    </button>
-                )}
-                {editing && (
-                    <form className='max-health-form' onSubmit={saveMax} onKeyDown={onFormKey}>
-                        <label className='max-health-field'>
-                            <span>Max health</span>
-                            <input
-                                ref={input}
-                                className='text-input'
-                                type='number'
-                                inputMode='numeric'
-                                min={1}
-                                max={HEALTH_TRACK_TOP}
-                                step={1}
-                                required
-                                value={typed}
-                                onChange={(event) => {
-                                    setTyped(event.target.value)
+            {vitals && (
+                <>
+                    <div className='hero-track' role='group' aria-label='Health'>
+                        <span className='section-kicker'>Health</span>
+                        {max !== null && health !== null ? (
+                            <Counter
+                                value={health}
+                                top={max}
+                                noGain={defeated}
+                                minusRef={loseHealth}
+                                unit='health'
+                                onChange={(delta) => {
+                                    dispatch({ type: 'character/health', ...ids, delta })
                                 }}
                             />
-                        </label>
-                        <button type='submit' className='button button-primary button-small'>
-                            Save max health
-                        </button>
-                        <button
-                            type='button'
-                            className='button button-quiet button-small'
-                            onClick={closeForm}
-                        >
-                            Cancel
-                        </button>
-                    </form>
-                )}
-            </div>
-            <div className='hero-track' role='group' aria-label='Chronicle points'>
-                <span className='section-kicker'>Chronicle points</span>
-                <Counter
-                    value={character.chroniclePoints}
-                    top={MAX_CHRONICLE_POINTS}
-                    unit='Chronicle point'
-                    onChange={(delta) => {
-                        dispatch({ type: 'character/chronicle', ...ids, delta })
-                    }}
-                />
-            </div>
-            {hasHumTokens(character) && (
+                        ) : (
+                            <span className='track-unset'>Max health not set</span>
+                        )}
+                        {defeated && (
+                            <>
+                                <span className='defeated-mark'>Defeated</span>
+                                <button
+                                    type='button'
+                                    className='button button-secondary button-small'
+                                    title='At the start of the next round, the hero returns with 6 health'
+                                    onClick={() => {
+                                        dispatch({ type: 'character/back-in-game', ...ids })
+                                        focusNext.current = 'lose'
+                                    }}
+                                >
+                                    Back in the game
+                                </button>
+                            </>
+                        )}
+                        {!editing && !setupShown && max !== null && (
+                            <button
+                                ref={toggle}
+                                type='button'
+                                className='button button-small button-quiet'
+                                onClick={openForm}
+                            >
+                                Change max health
+                            </button>
+                        )}
+                        {editing && (
+                            <form
+                                className='max-health-form'
+                                onSubmit={saveMax}
+                                onKeyDown={onFormKey}
+                            >
+                                <label className='max-health-field'>
+                                    <span>Max health</span>
+                                    <input
+                                        ref={input}
+                                        className='text-input'
+                                        type='number'
+                                        inputMode='numeric'
+                                        min={1}
+                                        max={HEALTH_TRACK_TOP}
+                                        step={1}
+                                        required
+                                        value={typed}
+                                        onChange={(event) => {
+                                            setTyped(event.target.value)
+                                        }}
+                                    />
+                                </label>
+                                <button
+                                    type='submit'
+                                    className='button button-primary button-small'
+                                >
+                                    Save max health
+                                </button>
+                                <button
+                                    type='button'
+                                    className='button button-quiet button-small'
+                                    onClick={closeForm}
+                                >
+                                    Cancel
+                                </button>
+                            </form>
+                        )}
+                    </div>
+                    <div className='hero-track' role='group' aria-label='Chronicle points'>
+                        <span className='section-kicker'>Chronicle points</span>
+                        <Counter
+                            value={character.chroniclePoints}
+                            top={MAX_CHRONICLE_POINTS}
+                            unit='Chronicle point'
+                            onChange={(delta) => {
+                                dispatch({ type: 'character/chronicle', ...ids, delta })
+                            }}
+                        />
+                    </div>
+                </>
+            )}
+            {classRows && hasHumTokens(character) && (
                 <div className='hero-track' role='group' aria-label='Hum tokens'>
                     <span className='section-kicker'>Hum tokens</span>
                     <Counter
@@ -193,7 +225,7 @@ const HealthPanel = ({ campaignId, character, setupShown = false, thornroot = nu
                     />
                 </div>
             )}
-            {hasSheikStance(character) && (
+            {classRows && hasSheikStance(character) && (
                 <div className='hero-track'>
                     <span className='section-kicker' id={`sheik-stance-${character.id}`}>
                         Sheik stance
@@ -209,7 +241,7 @@ const HealthPanel = ({ campaignId, character, setupShown = false, thornroot = nu
                     />
                 </div>
             )}
-            {hasRotTokens(character) && (
+            {classRows && hasRotTokens(character) && (
                 <div className='hero-track' role='group' aria-label='Rot tokens'>
                     <span className='section-kicker'>Rot tokens</span>
                     <Counter
@@ -223,7 +255,7 @@ const HealthPanel = ({ campaignId, character, setupShown = false, thornroot = nu
                     <span className='track-pool'>Pool: {rotPool(character.rotTokens)}</span>
                 </div>
             )}
-            {thornroot && (
+            {classRows && thornroot && (
                 <div className='hero-track' role='group' aria-label='Thornroot tokens'>
                     <span className='section-kicker'>Thornroot tokens</span>
                     <Counter

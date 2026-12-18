@@ -64,3 +64,23 @@ export const statusEffectLines = (
 /** True when the statuses moved a marker at the start of resolution. */
 export const movedAnyTrack = (moved: StatusMoves | undefined): boolean =>
     moved !== undefined && ((moved.health ?? 0) !== 0 || moved.chronicle !== 0)
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
+
+/**
+ * The attack and defense modifiers of the round, in one line, each with its source: the statuses
+ * that the Miss track triggered at Start resolution (each token is worth 1, on one side only).
+ * Null when nothing changes an Attack or a Block.
+ */
+export const modifiersLine = (totals: StatusTotals): string | null => {
+    const parts: string[] = []
+    if (totals.attack !== 0)
+        parts.push(
+            `Attack ${signed(totals.attack)} (${plural(Math.abs(totals.attack), 'status token')})`
+        )
+    if (totals.defense !== 0)
+        parts.push(
+            `Block ${signed(totals.defense)} (${plural(Math.abs(totals.defense), 'status token')})`
+        )
+    return parts.length > 0 ? parts.join(' · ') : null
+}
