@@ -167,7 +167,7 @@ describe('enemy attacks', () => {
         await user.paste(eighty)
         await user.click(form.getByRole('button', { name: 'Save' }))
         await resolveCombat(user, 1)
-        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        await user.click(enemy('Draugr').getByRole('button', { name: 'It attacks: Draugr' }))
         await user.click(strike('Draugr').getByRole('button', { name: '+0, Ability 1' }))
         expect(strike('Draugr').getByText(`Ability 1: ${eighty}.`, { exact: false })).toBeVisible()
     })
