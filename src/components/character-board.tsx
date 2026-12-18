@@ -329,6 +329,9 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     planning.featLevels?.[card as FeatSlot]
                 )
             )
+            const combat = campaign?.combats.find((item) => item.id === party.combatId)
+            const headingLine =
+                campaign && combat ? enemiesLine(enemyViewsOf(campaign, combat)) : undefined
             return (
                 <CombatPanel
                     bag={bag}
@@ -372,22 +375,7 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     onPickFeat={pickFeat}
                     onDiscardFeat={discardFeat}
                     onMoreFeat={moreFeat}
-                    enemiesLine={
-                        campaign
-                            ? enemiesLine(
-                                  enemyViewsOf(
-                                      campaign,
-                                      campaign.combats.find(
-                                          (item) => item.id === party.combatId
-                                      ) ?? {
-                                          id: '',
-                                          number: 0,
-                                          heroes: []
-                                      }
-                                  )
-                              )
-                            : undefined
-                    }
+                    enemiesLine={headingLine}
                     heroStrip={
                         <CombatHeroStrip
                             campaignId={campaignId}

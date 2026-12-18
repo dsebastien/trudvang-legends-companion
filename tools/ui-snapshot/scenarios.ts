@@ -1560,6 +1560,50 @@ export const SCENARIOS: Record<string, Scenario> = {
             'A Boss with 3 heroes in the campaign: the Frost giant (health 12 x 3 = 36) took 20 damage and made 1 of its 3 attacks in resolution. Lydana is active. With --click "It attacks: Frost giant", the open form.',
         build: () => bossCombat().state()
     },
+    'combat-many-enemies': {
+        description:
+            'Planning of a combat against 6 kinds of enemy, 9 enemies: the line under the heading wraps.',
+        build: () => {
+            const table = new Table('Winter of Giants', [hero(Lydana), hero(Volgr)])
+            const names = [
+                'Draugr',
+                'Draugr chief',
+                'Frost wolf',
+                'Barrow wraith',
+                'Mountain troll',
+                'Bandit archer'
+            ]
+            for (const name of names)
+                table.dispatch({
+                    type: 'enemy-kind/add',
+                    campaignId: table.campaignId,
+                    kind: {
+                        name,
+                        health: 5,
+                        attack: 3,
+                        defense: 2,
+                        ability1: '',
+                        ability2: '',
+                        boss: false,
+                        elite: false
+                    }
+                })
+            const kinds = table.campaign.enemyKinds
+            const volgr = table.character(Volgr).id
+            return table
+                .act(Lydana, (ids) => ({
+                    type: 'combat/start',
+                    combatId: newId(),
+                    ...ids,
+                    others: [volgr],
+                    enemies: kinds.map((kind, index) => ({
+                        kindId: kind.id,
+                        count: index < 3 ? 2 : 1
+                    }))
+                }))
+                .state()
+        }
+    },
     'combat-hero-defeated': {
         description:
             'Resolution of the enemies combat: Draugr 1 (+2) and the Draugr chief (+3) took Lydana (active) to 0 health: out of the combat.',
