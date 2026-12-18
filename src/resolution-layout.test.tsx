@@ -77,8 +77,8 @@ describe('the layout of the combat panel in resolution', () => {
 
         expect(planning().getByRole('heading', { level: 2, name: 'Planning' })).toBeVisible()
         expect(planning().getByText('Planning over')).toBeVisible()
-        expect(planning().getByRole('button', { name: /Draw 3/ })).toBeDisabled()
-        expect(planning().getByRole('button', { name: 'Stop drawing' })).toBeDisabled()
+        expect(planning().queryByRole('button', { name: /Draw 3/ })).toBeNull()
+        expect(planning().queryByRole('button', { name: 'Stop drawing' })).toBeNull()
         expect(planning().getByRole('button', { name: /Exhaust hero card/ })).toBeVisible()
         expect(planning().getByRole('button', { name: 'Draw 1 more feat' })).toBeVisible()
         expect(within(hand()).getAllByRole('button', { name: /^Discard / })).toHaveLength(4)

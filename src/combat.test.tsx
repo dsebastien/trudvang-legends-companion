@@ -97,7 +97,10 @@ describe('combat planning', () => {
         expect(within(planning()).getByRole('button', { name: 'Start resolution' })).toBeEnabled()
         expect(within(planning()).getByText(/1 rune fit nowhere/)).toBeInTheDocument()
         expect(within(planning()).getByText(/The Miss track is full/)).toBeInTheDocument()
-        expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toBeDisabled()
+        expect(within(planning()).queryByRole('button', { name: 'Draw 3' })).not.toBeInTheDocument()
+        expect(
+            within(planning()).queryByRole('button', { name: 'Stop drawing' })
+        ).not.toBeInTheDocument()
         // 9 runes drawn, more than 7; 8 on the table, 1 back in the bag.
         expect(inBag()).toBe(7)
         expect(
@@ -141,7 +144,11 @@ describe('combat planning', () => {
         expect(runesIn(onFeats())).toBe(3)
         await user.click(within(planning()).getByRole('button', { name: 'Stop drawing' }))
         expect(within(planning()).getByText(/You stopped drawing/)).toBeInTheDocument()
-        expect(within(planning()).getByRole('button', { name: 'Draw 3' })).toBeDisabled()
+        expect(within(planning()).queryByRole('button', { name: 'Draw 3' })).not.toBeInTheDocument()
+        expect(
+            within(planning()).queryByRole('button', { name: 'Stop drawing' })
+        ).not.toBeInTheDocument()
+        expect(within(planning()).getByRole('button', { name: 'Exhaust hero card' })).toBeEnabled()
 
         // One line under the end buttons says what each does.
         expect(

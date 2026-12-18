@@ -615,21 +615,6 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
             {!vitalsUp && (
                 <StatusPanel key={character.id} campaignId={campaignId} character={character} />
             )}
-            {mode === 'combat' && (
-                <div className='test-lock'>
-                    <button
-                        type='button'
-                        className='button button-quiet button-small'
-                        disabled
-                        aria-describedby='test-lock-note'
-                    >
-                        Test
-                    </button>
-                    <span id='test-lock-note' className='lock-note'>
-                        No test during a combat
-                    </span>
-                </div>
-            )}
             {mode === 'free' && (
                 <section className='draw-controls' aria-label='Rune actions'>
                     <div className='action-copy'>

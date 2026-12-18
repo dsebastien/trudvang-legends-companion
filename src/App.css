@@ -2978,12 +2978,6 @@ kbd {
     color: var(--color-muted);
 }
 
-.status-empty {
-    padding: 3px 8px;
-    color: var(--color-dim);
-    font-size: 0.75rem;
-}
-
 .status-remove {
     display: grid;
     width: 44px;
@@ -3730,14 +3724,6 @@ kbd {
 .lock-note {
     color: var(--color-muted);
     font-size: 0.7rem;
-}
-
-.test-lock {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 14px;
 }
 
 .test-types {
