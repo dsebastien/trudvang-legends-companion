@@ -676,6 +676,9 @@ describe('UI snapshot scenarios', () => {
         expect(
             campaign.characters.find((item) => item.id === campaign.activeCharacterId)?.name
         ).toBe('Lydana')
+        // The chief's abilities are 80 characters long.
+        const chief = campaign.enemyKinds.find((kind) => kind.name === 'Draugr chief')
+        expect([chief?.ability1.length, chief?.ability2.length]).toEqual([80, 80])
     })
 
     it('combat-enemy-card-drawn: the app drew +1 for the Draugr chief, not resolved', () => {

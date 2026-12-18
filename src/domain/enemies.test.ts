@@ -13,6 +13,7 @@ import {
     enemiesFor,
     enemiesLeftIn,
     enemyKindFrom,
+    MAX_ABILITY_TEXT,
     enemyMaxHealth,
     enemyViews,
     heroesInGame,
@@ -81,6 +82,16 @@ describe('enemy kinds', () => {
         expect(enemyKindFrom({ ...draugr, attack: -1 })).toBeNull()
         expect(enemyKindFrom({ ...draugr, defense: MAX_ENEMY_STAT + 1 })).toBeNull()
         expect(enemyKindFrom({ ...draugr, attack: 0, defense: 0 })).not.toBeNull()
+    })
+
+    it('keeps 80 characters of an ability and cuts the 81st', () => {
+        const eighty = 'a'.repeat(80)
+        expect(MAX_ABILITY_TEXT).toBe(80)
+        expect(enemyKindFrom({ ...draugr, ability1: eighty, ability2: eighty })).toMatchObject({
+            ability1: eighty,
+            ability2: eighty
+        })
+        expect(enemyKindFrom({ ...draugr, ability1: `${eighty}b` })?.ability1).toBe(eighty)
     })
 
     it('shows the words of each ability the kind has', () => {
