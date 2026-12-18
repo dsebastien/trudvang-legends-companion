@@ -137,13 +137,14 @@ const KindForm = ({ label, initial, onSave, onCancel, defeats }: FormProps) => {
                 {(['ability1', 'ability2'] as const).map((key, index) => (
                     <label key={key} className='form-field'>
                         <span>Ability {index + 1}</span>
-                        <input
+                        <textarea
                             className='text-input'
+                            rows={2}
                             value={draft[key]}
                             maxLength={MAX_ABILITY_TEXT}
-                            placeholder='A few words, or empty'
+                            placeholder='Name and effect, e.g. Fear: 1 hero loses 1 rune draw'
                             onChange={(event) => {
-                                set({ [key]: event.target.value })
+                                set({ [key]: event.target.value.replace(/\s+/g, ' ') })
                             }}
                         />
                     </label>

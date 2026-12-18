@@ -9,8 +9,8 @@ export const MAX_ENEMIES_IN_COMBAT = 20
 /** The most enemies still on the map: the newest stay. */
 export const MAX_ENEMIES_ON_MAP = 100
 export const MAX_ENEMY_NAME = 60
-/** The short words of an ability: a reminder, never the card text. */
-export const MAX_ABILITY_TEXT = 40
+/** The words of an ability, its name and effect: a reminder in the players' own words, never the card text. */
+export const MAX_ABILITY_TEXT = 80
 
 /** What the players type for an enemy kind. */
 export type EnemyKindInput = Omit<EnemyKind, 'id'>

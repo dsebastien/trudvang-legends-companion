@@ -152,6 +152,26 @@ describe('enemy attacks', () => {
         expect(enemy('Draugr').getByRole('button', { name: 'It attacks: Draugr' })).toBeVisible()
     })
 
+    it('shows the whole text of a long ability a card triggers', async () => {
+        const user = await start(['Lydana'])
+        await user.click(kindsPanel().getByRole('button', { name: 'New enemy kind' }))
+        const form = within(kindsPanel().getByRole('form', { name: 'New enemy kind' }))
+        await user.type(form.getByLabelText('Name'), 'Draugr')
+        await user.clear(form.getByLabelText('Health'))
+        await user.type(form.getByLabelText('Health'), '5')
+        const eighty = 'Chill: the hero hit takes 1 more damage until the end of the round'.padEnd(
+            80,
+            '.'
+        )
+        await user.click(form.getByLabelText('Ability 1'))
+        await user.paste(eighty)
+        await user.click(form.getByRole('button', { name: 'Save' }))
+        await resolveCombat(user, 1)
+        await user.click(enemy('Draugr').getByRole('button', { name: 'Draugr attacks' }))
+        await user.click(strike('Draugr').getByRole('button', { name: '+0, Ability 1' }))
+        expect(strike('Draugr').getByText(`Ability 1: ${eighty}.`, { exact: false })).toBeVisible()
+    })
+
     it('shows the ability a card triggers, the modifier alone, and a Miss', async () => {
         const user = await start(['Lydana'])
         await addDraugr(user)

@@ -417,6 +417,52 @@ describe('enemies in the saved data', () => {
         expect(imported?.combats).toHaveLength(1)
     })
 
+    it('keeps a long ability text in a save, an export and a share link, and old 40-character ones load', async () => {
+        const long =
+            'Fear: 1 hero loses 1 rune draw this round, then the enemy moves 2 spaces ok'.padEnd(
+                80,
+                '.'
+            )
+        const short = 'Poison'
+        let { state } = played()
+        state = reducer(state, {
+            type: 'enemy-kind/add',
+            campaignId: campaignOf(state).id,
+            kind: { ...draugr, name: 'Wight', ability1: long, ability2: long }
+        })
+        const wight = (data: AppData) => kindsOf(data).find((kind) => kind.name === 'Wight')
+        expect(wight(state)?.ability1).toHaveLength(80)
+        saveAppData(state)
+        expect(wight(loadAppData())).toMatchObject({ ability1: long, ability2: long })
+        const [imported] = parseImport(JSON.stringify(exportFile(state.campaigns)), [])
+        expect(imported?.enemyKinds.find((kind) => kind.name === 'Wight')?.ability2).toBe(long)
+        const opened = parseShared(await decodeShare(await encodeShare(campaignOf(state))), [])
+        expect(opened.enemyKinds.find((kind) => kind.name === 'Wight')).toMatchObject({
+            ability1: long,
+            ability2: long
+        })
+        // An old save: texts of 40 characters or fewer, read as before.
+        const campaign = campaignOf(state)
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+                campaigns: [
+                    {
+                        ...campaign,
+                        enemyKinds: campaign.enemyKinds.map((kind) => ({
+                            ...kind,
+                            ability1: short,
+                            ability2: 'x'.repeat(40)
+                        }))
+                    }
+                ]
+            })
+        )
+        const old = campaignOf(loadAppData()).enemyKinds
+        expect(old.every((kind) => kind.ability1 === short)).toBe(true)
+        expect(old.every((kind) => kind.ability2 === 'x'.repeat(40))).toBe(true)
+    })
+
     it('keeps the enemies in a share link, and reads a link made without them', async () => {
         const { state } = played()
         const campaign = campaignOf(state)

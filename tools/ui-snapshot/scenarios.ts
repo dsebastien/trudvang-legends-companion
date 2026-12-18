@@ -387,7 +387,14 @@ const enemiesCombat = (): Table => {
             }
         })
     kind('Draugr', 5, 3, 2, { ability1: 'Fear' })
-    kind('Draugr chief', 8, 4, 2, { ability1: 'Fear', ability2: 'Summon', elite: true })
+    // Two texts of 80 characters: the longest an ability takes.
+    kind('Draugr chief', 8, 4, 2, {
+        ability1:
+            'Fear: 1 hero loses 1 rune draw this round, then the chief steps back 2 spaces up',
+        ability2:
+            'Summon: add 1 Draugr next to the chief, then every hero nearby takes 1 damage ok',
+        elite: true
+    })
     kind('Frost giant', 12, 5, 3, { ability2: 'Stomp', boss: true })
     const [draugr, chief] = table.campaign.enemyKinds
     if (!draugr || !chief) throw new Error('No enemy kinds.')

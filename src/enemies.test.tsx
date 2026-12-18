@@ -106,6 +106,27 @@ describe('enemies', () => {
         expect(loadAppData().campaigns[0]?.enemyKinds).toEqual([])
     })
 
+    it('asks for the effect of an ability, takes 80 characters and shows them all in the combat', async () => {
+        const user = await start()
+        await user.click(kindsPanel().getByRole('button', { name: 'New enemy kind' }))
+        const form = within(kindsPanel().getByRole('form', { name: 'New enemy kind' }))
+        expect(form.getByLabelText('Ability 1')).toHaveAttribute(
+            'placeholder',
+            'Name and effect, e.g. Fear: 1 hero loses 1 rune draw'
+        )
+        await user.type(form.getByLabelText('Name'), 'Wight')
+        const eighty = 'Chill: the hero hit takes 1 more damage until the end of the round'.padEnd(
+            80,
+            '.'
+        )
+        await user.click(form.getByLabelText('Ability 1'))
+        await user.paste(`${eighty}EXTRA`)
+        await user.click(form.getByRole('button', { name: 'Save' }))
+        expect(loadAppData().campaigns[0]?.enemyKinds[0]?.ability1).toBe(eighty)
+        await startCombat(user, { Wight: 1 })
+        expect(enemy('Wight').getByText(`Ability 1: ${eighty}`)).toBeVisible()
+    })
+
     it('fights the enemies picked at the start, until the last one falls', async () => {
         const user = await start()
         await addKind(user, { name: 'Draugr', health: 5, attack: 3, defense: 2 })
