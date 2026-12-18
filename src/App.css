@@ -5063,3 +5063,9 @@ kbd {
         grid-column: 2;
     }
 }
+
+/* A token the Miss track did not trigger, in resolution: muted and struck through. */
+.status-token.is-idle {
+    opacity: 0.55;
+    text-decoration: line-through;
+}

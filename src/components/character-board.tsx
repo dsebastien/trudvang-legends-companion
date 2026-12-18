@@ -365,7 +365,13 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     onPickFeat={pickFeat}
                     onDiscardFeat={discardFeat}
                     onMoreFeat={moreFeat}
-                    heroStrip={<CombatHeroStrip campaignId={campaignId} character={character} />}
+                    heroStrip={
+                        <CombatHeroStrip
+                            campaignId={campaignId}
+                            character={character}
+                            zone={party.resolution?.zone}
+                        />
+                    }
                     items={
                         <>
                             <CombatItems
