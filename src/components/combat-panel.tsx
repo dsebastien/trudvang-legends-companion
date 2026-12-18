@@ -36,7 +36,7 @@ import type {
 } from '../types'
 import DisplayedRune from './displayed-rune'
 import { FeatLine, RuneSlotIcon } from './feat-line'
-import { movedAnyTrack, statusEffectLines } from './status-text'
+import { modifiersLine, movedAnyTrack, statusEffectLines } from './status-text'
 import { useSelectHero } from './select-hero'
 
 const ZONE_TEXT: Record<MissZone, string> = {
@@ -119,6 +119,8 @@ type Props = {
     onDiscardFeat: (card: FeatCardId) => void
     /** "Draw 1 more feat": 1 more card from the deck, or 1 more tap in pick mode. */
     onMoreFeat: () => void
+    /** The hero strip under the heading: health, Chronicle points and status chips. */
+    heroStrip?: ReactNode
     /** The active item of the hero and its "Use" button, under the feat cards. */
     items?: ReactNode
     /** The enemies of the combat, with "Attack" and "Defeat", above the end of the combat. */
@@ -540,6 +542,7 @@ const CombatPanel = ({
     onPickFeat,
     onMoreFeat,
     onDiscardFeat,
+    heroStrip,
     items,
     enemies,
     enemiesLeft,
@@ -643,6 +646,7 @@ const CombatPanel = ({
     const statusLines = totals ? statusEffectLines(totals, effect.moved) : []
     const moved = movedAnyTrack(effect?.moved)
     const modifiers = totals !== undefined && (totals.attack !== 0 || totals.defense !== 0)
+    const modifiersText = totals ? modifiersLine(totals) : null
     const canExhaust = !effect && canExhaustInPlanning(planning, exhausted)
     const canPutBack = planning.onFeats.some((rune) => canSendBack(planning, rune))
     const odds = combatOdds(bag.inBag, planning, hand, drawSize)
@@ -676,6 +680,11 @@ const CombatPanel = ({
                 ))}
                 {effect.heroCardMiss && <li>The Miss effect of the hero card triggers</li>}
             </ul>
+            {modifiersText && (
+                <p className='resolution-modifiers' aria-label='Modifiers of the round'>
+                    {modifiersText}
+                </p>
+            )}
             {moved && (
                 <p className='resolution-hint'>
                     Health and Chronicle points are already on the tracks.
@@ -727,6 +736,7 @@ const CombatPanel = ({
                     </span>
                 )}
             </div>
+            {heroStrip}
             {!resolving && (
                 <div className='combat-actions'>
                     <button

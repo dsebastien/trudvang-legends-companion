@@ -4992,3 +4992,74 @@ kbd {
     color: var(--color-muted);
     font-size: 0.8rem;
 }
+
+/* The hero strip at the top of the combat panel: health, Chronicle points and status chips. */
+.combat-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 18px;
+    margin-bottom: 12px;
+    padding: 6px 8px 6px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: rgb(255 255 255 / 2%);
+}
+
+.combat-strip.is-defeated {
+    border-color: var(--color-miss-negative-border);
+    background: var(--color-miss-negative-fill);
+}
+
+.combat-strip-track {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+}
+
+.combat-strip-track .section-kicker {
+    margin: 0;
+}
+
+.combat-strip-statuses {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* The modifiers of the round, in one line, in the Miss track effects box. */
+.resolution-modifiers {
+    margin: 8px 0 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+/* In resolution, health and statuses stand between the combat panel and the bag. */
+.draw-board-vitals {
+    display: grid;
+    min-width: 0;
+    gap: 13px;
+}
+
+.draw-board-vitals .hero-tracks,
+.draw-board-vitals .hero-statuses {
+    margin-bottom: 0;
+}
+
+@media (min-width: 820px) {
+    .draw-board.has-vitals > :first-child {
+        grid-row: 1 / span 2;
+    }
+
+    .draw-board.has-vitals > .draw-board-vitals,
+    .draw-board.has-vitals > .bag-panel {
+        grid-column: 2;
+    }
+}
