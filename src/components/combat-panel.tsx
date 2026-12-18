@@ -119,6 +119,8 @@ type Props = {
     onDiscardFeat: (card: FeatCardId) => void
     /** "Draw 1 more feat": 1 more card from the deck, or 1 more tap in pick mode. */
     onMoreFeat: () => void
+    /** The line under the heading that names the enemies of the combat. Absent: no line. */
+    enemiesLine?: string | undefined
     /** The hero strip under the heading: health, Chronicle points and status chips. */
     heroStrip?: ReactNode
     /** The active item of the hero and its "Use" button, under the feat cards. */
@@ -543,6 +545,7 @@ const CombatPanel = ({
     onMoreFeat,
     onDiscardFeat,
     heroStrip,
+    enemiesLine,
     items,
     enemies,
     enemiesLeft,
@@ -736,6 +739,7 @@ const CombatPanel = ({
                     </span>
                 )}
             </div>
+            {enemiesLine && <p className='combat-enemies-line'>{enemiesLine}</p>}
             {heroStrip}
             {!resolving && (
                 <div className='combat-actions'>
