@@ -228,6 +228,28 @@ export const areAllEnemiesDefeated = (
 }
 
 /**
+ * The line under the heading of a combat that names its enemies: the standing ones grouped by kind
+ * with a count, in order of first appearance ("vs Draugr \u00d72, Draugr chief"). "All enemies
+ * defeated" when none is left, undefined when the combat has no enemy in the app. The app keeps no
+ * region name for a combat, so the line shows none.
+ */
+export const enemiesLine = (views: EnemyView[]): string | undefined => {
+    if (views.length === 0) return undefined
+    const counts = new Map<string, { name: string; count: number }>()
+    for (const view of views) {
+        if (view.defeated) continue
+        const group = counts.get(view.kind.id)
+        if (group) group.count += 1
+        else counts.set(view.kind.id, { name: view.kind.name, count: 1 })
+    }
+    if (counts.size === 0) return 'All enemies defeated'
+    const names = [...counts.values()].map((g) =>
+        g.count > 1 ? `${g.name} \u00d7${g.count}` : g.name
+    )
+    return `vs ${names.join(', ')}`
+}
+
+/**
  * The enemies of a combat still standing, or undefined when the combat has no enemy in the app:
  * the players then end it at the table, as before enemies.
  */

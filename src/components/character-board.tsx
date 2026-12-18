@@ -39,7 +39,14 @@ import CombatStart from './combat-start'
 import PartyTestPanel from './party-test-panel'
 import PartyTestStart from './party-test-start'
 import CombatEnemies from './combat-enemies'
-import { enemiesLeftIn, enemyViews, heroesInGame, type EnemyPick } from '../domain/enemies'
+import {
+    enemiesLeftIn,
+    enemiesLine,
+    enemyViews,
+    enemyViewsOf,
+    heroesInGame,
+    type EnemyPick
+} from '../domain/enemies'
 import { isDefeated } from '../domain/health'
 import FreeDrawPanel from './free-draw-panel'
 import HeroCard from './hero-card'
@@ -365,6 +372,22 @@ const CharacterBoard = ({ campaignId, character, planning, party }: Props) => {
                     onPickFeat={pickFeat}
                     onDiscardFeat={discardFeat}
                     onMoreFeat={moreFeat}
+                    enemiesLine={
+                        campaign
+                            ? enemiesLine(
+                                  enemyViewsOf(
+                                      campaign,
+                                      campaign.combats.find(
+                                          (item) => item.id === party.combatId
+                                      ) ?? {
+                                          id: '',
+                                          number: 0,
+                                          heroes: []
+                                      }
+                                  )
+                              )
+                            : undefined
+                    }
                     heroStrip={
                         <CombatHeroStrip
                             campaignId={campaignId}

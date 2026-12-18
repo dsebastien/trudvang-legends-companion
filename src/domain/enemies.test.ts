@@ -11,6 +11,7 @@ import {
     bossLine,
     defeatEnemy,
     enemiesFor,
+    enemiesLine,
     enemiesLeftIn,
     enemyKindFrom,
     MAX_ABILITY_TEXT,
@@ -485,5 +486,37 @@ describe('enemies still on the map (R p.27)', () => {
         expect(defeatedByKindEdit(campaign, { ...draugr, health: 3 })).toEqual([
             { label: 'Draugr 1 on the map', damage: 4 }
         ])
+    })
+})
+
+describe('enemiesLine', () => {
+    const chief: EnemyKind = { ...draugr, id: 'chief', name: 'Draugr chief', elite: true }
+    const kinds = [draugr, chief]
+    const line = (enemies: Enemy[]) => enemiesLine(enemyViews(enemies, kinds, HEROES))
+
+    it('groups the enemies by kind with counts', () => {
+        expect(line([fresh('draugr', 'a'), fresh('draugr', 'b'), fresh('chief', 'c')])).toBe(
+            'vs Draugr \u00d72, Draugr chief'
+        )
+    })
+
+    it('groups a kind whose enemies are not side by side, in order of first appearance', () => {
+        expect(line([fresh('chief', 'a'), fresh('draugr', 'b'), fresh('chief', 'c')])).toBe(
+            'vs Draugr chief \u00d72, Draugr'
+        )
+    })
+
+    it('leaves the defeated enemies out', () => {
+        const down = { ...fresh('draugr', 'a'), defeated: true }
+        expect(line([down, { ...down, id: 'b' }, fresh('chief', 'c')])).toBe('vs Draugr chief')
+    })
+
+    it('says so when every enemy is defeated', () => {
+        const down = { ...fresh('draugr', 'a'), defeated: true }
+        expect(line([down])).toBe('All enemies defeated')
+    })
+
+    it('has no line without an enemy', () => {
+        expect(line([])).toBeUndefined()
     })
 })

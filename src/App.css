@@ -4993,6 +4993,14 @@ kbd {
     font-size: 0.8rem;
 }
 
+/* The enemies of the combat, under its heading; a long list wraps. */
+.combat-enemies-line {
+    margin: 0 0 8px;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
 /* The hero strip at the top of the combat panel: health, Chronicle points and status chips. */
 .combat-strip {
     display: flex;
